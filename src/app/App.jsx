@@ -14,6 +14,7 @@ import ClinicScreen from '../screens/ClinicScreen.jsx';
 import ShopScreen from '../screens/ShopScreen.jsx';
 import SettingsScreen from '../screens/SettingsScreen.jsx';
 import '../styles/screens.css';
+import '../styles/look.css';
 import StickyAnchor from '../ads/StickyAnchor.jsx';
 
 const ANCHOR_SCREENS = new Set(['menu', 'select', 'profile', 'clinic', 'shop', 'settings']);

@@ -1,8 +1,10 @@
 :root {
   --bg-0: #0c1416;
   --bg-1: #12201f;
-  --panel: rgba(14, 25, 27, 0.84);
-  --panel-solid: #15262a;
+  --panel: rgba(14, 44, 40, 0.92);
+  --panel-solid: #15332f;
+  --panel-raised: #24504a;
+  --panel-raised-hover: #2e625a;
   --panel-border: rgba(255, 255, 255, 0.09);
   --glass-blur: 18px;
 
@@ -14,21 +16,28 @@
   --mint-deep: #3fb595;
   --peach: #f6b89f;
   --rose: #ee8a8f;
+  --sky: #a9dcff;
+  --lilac: #d3c1ff;
   --gold: #f4cf6c;
   --danger: #ff7a7a;
   --ok: #8ee6a6;
+
+  --ink: #0b2e28; /* text on any of the bright colours */
+  --lip: 5px; /* depth of a pressable button */
 
   --accent: var(--mint);
   --accent-ink: #062520;
 
   --radius-s: 10px;
   --radius-m: 16px;
-  --radius-l: 24px;
+  --radius-l: 26px;
   --shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
   --shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.25);
 
-  --font: 'Inter', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
-  --font-display: 'Poppins', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font: 'Nunito Variable', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --font-display: 'Bagel Fat One', 'Nunito Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+
+  font-synthesis-weight: none; /* the heading font has one weight; never fake a bolder one */
 
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);

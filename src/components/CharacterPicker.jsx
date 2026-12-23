@@ -29,7 +29,7 @@ export default function CharacterPicker({ defaultId = 'head', customerId = null,
   return (
     <div className="col" style={{ gap: 8 }}>
       {!compact && (
-        <span className="tiny muted" style={{ fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+        <span className="tiny muted" style={{ fontWeight: 800 }}>
           Customer look
         </span>
       )}
@@ -91,7 +91,7 @@ function OutfitChips() {
   return (
     <div className="col" style={{ gap: 6 }}>
       <div className="row wrap" style={{ gap: 6 }}>
-        <span className="tiny muted" style={{ fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', marginRight: 4 }}>
+        <span className="tiny muted" style={{ fontWeight: 800, marginRight: 4 }}>
           Outfit
         </span>
         {opts.map((o) => (

@@ -74,10 +74,10 @@ function BeforeAfter({ before, after }) {
       <img src={before} alt="Before treatment" style={{ clipPath: `inset(0 ${(1 - x) * 100}% 0 0)` }} />
       <div className="ba-handle" style={{ left: `${x * 100}%` }} />
       <span className="ba-label" style={{ left: 12 }}>
-        BEFORE
+        Before
       </span>
       <span className="ba-label" style={{ right: 12 }}>
-        AFTER
+        After
       </span>
     </div>
   );
@@ -203,43 +203,34 @@ export default function ResultsScreen() {
   };
 
   return (
-    <div className="screen" style={{ background: 'linear-gradient(180deg, rgba(8,14,15,0.82), rgba(8,14,15,0.95))', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)' }}>
+    <div className="screen" style={{ background: 'rgba(10,37,33,0.94)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)' }}>
       <div className="results-layout">
         <div className="col" style={{ gap: 14 }}>
-          <div className="row">
-            <Avatar customer={customer} size={44} />
-            <div className="col" style={{ gap: 2 }}>
-              <span className="tiny muted" style={{ textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 800 }}>
-                Treatment complete
-              </span>
-              <h2 style={{ fontSize: 22 }}>{customer?.name}</h2>
-            </div>
+          <div className="results-head">
+            <Avatar customer={customer} size={52} />
+            <h2>
+              {customer?.name?.split(' ')[0]} is {satisfaction.toLowerCase()}
+              {happy >= 40 ? '!' : '.'}
+            </h2>
           </div>
           <BeforeAfter before={snapshots.before} after={snapshots.after} />
           <p className="tiny muted">Drag across the picture to compare before and after.</p>
         </div>
 
         <div className="panel pad col" style={{ gap: 16 }}>
-          <div className="row" style={{ justifyContent: 'space-between' }}>
-            <div className="col" style={{ gap: 6 }}>
-              <span className="small muted">Score</span>
-              <span className="score-big">
-                <AnimatedNumber value={score} duration={1200} />
-              </span>
-            </div>
-            {medal && <div className={`medal ${medal}`}>{medal.toUpperCase()}</div>}
-          </div>
-          <div className="row wrap" style={{ gap: 12 }}>
-            <Stars count={stars} size={34} animate />
+          <div className="results-score" style={{ position: 'relative' }}>
+            <Stars count={stars} size={44} animate />
+            <span className="score-big">
+              <AnimatedNumber value={score} duration={1200} />
+            </span>
+            <span className="muted">points</span>
+            {medal && <div className={`medal ${medal}`}>{medal[0].toUpperCase() + medal.slice(1)}</div>}
             {result.bestStreak >= 3 && <span className="chip mint">Best streak: {result.bestStreak} in a row</span>}
           </div>
           {tip && <p className="small results-tip">{tip}</p>}
 
           <div className="col" style={{ gap: 8 }}>
-            <div className="row small" style={{ justifyContent: 'space-between' }}>
-              <span className="muted">Customer satisfaction</span>
-              <strong>{satisfaction}</strong>
-            </div>
+            <span className="small muted">How happy they are</span>
             <div className="satisfaction">
               <span style={{ left: `${sat}%` }} />
             </div>

@@ -14,9 +14,8 @@ const TIPS = [
 export function Logo({ size }) {
   return (
     <div className="logo" style={size ? { transform: `scale(${size})`, transformOrigin: 'left center' } : undefined}>
-      <span className="logo-mark" />
-      <span className="logo-text">
-        Pore <em>Perfect</em>
+      <span className="logo-text" role="img" aria-label="Pore Perfect">
+        P<span className="logo-o" />re <em>Perfect</em>
       </span>
     </div>
   );

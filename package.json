@@ -19,6 +19,8 @@
     "three": "^0.188.0"
   },
   "devDependencies": {
+    "@fontsource-variable/nunito": "5.3.1",
+    "@fontsource/bagel-fat-one": "5.3.1",
     "@vitejs/plugin-react": "^6.3.1",
     "vite": "^8.4.4"
   }

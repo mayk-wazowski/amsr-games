@@ -1,4 +1,6 @@
 import { StrictMode, Suspense, lazy } from 'react';
+import '@fontsource/bagel-fat-one/latin.css';
+import '@fontsource-variable/nunito/index.css';
 import { createRoot } from 'react-dom/client';
 import Hub from './hub/Hub.jsx';
 import { Privacy, About, Contact } from './hub/Pages.jsx';

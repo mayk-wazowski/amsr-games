@@ -60,32 +60,27 @@ export function HubShell({ children }) {
 }
 
 function GameCard({ g }) {
-  const live = g.status === 'live';
-  const art = g.art || { from: '#2c5b52', to: '#7fe0c4', emoji: '✨' };
-  const inner = (
-    <>
-      <div className="hub-cover" style={g.cover ? undefined : { background: `linear-gradient(135deg, ${art.from}, ${art.to})` }}>
-        {g.cover ? <img src={asset(g.cover)} alt="" loading="lazy" /> : <span className="hub-cover-emoji">{art.emoji}</span>}
-        {!live && <span className="hub-soon">Coming soon</span>}
+  return (
+    <a className="hub-card" href={g.path} style={{ background: g.color }} onMouseEnter={() => g.load?.()} onTouchStart={() => g.load?.()}>
+      <div className="hub-cover">
+        <img src={asset(g.cover)} alt="" loading="lazy" />
       </div>
       <div className="hub-card-body">
-        <h3>{g.title}</h3>
+        <h2>{g.title}</h2>
         <p>{g.tagline}</p>
-        <div className="hub-card-foot">
-          <span className="hub-tags">{(g.tags || []).join(' · ')}</span>
-          {live && <span className="hub-play">Play</span>}
-        </div>
+        <span className="hub-play">Play</span>
       </div>
-    </>
-  );
-  return live ? (
-    <a className="hub-card" href={g.path} onMouseEnter={() => g.load?.()} onTouchStart={() => g.load?.()}>
-      {inner}
     </a>
-  ) : (
-    <div className="hub-card soon" aria-disabled="true">
-      {inner}
-    </div>
+  );
+}
+
+function SoonTile({ g }) {
+  const art = g.art || { from: '#c9f2b8', to: '#f7e48f', emoji: '✨' };
+  return (
+    <li className="hub-soon" style={{ background: art.from }}>
+      <span className="hub-soon-emoji" aria-hidden="true">{art.emoji}</span>
+      <h3>{g.title}</h3>
+    </li>
   );
 }
 
@@ -100,7 +95,8 @@ export default function Hub() {
   const every = ADS.placements.hubInFeed?.every || 3;
   const sidebar = slotReady('hubSidebar'); // no ad, no empty column
   const cells = [];
-  GAMES.forEach((g, i) => {
+  const soon = GAMES.filter((g) => g.status !== 'live');
+  GAMES.filter((g) => g.status === 'live').forEach((g, i) => {
     cells.push(<GameCard key={g.id} g={g} />);
     if ((i + 1) % every === 0) cells.push(<AdSlot key={`ad-${i}`} placement="hubInFeed" variant="card" className="hub-card-ad" />);
   });
@@ -114,6 +110,16 @@ export default function Hub() {
             <p>{SITE.tagline}</p>
           </div>
           <div className="hub-grid">{cells}</div>
+          {soon.length > 0 && (
+            <>
+              <h2 className="hub-soon-title">Coming soon</h2>
+              <ul className="hub-soon-grid">
+                {soon.map((g) => (
+                  <SoonTile key={g.id} g={g} />
+                ))}
+              </ul>
+            </>
+          )}
           <section className="hub-about">
             <h2>Slow down and play</h2>
             <p>

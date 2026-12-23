@@ -7,10 +7,11 @@
 //      load: () => import('../games/soap/App.jsx'). The hub only loads that code when
 //      someone opens the game, so the homepage stays fast.
 //   3. Add a cover image to public/assets/hub/ (16:10, about 960x600, .webp or .jpg).
+//      and a card colour that dark text reads well on.
 //   4. If your host needs it, add the path to its settings
 //      (the account server already sends every page to the app).
 //
-// status: 'live' shows a Play button; 'soon' shows a "Coming soon" badge and no button.
+// status: 'live' shows a Play button; 'soon' is a small tile under "Coming soon".
 
 export const GAMES = [
   {
@@ -19,6 +20,7 @@ export const GAMES = [
     tagline: 'Pop, squeeze, peel and clean in a relaxing 3D skincare clinic.',
     path: '/pore-perfect',
     cover: '/assets/hub/pore-perfect.jpg',
+    color: '#ffb99f',
     tags: ['3D', 'Skincare', 'ASMR'],
     status: 'live',
     load: () => import('../app/GameRoute.jsx'),
@@ -29,6 +31,7 @@ export const GAMES = [
     tagline: 'Send in a tiny ear camera, soften the wax and slowly pull it all out.',
     path: '/ear-perfect',
     cover: '/assets/hub/ear-perfect.jpg',
+    color: '#ffd76e',
     tags: ['3D', 'Ear cleaning', 'ASMR'],
     status: 'live',
     load: () => import('../games/ear/EarGame.jsx'),
@@ -39,6 +42,7 @@ export const GAMES = [
     tagline: 'Crack off crunchy tartar, polish away the stains and make every tooth shine.',
     path: '/smile-perfect',
     cover: '/assets/hub/smile-perfect.jpg',
+    color: '#b5e1ff',
     tags: ['3D', 'Teeth cleaning', 'ASMR'],
     status: 'live',
     load: () => import('../games/smile/SmileGame.jsx'),

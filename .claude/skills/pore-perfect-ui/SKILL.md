@@ -29,12 +29,15 @@ The game is calm and close-up. The face is the star; the UI stays quiet, readabl
 - Use the variables. Never invent a name: `var(--text)` doesn't exist and silently falls back.
   Text is `--text-0` (main), `--text-1` (secondary), `--text-2` (least important).
 - Mint is for the main action and "on". Gold is coins and rewards. Peach is cases and warnings. Red is destructive.
+- Solid candy colours with `--ink` text and a pressable lip (`src/styles/look.css`), no hairline borders. Mint, peach, gold, sky, lilac.
 - One mint main button per view.
 - Anything floating over the 3D room needs its own dark back (`rgba(14, 25, 27, 0.88)`). The room has white
   walls and other themes, so a see-through white button disappears.
 
 **Text**
 - Main text 15px or more, small text 12.5px or more. Tool names may be 11px on phones, nothing smaller.
+- Headings, titles, big numbers and Play use `--font-display` (Bagel Fat One, one weight, never bold); everything else is Nunito.
+- Big, centred titles on menus and results. Hints are light bubbles with dark `--ink` text, not dark boxes.
 - Sentence case. No all-caps headings.
 - Buttons say what happens: "Next case", "Finish", "Need 50 more coins".
 - Plain, kind words. Say what to do next, not only what went wrong.

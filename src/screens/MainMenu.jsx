@@ -72,10 +72,7 @@ export default function MainMenu() {
           )}
           <button className="btn btn-ghost more-modes" onClick={() => openSelect('campaign')}>
             <Icon name="user" size={20} />
-            <span className="col" style={{ gap: 0 }}>
-              <span>Choose a face or mode</span>
-              <span className="muted small">Campaign, free, sandbox, daily</span>
-            </span>
+            Choose a face or mode
           </button>
           {daily && !daily.claimed && (
             <button className="daily-row" onClick={() => openSelect('daily')}>
