@@ -14,14 +14,19 @@ export function sensitiveZones(areas, scale = 1) {
   if (!f || !n || !c) return [];
   const s = scale;
   const zones = [];
-  const eyeY = n.y + (f.y - n.y) * 0.53;
-  const eyeZ = (f.z + n.z) * 0.5 - 0.004 * s;
+  const eyeY = n.y + (f.y - n.y) * 0.42;
+  const eyeZ = (f.z + n.z) * 0.5 - 0.009 * s;
   for (const [side, cheek] of [['left', l], ['right', r]]) {
     if (!cheek) continue;
-    const x = n.x + (cheek.x - n.x) * 0.7;
-    zones.push({ id: 'eye', side, pos: new THREE.Vector3(x, eyeY, eyeZ), r: 0.018 * s });
+    const x = n.x + (cheek.x - n.x) * 0.87;
+    zones.push({ id: 'eye', side, pos: new THREE.Vector3(x, eyeY, eyeZ), r: 0.0148 * s });
   }
-  zones.push({ id: 'lips', side: 'mid', pos: new THREE.Vector3(n.x, n.y + (c.y - n.y) * 0.56, (n.z + c.z) * 0.5 - 0.004 * s), r: 0.0155 * s });
+  // the mouth is wide, so three circles side by side
+  const lipY = n.y + (c.y - n.y) * 0.47;
+  const lipZ = (n.z + c.z) * 0.5 - 0.004 * s;
+  for (const k of [0, -1, 1]) {
+    zones.push({ id: 'lips', side: k ? (k < 0 ? 'right' : 'left') : 'mid', pos: new THREE.Vector3(n.x + k * 0.012 * s, lipY, lipZ - (k ? 0.005 * s : 0)), r: (k ? 0.0085 : 0.0105) * s });
+  }
   for (const side of [-1, 1]) {
     zones.push({ id: 'nostril', side: side < 0 ? 'right' : 'left', pos: new THREE.Vector3(n.x + side * 0.0085 * s, n.y - 0.011 * s, n.z - 0.008 * s), r: 0.0062 * s });
   }

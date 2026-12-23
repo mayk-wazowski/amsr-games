@@ -181,7 +181,8 @@ export function guessAreas(mesh) {
 export function placeConditions(mesh, areas, conditions, { scale = 1, rng = Math.random, radiusOf, avoid = [] }) {
   const placed = [];
   // keep cases off the eyes, lips and nostrils
-  const clear = (pt, r) => avoid.every((z) => z.pos.distanceTo(pt) > z.r + r);
+  // (seen from the front: skin at an eye's corner lies further back, which must not count as distance)
+  const clear = (pt, r) => avoid.every((z) => Math.hypot(z.pos.x - pt.x, z.pos.y - pt.y, (z.pos.z - pt.z) * (z.id ? 0.3 : 1)) > z.r + r);
   const tmpO = new THREE.Vector3();
   const tmpD = new THREE.Vector3();
   const t1 = new THREE.Vector3();
