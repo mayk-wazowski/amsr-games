@@ -16,6 +16,8 @@ const TAU = Math.PI * 2;
 const damp = THREE.MathUtils.damp;
 const lerp = THREE.MathUtils.lerp;
 const TONES = { light: '#f0c9b0', 'light-medium': '#e6b697', 'medium-light': '#e2b08e', medium: '#d9a27e', tan: '#c98f68', 'medium-deep': '#b67c57', deep: '#8a573b' };
+/** Head models with no ear showing under the hair. */
+const HAIR_OVER_EARS = new Set(['customer_f03', 'customer_f05']);
 /** How deep the camera sits in each step (before the player zooms). */
 const VIEW = { drops: 2.0, loosen: 2.75, pull: 1.9, crumbs: 2.3, rinse: 2.9, dry: 2.9, fluff: 2.6, done: 1.9 };
 const PHOTO_S = 1.9;
@@ -242,14 +244,18 @@ export class EarEngine {
     this.foam.frustumCulled = false;
     this.foamBits = Array.from({ length: 90 }, () => ({ life: 0, max: 1, size: 0, p: new THREE.Vector3() }));
     this.wax.group.add(this.foam);
-    const N = 260;
+    const N = 420;
     const pg = new THREE.BufferGeometry();
     pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3).fill(99), 3));
-    this.water = new THREE.Points(pg, new THREE.PointsMaterial({ map: dotTexture(), size: 0.15, transparent: true, depthWrite: false, opacity: 0.85 }));
+    this.water = new THREE.Points(pg, new THREE.PointsMaterial({ map: dotTexture(), size: 0.075, transparent: true, depthWrite: false, opacity: 0.9 }));
     this.water.frustumCulled = false;
     this.waterBits = Array.from({ length: N }, () => ({ life: 0, p: new THREE.Vector3(), v: new THREE.Vector3() }));
     this.waterNext = 0;
     s.add(this.water);
+    // the jet itself: a thin clear stream from the nozzle to the wall
+    this.jet = new THREE.Mesh(new THREE.CylinderGeometry(1, 0.55, 1, 14, 1, true), new THREE.MeshPhysicalMaterial({ color: '#dff4fb', roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.42, depthWrite: false, envMapIntensity: 1.6 }));
+    this.jet.visible = false;
+    s.add(this.jet);
     // crumbs that fly when the edge breaks loose
     this.dust = new THREE.InstancedMesh(this.wax.crumbGeos[0], this.wax.crumbMats.sticky, 60);
     this.dust.frustumCulled = false;
@@ -348,6 +354,8 @@ export class EarEngine {
 
   /** Glides from the face to the ear. Resolves when the camera reaches the ear. */
   flyToEar(side) {
+    // hair hangs over the ear: stay back and let the dark iris close sooner
+    this.earCovered = HAIR_OVER_EARS.has(this.modelId);
     this.gl.toneMappingExposure = 1.05;
     this.mode = 'head';
     this.fly = { t: 0, side: side === 'left' ? 1 : -1 };
@@ -460,6 +468,8 @@ export class EarEngine {
   _setStage(stage) {
     this.stage = stage;
     this.stageAt = this.time;
+    this.spot = null;
+    this.aside = null;
     const info = STAGE_INFO[stage];
     if (info) this.setTool(info.tool);
     if (stage === 'rinse') this.zoom = 0;
@@ -485,6 +495,7 @@ export class EarEngine {
   }
 
   setZoom(z) {
+    this.zoomedAt = this.time;
     this.zoom = clamp(z, -1.6, 3.2);
   }
 
@@ -818,11 +829,11 @@ export class EarEngine {
 
   _spray(at, dt) {
     const from = this.tools.rinse.position;
-    this.sprayDue = (this.sprayDue || 0) + dt * 190;
+    this.sprayDue = (this.sprayDue || 0) + dt * 420;
     while (this.sprayDue > 1) {
       this.sprayDue -= 1;
       const b = this.waterBits[this.waterNext++ % this.waterBits.length];
-      if (Math.random() < 0.6) {
+      if (Math.random() < 0.25) {
         b.p.lerpVectors(from, at, Math.random());
         b.v.subVectors(at, from).multiplyScalar(2.6);
         b.life = 0.22;
@@ -990,8 +1001,11 @@ export class EarEngine {
       this.look ||= new THREE.Vector2();
       this.look.x = damp(this.look.x, px, 3, dt);
       this.look.y = damp(this.look.y, py, 3, dt);
-      v1.x += this.look.x;
-      v1.y += this.look.y;
+      this.turned ||= new THREE.Vector2();
+      this.turned.x = damp(this.turned.x, this.aside?.x ?? 0, 4, dt);
+      this.turned.y = damp(this.turned.y, this.aside?.y ?? 0, 4, dt);
+      v1.x += this.look.x + this.turned.x;
+      v1.y += this.look.y + this.turned.y;
       cam.position.x += Math.sin(this.time * 0.7) * 0.012 * m;
       cam.position.y += Math.sin(this.time * 0.9 + 1) * 0.014 * m;
       this.shake = damp(this.shake, 0, 5, dt);
@@ -1055,6 +1069,26 @@ export class EarEngine {
       else if (this.stage === 'crumbs' && CRUMB_TOOLS.has(this.tool)) {
         const c = this.crumbs.find((x) => !x.out);
         if (c) at = v1.copy(c.mesh.position);
+      } else if ((this.stage === 'rinse' && this.tool === 'rinse') || (this.stage === 'dry' && this.tool === 'swab')) {
+        // after a while, show what is still dirty or wet
+        if (this.time - this.stageAt > 7) {
+          if (!this.spot || this._every('spot', 0.8)) this.spot = this.film.worst(this.stage === 'rinse' ? 0 : 1, this.spot?.x ?? 0);
+          at = wall(this.spot.y * LENGTH, this.spot.x * TAU, this.mirror, 0.08, v1);
+        }
+      }
+      if (at && !this.auto && !this.pointer.down && ['crumbs', 'rinse', 'dry'].includes(this.stage) && this.time - (this.zoomedAt ?? -9) > 5) {
+        // the next spot is off the screen: move the camera there, so nobody has to know about pinching
+        v2.copy(at).project(this.camera);
+        // the bars at the top and bottom hide more of a sideways phone
+        const flat = this.canvas.clientHeight < 520;
+        if (Math.abs(v2.x) > 0.86 || v2.y > (flat ? 0.58 : 0.72) || v2.y < (flat ? -0.42 : -0.62) || v2.z > 1) {
+          this.zoom = clamp(-at.z - (flat ? 2.9 : 2.2) - VIEW[this.stage], -1.8, 1.2);
+          if (flat) {
+            // and turn toward it
+            center(-at.z, this.mirror, v2);
+            this.aside = { x: (at.x - v2.x) * 0.5, y: (at.y - v2.y) * 0.75 };
+          }
+        }
       }
     }
     this.cue.visible = !!at;
@@ -1132,6 +1166,10 @@ export class EarEngine {
     });
     this.dust.instanceMatrix.needsUpdate = true;
 
+    const p = this.pointer;
+    this.jet.visible = this.tool === 'rinse' && p.down && this.plugGone && this.trophyT < 0 && !!this.aim;
+    if (this.jet.visible) this._thread(this.jet, this.tools.rinse.position, this.aim.point, 0.05 + Math.sin(this.time * 60) * 0.006);
+
     const wp = this.water.geometry.attributes.position;
     this.waterBits.forEach((b, i) => {
       b.life -= dt;
@@ -1182,14 +1220,14 @@ export class EarEngine {
       const f = this.fly;
       f.t += dt;
       const turn = smooth(0, 1.3, f.t);
-      const go = smooth(0.9, 2.5, f.t);
+      const go = smooth(0.9, 2.5, f.t) * (this.earCovered ? 0.35 : 1);
       yaw = lerp(0.95 * f.side, 1.5 * f.side, turn);
       dist = lerp(dist, 0.13, go);
       tx = lerp(0, ear.x * f.side, go);
       ty = lerp(0, ear.y, go);
       tz = lerp(0, ear.z, go);
       shift = 1 - smooth(0, 0.7, f.t);
-      if (f.t > 2.35 && f.done) {
+      if (f.t > (this.earCovered ? 1.55 : 2.35) && f.done) {
         const done = f.done;
         f.done = null;
         done();

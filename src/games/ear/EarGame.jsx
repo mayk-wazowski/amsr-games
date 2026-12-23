@@ -511,7 +511,7 @@ export default function EarGame() {
   const saved = result?.saved;
 
   return (
-    <div className={`ear-root is-${screen}`}>
+    <div className={`ear-root is-${screen}${eng.current?.earCovered ? ' ear-covered' : ''}`}>
       <canvas ref={canvas} className="ear-canvas" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onPointerLeave={() => eng.current && (eng.current.pointer.inside = false)} onContextMenu={(e) => e.preventDefault()} />
       <div className="ear-iris" />
 

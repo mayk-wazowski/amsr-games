@@ -67,13 +67,14 @@ function plugGeometry(kind, seed) {
 }
 
 function flakeGeometry() {
-  const g = new THREE.CircleGeometry(1, 9);
+  const g = new THREE.CircleGeometry(1, 26);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i);
     const y = p.getY(i);
-    const k = 0.75 + noise3(x * 2 + 4, y * 2, 1) * 0.55;
-    p.setXYZ(i, x * k, y * k, (x * x - y * 0.3) * 0.38);
+    // a torn edge, curled up like a dry leaf
+    const k = 0.55 + noise3(x * 1.7 + 4, y * 1.7, 1) * 0.6 + (noise3(x * 7 + 9, y * 7, 3) - 0.5) * 0.34;
+    p.setXYZ(i, x * k, y * k, (x * x - y * 0.3) * 0.42);
   }
   g.computeVertexNormals();
   return g;
@@ -127,7 +128,7 @@ export class WaxSet {
       this.plugs[kind] = mesh;
     }
     const flakeMat = new THREE.MeshStandardMaterial({ color: '#eed3a0', roughness: 0.8, side: THREE.DoubleSide, envMapIntensity: 0.4, transparent: true, opacity: 0.94 });
-    this.flakes = new THREE.InstancedMesh(flakeGeometry(), flakeMat, 170);
+    this.flakes = new THREE.InstancedMesh(flakeGeometry(), flakeMat, 300);
     this.flakes.castShadow = true;
     this.flakes.receiveShadow = true;
     this.flakes.frustumCulled = false;
@@ -148,7 +149,8 @@ export class WaxSet {
       o.lookAt(o.position.clone().add(n).add(new THREE.Vector3((r() - 0.5) * 1.1, (r() - 0.5) * 1.1, 0.2)));
       o.rotateZ(r() * 6);
       o.position.addScaledVector(n, 0.015 + r() * 0.03);
-      o.scale.setScalar(0.05 + Math.pow(r(), 2) * 0.17);
+      o.scale.setScalar(0.05 + Math.pow(r(), 2.4) * 0.16);
+      o.scale.y *= 0.6 + r() * 0.6;
       o.updateMatrix();
       this.flakes.setMatrixAt(placed, o.matrix);
       this.flakes.setColorAt(placed, col.setHSL(0.1 + r() * 0.03, 0.5 + r() * 0.2, 0.68 + r() * 0.2));

@@ -13,6 +13,7 @@ body.ear-body { margin: 0; overflow: hidden; background: #120605; overscroll-beh
 .ear-iris { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse 78% 78% at center, transparent 62%, rgba(12, 3, 2, 0.55) 86%, rgba(8, 2, 1, 0.92) 108%); }
 .is-play .ear-iris { animation: ear-open 0.9s var(--ease) both; }
 .is-travel .ear-iris { background: #0b0302; animation: ear-close 0.45s ease-in 2s both; }
+.is-travel.ear-covered .ear-iris { animation-delay: 1.15s; }
 @keyframes ear-close { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ear-open { from { opacity: 1; box-shadow: inset 0 0 0 100vmax #0b0302; } to { opacity: 1; box-shadow: inset 0 0 0 0 #0b0302; } }
 
