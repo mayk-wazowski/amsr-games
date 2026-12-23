@@ -191,20 +191,26 @@ export class Paint {
     return sum;
   }
 
-  /** How much is left on each tooth the player can reach, worst first. */
+  /** A quick measure of how much is left on one tooth. */
+  left(t, ch) {
+    let sum = 0;
+    const ox = (t.id % COLS) * CELL;
+    const oy = Math.floor(t.id / COLS) * CELL;
+    for (let y = 4; y < CELL; y += 4)
+      for (let x = 0; x < CELL; x += 4) {
+        const i = (oy + y) * W + ox + x;
+        if (this.count[i]) sum += this.data[i * 4 + ch];
+      }
+    return sum;
+  }
+
+  /** The tooth with the most left on it, out of the ones the player can reach. */
   worst(ch) {
     let best = null;
     let most = 0;
     for (const t of this.teeth) {
       if (t.i > 4) continue;
-      let sum = 0;
-      const ox = (t.id % COLS) * CELL;
-      const oy = Math.floor(t.id / COLS) * CELL;
-      for (let y = 4; y < CELL; y += 4)
-        for (let x = 0; x < CELL; x += 4) {
-          const i = (oy + y) * W + ox + x;
-          if (this.count[i]) sum += this.data[i * 4 + ch];
-        }
+      const sum = this.left(t, ch);
       if (sum > most) {
         most = sum;
         best = t;

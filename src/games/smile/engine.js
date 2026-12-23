@@ -99,7 +99,7 @@ export class SmileEngine {
     const pm = new THREE.PMREMGenerator(this.gl);
     this.env = pm.fromScene(new RoomEnvironment(), 0.04).texture;
     pm.dispose();
-    this.headStage = new HeadStage(this.gl, this.env, this.reduceMotion);
+    this.headStage = new HeadStage(this.gl, this.env, this.reduceMotion, this.lite);
     onProgress?.(0.1);
     await breathe();
     this.grain = { soft: grainTexture({ freq: 5, strength: 0.7, seed: 3 }), rough: grainTexture({ freq: 6, strength: 1.0, seed: 17 }) };
@@ -349,6 +349,8 @@ export class SmileEngine {
     this.puffs.forEach((m) => (m.visible = false));
     this.slow = 0;
     this.streak = 0;
+    this.shine = null;
+    this.glints.forEach((g) => (g.userData.once = false));
     this.level = 0;
     this.pool.visible = false;
     this.trophyT = -1;
@@ -867,6 +869,24 @@ export class SmileEngine {
     if (this.stage === 'food' && this.bits.every((x) => x.out)) this._nextStage();
   }
 
+  /** Each tooth that comes clean gets a glint and a little ting, higher every time. */
+  _shine(ch) {
+    if (!this.shine || this.shine.ch !== ch) {
+      this.shine = { ch, n: 0, todo: this.teeth.filter((t) => t.i < 5).map((t) => ({ t, from: this.paint.left(t, ch) })).filter((q) => q.from > 200) };
+      return;
+    }
+    const q = this.shine.todo.find((x) => this.paint.left(x.t, ch) < x.from * 0.1);
+    if (!q) return;
+    this.shine.todo.splice(this.shine.todo.indexOf(q), 1);
+    const g = this.glints[this.shine.n % this.glints.length];
+    toothPoint(q.t, 0.45, 0.4, g.position).addScaledVector(v1.set(q.t.nx, 0, q.t.nz), 0.2);
+    g.userData.t = 0;
+    g.userData.once = true;
+    this.fx.play('sparkle', { volume: 0.3, rate: 1 + Math.min(12, this.shine.n) * 0.04, pan: clamp(g.position.x / 3, -0.8, 0.8), force: true });
+    navigator.vibrate?.(6);
+    this.shine.n += 1;
+  }
+
   _polish(aim, move, dt) {
     if (this.stage === 'scrape') return this._hint('Scrape off the tartar first.');
     if (this.stage === 'food') return this._hint('Pick out the food first.');
@@ -882,6 +902,7 @@ export class SmileEngine {
       this._bubble(aim.point);
     }
     if (!this._every('measure', 0.12)) return;
+    this._shine(0);
     const left = this.paint.total(0) / this.paint.start;
     this._report((1 - left) / 0.88);
     if (left > 0.12) return;
@@ -922,6 +943,7 @@ export class SmileEngine {
     this.paint.brush(aim.point, [0, 500 * dt, -620 * dt], 1);
     for (const b of this.bubbles) if (b.on && !b.slide && b.p.distanceTo(aim.point) < 1 && Math.random() < dt * 9) b.slide = 0.01;
     if (!this._every('measure', 0.12)) return;
+    this._shine(2);
     this.foamStart ||= Math.max(1, this.paint.total(2));
     const left = this.paint.total(2) / this.foamStart;
     this._report((1 - left) / 0.9);
@@ -1231,6 +1253,16 @@ export class SmileEngine {
     this.pool.position.y = lerp(POOL_LOW, POOL_HIGH, this.shownLevel) + Math.sin(this.time * 2.3) * 0.012;
     this.poolMat.normalScale.setScalar(0.2 + 0.12 * Math.sin(this.time * 3));
 
+    if (this.stage !== 'done') {
+      for (const g of this.glints) {
+        const u = g.userData;
+        if (!u.once) continue;
+        u.t += dt;
+        g.visible = u.once = u.t < 0.7;
+        g.scale.setScalar(Math.max(0.001, Math.sin(clamp(u.t / 0.7) * Math.PI) * 0.95));
+        g.material.rotation = u.t * 0.9;
+      }
+    }
     if (this.stage === 'done') {
       this.white = damp(this.white, 1, 1.6, dt);
       this.teethMat.userData.white.value = this.white;

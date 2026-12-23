@@ -103,3 +103,6 @@
   .smile-free > p, .smile-free .smile-faces { display: none; }
   .smile-root .smile-sheet .ear-card { display: flex; align-items: stretch; width: min(600px, 80vw); margin-top: 0; max-height: calc(100dvh - 20px); }
 }
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  .smile-root .ear-card .smile-share { order: 9; }
+}

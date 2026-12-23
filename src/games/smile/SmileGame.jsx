@@ -23,6 +23,13 @@ import './smile.css';
 const PEOPLE = CUSTOMERS.filter((c) => !c.eventOnly);
 const first = (c) => (c.name.startsWith('Grandma') ? c.name : c.name.split(' ')[0]);
 const THANKS = ['Wow, they feel so smooth!', 'I can’t stop smiling.', 'So fresh and minty!', 'That was stuck in there?!'];
+/** What the customer says as each step begins. */
+const CHAT = {
+  food: ['Ahh… that feels lighter already.', 'I heard that crack from in here!', 'Is there spinach? I had spinach.'],
+  polish: ['Ooh, minty.', 'Hehe, that tickles.', 'This is my favorite part.'],
+  rinse: ['So many bubbles!', 'Mmm, foamy.', 'It smells like fresh mint.'],
+  suction: ['Glub glub…', 'It’s getting full in here!', 'Ooh, that’s cold.'],
+};
 const START = { stage: 'scrape', progress: 0, tool: 'scaler', mistakes: 0 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const DONE_KEY = 'smileperfect.done.v1';
@@ -151,6 +158,55 @@ function Stars({ n }) {
   );
 }
 
+/** A tall picture with the before and after, ready to send to friends or post. */
+async function sharePicture({ before, after }, name) {
+  const load = (src) => new Promise((yes, no) => {
+    const i = new Image();
+    i.onload = () => yes(i);
+    i.onerror = no;
+    i.src = src;
+  });
+  const [b, a] = await Promise.all([load(before), load(after), document.fonts?.load("60px 'Bagel Fat One'").catch(() => {})]);
+  const c = document.createElement('canvas');
+  c.width = 1080;
+  c.height = 1920;
+  const g = c.getContext('2d');
+  g.fillStyle = '#17303c';
+  g.fillRect(0, 0, 1080, 1920);
+  const text = (t, x, y, size, color, align = 'center') => {
+    g.font = `${size}px 'Bagel Fat One', sans-serif`;
+    g.textAlign = align;
+    g.fillStyle = color;
+    g.fillText(t, x, y);
+    return g.measureText(t).width;
+  };
+  const w = text('Smile ', 0, -99, 112, '#fff', 'left');
+  const all = w + text('Perfect', 0, -99, 112, '#fff', 'left');
+  text('Smile ', 540 - all / 2, 138, 112, '#fff7ea', 'left');
+  text('Perfect', 540 - all / 2 + w, 138, 112, '#a9dcff', 'left');
+  [[b, 190, 'Before', '#ffd166'], [a, 1052, 'After', '#7fe3c4']].forEach(([img, y, label, color]) => {
+    g.save();
+    g.beginPath();
+    g.roundRect(120, y, 840, 840, 56);
+    g.clip();
+    g.drawImage(img, 120, y, 840, 840);
+    g.restore();
+    g.fillStyle = color;
+    g.beginPath();
+    g.roundRect(150, y + 30, 250, 92, 46);
+    g.fill();
+    text(label, 275, y + 96, 58, '#12312d');
+  });
+  const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.92));
+  const file = new File([blob], `smile-perfect-${name.toLowerCase().replace(/[^a-z]+/g, '-')}.jpg`, { type: 'image/jpeg' });
+  if (navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file], title: 'Smile Perfect' }).catch(() => {});
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = file.name;
+  link.click();
+  return setTimeout(() => URL.revokeObjectURL(link.href), 4000);
+}
+
 function BeforeAfter({ before, after }) {
   const [x, setX] = useState(50);
   return (
@@ -194,6 +250,7 @@ export default function SmileGame() {
   const lastKind = useRef(null);
   const timers = useRef({});
   const handler = useRef(() => {});
+  const back = useRef(() => {});
   const busy = useRef(false);
 
   const flash = useCallback((set, key, value, ms) => {
@@ -250,9 +307,13 @@ export default function SmileGame() {
     };
     window.addEventListener('pointerdown', unlock, true);
     window.addEventListener('keydown', unlock, true);
+    // The phone's Back button goes to the game's menu first, not off the site.
+    const onBack = () => live && back.current();
+    window.addEventListener('popstate', onBack);
     const pending = timers.current;
     return () => {
       live = false;
+      window.removeEventListener('popstate', onBack);
       Object.values(pending).forEach(clearTimeout);
       document.body.classList.remove('ear-body');
       window.removeEventListener('resize', onResize);
@@ -388,6 +449,16 @@ export default function SmileGame() {
     setScreen('menu');
   };
 
+  const away = screen !== 'loading' && screen !== 'menu';
+  useEffect(() => {
+    if (away && !window.history.state?.smile) window.history.pushState({ smile: true }, '');
+  }, [away]);
+  back.current = () => away && leave();
+  const goMenu = () => {
+    if (window.history.state?.smile) window.history.back();
+    else leave();
+  };
+
   const nextCustomer = async () => {
     let n = 0;
     try {
@@ -415,6 +486,12 @@ export default function SmileGame() {
     eng.current.setTool(id);
     flash(setHint, 'hint', TOOLS.find((t) => t.id === id).how, 2600);
   };
+
+  useEffect(() => {
+    const lines = CHAT[hud.stage];
+    if (screen !== 'play' || !lines) return;
+    flash(setBubble, 'bubble', lines[Math.floor(Math.random() * lines.length)], 2600);
+  }, [hud.stage, screen, flash]);
 
   // ------------------------------------------------------------- pointer, wheel, pinch, keys
   const touches = useRef(new Map());
@@ -507,7 +584,7 @@ export default function SmileGame() {
           {screen === 'menu' ? (
             <a className="ear-chip" href="/"><Icon name="back" />All games</a>
           ) : (
-            <button className="ear-chip" onClick={leave}><Icon name="back" />Menu</button>
+            <button className="ear-chip" onClick={goMenu}><Icon name="back" />Menu</button>
           )}
           <span className="ear-gap" />
           {profile && screen !== 'play' && screen !== 'travel' && <span className="ear-chip gold" title="Shared by all games">{profile.coins} coins</span>}
@@ -648,6 +725,7 @@ export default function SmileGame() {
           <h2>{first(result.who)}’s teeth sparkle!</h2>
           {saved && <Stars n={saved.stars} />}
           <BeforeAfter {...result.photos} />
+          <button className="ear-btn smile-share" onClick={() => { fx.play('ui_click'); sharePicture(result.photos, first(result.who)).catch(() => {}); }}>Share the before and after</button>
           <p className="ear-found">
             {KINDS[result.kind].chunk}, {result.lengthMm} mm{result.surprise ? `, and ${SURPRISES[result.surprise].name}` : ''}
           </p>

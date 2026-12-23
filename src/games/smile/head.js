@@ -11,8 +11,9 @@ const v = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
 
 export class HeadStage {
-  constructor(gl, env, reduceMotion) {
+  constructor(gl, env, reduceMotion, lite) {
     this.gl = gl;
+    this.lite = lite;
     this.reduceMotion = reduceMotion;
     const s = (this.scene = new THREE.Scene());
     s.background = new THREE.Color('#17303c');
@@ -49,7 +50,7 @@ export class HeadStage {
       const id = m.customerModels?.[customer.id] || 'head';
       const entry = { ...(m[id] || {}), ...(m.models?.[id] || {}) };
       if (this.modelId === id) return;
-      const g = await this.gltf.loadAsync(assetUrl(entry.url));
+      const g = await this.gltf.loadAsync(assetUrl((this.lite && entry.urlLite) || entry.url)); // phones get the lighter face
       if (this.disposed || this.customerId !== customer.id) return;
       this._clear();
       const obj = g.scene;
