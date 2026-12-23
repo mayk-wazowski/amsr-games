@@ -1,0 +1,12 @@
+// Puts the built site (dist/) online with Cloudflare Workers. No server code: files only.
+// "name" must match the project name in the Cloudflare dashboard, or the build fails there.
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "amsr-games",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // game pages such as /pore-perfect are all served by index.html
+    "not_found_handling": "single-page-application"
+  }
+}

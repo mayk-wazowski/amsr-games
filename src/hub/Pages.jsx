@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { HubShell } from './Hub.jsx';
 import { SITE } from './site.js';
+import { CREDITS } from '../app/credits.js';
 import './hub.css';
 
 function Page({ title, children }) {
@@ -93,6 +94,12 @@ export function About() {
       </p>
       <h2>A note on Pore Perfect</h2>
       <p>Pore Perfect is a fictional, cosmetic game. It is not medical advice. For real skin concerns, talk to a dermatologist.</p>
+      <h2>Credits</h2>
+      {CREDITS.map((c) => (
+        <p key={c.what}>
+          <b>{c.what}:</b> {c.text}
+        </p>
+      ))}
     </Page>
   );
 }

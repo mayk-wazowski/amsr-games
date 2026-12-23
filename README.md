@@ -55,7 +55,8 @@ To rebuild `dist/` after changing code: `npm install && npm run build` in this f
 The site uses real paths (`/`, `/pore-perfect`, `/privacy`, `/about`, `/contact`), so the host must send any unknown path to `index.html`:
 
 - **Account server** (`server/`, Option C): already does it.
-- **Netlify / Cloudflare Pages**: `public/_redirects` is included.
+- **Cloudflare (Workers Builds)**: import the GitHub repository; `wrangler.jsonc` is included. Build command `npm run build`, deploy command `npx wrangler deploy`.
+- **Netlify**: add `public/_redirects` with the line `/* /index.html 200` (Cloudflare refuses that line, so it is not included).
 - **Vercel**: `vercel.json` is included.
 - **Apache / shared hosting**: `public/.htaccess` is included.
 - **Nginx**: add `try_files $uri /index.html;` to your `location /`.

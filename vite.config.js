@@ -7,7 +7,7 @@ const api = { '/api': { target: 'http://127.0.0.1:8787', changeOrigin: false, xf
 
 // The hub and each game have their own paths (/, /pore-perfect, /privacy...), so files
 // are served from the site root. Hosts must send unknown paths to index.html (the account
-// server does; public/_redirects, vercel.json and public/.htaccess cover common hosts).
+// server does; wrangler.jsonc, vercel.json and public/.htaccess cover common hosts).
 export default defineConfig({
   base: '/',
   plugins: [react()],

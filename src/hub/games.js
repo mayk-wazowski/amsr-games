@@ -7,7 +7,7 @@
 //      load: () => import('../games/soap/App.jsx'). The hub only loads that code when
 //      someone opens the game, so the homepage stays fast.
 //   3. Add a cover image to public/assets/hub/ (16:10, about 960x600, .webp or .jpg).
-//   4. If your host needs it, add the path to public/_redirects and vercel.json
+//   4. If your host needs it, add the path to its settings
 //      (the account server already sends every page to the app).
 //
 // status: 'live' shows a Play button; 'soon' shows a "Coming soon" badge and no button.
