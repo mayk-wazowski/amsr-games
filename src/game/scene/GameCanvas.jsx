@@ -16,6 +16,8 @@ import CharacterRig from '../character/CharacterRig.jsx';
 import { useGame, gameStore, setCharacter } from '../../app/gameStore.js';
 import { useSettings, QUALITY, QUALITY_STEPS, guessQuality } from '../../app/settings.js';
 
+const ON_STAGE = new URLSearchParams(window.location.search).has('stage');
+
 /** The quality actually in use (Auto resolves to low / medium / high). */
 export const effectiveGraphics = { current: 'medium' };
 import { useTreatment, layerRef } from '../../app/treatmentStore.js';
@@ -126,6 +128,10 @@ export default function GameCanvas() {
   const [dprScale, setDprScale] = useState(1);
   const dpr = [q.dpr[0], Math.max(q.dpr[0], q.dpr[1] * dprScale)];
   const step = (d) => setAutoLevel((l) => QUALITY_STEPS[Math.max(0, Math.min(QUALITY_STEPS.length - 1, QUALITY_STEPS.indexOf(l) + d))]);
+  // After it had to get simpler three times it stays there: each change is a small hiccup of its own.
+  // A stream page stops at Medium, because the streaming app needs the graphics chip too.
+  const declines = useRef(0);
+  const top = ON_STAGE ? 'medium' : 'high';
   useEffect(() => {
     effectiveGraphics.current = graphics;
   }, [graphics]);
@@ -148,14 +154,15 @@ export default function GameCanvas() {
     >
       <PerformanceMonitor
         bounds={(refresh) => (refresh > 90 ? [50, 90] : [45, 58])}
-        flipflops={4}
         onDecline={() => {
-          if (setting === 'auto' && dprScale <= 0.8) { step(-1); setDprScale(1); } else setDprScale((s) => Math.max(0.6, s - 0.15));
+          declines.current += 1;
+          if (setting === 'auto' && dprScale <= 0.8 && autoLevel !== 'low') { step(-1); setDprScale(1); } else setDprScale((s) => Math.max(0.6, s - 0.15));
         }}
         onIncline={() => {
-          if (setting === 'auto' && dprScale >= 1) step(1); else setDprScale((s) => Math.min(1, s + 0.1));
+          if (declines.current >= 3) return;
+          if (dprScale < 1) setDprScale((s) => Math.min(1, s + 0.1));
+          else if (setting === 'auto' && autoLevel !== top) step(1);
         }}
-        onFallback={() => setting === 'auto' && setAutoLevel('low')}
       />
       <Suspense fallback={null}>
         <Scene graphics={graphics} />

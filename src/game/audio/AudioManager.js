@@ -143,6 +143,11 @@ class AudioManager {
   }
 
   // ------------------------------------------------------------------ setup
+  /** Opens the sound system while the game loads: doing it at the first sound makes the round hiccup. */
+  prepare() {
+    this._ensureContext();
+  }
+
   _ensureContext() {
     if (this.ctx || !isBrowser) return this.ctx;
     const Ctx = window.AudioContext || window.webkitAudioContext;

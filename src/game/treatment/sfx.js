@@ -140,6 +140,7 @@ export const sfx = {
   preloadTools() {
     if (!audio?.preload || preloading) return;
     preloading = true;
+    audio.prepare?.();
     const run = async () => {
       const ids = [...new Set(Object.keys(CUES).filter((c) => !VOICED.has(c)).map(resolve).filter(Boolean))];
       for (let i = 0; i < ids.length; i += 3) await audio.preload(ids.slice(i, i + 3));

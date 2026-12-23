@@ -3,6 +3,7 @@ import { voiceFor } from './voices.js';
 import { useGLTF } from '@react-three/drei';
 import { clone as skeletonClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import * as THREE from 'three';
+import { fastRaycast } from '../treatment/fastRaycast.js';
 import PlaceholderHead, { Robe } from './PlaceholderHead.jsx';
 import Outfit from './Outfit.jsx';
 import { useOutfitChoice, resolveOutfit } from './outfits.js';
@@ -55,6 +56,7 @@ function finalize(root, entry, quality, shadows, isPlaceholder) {
       })()
     : setupCharacterMaterials(root, { faceMeshName: entry?.faceMeshName, quality, shadows });
   const faceMesh = skinMeshes.find((m) => m.name === entry?.faceMeshName) || skinMeshes[0] || null;
+  fastRaycast(faceMesh);
   let { areas, box } = computeFaceAreas(root, faceMesh ? [faceMesh] : skinMeshes, entry?.areas || {});
   // Anchors measured on the real surface by ASSETS win over our raycast guesses.
   if (entry?.anchors) {
