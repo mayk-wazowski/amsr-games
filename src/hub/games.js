@@ -48,6 +48,17 @@ export const GAMES = [
     load: () => import('../games/smile/SmileGame.jsx'),
   },
   {
+    id: 'pop-perfect',
+    title: 'Pop Perfect',
+    tagline: 'Tap or slide to pop sheet after sheet of squishy bubbles.',
+    path: '/pop-perfect',
+    cover: '/assets/hub/pop-perfect.jpg',
+    color: '#d3c1ff',
+    tags: ['Bubble wrap', 'Pop-it', 'ASMR'],
+    status: 'live',
+    load: () => import('../games/pop/PopGame.jsx'),
+  },
+  {
     id: 'soap-cutting',
     title: 'Soap Cutting',
     tagline: 'Slice crunchy soap cubes and starch blocks into satisfying flakes.',
