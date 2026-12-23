@@ -1087,7 +1087,8 @@
   .icon-tile { width: auto; height: 62px; }
   .play-btn.btn { min-height: 62px; font-size: 22px; }
   .play-block { max-width: none; }
-  .loading-pill { top: calc(14px + var(--safe-top, 0px)); bottom: auto; white-space: nowrap; }
+  .loading-pill { white-space: nowrap; }
+  .loading-pill.on-menu { top: calc(14px + var(--safe-top, 0px)); bottom: auto; }
 }
 
 /* step 3 of the guide points at the button it talks about */
@@ -1103,4 +1104,72 @@
   /* beats the desktop rule for the sandbox, which kept two columns on phones */
   .select-layout.sandbox { grid-template-columns: minmax(0, 1fr); }
   .select-layout.sandbox .grid { grid-template-columns: minmax(0, 1fr) !important; }
+}
+
+/* ================= phones: touch targets, small screens, sideways ================= */
+.outfit-chip { min-height: 44px; padding: 0 14px; cursor: pointer; }
+
+@media (pointer: coarse) {
+  .segmented button { min-height: 44px; }
+  input[type='range'],
+  .pp-sound__row input[type='range'] { height: 44px; min-height: 44px; }
+  .pp-sound__reset { min-height: 44px; }
+  .toggle::before { content: ''; position: absolute; inset: -8px -4px; } /* 44 px to press, same look */
+}
+
+@media (max-width: 760px) {
+  /* the guide is taller than the hint bar: buttons go under the text and the tray moves up */
+  .round-guide { flex-wrap: wrap; justify-content: flex-end; }
+  .round-guide .hint-text { flex: 1 0 100%; }
+  .hud:has(.round-guide) .hud-left { bottom: calc(150px + var(--safe-bottom)); }
+}
+
+@media (max-width: 400px) {
+  .hud-customer { display: none; } /* the pause button must always fit */
+  .hud-top { gap: 6px; }
+}
+
+/* a phone held sideways: tools in a block on the left, everything clear of the face */
+@media (max-height: 480px) and (orientation: landscape) {
+  .hud .hud-left {
+    top: calc(64px + var(--safe-top));
+    bottom: auto;
+    left: calc(8px + var(--safe-left));
+    right: auto;
+    transform: none;
+    display: grid;
+    grid-template-columns: repeat(3, 54px);
+    gap: 5px;
+    padding: 6px;
+    overflow: visible;
+  }
+  .hud:has(.round-guide) .hud-left { bottom: auto; }
+  .hud .hud-left .tool-btn { width: auto; min-height: 48px; padding: 2px 1px; gap: 0; font-size: 11px; border-radius: 12px; }
+  .hud .tool-btn .key { display: none; }
+  .hud .tool-btn .tool-ico { height: 24px; }
+  .hud .tool-btn .tool-ico img { width: 24px; height: 24px; }
+  .hud-customer { padding: 5px 10px 5px 5px; }
+  .hud-right { top: calc(64px + var(--safe-top)); right: calc(8px + var(--safe-right)); transform: none; padding: 5px; gap: 5px; }
+  .hud-right .hide-mobile { display: none; }
+  .hud-bottom {
+    left: calc(200px + var(--safe-left));
+    right: calc(72px + var(--safe-right));
+    bottom: calc(8px + var(--safe-bottom));
+    width: auto;
+    transform: none;
+    align-items: stretch;
+  }
+  .hud-bottom .hint-bar { min-height: 48px; padding: 5px 12px; }
+  .hint-bar .hint-text { font-size: 13px; line-height: 1.3; }
+  .round-guide { flex-wrap: nowrap; }
+  .round-guide .hint-text { flex: 1; }
+  .next-case { min-height: 48px; flex-direction: row; }
+  .speech { top: calc(64px + var(--safe-top)); }
+
+  /* menu: Play and the other choices fit without scrolling */
+  .menu-wrap.menu-simple { gap: 8px; }
+  .play-btn.btn { min-height: 54px; font-size: 21px; }
+  .icon-tile { height: 52px; }
+  .loading-pill,
+  .loading-pill.on-menu { top: calc(10px + var(--safe-top)); bottom: auto; left: auto; right: calc(10px + var(--safe-right)); transform: none; }
 }

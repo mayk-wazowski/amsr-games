@@ -150,7 +150,7 @@ function AuthForms({ online }) {
       />
       {online === false && (
         <div className="chip rose" style={{ padding: 10, lineHeight: 1.4, whiteSpace: 'normal' }}>
-          The account server isn’t reachable. You can keep playing; progress is saved on this device. See README to start the server.
+          Accounts aren’t available right now. You can keep playing: your progress is saved on this device.
         </div>
       )}
       <form className="col" style={{ gap: 12 }} onSubmit={submit}>

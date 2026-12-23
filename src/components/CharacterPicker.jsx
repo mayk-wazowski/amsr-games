@@ -97,8 +97,8 @@ function OutfitChips() {
         {opts.map((o) => (
           <button
             key={o.id}
-            className={`chip ${choice === o.id ? 'mint' : ''}`}
-            style={{ cursor: 'pointer' }}
+            className={`chip outfit-chip ${choice === o.id ? 'mint' : ''}`}
+            aria-pressed={choice === o.id}
             onClick={() => {
               sfx(['ui_click']);
               if (locked(o.id)) return setAsking(o.id);

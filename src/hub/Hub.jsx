@@ -92,7 +92,8 @@ function GameCard({ g }) {
 export default function Hub() {
   useEffect(() => {
     document.title = `${SITE.name} · Free relaxing browser games`;
-    // warm up the first game in the background once the page is idle
+    // warm up the first game in the background once the page is idle; phones wait for a touch, to save data
+    if (navigator.connection?.saveData || window.matchMedia?.('(pointer: coarse)').matches) return;
     const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1500));
     idle(() => GAMES.find((g) => g.status === 'live')?.load?.());
   }, []);

@@ -28,11 +28,13 @@ export function resetGuide() {
   }
 }
 
+const TOUCH = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
+
 const STEPS = [
   { title: 'Pick a tool', text: 'The number on a tool shows how many cases it can clear.' },
   { title: 'Clear your first case', text: 'Press on a ringed spot and follow the arrow, or hold until it finishes.' },
   { title: 'Find the next one', text: 'Press "Next case". It takes you there with the right tool in hand.' },
-  { title: "You've got it", text: 'Drag clear skin to turn the head. Scroll or pinch to zoom. Take your time.' },
+  { title: "You've got it", text: `Drag clear skin to turn the head. ${TOUCH ? 'Pinch' : 'Scroll or pinch'} to zoom. Take your time.` },
 ];
 
 /** First-round guide. Each step moves on by itself when the player does it. */

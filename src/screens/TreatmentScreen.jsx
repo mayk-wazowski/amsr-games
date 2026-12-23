@@ -361,7 +361,9 @@ export default function TreatmentScreen() {
     ? `${hover.name || blemishName(hover.type)}: ${hover.hint || `use the ${TOOLS.find((t) => t.id === hover.tool)?.name || 'right tool'}`}`
     : activeToolDef?.desc
       ? `${activeToolDef.name}: ${activeToolDef.desc}`
-      : 'Pick a tool and press on a case. Scroll to zoom, drag clear skin to turn, double-click to look closer.';
+      : TOUCH
+        ? 'Pick a tool and press on a case. Pinch to zoom, drag clear skin to turn.'
+        : 'Pick a tool and press on a case. Scroll to zoom, drag clear skin to turn, double-click to look closer.';
   const askFinish = () => (left > 0 ? setConfirmFinish(true) : finishTreatment());
 
   if (!customer) return null;

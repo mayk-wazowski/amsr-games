@@ -67,7 +67,7 @@ export default function LoadingScreen() {
   }
   if (screen === 'results') return null;
   return (
-    <div className="loading-pill" role="status">
+    <div className={`loading-pill ${screen === 'menu' ? 'on-menu' : ''}`} role="status">
       <span className="spinner" /> Loading the 3D clinic… {pct}%
     </div>
   );

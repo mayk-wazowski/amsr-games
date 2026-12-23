@@ -21,10 +21,11 @@ body.hub-body {
   backdrop-filter: blur(12px);
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
-.hub-logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; text-decoration: none; }
+.hub-logo { min-height: 44px; display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; text-decoration: none; }
 .hub-mark { width: 28px; height: 28px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff 0 12%, #f2c6b4 13% 60%, #e48d7b 100%); box-shadow: 0 0 18px rgba(242, 198, 180, 0.5); }
 .hub-nav { display: flex; align-items: center; gap: 18px; font-size: 14px; font-weight: 600; }
 .hub-nav a { text-decoration: none; opacity: 0.85; }
+.hub-nav a:not(.hub-account), .hub-footer a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; }
 .hub-nav a:hover { opacity: 1; }
 .hub-account { padding: 11px 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.16); opacity: 1 !important; white-space: nowrap; }
 .hub-top-ad { max-width: 970px; padding: 16px 16px 0; }
@@ -83,9 +84,9 @@ a.hub-card:hover { transform: translateY(-3px); box-shadow: 0 16px 40px rgba(0, 
   margin-top: auto;
   display: flex;
   flex-wrap: wrap;
-  gap: 18px;
+  gap: 4px 14px;
   justify-content: center;
-  padding: 26px 16px;
+  padding: 18px 16px;
   font-size: 13px;
   opacity: 0.7;
   border-top: 1px solid rgba(255, 255, 255, 0.06);

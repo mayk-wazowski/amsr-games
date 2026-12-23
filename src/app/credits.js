@@ -10,6 +10,6 @@ export const CREDITS = [
   },
   {
     what: 'Potted plant',
-    text: '"Diffuse Transmission Plant" by Eric Chadwick / Darmstadt Graphics Group, from the Khronos glTF Sample Assets, licensed under CC BY 4.0 (creativecommons.org/licenses/by/4.0). Textures resized.',
+    text: '"Diffuse Transmission Plant" by Eric Chadwick / Darmstadt Graphics Group, from the Khronos glTF Sample Assets, licensed under CC BY 4.0 (creativecommons.org/licenses/by/4.0). Modified: textures resized, mesh simplified.',
   },
 ];
