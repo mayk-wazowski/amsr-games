@@ -162,45 +162,34 @@ The site name is set once, in `src/hub/site.js`. Add your contact email there to
 
 Everything is ready; nothing shows until you add your AdSense details. Until then every ad space takes no room and no ad script loads. Nothing ever shows a fake ad.
 
-1. Put the site on your own domain and get it approved in AdSense (tips below).
-2. Open `src/ads/config.js` and paste your publisher id into `client` (it looks like `ca-pub-1234567890123456`, from AdSense › Account › Account information).
-3. In AdSense, create one display ad unit per placement (Ads › By ad unit › Display ads) and paste each unit's `data-ad-slot` number into that placement's `slot` in `config.js`.
-4. Replace the line in `public/ads.txt` with the one AdSense gives you (Sites › your site › ads.txt).
-5. In AdSense › Privacy & messaging, turn on Google's consent message for the EEA, UK and Switzerland (Google requires a certified consent tool there; the site's own cookie banner is the fallback for everyone else).
-6. For the interstitial and rewarded ads, Google's H5 games ads (Ad Placement API) must be enabled for your account; until it is, those buttons simply don't appear.
-7. Set `testMode: false`, rebuild (`npm run build`) and upload `dist/`.
+1. Put the site on your own domain and add it in AdSense. Prove it is yours with the meta tag, placed in the `<head>` of `index.html`.
+2. Replace the line in `public/ads.txt` with the one AdSense gives you.
+3. Once approved, paste your publisher id into `client` in `src/ads/config.js`.
+4. Make four display ad units in AdSense and paste their `data-ad-slot` numbers into `units`: `home`, `homeSide`, `results`, `menus`. Several places share a unit.
+5. In AdSense › Privacy & messaging, publish Google's consent message for the EEA, UK and Switzerland. The site has no cookie box of its own.
+6. If you turn on Auto ads in AdSense, use only Anchor and Vignette, and exclude `/pore-perfect`, `/ear-perfect`, `/smile-perfect` and `/pop-perfect`, so no ad can land on a treatment.
+7. Set `gameAds: true` only after Google approves the site for H5 Games Ads. That turns on the full-screen and reward ads.
 
-### Placements (each has its own `on` switch in `config.js`)
+### Where the ads are (each has its own `on` switch in `config.js`)
 
-| Placement | Where | Default |
-|---|---|---|
-| `hubTop` | top banner on the homepage | on |
-| `hubSidebar` | sidebar on the homepage (stacks under the games on phones) | on |
-| `hubInFeed` | ad card after every 3 game cards | on |
-| `stickyAnchor` | bottom banner on the homepage and menus, players can close it | on |
-| `loading` | loading card (only shows if a face takes a moment to load) | on |
-| `results` | results screen, below the actions | on |
-| `picker`, `shop`, `clinic`, `profile`, `leaderboard` | a banner on each screen | on |
-| `interstitial` | full-screen ad between customers every 3 rounds (`everyRounds`), at a natural break, skippable | on |
-| `rewardedDoubleCoins` | "Watch an ad to double your coins" on results | on |
-| `rewardedDailyBonus` | 40 bonus coins once a day (Daily screen) | on |
-| `rewardedOutfitTrial` | try every holiday outfit for 24 hours (off-season outfits show a lock only when this can be offered; if no ad is ready, the outfit is simply free) | on |
-| `rewardedToolUpgrade` | one free tool upgrade a day (Shop) | on |
-| `autoAds` | let Google add extra ads where it fits (also switch on Auto ads in AdSense) | on |
+| Page | Banners |
+|---|---|
+| Homepage | 3 (top, under "Coming soon", end), plus a side one on computers |
+| Results in Pore, Ear and Smile Perfect | 3 (under the score, 150px below the buttons, under "More games") |
+| Shop | 3 (top, halfway, end) |
+| Profile | 3 (top, above the leaderboard, end) |
+| Pore Perfect's customer picker and clinic decorating, Pop Perfect's sheet picker | 1, at the end |
+| Treatments, popping, loading, menus, Freeplay setup, settings, info pages | none |
 
-Rewards are given only when Google reports the ad was watched to the end, and the server pays each reward once per period (a database guard; `server/test/api.test.js` covers it). Web ad networks give the server no proof of a view, so rewards are kept small.
+With `gameAds` on: a skippable full-screen ad every 3 rounds, and reward ads (double coins, daily bonus, outfit trial, tool upgrade). Rewards are given only when Google reports the ad was watched to the end, and the server pays each reward once per period.
 
-### Policy limits these defaults respect, and what to turn down
+### Rules to keep
 
-Defaults are set to the most Google's [AdSense Program policies](https://support.google.com/adsense/answer/48182) and [ad placement policies](https://support.google.com/adsense/answer/1346295) allow for a site like this:
+- No ads during play or next to game controls. See [ad placement policies](https://support.google.com/adsense/answer/1346295).
+- Never more ads than content on a screen, and none on loading or menu screens. See [publisher policies](https://support.google.com/adsense/answer/10502938).
+- No home-made sticky banner on phones. Google allows [those on computers only](https://support.google.com/adsense/answer/10734935).
 
-- **No ads during a treatment**, and none next to game controls, so clicks can't be accidental.
-- Every ad is labelled "Advertisement" and keeps its space, so the page never jumps under a finger.
-- The sticky banner stays under 25% of the screen and can be closed (Better Ads Standards).
-- Full-screen ads only between rounds, via Google's H5 games ads, which also caps how often they show (`data-ad-frequency-hint` is 2 minutes).
-- Rewarded ads are always the player's choice.
-
-If AdSense flags "ads outweigh content" or similar, turn these off first, in this order: `hubInFeed`, `hubSidebar`, the menu-screen banners (`picker`, `profile`, `leaderboard`), then `stickyAnchor`. If it flags accidental clicks, turn off `stickyAnchor` and raise `interstitial.everyRounds`.
+If AdSense flags "more ads than content", turn off in this order: `picker`, `clinic`, the shop and profile banners, `resultsMiddle`, `hubTop`. If it flags accidental clicks, turn off `resultsMiddle` and raise `interstitial.everyRounds`.
 
 ### AdSense approval tips
 

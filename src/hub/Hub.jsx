@@ -3,8 +3,7 @@ import { SITE } from './site.js';
 import { GAMES } from './games.js';
 import PopBubbles from './PopBubbles.jsx';
 import AdSlot from '../ads/AdSlot.jsx';
-import StickyAnchor from '../ads/StickyAnchor.jsx';
-import { ADS, slotReady } from '../ads/config.js';
+import { slotReady } from '../ads/config.js';
 import { getSession } from '../services/auth.js';
 import './hub.css';
 
@@ -55,7 +54,6 @@ export function HubShell({ children }) {
         <a href="/about">About</a>
         <a href="/contact">Contact</a>
       </footer>
-      <StickyAnchor />
     </div>
   );
 }
@@ -101,18 +99,13 @@ export default function Hub() {
     const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1500));
     idle(() => GAMES.find((g) => g.status === 'live')?.load?.());
   }, []);
-  const every = ADS.placements.hubInFeed?.every || 3;
   const sidebar = slotReady('hubSidebar'); // no ad, no empty column
-  const cells = [];
   const last = lastGame();
   const soon = GAMES.filter((g) => g.status !== 'live');
-  GAMES.filter((g) => g.status === 'live').forEach((g, i) => {
-    cells.push(<GameCard key={g.id} g={g} first={i === 0} last={g.id === last} />);
-    if ((i + 1) % every === 0) cells.push(<AdSlot key={`ad-${i}`} placement="hubInFeed" variant="card" className="hub-card-ad" />);
-  });
+  const cells = GAMES.filter((g) => g.status === 'live').map((g, i) => <GameCard key={g.id} g={g} first={i === 0} last={g.id === last} />);
   return (
     <HubShell>
-      <AdSlot placement="hubTop" className="hub-top-ad" />
+      <AdSlot placement="hubTop" variant="wide" className="hub-top-ad" />
       <main className={`hub-main ${sidebar ? '' : 'no-side'}`}>
         <section className="hub-content">
           <div className="hub-hero">
@@ -131,6 +124,7 @@ export default function Hub() {
               </ul>
             </>
           )}
+          <AdSlot placement="hubMiddle" className="ad-spaced" />
           <section className="hub-about">
             <h2>Slow down and play</h2>
             <p>
@@ -141,6 +135,7 @@ export default function Hub() {
               Your progress saves on this device. Create a free account to keep it across devices and show up on the weekly leaderboard.
             </p>
           </section>
+          <AdSlot placement="hubBottom" className="ad-spaced" />
         </section>
         {sidebar && (
           <aside className="hub-side">

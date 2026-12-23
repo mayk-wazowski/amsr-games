@@ -253,7 +253,7 @@ export default function PopGame() {
               ))}
             </ul>
             <button type="button" className="pop-main" onClick={() => setPicking(false)}>Keep popping</button>
-            <AdSlot placement="picker" />
+            <AdSlot placement="picker" className="ad-far" />
           </div>
         )}
       </dialog>

@@ -177,6 +177,11 @@ class AudioManager {
   }
 
   _installUnlock() {
+    // quiet while a full-screen ad plays
+    window.addEventListener('asmr-ad', (e) => {
+      if (!this.ctx || !this.unlocked) return;
+      (e.detail.on ? this.ctx.suspend() : this.ctx.resume()).catch(() => {});
+    });
     const events = ['pointerdown', 'touchend', 'keydown', 'click'];
     const handler = () => {
       this.unlock().then((ok) => {

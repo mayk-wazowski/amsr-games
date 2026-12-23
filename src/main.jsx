@@ -5,7 +5,6 @@ import { createRoot } from 'react-dom/client';
 import Hub from './hub/Hub.jsx';
 import { Privacy, About, Contact } from './hub/Pages.jsx';
 import { findGameByPath } from './hub/games.js';
-import ConsentBanner from './ads/ConsentBanner.jsx';
 
 // Routes: "/" is the game hub (no 3D code), "/privacy", "/about", "/contact" are plain
 // pages, and each game lives on its own path (see src/hub/games.js), loaded only there.
@@ -47,6 +46,5 @@ createRoot(document.getElementById('root')).render(
     <Suspense fallback={<GameLoading />}>
       <Page />
     </Suspense>
-    <ConsentBanner />
   </StrictMode>
 );

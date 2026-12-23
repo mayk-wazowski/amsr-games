@@ -6,7 +6,7 @@ import { assetUrl } from '../../app/assetUrl.js';
 import { CREDITS } from '../../app/credits.js';
 import { loadProfile, startTreatment, saveTreatmentResult, claimAdReward, subscribe } from '../../services/progress.js';
 import AdSlot from '../../ads/AdSlot.jsx';
-import StickyAnchor from '../../ads/StickyAnchor.jsx';
+import ResultsAds from '../../ads/ResultsAds.jsx';
 import RewardedButton from '../../ads/RewardedButton.jsx';
 import { ADS, h5Ready } from '../../ads/config.js';
 import { showInterstitial } from '../../ads/adsense.js';
@@ -538,7 +538,6 @@ export default function EarGame() {
           <h1>Ear <em>Perfect</em></h1>
           {error ? <p role="alert">{error}</p> : <div className="ear-bar"><i style={{ width: `${loaded * 100}%` }} /></div>}
           {error && <a className="ear-btn" href="/">All games</a>}
-          <AdSlot placement="loading" />
         </div>
       )}
 
@@ -581,7 +580,6 @@ export default function EarGame() {
             {CREDITS.filter((c) => c.what !== 'Potted plant').map((c) => <p key={c.what}>{c.text}</p>)}
             <p>A pretend game, not medical advice. Never put tools in a real ear.</p>
           </details>
-          <StickyAnchor />
         </main>
       )}
 
@@ -598,7 +596,6 @@ export default function EarGame() {
             ))}
           </div>
           <button className="ear-btn main" disabled={!faceReady} onClick={() => begin()}>{faceReady ? `Start with ${first(customer)}` : 'Getting ready…'}</button>
-          <AdSlot placement="picker" />
         </main>
       )}
 
@@ -686,6 +683,7 @@ export default function EarGame() {
           <p className="ear-found">
             {KINDS[result.ears[shown].kind].name}, {result.ears[shown].lengthMm} mm{result.ears[shown].surprise ? `, and ${SURPRISES[result.ears[shown].surprise].name}` : ''}
           </p>
+          <AdSlot placement="resultsMiddle" />
           <div className="ear-pay">
             {saved && <span className="ear-chip gold">+{saved.coins * (doubled ? 2 : 1)} coins</span>}
             {saved && <span className="ear-chip">+{saved.xp} XP</span>}
@@ -708,7 +706,7 @@ export default function EarGame() {
           )}
           <button className="ear-btn main" onClick={nextCustomer} disabled={result.saving}>Next customer</button>
           <button className="ear-btn" onClick={() => begin(result.who)} disabled={result.saving}>Clean {first(result.who)}’s ears again</button>
-          <AdSlot placement="results" />
+          <ResultsAds game="ear-perfect" />
         </main>
       )}
     </div>

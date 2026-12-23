@@ -247,7 +247,6 @@ export default function CustomerSelection() {
     <div className="screen dim">
       <div className="screen-body">
         <TopBar title="Choose who to treat" onBack={() => go('menu')} />
-        <AdSlot placement="picker" />
         <div className="tabs">
           {MODES.map((m) => (
             <button
@@ -278,6 +277,7 @@ export default function CustomerSelection() {
             <Detail c={sel} profile={profile} mode={mode} onStart={start} />
           </div>
         )}
+        <AdSlot placement="picker" className="ad-far" />
       </div>
     </div>
   );

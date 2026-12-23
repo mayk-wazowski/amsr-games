@@ -1,38 +1,18 @@
-// Loads Google's ad script once, after the player's cookie choice, and wires up the
-// H5 games ads API (adBreak / adConfig) used for interstitials and rewarded ads.
+// Loads Google's ad script once and wires up the H5 games ads API (adBreak / adConfig)
+// used for full-screen and rewarded ads. Google's own consent message (AdSense > Privacy &
+// messaging) comes with this script and asks players where the law needs it.
 
 import { ADS } from './config.js';
 
-const CONSENT_KEY = 'asmrgames.consent.v1';
 let loading = null;
-
-export function getConsent() {
-  try {
-    return localStorage.getItem(CONSENT_KEY); // 'all' | 'essential' | null
-  } catch {
-    return null;
-  }
-}
-
-export function setConsent(v) {
-  try {
-    localStorage.setItem(CONSENT_KEY, v);
-  } catch {
-    /* private mode */
-  }
-  window.dispatchEvent(new Event('asmr-consent'));
-  if (v) loadAdScript();
-}
 
 export const adsConfigured = () => ADS.enabled && /^ca-pub-\d{10,20}$/.test(ADS.client);
 
-/** Inserts adsbygoogle.js once. Non-personalised ads when the player only allowed essential cookies. */
+/** Inserts adsbygoogle.js once. */
 export function loadAdScript() {
   if (!adsConfigured() || typeof document === 'undefined') return Promise.resolve(false);
-  if (!getConsent()) return Promise.resolve(false);
   if (loading) return loading;
   window.adsbygoogle = window.adsbygoogle || [];
-  if (getConsent() !== 'all') window.adsbygoogle.requestNonPersonalizedAds = 1;
   // H5 games ads helpers (https://developers.google.com/ad-placement)
   window.adBreak = window.adConfig = function adPlacement(o) {
     window.adsbygoogle.push(o);
@@ -46,8 +26,7 @@ export function loadAdScript() {
     s.setAttribute('data-ad-frequency-hint', '120s');
     s.onload = () => {
       try {
-        window.adConfig({ preloadAdBreaks: 'on', sound: 'on' });
-        if (ADS.autoAds) window.adsbygoogle.push({ google_ad_client: ADS.client, enable_page_level_ads: true });
+        if (ADS.gameAds) window.adConfig({ preloadAdBreaks: 'on', sound: 'on' });
       } catch {
         /* ignore */
       }
@@ -59,14 +38,33 @@ export function loadAdScript() {
   return loading;
 }
 
+/** The games go quiet while a full-screen ad plays (AudioManager and the bubble game listen). */
+const quiet = (on) => window.dispatchEvent(new CustomEvent('asmr-ad', { detail: { on } }));
+
 /** A full-screen ad at a natural break. Resolves when it is over (or there was none). */
 export async function showInterstitial(name = 'next-customer') {
-  if (!(await loadAdScript()) || typeof window.adBreak !== 'function') return false;
+  if (!ADS.gameAds || !(await loadAdScript()) || typeof window.adBreak !== 'function') return false;
   return new Promise((resolve) => {
     let done = false;
-    const finish = (v) => { if (!done) { done = true; resolve(v); } };
-    window.adBreak({ type: 'next', name, adBreakDone: (info) => finish(info?.breakStatus === 'viewed') });
-    setTimeout(() => finish(false), 20000);
+    let timer = 0;
+    const finish = (v) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      resolve(v);
+    };
+    // no answer from Google: carry on. Once an ad has started, wait for it to close.
+    timer = setTimeout(() => finish(false), 4000);
+    window.adBreak({
+      type: 'next',
+      name,
+      beforeAd: () => {
+        clearTimeout(timer);
+        quiet(true);
+      },
+      afterAd: () => quiet(false),
+      adBreakDone: (info) => finish(info?.breakStatus === 'viewed'),
+    });
   });
 }
 
@@ -75,12 +73,14 @@ export async function showInterstitial(name = 'next-customer') {
  * Resolves true only when the provider reports the ad was watched to the end.
  */
 export async function prepareRewarded(name, onReady) {
-  if (!(await loadAdScript()) || typeof window.adBreak !== 'function') return false;
+  if (!ADS.gameAds || !(await loadAdScript()) || typeof window.adBreak !== 'function') return false;
   return new Promise((resolve) => {
     let viewed = false;
     window.adBreak({
       type: 'reward',
       name,
+      beforeAd: () => quiet(true),
+      afterAd: () => quiet(false),
       beforeReward: (showAdFn) => onReady?.(showAdFn),
       adViewed: () => { viewed = true; },
       adDismissed: () => { viewed = false; },

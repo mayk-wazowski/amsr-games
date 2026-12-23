@@ -6,6 +6,7 @@ import { CUSTOMERS, TOOLS, sfx } from '../app/modules.js';
 
 const TOOL_OR_CUSTOMER_NAME = (id) => TOOLS.find((t) => t.id === id)?.name || CUSTOMERS.find((c) => c.id === id)?.name || id;
 import AdSlot from '../ads/AdSlot.jsx';
+import ResultsAds from '../ads/ResultsAds.jsx';
 import RewardedButton from '../ads/RewardedButton.jsx';
 import { ADS, h5Ready } from '../ads/config.js';
 import { showInterstitial } from '../ads/adsense.js';
@@ -238,6 +239,8 @@ export default function ResultsScreen() {
             </div>
           </div>
 
+          <AdSlot placement="resultsMiddle" />
+
           <div>
             {result.breakdown?.map((b) => (
               <div key={b.label} className="breakdown-row">
@@ -320,9 +323,7 @@ export default function ResultsScreen() {
               </button>
             </div>
           </div>
-          <div style={{ marginTop: 18 }}>
-            <AdSlot placement="results" />
-          </div>
+          <ResultsAds game="pore-perfect" />
         </div>
       </div>
     </div>

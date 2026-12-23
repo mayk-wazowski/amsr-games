@@ -370,7 +370,7 @@ function Leaderboard() {
   }, [period]);
   return (
     <div className="panel pad col" style={{ gap: 10 }}>
-      <AdSlot placement="leaderboard" />
+      <AdSlot placement="leaderboard" className="ad-spaced" />
       <div className="row">
         <h3 style={{ flex: 1 }}>Leaderboard</h3>
         <Segmented
@@ -422,7 +422,7 @@ export default function ProfileScreen() {
     <div className="screen dim">
       <div className="screen-body">
         <TopBar title="Profile" onBack={() => go('menu')} />
-        <AdSlot placement="profile" />
+        <AdSlot placement="profile" className="ad-spaced" />
         <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', alignItems: 'start' }}>
           <div className="col" style={{ gap: 14 }}>
             {session ? <AccountPanel session={session} profile={profile} /> : <AuthForms online={online} />}
@@ -479,6 +479,7 @@ export default function ProfileScreen() {
             </div>
           </div>
         </div>
+        <AdSlot placement="profileBottom" className="ad-spaced" />
       </div>
     </div>
   );

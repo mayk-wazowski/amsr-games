@@ -86,6 +86,9 @@ function play(id, { rate = 1, volume = 1, pan = 0, jitter = 0.07 } = {}) {
   src.start();
 }
 
+// quiet while a full-screen ad plays
+window.addEventListener('asmr-ad', (e) => (e.detail.on ? sound.pause() : sound.unlock()));
+
 export const sound = {
   load,
   play,

@@ -1,6 +1,8 @@
 .ad-slot {
   position: relative;
   width: 100%;
+  box-sizing: border-box;
+  flex-shrink: 0; /* some panels are fixed-height columns */
   margin: 12px auto;
   padding-top: 16px;
   min-height: 116px; /* reserved, so content never jumps when the ad loads */
@@ -8,8 +10,6 @@
   pointer-events: auto;
 }
 .ad-slot.ad-sidebar { min-height: 616px; max-width: 320px; }
-.ad-slot.ad-card { min-height: 250px; margin: 0; }
-.ad-slot.ad-anchor { margin: 0; min-height: 66px; max-height: 110px; padding-top: 0; }
 .ad-label {
   position: absolute;
   top: 0;
@@ -20,58 +20,13 @@
   opacity: 0.55;
   color: inherit;
 }
-.ad-anchor {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 60;
-  max-height: 25vh;
-  background: rgba(10, 18, 16, 0.92);
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  padding: 4px 36px 4px 8px;
-  backdrop-filter: blur(8px);
-}
-.ad-anchor-close {
-  position: absolute;
-  right: 6px;
-  top: 6px;
-  width: 26px;
-  height: 26px;
-  border-radius: 13px;
-  border: 0;
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
-  font-size: 18px;
-  line-height: 26px;
-  cursor: pointer;
-}
-.consent {
-  position: fixed;
-  left: 12px;
-  right: 12px;
-  bottom: 12px;
-  z-index: 80;
-  max-width: 640px;
-  margin: 0 auto;
-  padding: 14px 16px;
-  border-radius: 16px;
-  background: rgba(14, 24, 22, 0.97);
-  color: #eef6f3;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
-  font: 14px/1.45 system-ui, sans-serif;
-}
-.consent p { margin: 0 0 10px; }
-.consent a { color: #8fe3cf; }
-.consent-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
-.consent-btn {
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: transparent;
-  color: inherit;
-  padding: 9px 14px;
-  border-radius: 10px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.consent-btn.primary { background: #7fe0c4; color: #0d2a23; border-color: transparent; }
+/* keep taps on the game's own buttons away from the ads (Google suggests at least 150px) */
+.ad-results { padding-top: 150px; }
+.ad-more { display: flex; flex-direction: column; gap: 10px; margin: 48px 0; text-align: center; }
+.ad-more a { min-height: 48px; display: grid; place-items: center; border-radius: 18px; color: #0b2e28; font-weight: 800; text-decoration: none; }
+.ad-slot.ad-spaced { margin-top: 48px; margin-bottom: 48px; }
+.ad-slot.ad-far { margin-top: 150px; }
+@media (max-width: 900px) { .ad-slot.ad-sidebar { display: none; } }
+.ad-row { grid-column: 1 / -1; }
+/* a button that floats over the page would cover an ad, which Google forbids */
+.smile-root .ear-card:has(.ad-slot) button.ear-btn.main { position: static; box-shadow: 0 var(--lip) 0 var(--mint-deep); }

@@ -65,7 +65,6 @@ a.hub-card:active { transform: scale(0.98); }
 .hub-soon h3 { margin: 6px 0 0; font-size: 21px; }
 .hub-soon-emoji { font-size: 44px; line-height: 1.1; }
 @media (prefers-reduced-motion: reduce) { .hub-card { transition: none; } }
-.hub-card-ad { border-radius: 20px; background: rgba(255, 255, 255, 0.4); padding: 18px 10px 10px; box-sizing: border-box; }
 .hub-about { margin: 44px auto 8px; max-width: 620px; line-height: 1.6; font-weight: 600; }
 .hub h1, .hub h2, .hub h3 { font-family: 'Bagel Fat One', sans-serif; font-weight: 400; line-height: 1.05; }
 .hub-about p { margin: 0 0 14px; }

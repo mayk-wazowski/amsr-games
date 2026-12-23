@@ -44,9 +44,8 @@ export function Privacy() {
       </ul>
       <h2>Cookies</h2>
       <p>
-        We use a cookie to keep you signed in. With your permission, our advertising partner Google also uses cookies. You choose on your first
-        visit: <i>Accept all</i> allows personalised ads, <i>Only needed cookies</i> means you only see non-personalised ads. To change your choice,
-        clear this site's data in your browser and reload.
+        We use a cookie to keep you signed in. Our advertising partner Google also uses cookies. Where the law requires it, a message from Google
+        asks for your choice on your first visit. To change your choice, clear this site's data in your browser and reload.
       </p>
       <h2>Advertising</h2>
       <p>

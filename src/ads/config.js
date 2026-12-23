@@ -1,41 +1,51 @@
 // Google AdSense settings: the one place to turn ads on.
 //
 // 1. Paste your publisher id (from AdSense > Account > Account information) into `client`.
-// 2. For each placement, create an ad unit in AdSense (Ads > By ad unit > Display ads),
-//    copy its "data-ad-slot" number and paste it into that placement's `slot`.
-// 3. Rebuild (npm run build) and upload the dist folder.
+// 2. Make four ad units in AdSense (Ads > By ad unit > Display ads) and paste each one's
+//    "data-ad-slot" number into `units`. Several places share a unit, which Google allows.
+// 3. Set `gameAds` to true only after Google approves the site for H5 Games Ads.
 //
-// Until `client` is set, every slot stays hidden (it takes no space) and no ad script loads.
-// Nothing here ever shows a fake ad.
-//
-// Every placement has its own `on` switch. All are on, at the most Google's policies allow
-// (see README, "Turning on ads"). If AdSense flags a page, turn the listed ones down first.
-// Ads never show while a face is being treated.
+// Until `client` is set, every spot stays hidden (it takes no space) and no ad script loads.
+// Nothing here ever shows a fake ad. Ads never show while someone is popping or cleaning.
+// Auto ads are switched on in AdSense, not here. Exclude every game's address there, or
+// Google may put an ad over a treatment (see README, "Turning on ads").
 
 export const ADS = {
   enabled: true,
   client: '', // e.g. 'ca-pub-1234567890123456'
-  // Let Google add extra ads where it thinks they fit (Auto ads). Turn it on in your
-  // AdSense account too (Ads > By site > Auto ads). Your own slots still show.
-  autoAds: true,
+  // Full-screen and reward ads. They need Google's separate H5 Games Ads approval.
+  gameAds: false,
   // Shows Google's test ads while you build. Set to false before going live.
   testMode: false,
 
+  units: {
+    home: '',
+    homeSide: '',
+    results: '',
+    menus: '',
+  },
+
   placements: {
-    // game hub (homepage)
-    hubTop: { on: true, slot: '', label: 'Top banner on the homepage' },
-    hubSidebar: { on: true, slot: '', label: 'Sidebar on the homepage (stacks below on phones)' },
-    hubInFeed: { on: true, slot: '', every: 3, label: 'Ad cards between game cards, after every 3 cards' },
-    stickyAnchor: { on: true, slot: '', label: 'Bottom banner on the homepage and menus; players can close it' },
-    // game screens (never during a treatment)
-    loading: { on: true, slot: '', label: 'Loading screen banner' },
-    results: { on: true, slot: '', label: 'Results screen banner, below the before/after photo' },
-    picker: { on: true, slot: '', label: 'Banner on the customer and character picker' },
-    shop: { on: true, slot: '', label: 'Banner in the shop' },
-    clinic: { on: true, slot: '', label: 'Banner on the clinic decorating screen' },
-    profile: { on: true, slot: '', label: 'Banner on the profile screen' },
-    leaderboard: { on: true, slot: '', label: 'Banner above the leaderboard' },
-    // full-screen ad between customers, at a natural break (Google's H5 games ads)
+    // homepage: three banners, plus a tall one at the side on computers
+    hubTop: { on: true, unit: 'home', label: 'Homepage, above the games' },
+    hubMiddle: { on: true, unit: 'home', label: 'Homepage, under "Coming soon"' },
+    hubBottom: { on: true, unit: 'home', label: 'Homepage, at the end' },
+    hubSidebar: { on: true, unit: 'homeSide', label: 'Homepage side column, computers only' },
+    // results screen of Pore, Ear and Smile Perfect: three banners
+    resultsMiddle: { on: true, unit: 'results', label: 'Results, between the score and the details' },
+    results: { on: true, unit: 'results', label: 'Results, well below the buttons' },
+    resultsBottom: { on: true, unit: 'results', label: 'Results, under "More games"' },
+    // Pore Perfect's long screens: three banners each
+    shop: { on: true, unit: 'menus', label: 'Shop, top' },
+    shopMiddle: { on: true, unit: 'menus', label: 'Shop, halfway down the tools' },
+    shopBottom: { on: true, unit: 'menus', label: 'Shop, at the end' },
+    profile: { on: true, unit: 'menus', label: 'Profile, top' },
+    leaderboard: { on: true, unit: 'menus', label: 'Profile, above the leaderboard' },
+    profileBottom: { on: true, unit: 'menus', label: 'Profile, at the end' },
+    // short screens: one each. Google does not allow more ads than content.
+    picker: { on: true, unit: 'menus', label: 'Pore Perfect customer picker and Pop Perfect sheet picker, at the end' },
+    clinic: { on: true, unit: 'menus', label: 'Clinic decorating, at the end' },
+    // full-screen ad between customers, at a natural break
     interstitial: { on: true, everyRounds: 3, label: 'Full-screen ad between customers, every 3 rounds, skippable' },
     // rewarded ads: the player chooses to watch, and gets the reward only when the ad finishes
     rewardedDoubleCoins: { on: true, label: 'Watch an ad to double your coins (results screen)' },
@@ -45,14 +55,17 @@ export const ADS = {
   },
 };
 
-/** True when a display slot should render: ads on, publisher id set, placement on with a slot id. */
+const hasClient = () => !!(ADS.enabled && /^ca-pub-\d{10,20}$/.test(ADS.client));
+
+/** The AdSense ad unit number a banner uses. */
+export const slotId = (name) => ADS.units[ADS.placements[name]?.unit] || '';
+
+/** True when a banner should render: ads on, publisher id set, placement on with a unit number. */
 export function slotReady(name) {
-  const p = ADS.placements[name];
-  return !!(ADS.enabled && /^ca-pub-\d{10,20}$/.test(ADS.client) && p?.on && p.slot);
+  return hasClient() && !!ADS.placements[name]?.on && !!slotId(name);
 }
 
 /** True when the H5 games ads (interstitial / rewarded) may be asked for. */
 export function h5Ready(name) {
-  const p = ADS.placements[name];
-  return !!(ADS.enabled && /^ca-pub-\d{10,20}$/.test(ADS.client) && p?.on);
+  return hasClient() && ADS.gameAds && !!ADS.placements[name]?.on;
 }

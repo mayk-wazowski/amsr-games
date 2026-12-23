@@ -90,7 +90,6 @@ export default function ClinicScreen() {
     <div className="screen" style={{ background: 'linear-gradient(90deg, rgba(8,14,15,0.92) 0%, rgba(8,14,15,0.6) 40%, rgba(8,14,15,0) 65%)' }}>
       <div className="clinic-panel panel">
         <TopBar title="Clinic" onBack={() => go('menu')} showStats={false} right={<CoinPill value={profile?.coins ?? 0} />} />
-        <AdSlot placement="clinic" />
         <p className="small muted" style={{ marginBottom: 12 }}>
           Tap an item to preview it in the room. Your changes save to your profile.
         </p>
@@ -144,6 +143,7 @@ export default function ClinicScreen() {
             </div>
           ))}
         </div>
+        <AdSlot placement="clinic" className="ad-spaced" />
       </div>
     </div>
   );

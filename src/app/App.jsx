@@ -17,9 +17,6 @@ import ShopScreen from '../screens/ShopScreen.jsx';
 import SettingsScreen from '../screens/SettingsScreen.jsx';
 import '../styles/screens.css';
 import '../styles/look.css';
-import StickyAnchor from '../ads/StickyAnchor.jsx';
-
-const ANCHOR_SCREENS = new Set(['menu', 'select', 'freeplay', 'profile', 'clinic', 'shop', 'settings']);
 
 // /pore-perfect?screen=profile opens a screen directly (the hub's Sign in link uses it)
 const START_SCREEN = new URLSearchParams(window.location.search).get('screen');
@@ -149,7 +146,6 @@ export default function App() {
       <div className="ui-layer">
         {Screen && <Screen key={screen} />}
         <LoadingScreen />
-        {ANCHOR_SCREENS.has(screen) && <StickyAnchor />}
         <Toasts />
         {graphicsLost && (
           <Modal title="The picture stopped">

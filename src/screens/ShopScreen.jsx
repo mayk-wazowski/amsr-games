@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import { TopBar } from '../components/common.jsx';
 import { useGame, go, toast, refreshProfile } from '../app/gameStore.js';
@@ -51,7 +51,7 @@ export default function ShopScreen() {
     <div className="screen dim">
       <div className="screen-body">
         <TopBar title="Shop" onBack={() => go('menu')} />
-        <AdSlot placement="shop" />
+        <AdSlot placement="shop" className="ad-spaced" />
         <div className="row wrap" style={{ marginBottom: 16 }}>
           <span className="small muted" style={{ flex: 1 }}>
             Upgraded tools work faster and are more forgiving. Coins come from treatments, daily challenges and achievements.
@@ -79,7 +79,7 @@ export default function ShopScreen() {
           </button>
         </div>
         <div className="grid">
-          {TOOLS.map((t) => {
+          {TOOLS.map((t, i) => {
             const v = info(t.id);
             const unlocked = v ? v.unlocked : (profile?.level || 1) >= (t.unlockLevel || 1);
             const lvl = v?.upgradeLevel ?? 1;
@@ -87,7 +87,9 @@ export default function ShopScreen() {
             const next = v?.nextUpgrade;
             const canUpgrade = v?.upgradable && next && unlocked;
             return (
-              <div key={t.id} className={`card item-card ${unlocked ? '' : 'locked'}`}>
+              <Fragment key={t.id}>
+              {i === Math.ceil(TOOLS.length / 2) && <AdSlot placement="shopMiddle" className="ad-spaced ad-row" />}
+              <div className={`card item-card ${unlocked ? '' : 'locked'}`}>
                 <div className="row">
                   <span
                     style={{ width: 56, height: 56, borderRadius: 16, display: 'grid', placeItems: 'center', background: 'rgba(255,255,255,0.06)', fontSize: 28, flex: 'none' }}
@@ -135,9 +137,11 @@ export default function ShopScreen() {
                   </span>
                 ) : null}
               </div>
+              </Fragment>
             );
           })}
         </div>
+        <AdSlot placement="shopBottom" className="ad-spaced" />
       </div>
     </div>
   );

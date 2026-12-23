@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useProgress } from '@react-three/drei';
 import { useGame } from '../app/gameStore.js';
-import AdSlot from '../ads/AdSlot.jsx';
 
 const TIPS = [
   'Tip: pinch or scroll to zoom right into the pores.',
@@ -66,7 +65,6 @@ export default function LoadingScreen() {
           </div>
           <p className="small muted pulse">Getting your customer ready…</p>
           <p className="small muted">{tip}</p>
-          <AdSlot placement="loading" />
         </div>
       </div>
     );
