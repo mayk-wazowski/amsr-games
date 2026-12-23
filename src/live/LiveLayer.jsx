@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { layerRef } from '../app/treatmentStore.js';
+import { toast } from '../app/gameStore.js';
 import { sfx } from '../app/modules.js';
 import { Modal } from '../components/common.jsx';
 import { cleanSession, listenToChat, savedSession, saveSession } from './chatFeed.js';
-import { LiveQueue, spotFor } from './liveQueue.js';
+import { BONUS_TURN, LiveQueue, WAITS, spotFor } from './liveQueue.js';
 import './live.css';
 
 const STEP = 450; // ms between two new spots
@@ -13,14 +14,25 @@ const FAKE_NAMES = ['Mia', 'Jun', 'Carlo', 'Bea', 'Nico', 'Trish', 'Paolo', 'Kim
 const any = (list) => list[Math.floor(Math.random() * list.length)];
 const fakeName = () => `${any(FAKE_NAMES)}${Math.floor(Math.random() * 90) + 10}`;
 const TESTS = [
-  { label: 'Comment "pimple"', make: () => [{ kind: 'comment', text: 'pimple' }] },
-  { label: 'Comment "blackhead"', make: () => [{ kind: 'comment', text: 'blackhead' }] },
-  { label: 'Follow', make: () => [{ kind: 'follow' }] },
+  { label: 'Like', make: () => [{ kind: 'like' }] },
+  { label: 'Subscribe', make: () => [{ kind: 'follow' }] },
+  { label: 'Say “subbed”', make: () => [{ kind: 'comment', text: 'subbed' }] },
+  { label: 'Say “pimple”', make: () => [{ kind: 'comment', text: 'pimple' }] },
+  { label: 'Say “blackhead”', make: () => [{ kind: 'comment', text: 'blackhead' }] },
   { label: 'Small gift', make: () => [{ kind: 'gift', size: 'small' }] },
   { label: 'Big gift', make: () => [{ kind: 'gift', size: 'big' }] },
   { label: 'Paid sub', make: () => [{ kind: 'member' }] },
-  { label: 'Busy chat', wide: true, make: () => Array.from({ length: 14 }, (_, i) => (i % 5 === 4 ? { kind: 'gift', size: 'small' } : { kind: 'comment', text: any(['pimple', 'blackhead']) })) },
+  { label: 'Busy chat', make: () => Array.from({ length: 14 }, (_, i) => (i % 5 === 4 ? { kind: 'gift', size: 'small' } : i % 2 ? { kind: 'like' } : { kind: 'comment', text: any(['pimple', 'blackhead']) })) },
 ];
+
+// What the line at the top tells viewers, for each app that is live.
+// YouTube tells us about subscribers late or not at all, and Facebook never about likes and follows, so there they type it.
+// Facebook shows posts that ask for likes to fewer people, so the screen doesn't mention "liked" and "followed" (they work).
+const HOW_TO = {
+  youtube: <>Like for a <b>pimple</b>. Subscribe and type <b>subbed</b> for a <b>giant</b> one!</>,
+  tiktok: <>TikTok: like for a <b>pimple</b>. Follow for a <b>giant</b> one!</>,
+  all: <>Type <b>pimple</b> or <b>blackhead</b>. Every 5th one is a <b>giant</b>!</>,
+};
 
 const CHAT_STATE = { connecting: 'Connecting to chat…', on: 'Chat linked', retry: 'No chat link yet, trying again…' };
 
@@ -37,7 +49,7 @@ function LinkChat({ session, state, onLink, onClose }) {
       >
         <ol>
           <li>Install Social Stream Ninja on your computer (it’s free) and open your TikTok, YouTube and Facebook lives in it.</li>
-          <li>In Global settings, under Mechanics, turn on “Enable remote API control” and “Send chat messages to API server”.</li>
+          <li>In Global settings, under Mechanics, turn on “Enable remote API control” and “Send chat messages to API server”. For likes, also turn on “Include individual likes in the event feed” and “Send platform like totals”.</li>
           <li>Copy its session ID and paste it here. Keep the ID off your stream.</li>
         </ol>
         <label>
@@ -59,25 +71,39 @@ function LinkChat({ session, state, onLink, onClose }) {
 /** Everything the Live round adds to the screen: viewers' names, the waiting line and the test buttons. */
 export default function LiveLayer({ running, tucked }) {
   const queue = useRef(null);
-  if (!queue.current) queue.current = new LiveQueue();
+  if (!queue.current) queue.current = new LiveQueue(window.localStorage);
   const [line, setLine] = useState({ n: 0, next: '' });
   const [news, setNews] = useState([]);
   const [session, setSession] = useState(savedSession);
   const [chat, setChat] = useState('connecting');
   const [linking, setLinking] = useState(false);
   const [testing, setTesting] = useState(!session);
+  const [wait, setWait] = useState(() => {
+    const saved = Number(localStorage.getItem('poreperfect.live.wait'));
+    return WAITS.includes(saved) ? saved : 30;
+  });
+  queue.current.wait = wait * 1000;
+  const [regulars, setRegulars] = useState([]); // viewers waiting for their next turn
   const tags = useRef(null);
   const newsId = useRef(0);
 
   const showLine = useCallback(() => {
     const q = queue.current;
-    const first = q.items.find((i) => !i.comment) || q.items[0];
+    const first = q.items.find((i) => !i.free) || q.items[0];
     setLine((l) => (l.n === q.length && l.next === (first?.by || '') ? l : { n: q.length, next: first?.by || '' }));
   }, []);
 
+  const [apps, setApps] = useState(['youtube']); // which on-screen lines to show
   const send = useCallback((evt) => {
-    const said = queue.current.push(evt);
+    if (HOW_TO[evt.platform]) setApps((l) => (l.includes(evt.platform) ? l : [...l, evt.platform]));
+    if (evt.kind === 'likesCounted') {
+      queue.current.likesCounted.add(evt.platform);
+      return;
+    }
+    const said = queue.current.push(evt, evt.at);
     if (!said) return;
+    if (said.repeat && evt.platform !== 'test') return; // quietly
+    if (said.repeat) said.said = 'did that already: nothing new';
     // the newest few wait their turn; a very busy chat skips the oldest small ones
     setNews((list) => {
       const next = [...list, { ...said, id: ++newsId.current }];
@@ -86,6 +112,29 @@ export default function LiveLayer({ running, tucked }) {
     });
     showLine();
   }, [showLine]);
+
+  // test: the same viewer likes and follows twice, and only the first of each counts
+  const sameViewer = () => {
+    const name = fakeName();
+    for (const kind of ['like', 'like', 'follow', 'follow']) send({ kind, name, platform: 'test' });
+  };
+  // test: one viewer who stays for five turns
+  const fiveTurns = () => {
+    const name = fakeName();
+    const end = Date.now();
+    for (let i = 4; i >= 0; i--) send({ kind: 'comment', text: 'pimple', name, platform: 'test', at: end - i * queue.current.wait });
+  };
+  const nextWait = () => {
+    const w = WAITS[(WAITS.indexOf(wait) + 1) % WAITS.length];
+    localStorage.setItem('poreperfect.live.wait', w);
+    setWait(w);
+  };
+  const newStream = () => {
+    queue.current.newStream();
+    setNews([]);
+    showLine();
+    toast('New stream: everyone can like and follow again.', 'info', 2600);
+  };
 
   // the real chat
   useEffect(() => (session ? listenToChat(session, send, setChat) : undefined), [session, send]);
@@ -161,6 +210,20 @@ export default function LiveLayer({ running, tucked }) {
     };
   }, []);
 
+  const [turn, setTurn] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setTurn((t) => t + 1), 6000);
+    return () => clearInterval(id);
+  }, []);
+  const lines = [...apps, 'all'];
+  useEffect(() => {
+    const id = setInterval(() => setRegulars((l) => {
+      const now = queue.current.waiting();
+      return now.length || l.length ? now : l;
+    }), 500);
+    return () => clearInterval(id);
+  }, []);
+
   const now = news[0];
   return (
     <>
@@ -171,13 +234,22 @@ export default function LiveLayer({ running, tucked }) {
             <b>{now.name}</b> {now.said}
           </p>
         ) : (
-          <p className="live-how">
-            Type <b>pimple</b> or <b>blackhead</b>. Follow for a <b>giant</b> one!
-          </p>
+          <p className="live-how">{HOW_TO[lines[turn % lines.length]]}</p>
         )}
       </div>
       {!tucked && (
         <div className="live-low">
+          {regulars.length > 0 && (
+            <ul className="live-turns" aria-label="Next comment turns">
+              {regulars.slice(0, 3).map((v) => (
+                <li key={v.id} className={v.left ? '' : 'ready'}>
+                  <b>{v.name}</b>
+                  {v.left ? `${v.left}s` : v.turn === BONUS_TURN - 1 ? 'giant next!' : 'go again!'}
+                </li>
+              ))}
+              {regulars.length > 3 && <li>+{regulars.length - 3}</li>}
+            </ul>
+          )}
           {line.n > 0 && (
             <p className="live-line">
               <b>{line.n}</b> waiting, next: {line.next}
@@ -190,11 +262,23 @@ export default function LiveLayer({ running, tucked }) {
           {testing && (
             <div className="live-tests" role="group" aria-label="Pretend to be a viewer">
               {TESTS.map((t) => (
-                <button key={t.label} className={`btn ${t.wide ? 'wide' : ''}`} onClick={() => t.make().forEach((e) => send({ ...e, name: fakeName(), platform: 'test' }))}>
+                <button key={t.label} className="btn" onClick={() => t.make().forEach((e) => send({ ...e, name: fakeName(), platform: 'test' }))}>
                   {t.label}
                 </button>
               ))}
-              <button className="btn btn-primary wide" onClick={() => setLinking(true)}>
+              <button className="btn" onClick={sameViewer}>
+                Like twice
+              </button>
+              <button className="btn" onClick={fiveTurns}>
+                5 comments
+              </button>
+              <button className="btn" onClick={nextWait}>
+                Wait: {wait}s
+              </button>
+              <button className="btn" onClick={newStream}>
+                New stream
+              </button>
+              <button className="btn btn-primary" onClick={() => setLinking(true)}>
                 {session ? CHAT_STATE[chat] : 'Link real chat'}
               </button>
             </div>
