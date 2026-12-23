@@ -95,6 +95,8 @@ export function warmTools({ gl, scene, camera, quality }) {
       await nextFrame();
       if (stopped) return;
     }
+    // the room too: furniture outside the view would otherwise build when the camera first turns
+    waits.push(gl.compileAsync(scene, camera));
     await Promise.all(waits);
     // 2. textures, one per frame
     for (const t of texturesOf(holder)) {
@@ -113,6 +115,13 @@ export function warmTools({ gl, scene, camera, quality }) {
       it.removeFromParent();
     }
     holder.removeFromParent();
+    // 4. draw the whole room once, including what is out of view
+    const culled = [];
+    scene.traverse((o) => { if (o.isMesh && o.frustumCulled) culled.push(o); });
+    culled.forEach((o) => { o.frustumCulled = false; });
+    await nextFrame();
+    await nextFrame();
+    culled.forEach((o) => { o.frustumCulled = true; });
     items.forEach((o) => holder.add(o)); // keep them, so their shaders stay
     performance.mark?.('pp:tools-warm');
   };
