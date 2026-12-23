@@ -345,6 +345,11 @@ export class EarEngine {
     });
   }
 
+  /** A tiny tap from the phone, only when the player's own hand did it. */
+  _buzz(ms) {
+    if (!this.auto && !this.reduceMotion) navigator.vibrate?.(ms);
+  }
+
   _express(name, w) {
     for (const m of this.morphs || []) {
       const i = m.morphTargetDictionary[name];
@@ -689,6 +694,7 @@ export class EarEngine {
             this.last.crumb = this.time;
             c.from = c.mesh.position.clone();
             this.fx.play(this.tool === 'suction' ? 'vacuum_slurp' : 'ear_crumb', { pan: this.pan });
+            this._buzz(10);
             this._burst(c.mesh.position, 4, 0.5);
           } else this.fx.play('ear_scrape', { volume: 0.7, pan: this.pan });
         }
@@ -725,6 +731,7 @@ export class EarEngine {
         wall(PLUG_S - 0.4, ((i + 0.5) / n) * TAU, this.mirror, 0.12, v2);
         this._burst(v2, this.def.kind === 'sticky' ? 5 : 11);
         this.fx.play(this.def.kind === 'sticky' ? 'squelch' : 'ear_crackle', { pan: this.pan });
+        this._buzz(14);
       }
       const done = this.sectors.reduce((a, b) => a + b, 0) / n;
       this._report(done);
@@ -752,6 +759,7 @@ export class EarEngine {
           this.grabbed = true;
           this.speed = 0;
           this.fx.play('tweezer_click', { pan: this.pan });
+          this._buzz(10);
           this.fx.play('squelch', { volume: 0.5, pan: this.pan });
           return;
         }
@@ -769,6 +777,7 @@ export class EarEngine {
         if (dy > 0 && this._every('ooze', 0.5)) {
           const wet = this.def.kind === 'sticky' || this.def.kind === 'gum';
           this.fx.play(wet && Math.random() < 0.6 ? 'gunk_ooze' : 'ear_peel', { volume: wet ? 0.55 : 0.8, pan: this.pan });
+          this._buzz(9);
         }
       }
       this._report(this.pull);
@@ -1112,6 +1121,7 @@ export class EarEngine {
       if (t < 1) continue;
       d.visible = false;
       this.fx.play('ear_drop', { pan: this.pan });
+      this._buzz(5);
       this.soft = Math.min(1, this.soft + 1 / this.kind.drops);
       const local = this.wax.group.worldToLocal(d.userData.to.clone());
       for (let i = 0; i < 16; i++) {
