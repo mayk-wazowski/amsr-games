@@ -701,8 +701,9 @@ export class SmileEngine {
   _break(c) {
     const quick = this.time - (this.brokeAt ?? -9) < 2.2;
     this.brokeAt = this.time;
-    this.streak = quick ? Math.min(8, this.streak + 1) : 0;
-    const rate = 1 + this.streak * 0.035; // pieces broken one after the other ring a little higher
+    this.streak = quick ? this.streak + 1 : 0;
+    if (this.streak > 1) this.onEvent('streak', this.streak + 1);
+    const rate = 1 + Math.min(8, this.streak) * 0.035; // pieces broken one after the other ring a little higher
     const soft = c.kind === 'plaque';
     if (this.dust.material !== this.tartar.mats[c.kind]) this._dustLook(c.kind);
     this.fx.play(soft ? 'squelch' : 'smile_crack', { pan: this.pan, rate });

@@ -112,3 +112,10 @@
   .smile-free > p { display: none; }
   .smile-root .smile-faces button { width: 46px; height: 46px; border-radius: 15px; }
 }
+
+/* pieces cracked off one after the other */
+.smile-streak { position: absolute; z-index: 3; left: 0; right: 0; bottom: calc(168px + var(--safe-bottom)); text-align: center; pointer-events: none; }
+.smile-streak b { display: inline-block; font-family: var(--font-display); font-weight: 400; font-size: 34px; line-height: 1.1; color: var(--gold); -webkit-text-stroke: 7px var(--ink); paint-order: stroke fill; animation: smile-crunch 0.28s var(--ease); }
+@keyframes smile-crunch { from { transform: scale(1.5) rotate(-4deg); } }
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) { .smile-streak { bottom: calc(130px + var(--safe-bottom)); } .smile-streak b { font-size: 26px; } }
+@media (prefers-reduced-motion: reduce) { .smile-streak b { animation: none; } }

@@ -246,6 +246,7 @@ export default function SmileGame() {
   const [more, setMore] = useState({});
   const [adding, setAdding] = useState(null); // Freeplay: null, 'add' or 'clear' (all the tartar is gone)
   const [free, setFree] = useState(false);
+  const [streak, setStreak] = useState(null); // pieces cracked off one right after the other
   const [auto, setAuto] = useState(false); // Just watch: the teeth clean themselves
   const visit = useRef(null);
   const lastKind = useRef(null);
@@ -409,6 +410,7 @@ export default function SmileGame() {
     const voice = voiceFor(customer);
     if (name === 'customerReady') setFaceReady(true);
     if (name === 'lost') setLost(true);
+    if (name === 'streak') flash(setStreak, 'streak', data, 1500);
     if (name === 'hint') flash(setHint, 'hint', data, 2600);
     if (name === 'ouch') {
       fx.react(data.mood, voice, { interrupt: true });
@@ -758,6 +760,11 @@ export default function SmileGame() {
         </>
       )}
 
+      {streak && !big && !adding && screen === 'play' && (
+        <div className="smile-streak" aria-hidden="true">
+          <b key={streak}>{streak >= 12 ? 'Crackling' : streak >= 7 ? 'So crunchy' : 'Crunch'} x{streak}</b>
+        </div>
+      )}
       {big && screen === 'play' && (
         <div className="ear-big" role="status">
           <h2>{big.title}</h2>
