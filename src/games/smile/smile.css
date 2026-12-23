@@ -34,3 +34,22 @@
   .smile-root .ear-stars { font-size: 26px; }
   .smile-root .ear-card .ear-btn, .smile-root .ear-card .main { grid-column: 1 / -1; min-height: 46px; }
 }
+
+/* ---------- the shared playful look (see .claude/skills/pore-perfect-ui), with sky blue as this game's accent ---------- */
+.smile-root .smile-title { font-family: var(--font-display); font-weight: 400; font-size: clamp(50px, 14vw, 76px); line-height: 0.92; text-align: center; text-wrap: balance; text-shadow: 0 3px 18px rgba(6, 24, 30, 0.55); }
+.smile-title em { font-style: normal; color: var(--sky); }
+
+/* steps: five teeth that fill up */
+.smile-steps { position: absolute; z-index: 3; left: 50%; top: calc(12px + var(--safe-top)); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 7px 18px; border-radius: 24px; background: var(--panel-solid); pointer-events: none; }
+.smile-steps strong { font-family: var(--font-display); font-weight: 400; font-size: 22px; line-height: 1; white-space: nowrap; }
+.smile-steps ol { display: flex; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.smile-steps li { width: 24px; height: 30px; display: grid; place-items: center; }
+.smile-steps svg { width: 24px; height: 24px; overflow: visible; transition: transform 0.3s var(--ease); }
+.smile-steps .back { fill: var(--panel-raised); }
+.smile-steps .fill { fill: #fff; }
+.smile-steps .now .back { stroke: var(--sky); stroke-width: 2; }
+.smile-steps .now .fill { fill: var(--sky); }
+.smile-steps .now svg { transform: scale(1.18); }
+@media (max-aspect-ratio: 1/1) {
+  .smile-steps { top: calc(66px + var(--safe-top)); }
+}

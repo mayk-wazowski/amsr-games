@@ -52,6 +52,21 @@ function Icon({ name }) {
   );
 }
 
+const TOOTH = 'M12 4.2C10 2.6 4 2 3.4 8c-.4 4 1.7 5.6 2.2 9 .4 2.8.9 5 2.4 5 2.2 0 1.6-6.6 4-6.6s1.8 6.6 4 6.6c1.5 0 2-2.2 2.4-5 .5-3.4 2.6-5 2.2-9C20 2 14 2.6 12 4.2z';
+
+/** One step as a tooth that fills up from the bottom. */
+function ToothStep({ id, full }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <clipPath id={`tooth-${id}`}><rect x="0" width="24" y={22.5 - full * 20.5} height="24" /></clipPath>
+      <path className="back" d={TOOTH} />
+      <path className="fill" d={TOOTH} clipPath={`url(#tooth-${id})`} />
+    </svg>
+  );
+}
+
+const Title = () => <h1 className="smile-title">Smile <em>Perfect</em></h1>;
+
 function Stars({ n }) {
   return (
     <span className="ear-stars" role="img" aria-label={`${n} of 3 stars`}>
@@ -366,7 +381,7 @@ export default function SmileGame() {
 
       {screen === 'loading' && (
         <div className="ear-load">
-          <h1>Smile Perfect</h1>
+          <Title />
           {error ? <p role="alert">{error}</p> : <div className="ear-bar"><i style={{ width: `${loaded * 100}%` }} /></div>}
           {error && <a className="ear-btn" href="/">All games</a>}
           <AdSlot placement="loading" />
@@ -405,7 +420,7 @@ export default function SmileGame() {
 
       {screen === 'menu' && (
         <main className="ear-menu">
-          <h1>Smile Perfect</h1>
+          <Title />
           <p>Crack off the tartar, polish away the stains and make every tooth shine.</p>
           <button className="ear-btn main" disabled={!faceReady} onClick={() => begin()}>
             {faceReady ? `Play with ${first(customer)}` : 'Getting ready…'}
@@ -440,15 +455,17 @@ export default function SmileGame() {
 
       {screen === 'play' && mouth && (
         <>
-          <div className="ear-status">
-            <strong>{KINDS[mouth.kind].name}</strong>
+          <div className="smile-steps">
+            <strong>{hud.stage === 'done' ? 'All clean!' : info.label}</strong>
             <ol>
-              {STAGES.map((s, i) => (
-                <li key={s} className={i < stageIndex || hud.stage === 'done' ? 'done' : i === stageIndex ? 'now' : ''}>
-                  <span>{STAGE_INFO[s].label}</span>
-                  <i><b style={{ width: `${i < stageIndex || hud.stage === 'done' ? 100 : i === stageIndex ? hud.progress * 100 : 0}%` }} /></i>
-                </li>
-              ))}
+              {STAGES.map((st, i) => {
+                const full = i < stageIndex || hud.stage === 'done' ? 1 : i === stageIndex ? hud.progress : 0;
+                return (
+                  <li key={st} className={full === 1 ? 'done' : i === stageIndex ? 'now' : ''} aria-label={`${STAGE_INFO[st].label}: ${Math.round(full * 100)}%`}>
+                    <ToothStep id={st} full={full} />
+                  </li>
+                );
+              })}
             </ol>
           </div>
           {!big && hud.stage !== 'done' && (
