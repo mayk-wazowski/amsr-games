@@ -654,13 +654,16 @@ class AudioManager {
     this._emit();
     if (!isBrowser) return;
     clearTimeout(this._saveTimer);
-    this._saveTimer = setTimeout(() => {
-      try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(this.settings));
-      } catch {
-        /* storage full or blocked */
-      }
-    }, 250);
+    this._saveTimer = setTimeout(() => this._save(), 250);
+  }
+
+  _save() {
+    clearTimeout(this._saveTimer);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(this.settings));
+    } catch {
+      /* storage full or blocked */
+    }
   }
 
   /** category: one of CATEGORIES, or 'master'. value: 0..1 (slider position). */
@@ -684,6 +687,7 @@ class AudioManager {
   mute(muted = true) {
     this.settings.muted = !!muted;
     this._changed();
+    if (isBrowser) this._save(); // at once: the player may leave for another game right away
   }
 
   toggleMute() {

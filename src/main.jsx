@@ -32,6 +32,13 @@ function GameLoading() {
 }
 
 const game = findGameByPath(path);
+if (game) {
+  try {
+    localStorage.setItem('asmrgames.last', game.id); // the home page offers it again
+  } catch {
+    /* optional */
+  }
+}
 const Page = game ? lazy(game.load) : PAGES[path] || NotFound;
 
 createRoot(document.getElementById('root')).render(

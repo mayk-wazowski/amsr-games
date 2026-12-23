@@ -10,9 +10,10 @@ import CameraController from './CameraController.jsx';
 import { snapshot } from './snapshot.js';
 import { themeById, DEFAULT_DECORATIONS, DEFAULT_THEME } from './clinicThemes.js';
 import CharacterModel from '../character/CharacterModel.jsx';
+import TouchLens from './TouchLens.jsx';
 import ToolWarmup from './ToolWarmup.jsx';
 import CharacterRig from '../character/CharacterRig.jsx';
-import { useGame, setCharacter } from '../../app/gameStore.js';
+import { useGame, gameStore, setCharacter } from '../../app/gameStore.js';
 import { useSettings, QUALITY, QUALITY_STEPS, guessQuality } from '../../app/settings.js';
 
 /** The quality actually in use (Auto resolves to low / medium / high). */
@@ -110,6 +111,7 @@ function Scene({ graphics }) {
       <ToolWarmup ready={!!root} quality={graphics} />
       <CameraController />
       <SnapshotBridge />
+      <TouchLens />
     </>
   );
 }
@@ -138,6 +140,8 @@ export default function GameCanvas() {
         gl.toneMapping = THREE.ACESFilmicToneMapping;
         gl.toneMappingExposure = 1.02;
         gl.outputColorSpace = THREE.SRGBColorSpace;
+        // a phone short of memory can drop the 3D picture: say so instead of showing a black screen
+        gl.domElement.addEventListener('webglcontextlost', () => gl.domElement.isConnected && gameStore.setState({ graphicsLost: true }));
       }}
       onContextMenu={(e) => e.preventDefault()}
     >

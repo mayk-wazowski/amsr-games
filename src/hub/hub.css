@@ -94,3 +94,22 @@ a.hub-card:active { transform: scale(0.98); }
   .hub-nav a[href='/'] { display: none; } /* the logo already goes there */
   .hub-logo { white-space: nowrap; font-size: 22px; }
 }
+
+/* a sheet of bubbles to pop */
+.hub-pop { margin: 48px 0 8px; text-align: center; }
+.hub-pop h2 { font-size: 30px; margin: 0 0 16px; }
+.pop-sheet { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; max-width: 430px; margin: 0 auto; padding: 16px; border-radius: 34px; background: #6fd3b6; }
+.pop-sheet button { aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; background: radial-gradient(circle at 34% 28%, #fff 0 9%, #ffe3d6 13%, #ffb99f 62%, #f59a7d); box-shadow: 0 4px 0 #3fa88a; transition: transform 0.12s; }
+.pop-sheet button:active { transform: scale(0.9); }
+.pop-sheet button.popped { cursor: default; background: radial-gradient(circle at 50% 60%, #7cdcc1 0 40%, #56bb9d 75%); box-shadow: inset 0 4px 5px rgba(11, 46, 40, 0.3); animation: pop-squish 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes pop-squish { 0% { transform: scale(1.22); } 45% { transform: scale(0.82); } }
+.pop-again { margin-top: 12px; min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: #0b2e28; color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+.pop-again:focus-visible, .pop-sheet button:focus-visible { outline: 3px solid #0b2e28; outline-offset: 3px; }
+@media (max-width: 359px) { .pop-sheet { padding: 8px; gap: 4px; } }
+@media (prefers-reduced-motion: reduce) { .pop-sheet button.popped { animation: none; } }
+@media (max-width: 359px) {
+  .hub-header { padding: 12px; gap: 6px; }
+  .hub-logo { font-size: 19px; gap: 7px; }
+  .hub-nav { gap: 4px; }
+  .hub-account { padding: 11px; }
+}

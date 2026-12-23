@@ -31,6 +31,7 @@ const defaults = () => ({
   hud: 'full', // 'full' | 'minimal'
   showHints: true,
   autoTool: false, // pressing a case picks the right tool by itself
+  touchLens: true, // close-up bubble above the finger on touch screens
   cameraSpeed: 1,
   reduceMotion: false,
   showFps: false,

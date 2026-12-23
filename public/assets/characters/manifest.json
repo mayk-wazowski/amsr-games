@@ -234,6 +234,7 @@
     },
     "customer_f01": {
       "url": "/assets/characters/customer_f01.glb",
+      "urlLite": "/assets/characters/customer_f01_lite.glb",
       "portrait": "/assets/characters/portraits/model_customer_f01.webp",
       "label": "Woman, blonde hair in a ponytail",
       "scale": 1,
@@ -378,6 +379,7 @@
     },
     "customer_f03": {
       "url": "/assets/characters/customer_f03.glb",
+      "urlLite": "/assets/characters/customer_f03_lite.glb",
       "portrait": "/assets/characters/portraits/model_customer_f03.webp",
       "label": "Woman, long black hair with side bangs",
       "scale": 1,
@@ -522,6 +524,7 @@
     },
     "customer_f05": {
       "url": "/assets/characters/customer_f05.glb",
+      "urlLite": "/assets/characters/customer_f05_lite.glb",
       "portrait": "/assets/characters/portraits/model_customer_f05.webp",
       "label": "Woman, dark bob",
       "scale": 1,
@@ -666,6 +669,7 @@
     },
     "customer_f11": {
       "url": "/assets/characters/customer_f11.glb",
+      "urlLite": "/assets/characters/customer_f11_lite.glb",
       "portrait": "/assets/characters/portraits/model_customer_f11.webp",
       "label": "Woman, dark hair pulled back",
       "scale": 1,
@@ -810,6 +814,7 @@
     },
     "customer_f12": {
       "url": "/assets/characters/customer_f12.glb",
+      "urlLite": "/assets/characters/customer_f12_lite.glb",
       "portrait": "/assets/characters/portraits/model_customer_f12.webp",
       "label": "Woman, brown hair with bangs, lip piercing",
       "scale": 1,
@@ -954,6 +959,7 @@
     },
     "customer_m04": {
       "url": "/assets/characters/customer_m04.glb",
+      "urlLite": "/assets/characters/customer_m04_lite.glb",
       "portrait": "/assets/characters/portraits/model_customer_m04.webp",
       "label": "Man, curly hair and stubble",
       "scale": 1,
@@ -1098,6 +1104,7 @@
     },
     "customer_m05": {
       "url": "/assets/characters/customer_m05.glb",
+      "urlLite": "/assets/characters/customer_m05_lite.glb",
       "portrait": "/assets/characters/portraits/model_customer_m05.webp",
       "label": "Older man, short grey hair and beard",
       "scale": 1,
@@ -1242,6 +1249,7 @@
     },
     "customer_m09": {
       "url": "/assets/characters/customer_m09.glb",
+      "urlLite": "/assets/characters/customer_m09_lite.glb",
       "portrait": "/assets/characters/portraits/model_customer_m09.webp",
       "label": "Man, dark hair tied back",
       "scale": 1,
@@ -1386,6 +1394,7 @@
     },
     "customer_m10": {
       "url": "/assets/characters/customer_m10.glb",
+      "urlLite": "/assets/characters/customer_m10_lite.glb",
       "portrait": "/assets/characters/portraits/model_customer_m10.webp",
       "label": "Man, short black hair",
       "scale": 1,
@@ -1530,6 +1539,7 @@
     },
     "customer_m12": {
       "url": "/assets/characters/customer_m12.glb",
+      "urlLite": "/assets/characters/customer_m12_lite.glb",
       "portrait": "/assets/characters/portraits/model_customer_m12.webp",
       "label": "Man, very short hair",
       "scale": 1,

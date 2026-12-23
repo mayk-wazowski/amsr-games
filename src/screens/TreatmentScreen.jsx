@@ -380,6 +380,21 @@ export default function TreatmentScreen() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  // the phone's Back button: close what is open, then pause, then leave
+  const backRef = useRef();
+  backRef.current = () => {
+    if (adding) setAdding(null);
+    else if (confirmFinish) setConfirmFinish(false);
+    else if (hidden) setHidden(false);
+    else if (paused) go('menu');
+    else setPaused(true);
+  };
+  useEffect(() => {
+    const onBack = () => backRef.current();
+    window.addEventListener('pp:back', onBack);
+    return () => window.removeEventListener('pp:back', onBack);
+  }, []);
+
   /* ---------- derived ---------- */
   const total = counts.total || plannedTotal;
   const left = Math.max(0, total - counts.done);

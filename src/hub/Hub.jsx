@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { SITE } from './site.js';
 import { GAMES } from './games.js';
+import PopBubbles from './PopBubbles.jsx';
 import AdSlot from '../ads/AdSlot.jsx';
 import StickyAnchor from '../ads/StickyAnchor.jsx';
 import { ADS, slotReady } from '../ads/config.js';
@@ -59,16 +60,24 @@ export function HubShell({ children }) {
   );
 }
 
-function GameCard({ g }) {
+const lastGame = () => {
+  try {
+    return localStorage.getItem('asmrgames.last');
+  } catch {
+    return null;
+  }
+};
+
+function GameCard({ g, first, last }) {
   return (
     <a className="hub-card" href={g.path} style={{ background: g.color }} onMouseEnter={() => g.load?.()} onTouchStart={() => g.load?.()}>
       <div className="hub-cover">
-        <img src={asset(g.cover)} alt="" loading="lazy" />
+        <img src={asset(g.cover)} alt="" loading={first ? 'eager' : 'lazy'} fetchPriority={first ? 'high' : undefined} width="960" height="600" />
       </div>
       <div className="hub-card-body">
         <h2>{g.title}</h2>
         <p>{g.tagline}</p>
-        <span className="hub-play">Play</span>
+        <span className="hub-play">{last ? 'Play again' : 'Play'}</span>
       </div>
     </a>
   );
@@ -95,9 +104,10 @@ export default function Hub() {
   const every = ADS.placements.hubInFeed?.every || 3;
   const sidebar = slotReady('hubSidebar'); // no ad, no empty column
   const cells = [];
+  const last = lastGame();
   const soon = GAMES.filter((g) => g.status !== 'live');
   GAMES.filter((g) => g.status === 'live').forEach((g, i) => {
-    cells.push(<GameCard key={g.id} g={g} />);
+    cells.push(<GameCard key={g.id} g={g} first={i === 0} last={g.id === last} />);
     if ((i + 1) % every === 0) cells.push(<AdSlot key={`ad-${i}`} placement="hubInFeed" variant="card" className="hub-card-ad" />);
   });
   return (
@@ -110,6 +120,7 @@ export default function Hub() {
             <p>{SITE.tagline}</p>
           </div>
           <div className="hub-grid">{cells}</div>
+          <PopBubbles />
           {soon.length > 0 && (
             <>
               <h2 className="hub-soon-title">Coming soon</h2>

@@ -88,8 +88,11 @@ function finalize(root, entry, quality, shadows, isPlaceholder) {
   return root;
 }
 
+// phones get the light files: a third of the download and much less graphics memory
+const PHONE = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches && Math.min(window.screen.width, window.screen.height) < 600;
+
 function GLBHead({ entry, quality, shadows, onReady }) {
-  const url = quality === 'low' && entry.urlLite ? entry.urlLite : entry.url;
+  const url = (quality === 'low' || PHONE) && entry.urlLite ? entry.urlLite : entry.url;
   const gltf = useGLTF(abs(url), DRACO);
   const holder = useRef();
   const [neck, setNeck] = useState(null);

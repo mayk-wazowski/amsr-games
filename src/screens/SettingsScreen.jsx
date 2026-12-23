@@ -87,6 +87,9 @@ export default function SettingsScreen() {
           <Row label="Auto tool" sub="Press any case and the right tool is picked for you.">
             <Toggle on={s.autoTool} onChange={(v) => updateSettings({ autoTool: v })} label="Auto tool" />
           </Row>
+          <Row label="Close-up bubble" sub="On touch screens, shows what is under your finger while you press.">
+            <Toggle on={s.touchLens} onChange={(v) => updateSettings({ touchLens: v })} label="Close-up bubble" />
+          </Row>
           <Row label="First-round guide" sub="Shows the short how-to again in your next round.">
             <button
               className="btn"

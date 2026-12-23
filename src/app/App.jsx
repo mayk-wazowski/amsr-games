@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import GameCanvas from '../game/scene/GameCanvas.jsx';
-import { Toasts } from '../components/common.jsx';
-import { useGame, refreshProfile, refreshSession, gameStore } from './gameStore.js';
+import { Modal, Toasts } from '../components/common.jsx';
+import { useGame, refreshProfile, refreshSession, gameStore, go } from './gameStore.js';
 import { audio, loopSfx, progress } from './modules.js';
 import { applyAudioSettings } from './settings.js';
 import LoadingScreen from '../screens/LoadingScreen.jsx';
@@ -78,8 +78,29 @@ function useAudioBoot(screen) {
   }, [unlocked, screen]);
 }
 
+/** The phone's Back button goes to the menu (or pauses a round) before it leaves the game. */
+function useBackButton(screen) {
+  useEffect(() => {
+    if (screen !== 'menu' && !window.history.state?.pp) window.history.pushState({ pp: true }, '');
+  }, [screen]);
+  useEffect(() => {
+    const onBack = () => {
+      const now = gameStore.getState().screen;
+      if (now === 'menu') window.history.back(); // the step we added is used up: leave as asked
+      else if (now === 'treatment') {
+        window.history.pushState({ pp: true }, '');
+        window.dispatchEvent(new Event('pp:back'));
+      } else go('menu');
+    };
+    window.addEventListener('popstate', onBack);
+    return () => window.removeEventListener('popstate', onBack);
+  }, []);
+}
+
 export default function App() {
   const screen = useGame((s) => s.screen);
+  const graphicsLost = useGame((s) => s.graphicsLost);
+  useBackButton(screen);
   const Screen = SCREENS[screen];
   useAudioBoot(screen);
 
@@ -123,6 +144,14 @@ export default function App() {
         <LoadingScreen />
         {ANCHOR_SCREENS.has(screen) && <StickyAnchor />}
         <Toasts />
+        {graphicsLost && (
+          <Modal title="The picture stopped">
+            <p style={{ lineHeight: 1.5, marginBottom: 14 }}>Your phone ran low on graphics memory. Your coins and level are safe.</p>
+            <button className="btn btn-primary btn-lg btn-block" onClick={() => window.location.reload()}>
+              Start again
+            </button>
+          </Modal>
+        )}
       </div>
     </div>
   );

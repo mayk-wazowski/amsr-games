@@ -22,6 +22,7 @@ export const gameStore = createStore({
   previewTheme: null,
   previewDecorations: null,
   menuOrbit: true,
+  graphicsLost: false, // the browser dropped the 3D picture
   characterFor: null, // the customer that face was picked for
   characterId: null, // face picked for the current customer (null = their suggested face)
   menuCustomerId: null,
