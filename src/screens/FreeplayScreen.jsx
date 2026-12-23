@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import { TopBar } from '../components/common.jsx';
+import CountPicker, { sumCounts as sum } from '../components/CountPicker.jsx';
 import CharacterPicker from '../components/CharacterPicker.jsx';
 import { useGame, gameStore, startTreatment, go } from '../app/gameStore.js';
-import { CUSTOMERS, BLEMISH_TYPES, TOOLS, sfx } from '../app/modules.js';
+import { CUSTOMERS, BLEMISH_TYPES, sfx } from '../app/modules.js';
 import { useToolIcons } from '../app/toolIcons.js';
 import { loadCharacters, suggestedCharacter } from '../game/character/characters.js';
 import { FREEPLAY_KINDS, FREEPLAY_MAX, randomCounts } from '../game/data/caseMix.js';
 
 const KEY = 'poreperfect.freeplay.v1';
-const sum = (counts) => Object.values(counts).reduce((a, n) => a + n, 0);
 
 /** The last setup on this device, or a medium mix the first time. */
 function loadCounts() {
@@ -27,65 +27,24 @@ function loadCounts() {
   return randomCounts(14);
 }
 
-/** Quick picks plus a − and + for every kind of case. Used here and by "Add" during a round. */
-export function CasePicker({ counts, onChange, max = FREEPLAY_MAX, compact = false }) {
+/** The shared list with this game's kinds. Used here and by "Add" during a round. */
+export function CasePicker({ counts, onChange, max = FREEPLAY_MAX, adding = false }) {
   const icons = useToolIcons();
-  const total = sum(counts);
-  const quick = [
-    { label: 'A few', n: () => 6 },
-    { label: 'A lot', n: () => 14 },
-    { label: compact ? 'Fill it up' : 'Full face', n: () => max },
-    { label: 'Surprise me', n: () => 4 + Math.floor(Math.random() * (FREEPLAY_MAX - 3)) },
-  ];
-  const bump = (type, d) => {
-    sfx(['ui_click']);
-    onChange({ ...counts, [type]: Math.max(0, (counts[type] || 0) + d) });
-  };
   return (
-    <div className={`case-picker ${compact ? 'compact' : ''}`}>
-      <div className="quick-row">
-        {quick.map((q) => (
-          <button
-            key={q.label}
-            className="btn"
-            onClick={() => {
-              sfx(['ui_click']);
-              onChange(randomCounts(Math.min(max, q.n())));
-            }}
-          >
-            {q.label}
-          </button>
-        ))}
-      </div>
-      <div className="row case-total">
-        <span aria-live="polite">
-          {total} of {max}
-          {total >= max ? ' (full)' : ''}
-        </span>
-        <button className="btn btn-ghost" disabled={!total} onClick={() => onChange({})}>
-          Clear all
-        </button>
-      </div>
-      <ul className="case-list">
-        {FREEPLAY_KINDS.map(({ type, label, max: most }) => {
-          const n = counts[type] || 0;
-          const tool = BLEMISH_TYPES?.[type]?.tools?.[0];
-          return (
-            <li key={type} className={n ? 'on' : ''}>
-              {icons[tool] ? <img src={icons[tool]} alt="" title={TOOLS.find((t) => t.id === tool)?.name} /> : <span className="case-dot" />}
-              <span className="case-name">{label}</span>
-              <button className="btn btn-icon" disabled={!n} onClick={() => bump(type, -1)} aria-label={`Fewer ${label.toLowerCase()}`}>
-                −
-              </button>
-              <span className="case-n">{n}</span>
-              <button className="btn btn-icon" disabled={n >= most || total >= max} onClick={() => bump(type, 1)} aria-label={`More ${label.toLowerCase()}`}>
-                +
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
+    <CountPicker
+      kinds={FREEPLAY_KINDS.map((k) => ({ ...k, icon: icons[BLEMISH_TYPES?.[k.type]?.tools?.[0]] }))}
+      counts={counts}
+      onChange={onChange}
+      onClick={() => sfx(['ui_click'])}
+      max={max}
+      random={randomCounts}
+      quick={[
+        { label: 'A few', n: () => 6 },
+        { label: 'A lot', n: () => 14 },
+        { label: adding ? 'Fill it up' : 'Full face', n: () => max },
+        { label: 'Surprise me', n: () => 4 + Math.floor(Math.random() * (FREEPLAY_MAX - 3)) },
+      ]}
+    />
   );
 }
 

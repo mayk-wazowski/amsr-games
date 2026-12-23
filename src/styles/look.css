@@ -164,24 +164,7 @@ h1, h2, h3, h4,
 .freeplay { max-width: 860px; }
 .freeplay .screen-header { margin-bottom: 8px; }
 .freeplay-intro { font-size: 16px; font-weight: 600; margin-bottom: 16px; }
-.case-picker { margin-bottom: 20px; }
-.quick-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.quick-row .btn { padding: 8px 4px; white-space: normal; line-height: 1.15; border-radius: 18px; min-height: 52px; color: var(--ink); background: var(--peach); }
-.quick-row .btn:nth-child(2) { background: var(--gold); }
-.quick-row .btn:nth-child(3) { background: var(--sky); }
-.quick-row .btn:nth-child(4) { background: var(--lilac); }
-.case-total { justify-content: space-between; margin: 10px 4px 4px; font-weight: 800; }
-.case-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 8px; }
-.case-list li { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-radius: 20px; background: var(--panel-solid); }
-.case-list li.on { background: var(--panel-raised); }
-.case-list img, .case-dot { width: 30px; height: 30px; object-fit: contain; flex: none; }
-.case-list li:not(.on) img { opacity: 0.55; }
-.case-name { flex: 1; min-width: 0; font-weight: 800; font-size: 16px; line-height: 1.15; }
-.case-n { width: 28px; text-align: center; font-family: var(--font-display); font-size: 22px; }
-.case-list .btn-icon { font-size: 24px; background: rgba(255, 255, 255, 0.12); }
-.case-list .btn-icon:disabled { background: rgba(255, 255, 255, 0.04); color: var(--text-2); }
 .freeplay-go { position: sticky; bottom: calc(-18px - var(--safe-bottom)); z-index: 2; display: grid; gap: 10px; margin: 18px 0 calc(-18px - var(--safe-bottom)); padding: 14px 0 calc(18px + var(--safe-bottom)); background: linear-gradient(0deg, #0a2521 78%, transparent); }
-.modal .case-picker { margin-bottom: 0; }
 .modal .freeplay-go { bottom: -24px; margin: 0; padding-bottom: 22px; background: linear-gradient(0deg, #0e2c28 82%, transparent); }
 .hud .hud-right .add-btn { flex-direction: column; gap: 0; width: 44px; min-height: 54px; padding: 4px 0; border-radius: 14px; font-size: 13px; margin-bottom: 4px; --lip: 4px; }
 @media (max-height: 480px) and (orientation: landscape) {
@@ -195,7 +178,4 @@ h1, h2, h3, h4,
 @media (max-width: 420px) {
   .modal { padding: 16px; }
   .modal .freeplay-go { bottom: -16px; padding-bottom: 14px; }
-  .modal .case-list li { gap: 6px; padding: 5px 6px 5px 8px; }
-  .modal .case-list img, .modal .case-dot { width: 22px; height: 22px; }
-  .modal .case-name { font-size: 15px; }
 }

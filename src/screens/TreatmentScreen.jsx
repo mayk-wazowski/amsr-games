@@ -595,7 +595,7 @@ export default function TreatmentScreen() {
       {adding && (
         <Modal title={adding === 'clear' ? 'All clear!' : 'Add more'} onClose={() => setAdding(null)}>
           <div className="col" style={{ gap: 12 }}>
-            <CasePicker counts={more} onChange={setMore} max={layerRef.current?.roomForMore?.() ?? 24} compact />
+            <CasePicker counts={more} onChange={setMore} max={layerRef.current?.roomForMore?.() ?? 24} adding />
             <div className="freeplay-go">
               <AddButton counts={more} onClick={addMore} />
               {adding === 'clear' && (

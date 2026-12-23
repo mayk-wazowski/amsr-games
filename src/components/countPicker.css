@@ -1,0 +1,27 @@
+/* Freeplay's list. Needs only variables.css, so any game can use it. */
+.count-picker { container-type: inline-size; margin-bottom: 20px; color: var(--text-0); font-family: var(--font); text-align: left; }
+.count-picker button { border: 0; font: inherit; font-weight: 800; color: inherit; cursor: pointer; pointer-events: auto; }
+.count-picker button:active:not(:disabled) { transform: scale(0.96); }
+.count-picker button:disabled { cursor: not-allowed; }
+.count-picker .quick-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.count-picker .quick-row button { min-height: 52px; padding: 8px 3px; border-radius: 18px; font-size: 15px; line-height: 1.15; color: var(--ink); background: var(--peach); }
+.count-picker .quick-row button:nth-child(2) { background: var(--gold); }
+.count-picker .quick-row button:nth-child(3) { background: var(--sky); }
+.count-picker .quick-row button:nth-child(4) { background: var(--lilac); }
+.count-total { display: flex; align-items: center; justify-content: space-between; margin: 8px 4px 4px; font-weight: 800; }
+.count-total button { min-height: 44px; padding: 0 12px; border-radius: 999px; background: none; font-size: 15px; }
+.count-total button:disabled { opacity: 0.45; }
+.count-picker ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 8px; }
+.count-picker li { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-radius: 20px; background: var(--panel-solid); }
+.count-picker li.on { background: var(--panel-raised); }
+.count-picker li img, .count-icon { width: 30px; height: 30px; object-fit: contain; flex: none; }
+.count-picker li:not(.on) img { opacity: 0.55; }
+.count-name { flex: 1; min-width: 0; font-weight: 800; font-size: 16px; line-height: 1.15; }
+.count-n { width: 28px; text-align: center; font-family: var(--font-display); font-size: 22px; }
+.count-picker .count-step { width: 44px; height: 44px; flex: none; border-radius: 14px; font-size: 24px; line-height: 1; background: rgba(255, 255, 255, 0.12); }
+.count-picker .count-step:disabled { background: rgba(255, 255, 255, 0.04); color: var(--text-2); }
+@container (max-width: 310px) {
+  .count-picker li { gap: 6px; padding: 5px 6px 5px 8px; }
+  .count-picker li img, .count-icon { width: 22px; height: 22px; }
+  .count-name { font-size: 15px; }
+}
