@@ -1183,7 +1183,7 @@ export class SmileEngine {
 
   _placeCue() {
     this.target = this._next();
-    const show = this.target && this.trophyT < 0 && this.tool === STAGE_INFO[this.stage]?.tool && !(this.pointer.down && this.stage !== 'scrape');
+    const show = this.target && this.trophyT < 0 && !this.auto && this.tool === STAGE_INFO[this.stage]?.tool && !(this.pointer.down && this.stage !== 'scrape');
     this.cue.visible = !!show;
     if (!show) return;
     this.cue.position.copy(this.target.mesh.position);
@@ -1339,6 +1339,65 @@ export class SmileEngine {
     wp.needsUpdate = true;
   }
 
+  // ---------------------------------------------------------------- just watch
+
+  /** An invisible hand that uses the same finger moves as a player. */
+  _autoplay(dt) {
+    const p = this.pointer;
+    const w = this.canvas.clientWidth || 1;
+    const h = this.canvas.clientHeight || 1;
+    const a = (this.hand ||= { x: w * 0.6, y: h * 0.6, turn: 0, wait: 1, stage: '' });
+    if (a.stage !== this.stage) {
+      a.stage = this.stage;
+      a.wait = 1.6;
+      if (p.down) this.pointerUp();
+    }
+    a.wait -= dt;
+    a.turn += dt;
+    const t = this.held || this.target;
+    if (!t || this.trophyT >= 0 || this.stage === 'done') {
+      if (p.down) this.pointerUp();
+      return;
+    }
+    v3.copy(t.mesh.position).project(this.camera);
+    const x = ((v3.x + 1) / 2) * w;
+    const y = ((1 - v3.y) / 2) * h;
+    const cm = w / this._across();
+    let to;
+    let press = a.wait <= 0;
+    if (this.held) {
+      // pull the food slowly down and out
+      to = [a.x + cm * dt * 0.5, a.y + cm * dt * 1.3];
+      if (this.held.grab !== undefined && to[1] > h * 0.92) press = false;
+    } else {
+      // lift the hand when the work is near the edge, so the view can follow
+      const seen = x > w * 0.12 && x < w * 0.88 && y > h * 0.16 && y < h * 0.78;
+      if (!seen && a.wait <= 0) {
+        press = false;
+        a.wait = 0.7;
+      }
+      const wide = { scrape: 0.13, food: 0, polish: 0.42, rinse: 0.5, suction: 0.3 }[this.stage] * cm;
+      const pace = this.stage === 'scrape' ? 13 : 4.2;
+      to = [x + Math.sin(a.turn * pace) * wide, y + Math.cos(a.turn * pace * 0.61) * wide * 0.55];
+      if (this.stage === 'scrape' || this.stage === 'food') press &&= Math.hypot(x - a.x, y - a.y) < cm * 0.3;
+    }
+    const k = this.held ? 1 : 1 - Math.exp(-dt * (this.stage === 'scrape' && p.down ? 22 : 6));
+    a.x = clamp(lerp(a.x, to[0], k), 4, w - 4);
+    a.y = clamp(lerp(a.y, to[1], k), 4, h - 4);
+    this.pointerMove(a.x, a.y);
+    if (press && !p.down) this.pointerDown(a.x, a.y, true);
+    else if (!press && p.down) {
+      this.pointerUp();
+      a.wait = Math.max(a.wait, 0.5);
+    }
+  }
+
+  setAuto(on) {
+    if (this.auto && !on) this.pointerUp();
+    this.auto = on;
+    this.hand = null;
+  }
+
   // ---------------------------------------------------------------- loop
 
   resize() {
@@ -1376,6 +1435,7 @@ export class SmileEngine {
       return;
     }
     this._placeCamera(dt);
+    if (this.auto) this._autoplay(dt);
     if (this.trophyT >= 0) this._stepTrophy(dt);
     else this._work(dt);
     this._life(dt);

@@ -74,7 +74,7 @@
 .smile-shelf ul { display: grid; grid-template-columns: repeat(9, minmax(0, 36px)); gap: 4px; width: 100%; justify-content: center; margin: 0; padding: 0; list-style: none; }
 .smile-shelf li { aspect-ratio: 1; display: grid; place-items: center; border-radius: 11px; background: rgba(255, 255, 255, 0.1); color: var(--text-1); font-weight: 800; font-size: 17px; line-height: 1; }
 .smile-shelf .have { background: #fff; }
-.smile-shelf .fresh { background: var(--gold); animation: smile-found 0.7s var(--ease) 0.5s backwards; }
+.smile-shelf .fresh { box-shadow: 0 0 0 3px var(--gold); animation: smile-found 0.7s var(--ease) 0.5s backwards; }
 @keyframes smile-found { from { transform: scale(0.2) rotate(-40deg); } 60% { transform: scale(1.35) rotate(8deg); } }
 @media (prefers-reduced-motion: reduce) { .smile-shelf .fresh { animation: none; } }
 
@@ -96,7 +96,9 @@
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) {
   .smile-menu .smile-shelf { display: none; }
   .smile-root .ear-panel.smile-free { width: min(560px, 66vw); top: calc(62px + var(--safe-top)); bottom: 8px; left: 12px; gap: 8px; padding: 10px 12px 12px; border-radius: 24px; background: var(--panel-solid); }
-  .smile-root .smile-free .ear-btn.main { min-height: 50px; }
+  .smile-root .smile-free { display: grid; grid-template-columns: 2fr 1fr; grid-template-rows: minmax(0, 1fr) auto; }
+  .smile-root .smile-free .smile-scroll { grid-column: 1 / -1; }
+  .smile-root .smile-free .ear-btn { min-height: 50px; }
   .smile-root .smile-free h2 { display: none; }
   .smile-root .smile-sheet .ear-card .ear-btn { min-height: 44px; }
   .smile-root .smile-sheet .ear-card h2 { font-size: 24px; }

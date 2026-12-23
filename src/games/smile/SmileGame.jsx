@@ -246,6 +246,7 @@ export default function SmileGame() {
   const [more, setMore] = useState({});
   const [adding, setAdding] = useState(null); // Freeplay: null, 'add' or 'clear' (all the tartar is gone)
   const [free, setFree] = useState(false);
+  const [auto, setAuto] = useState(false); // Just watch: the teeth clean themselves
   const visit = useRef(null);
   const lastKind = useRef(null);
   const timers = useRef({});
@@ -333,7 +334,7 @@ export default function SmileGame() {
 
   // ------------------------------------------------------------- visit
   const begin = useCallback(
-    async (who = customer, own = null) => {
+    async (who = customer, own = null, watch = false) => {
       if (busy.current) return;
       busy.current = true;
       fx.play('ui_confirm');
@@ -346,6 +347,8 @@ export default function SmileGame() {
       const mine = { def, who, startedAt: Date.now() };
       visit.current = mine;
       setFree(!!own);
+      setAuto(watch);
+      e.setAuto(watch);
       setAdding(null);
       setFresh(null);
       setResult(null);
@@ -417,29 +420,36 @@ export default function SmileGame() {
       timers.current.relief = setTimeout(() => fx.react('relief', voice), 700);
       flash(setBig, 'big', { title: 'Got it!', sub: `${data.kindName}, ${data.lengthMm} mm` }, data.hidden ? 1500 : 2300);
     }
-    if (name === 'clear') {
+    if (name === 'clear' && auto) eng.current.goOn();
+    else if (name === 'clear') {
       setMore(randomCounts(8));
       setAdding('clear');
     }
     if (name === 'surprise') {
       const have = readFound();
-      if (!have.includes(data)) {
+      if (!have.includes(data) && !auto) {
         const next = [...have, data];
         stored(FOUND_KEY, next);
         setFound(next);
         setFresh(data);
       }
-      flash(setBig, 'big', { title: 'What’s that?', sub: `It’s ${SURPRISES[data].name}!${have.includes(data) ? '' : ' New treasure!'}` }, 2700);
+      flash(setBig, 'big', { title: 'What’s that?', sub: `It’s ${SURPRISES[data].name}!${have.includes(data) || auto ? '' : ' New treasure!'}` }, 2700);
     }
     if (name === 'done' && visit.current) {
       flash(setBubble, 'bubble', THANKS[Math.floor(Math.random() * THANKS.length)], 3200);
       fx.react('content', voice);
-      timers.current.next = setTimeout(() => visit.current && finishVisit(data), 4200);
+      timers.current.next = setTimeout(() => {
+        if (!visit.current) return;
+        if (eng.current.auto) begin(PEOPLE[(PEOPLE.findIndex((c) => c.id === visit.current.who.id) + 1) % PEOPLE.length], randomCounts(10), true);
+        else finishVisit(data);
+      }, 4200);
     }
   };
 
   const leave = () => {
     setAdding(null);
+    setAuto(false);
+    eng.current.setAuto(false);
     visit.current = null;
     clearTimeout(timers.current.next);
     eng.current.showHead();
@@ -506,6 +516,13 @@ export default function SmileGame() {
   };
   const onDown = (e) => {
     if (screen !== 'play' || e.button > 0) return;
+    if (auto) {
+      // the first touch takes over
+      setAuto(false);
+      eng.current.setAuto(false);
+      flash(setHint, 'hint', 'Your turn!', 2000);
+      return;
+    }
     e.currentTarget.setPointerCapture?.(e.pointerId);
     touches.current.set(e.pointerId, at(e));
     if (touches.current.size === 2) {
@@ -521,12 +538,12 @@ export default function SmileGame() {
       eng.current.setZoom(pinch.current.z + (spread() / pinch.current.d - 1) * 2.4);
       return;
     }
-    if (!pinch.current) eng.current?.pointerMove(...at(e));
+    if (!pinch.current && !auto) eng.current?.pointerMove(...at(e));
   };
   const onUp = (e) => {
     touches.current.delete(e.pointerId);
     if (touches.current.size === 0) pinch.current = null;
-    eng.current?.pointerUp();
+    if (!auto) eng.current?.pointerUp();
   };
 
   useEffect(() => {
@@ -538,7 +555,7 @@ export default function SmileGame() {
     };
     const key = (e) => {
       const t = TOOLS[Number(e.key) - 1];
-      if (t) pickTool(t.id);
+      if (t && !auto) pickTool(t.id);
       if (e.key === '+' || e.key === '=') eng.current.setZoom(eng.current.zoom + 0.4);
       if (e.key === '-') eng.current.setZoom(eng.current.zoom - 0.4);
     };
@@ -551,7 +568,28 @@ export default function SmileGame() {
       pinch.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [screen]);
+  }, [screen, auto]);
+
+  // keep the phone's screen on while watching
+  useEffect(() => {
+    if (!auto) return undefined;
+    let live = true;
+    let lock = null;
+    const ask = () => {
+      if (document.visibilityState !== 'visible') return;
+      navigator.wakeLock?.request('screen').then((l) => {
+        if (live) lock = l;
+        else l.release();
+      }).catch(() => {});
+    };
+    ask();
+    document.addEventListener('visibilitychange', ask);
+    return () => {
+      live = false;
+      lock?.release().catch(() => {});
+      document.removeEventListener('visibilitychange', ask);
+    };
+  }, [auto]);
 
   const stageIndex = STAGES.indexOf(hud.stage);
   const info = STAGE_INFO[hud.stage];
@@ -559,7 +597,7 @@ export default function SmileGame() {
 
   return (
     <div className={`ear-root smile-root is-${screen}`}>
-      <canvas ref={canvas} className="ear-canvas" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onPointerLeave={() => eng.current && (eng.current.pointer.inside = false)} onContextMenu={(e) => e.preventDefault()} />
+      <canvas ref={canvas} className="ear-canvas" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onPointerLeave={() => eng.current && !auto && (eng.current.pointer.inside = false)} onContextMenu={(e) => e.preventDefault()} />
       <div className="ear-iris" />
 
       {screen === 'loading' && (
@@ -656,10 +694,11 @@ export default function SmileGame() {
           <button className="ear-btn main" disabled={!faceReady || !sumCounts(counts)} onClick={() => begin(customer, counts)}>
             {!sumCounts(counts) ? 'Add some tartar first' : faceReady ? 'Play' : 'Getting ready…'}
           </button>
+          <button className="ear-btn calm" disabled={!faceReady || !sumCounts(counts)} onClick={() => begin(customer, counts, true)}>Just watch</button>
         </main>
       )}
 
-      {screen === 'play' && free && hud.stage === 'scrape' && !adding && !big && (
+      {screen === 'play' && free && !auto && hud.stage === 'scrape' && !adding && !big && (
         <button className="ear-chip smile-add" onClick={() => { eng.current.pointerUp(); setMore({}); setAdding('add'); fx.play('ui_click'); }}>+ Add</button>
       )}
       {screen === 'play' && adding && (
@@ -692,18 +731,19 @@ export default function SmileGame() {
               })}
             </ol>
           </div>
-          {!big && hud.stage !== 'done' && (
+          {auto && <p className="ear-hint ear-watch">Watching. Tap to take over</p>}
+          {!auto && !big && hud.stage !== 'done' && (
             <p className="ear-hint" role="status">{hint || info?.hint}</p>
           )}
-          <nav className="ear-tools" aria-label="Tools">
+          {!auto && <nav className="ear-tools" aria-label="Tools">
             {TOOLS.map((t) => (
               <button key={t.id} className={`${hud.tool === t.id ? 'on' : ''} ${info?.tool === t.id ? 'next' : ''}`} aria-pressed={hud.tool === t.id} onClick={() => pickTool(t.id)}>
                 <Icon name={t.icon} />
                 <span>{t.name}</span>
               </button>
             ))}
-          </nav>
-          {hud.stage === 'scrape' && hud.progress === 0 && !hint && <p className="ear-kind">{mouth.free ? 'Your own mix. Rub each piece until it cracks off.' : `${KINDS[mouth.kind].name}. ${KINDS[mouth.kind].tip}`}</p>}
+          </nav>}
+          {!auto && hud.stage === 'scrape' && hud.progress === 0 && !hint && <p className="ear-kind">{mouth.free ? 'Your own mix. Rub each piece until it cracks off.' : `${KINDS[mouth.kind].name}. ${KINDS[mouth.kind].tip}`}</p>}
         </>
       )}
 

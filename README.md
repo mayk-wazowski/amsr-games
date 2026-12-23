@@ -77,6 +77,7 @@ The second game, at `/ear-perfect`. A visit cleans the left ear, then the right:
 The third game, at `/smile-perfect`. One visit cleans a whole mouth: scrape off the tartar, pick out food, polish, rinse, suction. Keys: **1** to **5** pick a tool, scroll or pinch (or **+** / **-**) zooms.
 
 - Code: `src/games/smile/`. `cases.js` has the kinds of tartar, the surprises and the steps; `mouth.js` builds the 3D mouth; `engine.js` is the game; `SmileGame.jsx` is the screens. It shares styles, noise helpers and three tools with `src/games/ear/`.
+- **Freeplay** puts the player's own mix on the teeth (up to 20 patches, no coins or XP). **Just watch** in Freeplay cleans by itself until the first touch. Treasures found are kept on the device.
 - Sounds: `public/assets/audio/smile/`, made by `src/games/smile/audio/generate_smile_sounds.py`.
 - Coins and XP are shared (mode `smile`), with the same rules as Ear Perfect. Restart the account server after updating.
 
