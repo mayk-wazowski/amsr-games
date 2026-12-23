@@ -423,8 +423,9 @@ export default function SmileGame() {
           <Title />
           <p>Crack off the tartar, polish away the stains and make every tooth shine.</p>
           <button className="ear-btn main" disabled={!faceReady} onClick={() => begin()}>
-            {faceReady ? `Play with ${first(customer)}` : 'Getting ready…'}
+            {faceReady ? 'Play' : 'Getting ready…'}
           </button>
+          <div className="ear-next"><img src={assetUrl(customer.portrait)} alt="" />{first(customer)} is waiting</div>
           <button className="ear-btn" onClick={() => { fx.play('ui_click'); setScreen('pick'); }}>Choose a customer</button>
           <small>Best with headphones: sounds move with your hand, left and right.</small>
           <details>
