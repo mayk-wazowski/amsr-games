@@ -5,9 +5,26 @@ import * as THREE from 'three';
 const DEFAULT_POS = new THREE.Vector3(0, 0.02, 0.64);
 const DEFAULT_TARGET = new THREE.Vector3(0, 0.005, 0);
 
-// Phones: step back and lift the face, so the chin isn't behind the tool tray.
+// Phones: the whole head fits between the top bar (or the Live message) and the buttons below.
 let narrowView = false;
-const NARROW = { distance: 0.8, lift: 0.05 };
+let headroom = 66; // px kept free above the head
+let headTop = 0.125; // top of this customer's hair, in metres
+const CHIN = -0.125;
+const FOOT = 180; // px kept free below the chin
+const HALF_FACE = 0.112;
+const TAN = Math.tan(THREE.MathUtils.degToRad(15)); // half of the camera's 30 degree view
+function phoneFraming() {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const top = Math.min(headTop, 0.155); // very big hair may go under the bar
+  const perMetre = Math.min((h - headroom - FOOT) / (top - CHIN), w / 2 / HALF_FACE);
+  const distance = THREE.MathUtils.clamp(h / perMetre / (2 * TAN) + 0.05, 0.6, 1.2);
+  const scale = h / (2 * TAN * (distance - 0.05));
+  // extra room goes mostly above the head, so the end of the shoulders never shows
+  const y = headroom + Math.max(0, h - headroom - FOOT - (top - CHIN) * scale) * 0.75;
+  const middle = top - (h / 2 - y) / scale; // the height that belongs at the middle of the screen
+  return { distance, lift: DEFAULT_TARGET.y - middle };
+}
 
 let controls = null;
 let lockCount = 0;
@@ -94,11 +111,21 @@ export const cameraApi = {
   setNarrow(v) {
     narrowView = !!v;
   },
+  setHeadTop(y) {
+    headTop = y || 0.125;
+  },
+  /** Free pixels above the head on phones; the Live message needs more. */
+  setHeadroom(px = 66) {
+    if (px === headroom) return;
+    headroom = px;
+    cameraApi.reset(true);
+  },
 
   reset(enableTransition = true) {
     if (!controls) return;
-    controls.setFocalOffset(0, narrowView ? NARROW.lift : 0, 0, enableTransition);
-    controls.setLookAt(DEFAULT_POS.x, DEFAULT_POS.y, narrowView ? NARROW.distance : DEFAULT_POS.z, DEFAULT_TARGET.x, DEFAULT_TARGET.y, DEFAULT_TARGET.z, enableTransition);
+    const phone = narrowView ? phoneFraming() : null;
+    controls.setFocalOffset(0, phone ? phone.lift : 0, 0, enableTransition);
+    controls.setLookAt(DEFAULT_POS.x, DEFAULT_POS.y, phone ? phone.distance : DEFAULT_POS.z, DEFAULT_TARGET.x, DEFAULT_TARGET.y, DEFAULT_TARGET.z, enableTransition);
   },
 
   /** Zoom toward the centre of the view. step > 0 moves closer (a share of the distance). */

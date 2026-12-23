@@ -8,6 +8,7 @@ import Outfit from './Outfit.jsx';
 import { useOutfitChoice, resolveOutfit } from './outfits.js';
 import { setupCharacterMaterials } from './skinMaterials.js';
 import { computeFaceAreas, skinBox } from './faceAreas.js';
+import { smoothHead } from './smoothHead.js';
 
 import { assetUrl } from '../../app/assetUrl.js';
 
@@ -101,6 +102,7 @@ function GLBHead({ entry, quality, shadows, onReady }) {
 
   const model = useMemo(() => {
     const obj = skeletonClone(gltf.scene);
+    smoothHead(obj, entry);
     // Fit the model: manifest values win, otherwise scale the head to ~24 cm and center it.
     if (entry.rotation) obj.rotation.set(...entry.rotation.map((d) => (Math.abs(d) > 6.3 ? THREE.MathUtils.degToRad(d) : d)));
     obj.updateMatrixWorld(true);

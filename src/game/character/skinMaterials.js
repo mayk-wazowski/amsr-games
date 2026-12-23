@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { matteHair } from './smoothHead.js';
 
 const SKIN_RE = /(skin|face|head|body|ear|neck|scalp|nose|cheek|torso|arm|hand)/i;
 const NOT_SKIN_RE = /(eye|cornea|iris|pupil|sclera|teeth|tooth|tongue|gum|hair|brow|lash|beard|cloth|shirt|robe|towel|cap)/i;
@@ -70,6 +71,7 @@ export function setupCharacterMaterials(root, { faceMeshName, quality = 'medium'
         return makeSkinMaterial(m, quality);
       });
       o.material = Array.isArray(o.material) ? next : next[0];
+      if (o.geometry.attributes.ppScalp) next.forEach((m) => matteHair(m, '0.86 * vPPScalp', true));
       o.userData.isSkin = true;
       skinMeshes.push(o);
     } else if (EYE_RE.test(name)) {
@@ -90,6 +92,7 @@ export function setupCharacterMaterials(root, { faceMeshName, quality = 'medium'
           m.depthWrite = !lash;
         }
         m.roughness = Math.max(m.roughness ?? 0.6, 0.55);
+        matteHair(m, '0.75');
       });
       o.castShadow = false;
     }

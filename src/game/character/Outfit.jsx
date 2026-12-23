@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { assetUrl } from '../../app/assetUrl.js';
 import { useGame } from '../../app/gameStore.js';
+import { makeScarf, makeTinsel } from './neckWrap.js';
 
 
 class Quiet extends Component {
@@ -40,7 +41,36 @@ function boxIn(space, meshes) {
   return out;
 }
 
-function Piece({ url, fit, yOffset = 0, shadows, slot, rootRef }) {
+// pieces that are shaped around the neck: how, and which of the model's materials each part uses
+const WRAPS = {
+  christmas_scarf: { make: makeScarf, materials: ['Knit_Christmas'] },
+  newyear_boa: { make: makeTinsel, materials: ['Gold_Sparkle', 'Gold_Feather'] },
+};
+
+function wrapNeck(g, { make, materials }, { space, root, shadows, ...fit }) {
+  const mats = {};
+  g.traverse((o) => {
+    if (o.isMesh) mats[o.material.name] = o.material;
+  });
+  const body = [];
+  root.traverse((o) => o.isMesh && !/hair/i.test(o.name) && body.push(o));
+  const holder = new THREE.Group();
+  make({ space, meshes: body, ...fit }).forEach((geo, i) => {
+    const m = new THREE.Mesh(geo, mats[materials[Math.min(i, materials.length - 1)]]);
+    m.material.side = THREE.DoubleSide;
+    m.castShadow = shadows;
+    m.receiveShadow = true;
+    m.raycast = () => {};
+    holder.add(m);
+  });
+  g.clear();
+  g.position.set(0, 0, 0);
+  g.rotation.set(0, 0, 0);
+  g.scale.set(1, 1, 1);
+  g.add(holder);
+}
+
+function Piece({ id, url, fit, yOffset = 0, shadows, slot, rootRef }) {
   const { scene } = useGLTF(assetUrl(url), assetUrl('/draco/'));
   const obj = useMemo(() => {
     const c = scene.clone(true);
@@ -109,7 +139,11 @@ function Piece({ url, fit, yOffset = 0, shadows, slot, rootRef }) {
       const top = Math.max(head.max.y, hairBox ? hairBox.max.y : -Infinity);
       g.position.y += top - headH * 0.05 - piece.min.y;
     } else if (slot === 'neck') {
-      // thinner and snug under the chin
+      const wrap = WRAPS[id];
+      if (wrap) {
+        wrapNeck(g, wrap, { space, root, chinY: chin.y, headH, cz: p[2], shadows });
+        return;
+      }
       g.scale.set(g.scale.x * 0.84, g.scale.y * 0.6, g.scale.z * 0.84);
       g.traverse((o) => { if (/fringe/i.test(o.name)) o.visible = false; }); // the hanging block read as a box
       g.updateMatrixWorld(true);
@@ -151,7 +185,7 @@ export default function Outfit({ outfits, eventId, modelId, shadows = true, root
         fits[pc.slot] && !(working && pc.slot.startsWith('crown')) ? (
           <Quiet key={pc.id}>
             <Suspense fallback={null}>
-              <Piece key={`${modelId}-${pc.id}`} url={pc.url} fit={fits[pc.slot]} yOffset={pc.yOffset || 0} shadows={shadows} slot={pc.slot} rootRef={rootRef} />
+              <Piece key={`${modelId}-${pc.id}`} id={pc.id} url={pc.url} fit={fits[pc.slot]} yOffset={pc.yOffset || 0} shadows={shadows} slot={pc.slot} rootRef={rootRef} />
             </Suspense>
           </Quiet>
         ) : null

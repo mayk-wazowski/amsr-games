@@ -24,7 +24,7 @@
 .live-link label { display: grid; gap: 6px; font-weight: 800; }
 .live-link input { min-height: 48px; padding: 8px 14px; border: 0; border-radius: 14px; background: #f1faf6; color: var(--ink); font: 700 17px var(--font); }
 @media (max-height: 500px) {
-  .live-top { top: calc(58px + var(--safe-top)); left: 28%; right: 28%; }
+  .live-top { top: calc(68px + var(--safe-top)); left: calc(12px + var(--safe-left)); right: 66%; justify-content: flex-start; }
   .live-low { max-width: 440px; margin: 0; left: auto; bottom: calc(66px + var(--safe-bottom)); justify-content: flex-end; }
     .live-tests { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; padding: 7px; }
   .live-tests .btn { min-height: 40px; font-size: 13px; padding: 4px; }

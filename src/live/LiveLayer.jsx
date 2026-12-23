@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { layerRef } from '../app/treatmentStore.js';
 import { toast } from '../app/gameStore.js';
+import { cameraApi } from '../game/scene/cameraApi.js';
 import { sfx } from '../app/modules.js';
 import { Modal } from '../components/common.jsx';
 import { cleanSession, listenToChat, savedSession, saveSession } from './chatFeed.js';
@@ -95,6 +96,12 @@ export default function LiveLayer({ running, tucked }) {
   // a busy chat sends hundreds of events a second: the screen updates a few times a second at most
   const later = useRef({ timer: 0, news: [] });
   useEffect(() => () => clearTimeout(later.current.timer), []);
+
+  // the message gets its own room above the head
+  useEffect(() => {
+    cameraApi.setHeadroom(122);
+    return () => cameraApi.setHeadroom();
+  }, []);
   const refresh = useCallback(() => {
     const l = later.current;
     l.timer ||= setTimeout(() => {
