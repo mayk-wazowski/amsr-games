@@ -42,7 +42,7 @@ export const STAGES = ['scrape', 'food', 'polish', 'rinse', 'suction'];
 export const STAGE_INFO = {
   scrape: { label: 'Scrape', tool: 'scaler', hint: 'Rub back and forth on the tartar' },
   food: { label: 'Pick', tool: 'tweezers', hint: 'Hold a food bit and drag it out' },
-  polish: { label: 'Polish', tool: 'polish', hint: 'Hold and sweep the brush over the teeth' },
-  rinse: { label: 'Rinse', tool: 'rinse', hint: 'Sweep the water until the foam is gone' },
+  polish: { label: 'Polish', tool: 'polish', hint: 'Hold and sweep over the teeth' },
+  rinse: { label: 'Rinse', tool: 'rinse', hint: 'Hold and wash the foam away' },
   suction: { label: 'Suction', tool: 'suction', hint: 'Press and hold on the water' },
 };

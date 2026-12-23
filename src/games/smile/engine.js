@@ -26,7 +26,6 @@ const v2 = new THREE.Vector3();
 const v3 = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
 const Z = new THREE.Vector3(0, 0, 1);
-const FAR = new THREE.Vector3(0, 0, -60);
 
 function sprite(draw) {
   const c = document.createElement('canvas');
@@ -57,17 +56,21 @@ const glintTexture = () =>
 
 export class SmileEngine {
   /** onState(patch): stage, progress, tool... onEvent(name, data): ouch, pop, done... fx: sounds. */
-  constructor(canvas, { onState, onEvent, fx, reduceMotion = false }) {
+  constructor(canvas, { onState, onEvent, fx, reduceMotion = false, lite = false }) {
     this.canvas = canvas;
     this.onState = onState;
     this.onEvent = onEvent;
     this.fx = fx;
     this.reduceMotion = reduceMotion;
+    this.lite = lite; // phones: cheaper surfaces, and shadows drawn every other frame
+    this.shadowEvery = lite ? 2 : 1;
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.gl.toneMapping = THREE.ACESFilmicToneMapping;
     this.gl.toneMappingExposure = 1.05;
     this.gl.shadowMap.enabled = true;
     this.gl.shadowMap.type = THREE.PCFShadowMap;
+    this.gl.shadowMap.autoUpdate = false;
+    canvas.addEventListener('webglcontextlost', (this.onLost = () => !this.disposed && this.onEvent('lost')));
     this.camera = new THREE.PerspectiveCamera(30, 1, 0.03, 80);
     this.ray = new THREE.Raycaster();
     this.mode = 'head';
@@ -106,12 +109,21 @@ export class SmileEngine {
     this._buildExtras();
     onProgress?.(0.6);
     await breathe();
+    if (this.lite) this._lighten();
     this._prepare({ kind: 'crusty', surprise: null, seed: 7, lengthMm: 10 }, TONES.medium);
     onProgress?.(0.75);
     await breathe();
     await this._warm();
     onProgress?.(0.95);
     this.resize();
+  }
+
+  /** Drops the surface effects that cost a phone the most and show the least on a small screen. */
+  _lighten() {
+    this.scene.traverse((o) => o.material && 'sheen' in o.material && (o.material.sheen = 0));
+    for (const m of [this.face, this.tongue]) m.material.clearcoat = 0;
+    this.tongue.material.roughness = 0.42;
+    this.drape.castShadow = false;
   }
 
   /** Builds every shader and sends every texture to the graphics chip now, so no tool stutters on first use. */
@@ -137,6 +149,7 @@ export class SmileEngine {
     } catch {
       this.gl.compile(this.scene, this.camera);
     }
+    this.gl.shadowMap.needsUpdate = true;
     this.gl.render(this.scene, this.camera);
     this.scene.remove(...samples, ...bits);
     cull.forEach((o) => (o.frustumCulled = true));
@@ -239,10 +252,10 @@ export class SmileEngine {
       s.add(m);
       return m;
     };
-    this.foam = many(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshPhysicalMaterial({ color: '#e4fbf3', roughness: 0.18, clearcoat: 1, transparent: true, opacity: 0.8, envMapIntensity: 0.8 }), BUBBLES);
+    this.foam = many(new THREE.SphereGeometry(1, 10, 7), new THREE.MeshPhysicalMaterial({ color: '#e4fbf3', roughness: 0.18, clearcoat: 1, transparent: true, opacity: 0.8, envMapIntensity: 0.8 }), BUBBLES);
     this.bubbles = Array.from({ length: BUBBLES }, () => ({ on: false, k: 0, size: 0, p: new THREE.Vector3(), slide: 0 }));
     this.bubbleNext = 0;
-    this.dust = many(this.tartar.geos.crusty[0], this.tartar.mats.crusty, DUST);
+    this.dust = many(this.tartar.crumbs.crusty, this.tartar.mats.crusty, DUST);
     this.dustBits = Array.from({ length: DUST }, () => ({ life: 0, size: 0, p: new THREE.Vector3(), v: new THREE.Vector3() }));
     this.dustNext = 0;
     const points = (n, mat) => {
@@ -313,7 +326,7 @@ export class SmileEngine {
     this.teethMat.userData.stain.value.set(LOOKS[def.kind].stain);
     this.teethMat.userData.white.value = 0;
     this.white = 0;
-    this.dust.geometry = this.tartar.geos[def.kind][0];
+    this.dust.geometry = this.tartar.crumbs[def.kind];
     this.dust.material = this.tartar.mats[def.kind];
 
     this._placeTartar(r);
@@ -483,6 +496,7 @@ export class SmileEngine {
     // the square in the middle of the screen shows the same part of the mouth on any screen
     this.width = 7.4 * Math.max(1, w / h);
     this._placeCamera(0, true);
+    this.gl.shadowMap.needsUpdate = true;
     this.gl.render(this.scene, this.camera);
     const src = this.gl.domElement;
     const side = Math.min(src.width, src.height);
@@ -627,7 +641,7 @@ export class SmileEngine {
   _scrape(aim, move) {
     if (this.stage !== 'scrape') return this._hint('All the tartar is gone. On to the next step.');
     const open = this.pieces.filter((c) => !c.big || c.guards.every((g) => g.out));
-    let c = this._near(open, this.pointer.touch ? 20 : 12);
+    let c = this._near(open, this.pointer.touch ? 28 : 12);
     if (!c) {
       const core = this._near(this.pieces.filter((x) => x.big), 0);
       if (core && move > 0.01) {
@@ -681,7 +695,7 @@ export class SmileEngine {
     if (STAGES.indexOf(this.stage) > 1) return this._hint('No food left. The teeth are clear.');
     if (!this.held) {
       if (!fresh) return;
-      const b = this._near(this.bits, this.pointer.touch ? 26 : 16);
+      const b = this._near(this.bits, this.pointer.touch ? 34 : 16);
       if (!b) {
         const c = this._near(this.pieces, 4);
         if (c) this._hint('Tartar is too hard for tweezers. Use the scraper.');
@@ -1097,36 +1111,40 @@ export class SmileEngine {
 
   _particles(dt) {
     const o = (this.dummy ||= new THREE.Object3D());
-    this.bubbles.forEach((b, i) => {
-      if (b.on) {
-        b.k = Math.min(1, b.k + dt * 4);
-        if (b.slide) {
-          b.slide += dt * 2.4;
-          b.p.y -= dt * (0.6 + b.slide * 1.6);
-          b.p.z += dt * 0.25;
-          if (b.slide > 1) b.on = false;
+    let n = 0; // only live bubbles and crumbs are sent to the graphics chip
+    for (const b of this.bubbles) {
+      if (!b.on) continue;
+      b.k = Math.min(1, b.k + dt * 4);
+      if (b.slide) {
+        b.slide += dt * 2.4;
+        b.p.y -= dt * (0.6 + b.slide * 1.6);
+        b.p.z += dt * 0.25;
+        if (b.slide > 1) {
+          b.on = false;
+          continue;
         }
       }
-      if (b.on) o.position.copy(b.p);
-      else o.position.copy(FAR);
+      o.position.copy(b.p);
       o.rotation.set(0, 0, 0);
-      o.scale.setScalar(b.on ? Math.max(0.0001, b.size * smooth(0, 1, b.k) * (1 - Math.min(1, b.slide) * 0.7)) : 0.0001);
+      o.scale.setScalar(Math.max(0.0001, b.size * smooth(0, 1, b.k) * (1 - Math.min(1, b.slide) * 0.7)));
       o.updateMatrix();
-      this.foam.setMatrixAt(i, o.matrix);
-    });
+      this.foam.setMatrixAt(n++, o.matrix);
+    }
+    this.foam.count = n;
     this.foam.instanceMatrix.needsUpdate = true;
+    n = 0;
     this.dustBits.forEach((b, i) => {
+      if (b.life <= 0) return;
       b.life -= dt;
-      if (b.life > 0) {
-        b.v.y -= dt * 9;
-        b.p.addScaledVector(b.v, dt);
-      }
-      o.position.copy(b.life > 0 ? b.p : FAR);
+      b.v.y -= dt * 9;
+      b.p.addScaledVector(b.v, dt);
+      o.position.copy(b.p);
       o.rotation.set(i, b.life * 5, i * 2);
-      o.scale.setScalar(b.life > 0 ? b.size * Math.min(1, b.life * 4) : 0.0001);
+      o.scale.setScalar(Math.max(0.0001, b.size * clamp(b.life * 4)));
       o.updateMatrix();
-      this.dust.setMatrixAt(i, o.matrix);
+      this.dust.setMatrixAt(n++, o.matrix);
     });
+    this.dust.count = n;
     this.dust.instanceMatrix.needsUpdate = true;
     const wp = this.water.geometry.attributes.position;
     this.waterBits.forEach((b, i) => {
@@ -1157,7 +1175,9 @@ export class SmileEngine {
     if (this.frames.length < 70) return;
     const mid = this.frames.sort((a, b) => a - b)[35];
     this.frames = [];
-    const next = mid > 0.0215 ? Math.max(0.65, this.dpr * 0.85) : mid < 0.0172 ? Math.min(this.dprMax, this.dpr * 1.07) : this.dpr;
+    const next = mid > 0.0215 ? Math.max(0.75, this.dpr * 0.85) : mid < 0.0172 ? Math.min(this.dprMax, this.dpr * 1.07) : this.dpr;
+    // already at the lowest sharpness and still slow: refresh shadows less often
+    if (mid > 0.0215 && this.dpr <= 0.76) this.shadowEvery = 4;
     if (Math.abs(next - this.dpr) < 0.03) return;
     this.dpr = next;
     this.resize();
@@ -1181,6 +1201,8 @@ export class SmileEngine {
   }
 
   render() {
+    this.drawn = (this.drawn || 0) + 1;
+    if (this.drawn % this.shadowEvery === 0) this.gl.shadowMap.needsUpdate = true;
     this.gl.render(this.mode === 'head' ? this.headStage.scene : this.scene, this.camera);
   }
 
@@ -1203,6 +1225,7 @@ export class SmileEngine {
   dispose() {
     this.disposed = true;
     this.stop();
+    this.canvas.removeEventListener('webglcontextlost', this.onLost);
     this._stopLoops();
     this.headStage?.dispose();
     this.scene?.traverse((o) => {

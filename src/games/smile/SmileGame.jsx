@@ -84,6 +84,7 @@ export default function SmileGame() {
   const [screen, setScreen] = useState('loading'); // loading | menu | pick | travel | play | results
   const [loaded, setLoaded] = useState(0);
   const [error, setError] = useState(null);
+  const [lost, setLost] = useState(false); // the phone took the 3D memory back while the page was in the background
   const [customer, setCustomer] = useState(() => PEOPLE[Math.floor(Math.random() * 4)] || PEOPLE[0]);
   const [faceReady, setFaceReady] = useState(false);
   const [profile, setProfile] = useState(null);
@@ -120,6 +121,7 @@ export default function SmileGame() {
         onEvent: (name, data) => live && handler.current(name, data),
         fx,
         reduceMotion: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+        lite: !!window.matchMedia?.('(pointer: coarse)').matches,
       });
     } catch {
       setError('This game needs 3D graphics (WebGL), and this browser has them turned off.');
@@ -245,6 +247,7 @@ export default function SmileGame() {
   handler.current = (name, data) => {
     const voice = voiceFor(customer);
     if (name === 'customerReady') setFaceReady(true);
+    if (name === 'lost') setLost(true);
     if (name === 'hint') flash(setHint, 'hint', data, 2600);
     if (name === 'ouch') {
       fx.react(data.mood, voice, { interrupt: true });
@@ -367,6 +370,14 @@ export default function SmileGame() {
           {error ? <p role="alert">{error}</p> : <div className="ear-bar"><i style={{ width: `${loaded * 100}%` }} /></div>}
           {error && <a className="ear-btn" href="/">All games</a>}
           <AdSlot placement="loading" />
+        </div>
+      )}
+
+      {lost && (
+        <div className="ear-load smile-lost" role="alert">
+          <h2>Your phone paused the game</h2>
+          <p>It needed the memory for something else. Your coins are safe.</p>
+          <button className="ear-btn main" onClick={() => window.location.reload()}>Start again</button>
         </div>
       )}
 

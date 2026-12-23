@@ -43,9 +43,11 @@ export class TartarSet {
   constructor(grain) {
     this.geos = {};
     this.big = {};
+    this.crumbs = {}; // small and simple: they fly past in a moment
     this.mats = {};
     Object.entries(LOOKS).forEach(([kind, look], n) => {
       this.geos[kind] = [0, 1, 2, 3].map((i) => chunkGeometry(kind, n * 13 + i * 5.3, 26));
+      this.crumbs[kind] = chunkGeometry(kind, n * 13, 10);
       this.big[kind] = chunkGeometry(kind, n * 7 + 2.2, 84, 2.2);
       this.mats[kind] = new THREE.MeshPhysicalMaterial({
         vertexColors: true, roughness: look.rough, clearcoat: look.coat, clearcoatRoughness: 0.35, normalMap: grain, normalScale: new THREE.Vector2(0.8, 0.8),
@@ -62,6 +64,7 @@ export class TartarSet {
     for (const k of Object.keys(LOOKS)) {
       this.geos[k].forEach((g) => g.dispose());
       this.big[k].dispose();
+      this.crumbs[k].dispose();
       this.mats[k].dispose();
     }
   }
