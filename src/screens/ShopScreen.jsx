@@ -125,7 +125,9 @@ export default function ShopScreen() {
                 )}
                 {canUpgrade ? (
                   <button className="btn btn-warm" disabled={busy === t.id || (profile?.coins ?? 0) < next.cost} onClick={() => upgrade(t.id)}>
-                    Upgrade to {next.label || `level ${next.level}`} · ● {next.cost}
+                    {(profile?.coins ?? 0) < next.cost
+                      ? `Need ${next.cost - (profile?.coins ?? 0)} more coins`
+                      : `Upgrade to ${next.label || `level ${next.level}`} · ${next.cost} coins`}
                   </button>
                 ) : v?.upgradable && unlocked ? (
                   <span className="chip gold" style={{ justifyContent: 'center', padding: 10 }}>

@@ -3,7 +3,7 @@ import { SITE } from './site.js';
 import { GAMES } from './games.js';
 import AdSlot from '../ads/AdSlot.jsx';
 import StickyAnchor from '../ads/StickyAnchor.jsx';
-import { ADS } from '../ads/config.js';
+import { ADS, slotReady } from '../ads/config.js';
 import { getSession } from '../services/auth.js';
 import './hub.css';
 
@@ -97,6 +97,7 @@ export default function Hub() {
     idle(() => GAMES.find((g) => g.status === 'live')?.load?.());
   }, []);
   const every = ADS.placements.hubInFeed?.every || 3;
+  const sidebar = slotReady('hubSidebar'); // no ad, no empty column
   const cells = [];
   GAMES.forEach((g, i) => {
     cells.push(<GameCard key={g.id} g={g} />);
@@ -105,7 +106,7 @@ export default function Hub() {
   return (
     <HubShell>
       <AdSlot placement="hubTop" className="hub-top-ad" />
-      <main className="hub-main">
+      <main className={`hub-main ${sidebar ? '' : 'no-side'}`}>
         <section className="hub-content">
           <div className="hub-hero">
             <h1>Choose a game</h1>
@@ -123,9 +124,11 @@ export default function Hub() {
             </p>
           </section>
         </section>
-        <aside className="hub-side">
-          <AdSlot placement="hubSidebar" variant="sidebar" />
-        </aside>
+        {sidebar && (
+          <aside className="hub-side">
+            <AdSlot placement="hubSidebar" variant="sidebar" />
+          </aside>
+        )}
       </main>
     </HubShell>
   );

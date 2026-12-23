@@ -26,7 +26,7 @@ body.hub-body {
 .hub-nav { display: flex; align-items: center; gap: 18px; font-size: 14px; font-weight: 600; }
 .hub-nav a { text-decoration: none; opacity: 0.85; }
 .hub-nav a:hover { opacity: 1; }
-.hub-account { padding: 7px 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.16); opacity: 1 !important; white-space: nowrap; }
+.hub-account { padding: 11px 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.16); opacity: 1 !important; white-space: nowrap; }
 .hub-top-ad { max-width: 970px; padding: 16px 16px 0; }
 .hub-main {
   display: grid;
@@ -38,6 +38,9 @@ body.hub-body {
   padding: 8px clamp(16px, 4vw, 40px) 24px;
   box-sizing: border-box;
 }
+.hub-main.no-side { grid-template-columns: minmax(0, 1fr); max-width: 1180px; }
+.no-side .hub-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+.hub a:focus-visible { outline: 3px solid #7fe0c4; outline-offset: 3px; }
 .hub-hero h1 { font-size: clamp(30px, 5vw, 46px); margin: 18px 0 6px; letter-spacing: -0.02em; }
 .hub-hero p { margin: 0 0 22px; opacity: 0.78; font-size: 17px; }
 .hub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
@@ -65,15 +68,13 @@ a.hub-card:hover { transform: translateY(-3px); box-shadow: 0 16px 40px rgba(0, 
   background: rgba(13, 23, 21, 0.82);
   font-size: 12px;
   font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
+  }
 .hub-card-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
 .hub-card-body h3 { margin: 0; font-size: 18px; }
 .hub-card-body p { margin: 0; opacity: 0.75; font-size: 14px; line-height: 1.45; flex: 1; }
 .hub-card-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
-.hub-tags { font-size: 12px; opacity: 0.6; }
-.hub-play { padding: 8px 18px; border-radius: 12px; background: #7fe0c4; color: #0d2a23; font-weight: 800; font-size: 14px; }
+.hub-tags { font-size: 13px; opacity: 0.72; }
+.hub-play { padding: 11px 22px; border-radius: 12px; background: #7fe0c4; color: #0d2a23; font-weight: 800; font-size: 14px; }
 .hub-card-ad { border-radius: 20px; background: #121d1b; padding: 18px 10px 10px; box-sizing: border-box; }
 .hub-about { margin: 34px 0 8px; max-width: 720px; line-height: 1.6; opacity: 0.88; }
 .hub-about h2 { font-size: 20px; margin: 0 0 8px; }
@@ -97,5 +98,7 @@ a.hub-card:hover { transform: translateY(-3px); box-shadow: 0 16px 40px rgba(0, 
 @media (max-width: 900px) {
   .hub-main { grid-template-columns: 1fr; }
   .hub-side { position: static; }
-  .hub-nav a:not(.hub-account) { display: none; }
+  .hub-nav { gap: 14px; }
+  .hub-nav a[href='/'] { display: none; } /* the logo already goes there */
+  .hub-logo { white-space: nowrap; font-size: 18px; }
 }

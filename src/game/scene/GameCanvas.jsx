@@ -17,7 +17,7 @@ import { useSettings, QUALITY, QUALITY_STEPS, guessQuality } from '../../app/set
 
 /** The quality actually in use (Auto resolves to low / medium / high). */
 export const effectiveGraphics = { current: 'medium' };
-import { useTreatment } from '../../app/treatmentStore.js';
+import { useTreatment, layerRef } from '../../app/treatmentStore.js';
 import { TreatmentLayer } from '../../app/modules.js';
 
 function SnapshotBridge() {
@@ -59,6 +59,7 @@ function Scene({ graphics }) {
   const characterId = useGame((s) => s.characterId);
   const menuCustomerId = useGame((s) => s.menuCustomerId);
   const { stage, activeTool, sessionKey, onEvent } = useTreatment();
+  const autoTool = useSettings((s) => s.autoTool);
   const rootRef = useRef(null);
   const envManifest = useEnvironmentManifest();
 
@@ -100,6 +101,8 @@ function Scene({ graphics }) {
             quality={graphics}
             toolLevels={profile?.toolUpgrades}
             free
+            autoTool={autoTool}
+            ref={layerRef}
             onEvent={onEvent}
           />
         )}

@@ -146,6 +146,7 @@ export default function ResultsScreen() {
   const profile = useGame((s) => s.profile);
   const mode = useGame((s) => s.mode);
   const [revealed, setRevealed] = useState(false);
+  const [doubled, setDoubled] = useState(false);
 
   useEffect(() => {
     if (!result) {
@@ -177,11 +178,20 @@ export default function ResultsScreen() {
   const unlocks = [...(saved.newTools || []), ...(saved.newCustomers || []), ...(saved.unlocks || [])];
   const achievements = saved.achievements || [];
   const coins = result.sandbox ? 0 : saved.coins ?? saved.coinsEarned ?? 0;
-  const [doubled, setDoubled] = useState(false);
   const xp = result.sandbox ? 0 : saved.xp ?? saved.xpEarned ?? 0;
   const medal = saved.medal || medalFor(stars);
-  const sat = revealed ? score : 0;
-  const satisfaction = sat >= 90 ? 'Delighted' : sat >= 70 ? 'Very happy' : sat >= 40 ? 'Satisfied' : 'Not impressed';
+  // a customer is only as happy as the share of the face that got treated
+  const cleared = result.total ? result.completed / result.total : 1;
+  const happy = Math.round(score * cleared);
+  const sat = revealed ? happy : 0;
+  const satisfaction = happy >= 90 ? 'Delighted' : happy >= 70 ? 'Very happy' : happy >= 40 ? 'Satisfied' : 'Not impressed';
+  const missed = Math.max(0, (result.total || 0) - (result.completed || 0));
+  const tip =
+    missed > 0
+      ? `${missed} ${missed === 1 ? 'case was' : 'cases were'} left. Clear the whole face to earn stars.`
+      : result.mistakes > 0 && stars < 3
+        ? 'Whole face cleared. Go slower on the pulls to avoid mistakes and earn more stars.'
+        : null;
 
   const share = async () => {
     const url = await makeShareCard({ before: snapshots.before, after: snapshots.after, result: { ...result, score, stars }, customer });
@@ -219,7 +229,11 @@ export default function ResultsScreen() {
             </div>
             {medal && <div className={`medal ${medal}`}>{medal.toUpperCase()}</div>}
           </div>
-          <Stars count={stars} size={34} animate />
+          <div className="row wrap" style={{ gap: 12 }}>
+            <Stars count={stars} size={34} animate />
+            {result.bestStreak >= 3 && <span className="chip mint">Best streak: {result.bestStreak} in a row</span>}
+          </div>
+          {tip && <p className="small results-tip">{tip}</p>}
 
           <div className="col" style={{ gap: 8 }}>
             <div className="row small" style={{ justifyContent: 'space-between' }}>
@@ -296,7 +310,7 @@ export default function ResultsScreen() {
                 Next customer: {nextCustomer.name.split(' ')[0]}
               </button>
             )}
-            <div className="row">
+            <div className="row results-actions">
               <button className="btn" style={{ flex: 1 }} onClick={() => nextRound({ ...customer })}>
                 <Icon name="reset" size={16} /> Replay
               </button>

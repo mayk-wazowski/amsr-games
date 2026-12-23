@@ -97,7 +97,7 @@ p {
 }
 
 .screen.dim {
-  background: radial-gradient(120% 90% at 50% 0%, rgba(12, 20, 22, 0.55), rgba(8, 14, 15, 0.9));
+  background: radial-gradient(120% 90% at 50% 0%, rgba(12, 20, 22, 0.86), rgba(8, 14, 15, 0.95));
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
 }
@@ -173,8 +173,8 @@ p {
 }
 
 .card.locked {
-  opacity: 0.55;
-  filter: grayscale(0.5);
+  opacity: 0.78;
+  filter: grayscale(0.6);
 }
 
 .grid {
@@ -216,7 +216,7 @@ p {
 }
 
 .tiny {
-  font-size: 11.5px;
+  font-size: 12.5px;
 }
 
 .center {
@@ -248,12 +248,6 @@ p {
 
 .btn:active {
   transform: scale(0.97);
-}
-
-.btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-  transform: none;
 }
 
 .btn-primary {
@@ -306,6 +300,26 @@ p {
 .btn-icon.active {
   background: rgba(127, 224, 196, 0.22);
   border-color: rgba(127, 224, 196, 0.6);
+}
+
+/* after the coloured buttons, so a disabled one never looks pressable */
+.btn:disabled {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-1);
+  border-color: var(--panel-border);
+  box-shadow: none;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* keyboard focus is always visible, everywhere */
+:focus-visible {
+  outline: 3px solid var(--mint);
+  outline-offset: 2px;
+}
+
+.modal:focus {
+  outline: none;
 }
 
 /* ---------- chips / badges ---------- */
@@ -627,8 +641,8 @@ input[type='range']::-moz-range-thumb {
     padding: calc(12px + var(--safe-top)) calc(12px + var(--safe-right)) calc(12px + var(--safe-bottom))
       calc(12px + var(--safe-left));
   }
-  .btn {
-    font-size: 14px;
+  .btn:not(.btn-icon) {
+    font-size: 15px;
     padding: 9px 14px;
   }
   .btn-lg {
@@ -636,7 +650,7 @@ input[type='range']::-moz-range-thumb {
     font-size: 16px;
   }
   .grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .grid.small {
     grid-template-columns: repeat(2, 1fr);

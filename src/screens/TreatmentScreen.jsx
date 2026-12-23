@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '../components/Icon.jsx';
-import { Avatar, Modal, Slider } from '../components/common.jsx';
+import { Avatar, Modal, Slider, Toggle } from '../components/common.jsx';
 import { useGame, go, toast, showResults, refreshProfile, setSnapshot, gameStore } from '../app/gameStore.js';
-import { treatmentStore, useTreatment } from '../app/treatmentStore.js';
+import { treatmentStore, useTreatment, layerRef } from '../app/treatmentStore.js';
 import { TOOLS, BLEMISH_TYPES, sfx, progress, SoundSettingsPanel } from '../app/modules.js';
 import { useSettings, updateSettings } from '../app/settings.js';
 import { cameraApi } from '../game/scene/cameraApi.js';
@@ -12,6 +12,7 @@ import { AREA_LABELS } from '../game/character/faceAreas.js';
 import { totalBlemishes, rewardOf } from './customerLogic.js';
 import { computeScore } from './scoring.js';
 import { useToolIcons } from '../app/toolIcons.js';
+import RoundGuide, { guideSeen } from './RoundGuide.jsx';
 import { loadCharacters } from '../game/character/characters.js';
 
 const DEFAULT_LINES = {
@@ -47,6 +48,7 @@ export function toggleFullscreen() {
 
 // case tools first, then the optional care tools
 const TOOL_KEYS = ['extractor', 'swabs', 'tweezers', 'vacuum', 'strip', 'brush', 'mask', 'patch', 'towel', 'cleanser', 'serum'];
+const TOUCH = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
 const OPTIONAL_TOOLS = new Set(['towel', 'cleanser', 'serum']);
 
 export default function TreatmentScreen() {
@@ -58,6 +60,8 @@ export default function TreatmentScreen() {
   const { activeTool } = useTreatment();
   const hudMode = useSettings((s) => s.hud);
   const showHints = useSettings((s) => s.showHints);
+  const autoTool = useSettings((s) => s.autoTool);
+  const toolsReady = useGame((s) => s.toolsReady);
   const master = useSettings((s) => s.master);
 
   const [hidden, setHidden] = useState(false);
@@ -75,7 +79,9 @@ export default function TreatmentScreen() {
   }, []);
   const [elapsed, setElapsed] = useState(0);
   const [mistakes, setMistakes] = useState(0);
-  const stats = useRef({ mistakes: 0, completed: 0, total: 0, startedAt: 0, treatStats: null });
+  const [streak, setStreak] = useState(0); // cases cleared in a row without a mistake
+  const [guide, setGuide] = useState(() => (guideSeen() ? -1 : 0)); // first-round guide step, -1 = off
+  const stats = useRef({ mistakes: 0, completed: 0, total: 0, startedAt: 0, treatStats: null, streak: 0, bestStreak: 0 });
   const speechTimer = useRef();
   const finished = useRef(false);
   const treatmentId = useRef(null);
@@ -111,7 +117,8 @@ export default function TreatmentScreen() {
     finished.current = false;
     snapTaken.current = false;
     treatmentId.current = null;
-    stats.current = { mistakes: 0, completed: 0, total: plannedTotal, startedAt: performance.now(), treatStats: null };
+    stats.current = { mistakes: 0, completed: 0, total: plannedTotal, startedAt: performance.now(), treatStats: null, streak: 0, bestStreak: 0 };
+    setStreak(0);
     setCounts({ done: 0, total: plannedTotal });
     setMistakes(0);
     setElapsed(0);
@@ -136,11 +143,23 @@ export default function TreatmentScreen() {
 
   useEffect(() => cameraApi.onLockChange(() => setCamLocked(cameraApi.isLocked())), []);
 
+  // time on the pause or "Finish now?" screen doesn't count
+  const stopped = paused || confirmFinish;
   useEffect(() => {
-    if (paused) return;
+    if (!stopped) return undefined;
+    const from = performance.now();
+    return () => {
+      const ms = performance.now() - from;
+      stats.current.startedAt += ms;
+      layerRef.current?.shiftClock?.(ms);
+    };
+  }, [stopped]);
+
+  useEffect(() => {
+    if (stopped) return;
     const id = setInterval(() => setElapsed(Math.round((performance.now() - stats.current.startedAt) / 1000)), 500);
     return () => clearInterval(id);
-  }, [paused]);
+  }, [stopped]);
 
   /* ---------- results ---------- */
   const finishTreatment = useCallback(async () => {
@@ -182,6 +201,7 @@ export default function TreatmentScreen() {
       mistakes: mistakesN,
       accuracy: score.accuracy,
       timeMs,
+      bestStreak: s.bestStreak,
       rewards: rewardOf(customer),
       stagesDone: ['treat'],
     };
@@ -218,14 +238,23 @@ export default function TreatmentScreen() {
           stats.current.completed += 1;
           if (evt.blemishType) setLeftByType((m) => ({ ...m, [evt.blemishType]: Math.max(0, (m[evt.blemishType] || 0) - 1) }));
           setCounts((c) => ({ ...c, done: Math.max(c.done, stats.current.completed) }));
+          stats.current.streak += 1;
+          stats.current.bestStreak = Math.max(stats.current.bestStreak, stats.current.streak);
+          setStreak(stats.current.streak);
+          setGuide((g) => (g === 1 ? 2 : g));
           if (Math.random() < 0.35) say(pick(lines.relief), 1800);
           break;
         case 'mistake': {
           stats.current.mistakes += 1;
           setMistakes(stats.current.mistakes);
+          stats.current.streak = 0;
+          setStreak(0);
           if (evt.text || evt.message) toast(evt.text || evt.message, 'bad', 1800);
           break;
         }
+        case 'toolSwitch':
+          treatmentStore.setState({ activeTool: evt.tool });
+          break;
         case 'hint':
           if (evt.text) toast(evt.text, 'info', 2000);
           break;
@@ -270,19 +299,35 @@ export default function TreatmentScreen() {
     }
     sfx(['tool_select', 'ui_click']);
     treatmentStore.setState({ activeTool: t.id });
+    setGuide((g) => (g === 0 ? 1 : g));
+  };
+  const nextCase = () => {
+    const n = layerRef.current?.nextCase?.();
+    if (!n) return;
+    sfx(['ui_click']);
+    const t = tools.find((x) => x.id === n.tool);
+    if (t && !toolLocked(t)) treatmentStore.setState({ activeTool: t.id });
+    setGuide((g) => (g === 2 ? 3 : g));
   };
 
   /* ---------- keyboard ---------- */
   const keyRef = useRef();
   keyRef.current = (e) => {
     if (e.target?.tagName === 'INPUT') return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return; // leave browser shortcuts alone
     const k = e.key.toLowerCase();
-    if (k === 'h') setHidden((h) => !h);
+    if (k === 'escape') {
+      if (confirmFinish) setConfirmFinish(false);
+      else setPaused((p) => !p);
+      return;
+    }
+    if (stopped) return;
+    if (k === 'n') nextCase();
+    else if (k === 'h') setHidden((h) => !h);
     else if (k === 'f') toggleFullscreen();
     else if (k === 'r') cameraApi.reset();
-    else if (k === 'escape') setPaused((p) => !p);
-    else if (/^[1-9]$/.test(k)) {
-      const t = tools[parseInt(k, 10) - 1];
+    else if (/^[0-9]$/.test(k)) {
+      const t = tools[k === '0' ? 9 : parseInt(k, 10) - 1];
       if (t) selectTool(t);
     }
   };
@@ -334,15 +379,32 @@ export default function TreatmentScreen() {
           key={t.id}
           className={`tool-btn ${activeTool === t.id ? 'active' : ''} ${toolLocked(t) ? 'locked' : ''} ${!OPTIONAL_TOOLS.has(t.id) && !toolWork[t.id] && counts.total ? 'idle' : ''} ${OPTIONAL_TOOLS.has(t.id) ? 'optional' : ''}`}
           onClick={() => selectTool(t)}
-          title={`${t.name}${t.desc ? ` · ${t.desc}` : ''} (${i + 1})`}
-          aria-label={t.name}
+          title={`${t.name}${t.desc ? ` · ${t.desc}` : ''}${i < 10 ? ` (${(i + 1) % 10})` : ''}`}
+          aria-label={`${t.name}${toolWork[t.id] ? `, ${toolWork[t.id]} left` : ''}`}
+          aria-pressed={activeTool === t.id}
         >
-          {!dim && <span className="key">{i + 1}</span>}
+          {!dim && i < 10 && <span className="key">{(i + 1) % 10}</span>}
           <span className="tool-ico">{toolLocked(t) ? <Icon name="lock" size={20} /> : <ToolIcon tool={t} />}</span>
-          {!dim && <span>{t.short || t.name.split(' ').slice(-1)[0]}</span>}
+          {!dim && <span className="tool-name">{t.short || t.name.split(' ').slice(-1)[0]}</span>}
           {!dim && toolWork[t.id] > 0 && <span className="tool-count">{toolWork[t.id]}</span>}
         </button>
       ))}
+      {!dim && (
+        <button
+          className={`tool-btn auto-tool ${autoTool ? 'active' : ''}`}
+          onClick={() => {
+            updateSettings({ autoTool: !autoTool });
+            sfx([autoTool ? 'ui_toggle_off' : 'ui_toggle_on', 'ui_click']);
+            toast(autoTool ? 'Auto tool off. You pick the tools.' : 'Auto tool on. Press any case and the right tool is picked for you.', 'info', 2600);
+          }}
+          title="Auto tool: pressing a case picks the right tool"
+          aria-pressed={autoTool}
+          aria-label="Auto tool"
+        >
+          <span className="tool-ico"><Icon name="sparkle" size={20} /></span>
+          <span className="tool-name">{autoTool ? 'Auto on' : 'Auto off'}</span>
+        </button>
+      )}
     </div>
   );
 
@@ -370,7 +432,7 @@ export default function TreatmentScreen() {
           <div className="hud-customer panel">
             <Avatar customer={customer} size={40} />
             <div className="col" style={{ gap: 1, minWidth: 0 }}>
-              <strong style={{ fontSize: 14.5 }}>{faceNames[root?.userData?.characterId] || customer.name}</strong>
+              <strong className="who-name">{faceNames[root?.userData?.characterId] || customer.name}</strong>
               <span className="tiny muted who-sub">
                 {sandbox ? 'Sandbox · no timer' : `${fmtTime} · ${mistakes} mistake${mistakes === 1 ? '' : 's'}`}
               </span>
@@ -388,13 +450,18 @@ export default function TreatmentScreen() {
                 <span style={{ width: `${frac * 100}%` }} />
               </span>
             </span>
+            {streak >= 3 && (
+              <span className="streak" key={streak}>
+                {streak} in a row
+              </span>
+            )}
           </div>
         </div>
         <div className="row" style={{ pointerEvents: 'auto', gap: 8 }}>
           <button className="btn btn-primary finish-btn" onClick={askFinish} title="Finish and see the results">
             <Icon name="check" size={16} /> <span className="lbl">Finish</span>
           </button>
-          <button className="btn btn-icon panel" onClick={() => setPaused(true)} aria-label="Pause" title="Pause (Esc)">
+          <button className="btn btn-icon pause-btn" onClick={() => setPaused(true)} aria-label="Pause" title="Pause (Esc)">
             <Icon name="pause" size={16} />
           </button>
         </div>
@@ -457,15 +524,23 @@ export default function TreatmentScreen() {
         </div>
       )}
 
-      {showHints && !minimal && (
-        <div className="hud-bottom">
-          <div className="hint-bar panel" style={{ padding: '9px 14px' }}>
-            <span className="hint-text" style={{ fontSize: 13.5 }}>
-              {hintText}
-            </span>
-          </div>
-        </div>
-      )}
+      <div className="hud-bottom">
+        {guide >= 0 && toolsReady ? (
+          <RoundGuide step={guide} onStep={setGuide} />
+        ) : (
+          showHints &&
+          !minimal && (
+            <div className="hint-bar panel">
+              <span className="hint-text">{hintText}</span>
+            </div>
+          )
+        )}
+        {left > 0 && (
+          <button className="btn next-case" onClick={nextCase} title="Go to the next case with the right tool (N)">
+            <Icon name="target" size={18} /> Next case
+          </button>
+        )}
+      </div>
 
       {confirmFinish && (
         <Modal title="Finish now?" onClose={() => setConfirmFinish(false)}>
@@ -492,13 +567,6 @@ export default function TreatmentScreen() {
       {paused && (
         <Modal title="Paused" onClose={() => setPaused(false)}>
           <div className="col" style={{ gap: 10 }}>
-            <div className="controls-help small">
-              <div><b>Zoom:</b> scroll wheel, trackpad pinch, or + and −</div>
-              <div><b>Turn the head:</b> drag clear skin, or right-drag</div>
-              <div><b>Move the view:</b> Space + drag, or middle-drag</div>
-              <div><b>Look closer:</b> double-click a spot. R resets the view.</div>
-              <div><b>Tools:</b> press on a case. Number keys pick a tool.</div>
-            </div>
             <button className="btn btn-primary btn-block" onClick={() => setPaused(false)}>
               <Icon name="play" size={16} /> Resume
             </button>
@@ -521,16 +589,34 @@ export default function TreatmentScreen() {
             )}
             <div className="row" style={{ justifyContent: 'space-between' }}>
               <span className="small">Minimal interface</span>
-              <button className="btn" onClick={() => updateSettings({ hud: minimal ? 'full' : 'minimal' })}>
-                {minimal ? 'On' : 'Off'}
-              </button>
+              <Toggle on={minimal} onChange={(v) => updateSettings({ hud: v ? 'minimal' : 'full' })} label="Minimal interface" />
+            </div>
+            <div className="row" style={{ justifyContent: 'space-between' }}>
+              <span className="small">Auto tool: press a case, get the right tool</span>
+              <Toggle on={autoTool} onChange={(v) => updateSettings({ autoTool: v })} label="Auto tool" />
+            </div>
+            <div className="controls-help small">
+              {TOUCH ? (
+                <>
+                  <div><b>Zoom:</b> pinch</div>
+                  <div><b>Turn the head:</b> drag clear skin</div>
+                  <div><b>Look closer:</b> double-tap a spot</div>
+                  <div><b>Tools:</b> press on a case</div>
+                </>
+              ) : (
+                <>
+                    <div><b>Zoom:</b> scroll wheel, trackpad pinch, or + and −</div>
+                    <div><b>Turn the head:</b> drag clear skin, or right-drag</div>
+                    <div><b>Move the view:</b> Space + drag, or middle-drag</div>
+                    <div><b>Look closer:</b> double-click a spot. R resets the view.</div>
+                    <div><b>Tools:</b> press on a case. Number keys pick a tool.</div>
+                    <div><b>Shortcuts:</b> N next case, H hide the buttons, F fullscreen</div>
+                </>
+              )}
             </div>
             <button className="btn btn-danger btn-block" onClick={() => go('menu')}>
               <Icon name="home" size={16} /> Quit to menu
             </button>
-            <p className="tiny muted center">
-              Scroll or pinch to zoom · drag clear skin or right-drag to turn · Space + drag to pan · H hide UI · F fullscreen · R reset · 1–6 tools
-            </p>
           </div>
         </Modal>
       )}

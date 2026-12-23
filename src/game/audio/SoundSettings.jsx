@@ -84,6 +84,7 @@ export default function SoundSettings({ compact = false, className = '' }) {
                 max={100}
                 step={1}
                 value={Math.round(value * 100)}
+                style={{ '--fill': `${Math.round(value * 100)}%` }}
                 disabled={settings.muted || (key === 'music' && !settings.musicEnabled)}
                 onChange={(e) => setVolume(key, Number(e.target.value) / 100)}
                 onPointerUp={() => preview(key, sample)}

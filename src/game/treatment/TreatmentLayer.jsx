@@ -8,7 +8,8 @@
 //     stage={stage}              // 'examine' | 'prep' | 'treat' | 'clean' | 'finish'
 //     sandbox={false} quality="high" toolLevels={{ extractor: 2 }}
 //     onEvent={(evt) => {}}      // see README.md in this folder
-//     ref={layerRef}             // optional: layerRef.current.focusNext()
+//     autoTool={false}           // pressing a case picks the right tool by itself
+//     ref={layerRef}             // optional: layerRef.current.nextCase()
 //   />
 //
 // All per-frame work happens in TreatmentController; React only wires props.
@@ -18,7 +19,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { TreatmentController } from './TreatmentController.js';
 
 export const TreatmentLayer = forwardRef(function TreatmentLayer(
-  { target, customer, activeTool = null, onEvent, stage = 'treat', sandbox = false, quality = 'high', toolLevels, free = false },
+  { target, customer, activeTool = null, onEvent, stage = 'treat', sandbox = false, quality = 'high', toolLevels, free = false, autoTool = false },
   ref,
 ) {
   const ctl = useMemo(() => new TreatmentController(), []);
@@ -40,6 +41,7 @@ export const TreatmentLayer = forwardRef(function TreatmentLayer(
 
   useEffect(() => () => ctl.dispose(), [ctl]);
   useEffect(() => { ctl.setOptions({ sandbox, quality, toolLevels, free }); }, [ctl, sandbox, quality, toolLevels, free]);
+  useEffect(() => { ctl.autoTool = !!autoTool; }, [ctl, autoTool]);
   useEffect(() => { ctl.setCustomer(customer || null); }, [ctl, customer]);
   useEffect(() => { ctl.setStage(stage); }, [ctl, stage]);
   useEffect(() => { ctl.setTool(activeTool || null); }, [ctl, activeTool]);
@@ -48,6 +50,8 @@ export const TreatmentLayer = forwardRef(function TreatmentLayer(
 
   useImperativeHandle(ref, () => ({
     focusNext: () => ctl.focusNext(),
+    nextCase: () => ctl.nextCase(),
+    shiftClock: (ms) => ctl.shiftClock(ms),
     getSummary: () => ctl.summary(),
     controller: ctl,
   }), [ctl]);

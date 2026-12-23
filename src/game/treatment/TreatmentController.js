@@ -743,8 +743,8 @@ export class TreatmentController {
     if (e.button === 2 || e.button === 1 || this.spaceDown) return;
     if (this.tool && this.checkSensitive()) return;
     if (!this.hit) return;
-    const tool = this.usableTool();
-    if (tool && !this.shouldEngage()) return; // press on clear skin: the camera rotates instead
+    if (this.usableTool() && !this.shouldEngage()) return; // press on clear skin: the camera rotates instead
+    const tool = this.usableTool(); // read again: auto tool may have just switched it
     if (tool) {
       const started = tool.down();
       if (started) {
@@ -823,6 +823,11 @@ export class TreatmentController {
     const b = this.hover;
     if (!b || b.done) return false;
     if (!b.def.tools.includes(id)) {
+      if (this.autoTool) {
+        this.setTool(b.def.tools[0]);
+        this.emit({ type: 'toolSwitch', tool: this.tool });
+        return true;
+      }
       this.wrongTool(b);
       return false;
     }
@@ -1110,6 +1115,32 @@ export class TreatmentController {
     const b = this.blemishes.find((x) => !x.done && (!this.tool || x.def.tools.includes(this.tool))) || this.blemishes.find((x) => !x.done);
     if (b && cameraApi?.focus) cameraApi.focus(b.pos.clone(), b.normal.clone(), 0.16 * this.scale);
     return b?.id || null;
+  }
+
+  /**
+   * Moves on to another untreated case: cases for the tool in hand first, then the nearest one.
+   * Calling it again skips to the next. Returns { id, tool } or null when the face is clear.
+   */
+  nextCase() {
+    const open = this.blemishes.filter((x) => !x.done);
+    if (!open.length) return null;
+    const last = this.blemishes.find((x) => x.id === this.lastNext);
+    const seen = (this.seenNext = this.seenNext || new Set());
+    let pool = open.filter((x) => !seen.has(x.id));
+    if (!pool.length) { seen.clear(); pool = open.length > 1 ? open.filter((x) => x !== last) : open; }
+    const same = this.tool ? pool.filter((x) => x.def.tools[0] === this.tool) : [];
+    if (same.length) pool = same;
+    const b = last ? pool.reduce((m, x) => (x.pos.distanceTo(last.pos) < m.pos.distanceTo(last.pos) ? x : m)) : pool[0];
+    seen.add(b.id);
+    this.lastNext = b.id;
+    b.flash = 1.2;
+    cameraApi?.focus?.(b.pos.clone(), b.normal.clone(), 0.24 * this.scale);
+    return { id: b.id, tool: b.def.tools[0] };
+  }
+
+  /** Time spent on the pause screen doesn't count toward the score. */
+  shiftClock(ms) {
+    if (this.treat.start) this.treat.start += ms;
   }
 
   dispose() {

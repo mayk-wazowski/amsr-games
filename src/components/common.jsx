@@ -31,7 +31,8 @@ export function LevelPill({ profile }) {
   return (
     <span className="stat-pill" title={`Level ${level}`}>
       <span className="ico lvl">{level}</span>
-      <span style={{ width: 70 }} className="progress">
+      <span className="lvl-word">Level</span>
+      <span style={{ width: 56 }} className="progress">
         <span style={{ width: `${Math.round(frac * 100)}%` }} />
       </span>
     </span>
@@ -157,6 +158,7 @@ export function Segmented({ value, options, onChange }) {
         <button
           key={o.value}
           className={value === o.value ? 'on' : ''}
+          aria-pressed={value === o.value}
           onClick={() => {
             sfx(['ui_click']);
             onChange(o.value);
@@ -170,9 +172,34 @@ export function Segmented({ value, options, onChange }) {
 }
 
 export function Modal({ children, onClose, title }) {
+  const box = useRef(null);
+  // keyboard: focus moves into the dialog, and back to where it was afterwards
+  useEffect(() => {
+    const before = document.activeElement;
+    box.current?.focus();
+    return () => before?.focus?.();
+  }, []);
+  const onKeyDown = (e) => {
+    if (e.key === 'Escape' && onClose) {
+      e.stopPropagation();
+      onClose();
+    } else if (e.key === 'Tab') {
+      const all = [...box.current.querySelectorAll('button, input, select, a[href]')].filter((x) => !x.disabled);
+      const first = all[0];
+      const last = all[all.length - 1];
+      if (!first) return;
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === box.current)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  };
   return (
-    <div className="modal-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose?.()}>
-      <div className="modal panel">
+    <div className="modal-backdrop" onKeyDown={onKeyDown} onPointerDown={(e) => e.target === e.currentTarget && onClose?.()}>
+      <div className="modal panel" ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title}>
         {title && (
           <div className="row" style={{ marginBottom: 14 }}>
             <h3 style={{ flex: 1 }}>{title}</h3>

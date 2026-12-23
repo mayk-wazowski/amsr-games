@@ -25,7 +25,9 @@ function CustomerCard({ c, profile, selected, onSelect }) {
   const unlocked = isCustomerUnlocked(c, profile);
   const stars = completedStars(profile, c.id);
   return (
-    <div
+    <button
+      type="button"
+      aria-pressed={selected}
       className={`card clickable customer-card ${selected ? 'selected' : ''} ${unlocked ? '' : 'locked'}`}
       onClick={() => {
         sfx(['ui_click']);
@@ -46,7 +48,7 @@ function CustomerCard({ c, profile, selected, onSelect }) {
           <span className="tiny muted">{caseCount(c)} cases</span>
         </div>
       </div>
-    </div>
+    </button>
   );
 }
 
@@ -150,7 +152,7 @@ function CustomSandbox({ base, onStart, onBack }) {
       </div>
       <p className="small muted">Choose what {base?.name?.split(' ')[0] || 'the customer'} comes in with. No timer, no coins, no pressure.</p>
       <CharacterPicker defaultId={base?.modelKey || 'head'} customerId={base?.id} />
-      <div style={{ overflowX: 'auto' }}>
+      <div className="case-table">
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13.5 }}>
           <thead>
             <tr>
@@ -173,11 +175,11 @@ function CustomSandbox({ base, onStart, onBack }) {
                   return (
                     <td key={a} style={{ padding: 3, textAlign: 'center' }}>
                       <span className="row" style={{ gap: 2, justifyContent: 'center' }}>
-                        <button className="btn btn-icon" style={{ width: 26, height: 26, minHeight: 26, borderRadius: 8, fontSize: 15 }} onClick={() => bump(k, -1)} aria-label="Fewer">
+                        <button className="btn btn-icon" style={{ width: 36, height: 44, borderRadius: 10 }} onClick={() => bump(k, -1)} aria-label={`Fewer: ${typeName(t)}, ${AREA_LABELS[a]}`}>
                           −
                         </button>
                         <span style={{ width: 14, textAlign: 'center', color: setup[k] ? 'var(--text-0)' : 'var(--text-2)' }}>{setup[k] || 0}</span>
-                        <button className="btn btn-icon" style={{ width: 26, height: 26, minHeight: 26, borderRadius: 8, fontSize: 15 }} onClick={() => bump(k, 1)} aria-label="More">
+                        <button className="btn btn-icon" style={{ width: 36, height: 44, borderRadius: 10 }} onClick={() => bump(k, 1)} aria-label={`More: ${typeName(t)}, ${AREA_LABELS[a]}`}>
                           +
                         </button>
                       </span>
@@ -363,6 +365,7 @@ export default function CustomerSelection() {
           {MODES.map((m) => (
             <button
               key={m.id}
+              aria-pressed={mode === m.id}
               className={`btn ${mode === m.id ? 'btn-primary' : ''}`}
               onClick={() => {
                 sfx(['ui_click']);
@@ -379,7 +382,7 @@ export default function CustomerSelection() {
           <div className={`select-layout ${mode === "sandbox" ? "sandbox" : ""}`}>
             <div className="col" style={{ gap: 10 }}>
               {mode === 'free' && list.length === 0 && <div className="panel pad muted">Finish a campaign customer to replay them here.</div>}
-              <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' }}>
+              <div className="grid customer-grid">
                 {list.map((c) => (
                   <CustomerCard key={c.id} c={c} profile={profile} selected={sel?.id === c.id} onSelect={setSel} />
                 ))}

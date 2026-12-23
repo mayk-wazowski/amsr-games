@@ -5,6 +5,10 @@ import * as THREE from 'three';
 const DEFAULT_POS = new THREE.Vector3(0, 0.02, 0.64);
 const DEFAULT_TARGET = new THREE.Vector3(0, 0.005, 0);
 
+// Phones: step back and lift the face, so the chin isn't behind the tool tray.
+let narrowView = false;
+const NARROW = { distance: 0.8, lift: 0.05 };
+
 let controls = null;
 let lockCount = 0;
 let userLocked = false;
@@ -87,10 +91,14 @@ export const cameraApi = {
     controls.setLookAt(cam.x, cam.y, cam.z, _p.x, _p.y, _p.z, true);
   },
 
+  setNarrow(v) {
+    narrowView = !!v;
+  },
+
   reset(enableTransition = true) {
     if (!controls) return;
-    controls.setFocalOffset(0, 0, 0, enableTransition);
-    controls.setLookAt(DEFAULT_POS.x, DEFAULT_POS.y, DEFAULT_POS.z, DEFAULT_TARGET.x, DEFAULT_TARGET.y, DEFAULT_TARGET.z, enableTransition);
+    controls.setFocalOffset(0, narrowView ? NARROW.lift : 0, 0, enableTransition);
+    controls.setLookAt(DEFAULT_POS.x, DEFAULT_POS.y, narrowView ? NARROW.distance : DEFAULT_POS.z, DEFAULT_TARGET.x, DEFAULT_TARGET.y, DEFAULT_TARGET.z, enableTransition);
   },
 
   /** Zoom toward the centre of the view. step > 0 moves closer (a share of the distance). */

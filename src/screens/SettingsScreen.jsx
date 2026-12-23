@@ -6,10 +6,11 @@ import { useSettings, updateSettings, resetSettings, AUDIO_CATEGORIES } from '..
 import { progress, SoundSettingsPanel, moduleReport } from '../app/modules.js';
 import { CREDITS } from '../app/credits.js';
 import { toggleFullscreen } from './TreatmentScreen.jsx';
+import { resetGuide } from './RoundGuide.jsx';
 
-function Row({ label, sub, children }) {
+function Row({ label, sub, children, wide }) {
   return (
-    <div className="settings-row">
+    <div className={`settings-row ${wide ? 'wide' : ''}`}>
       <div className="lbl">
         {label}
         {sub && <small>{sub}</small>}
@@ -31,7 +32,7 @@ export default function SettingsScreen() {
 
         <div className="panel pad settings-section">
           <h3 style={{ marginTop: 0 }}>Graphics</h3>
-          <Row label="Quality" sub="Auto picks the best quality that stays smooth on this device. Changes apply at once.">
+          <Row wide label="Quality" sub="Auto picks the best quality that stays smooth on this device. Changes apply at once.">
             <Segmented
               value={s.graphics}
               onChange={(v) => updateSettings({ graphics: v })}
@@ -83,11 +84,25 @@ export default function SettingsScreen() {
           <Row label="Show hints">
             <Toggle on={s.showHints} onChange={(v) => updateSettings({ showHints: v })} label="Show hints" />
           </Row>
+          <Row label="Auto tool" sub="Press any case and the right tool is picked for you.">
+            <Toggle on={s.autoTool} onChange={(v) => updateSettings({ autoTool: v })} label="Auto tool" />
+          </Row>
+          <Row label="First-round guide" sub="Shows the short how-to again in your next round.">
+            <button
+              className="btn"
+              onClick={() => {
+                resetGuide();
+                toast('The guide will show in your next round.', 'good');
+              }}
+            >
+              Show again
+            </button>
+          </Row>
           <Row label="Camera speed">
             <Slider value={s.cameraSpeed} min={0.4} max={2} step={0.05} onChange={(v) => updateSettings({ cameraSpeed: v })} label="Camera speed" />
           </Row>
           <p className="tiny muted" style={{ marginTop: 10 }}>
-            Keys during a treatment: H hides the interface, F fullscreen, R resets the camera, 1 to 9 pick tools, Esc pauses.
+            Keys during a treatment: H hides the interface, F fullscreen, R resets the camera, N goes to the next case, 1 to 9 pick tools, Esc pauses.
           </p>
 
           <h3>Data</h3>

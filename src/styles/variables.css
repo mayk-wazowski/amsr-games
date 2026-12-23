@@ -1,14 +1,14 @@
 :root {
   --bg-0: #0c1416;
   --bg-1: #12201f;
-  --panel: rgba(16, 28, 30, 0.72);
+  --panel: rgba(14, 25, 27, 0.84);
   --panel-solid: #15262a;
   --panel-border: rgba(255, 255, 255, 0.09);
   --glass-blur: 18px;
 
   --text-0: #f5f1ec;
   --text-1: #c9d3d1;
-  --text-2: #8fa19f;
+  --text-2: #a3b3b1;
 
   --mint: #7fe0c4;
   --mint-deep: #3fb595;

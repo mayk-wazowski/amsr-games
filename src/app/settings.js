@@ -30,6 +30,7 @@ const defaults = () => ({
   musicOn: true,
   hud: 'full', // 'full' | 'minimal'
   showHints: true,
+  autoTool: false, // pressing a case picks the right tool by itself
   cameraSpeed: 1,
   reduceMotion: false,
   showFps: false,

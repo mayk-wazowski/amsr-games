@@ -219,7 +219,7 @@
 
 @media (max-width: 900px) {
   .select-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -326,25 +326,25 @@
   top: 50%;
   transform: translateY(-50%);
   display: grid;
-  grid-template-columns: repeat(2, 58px);
+  grid-template-columns: repeat(2, 66px);
   gap: 6px;
   padding: 8px;
   pointer-events: auto;
 }
 
 .hud-left .tool-btn {
-  width: 58px;
-  min-height: 58px;
-  font-size: 10px;
+  width: 66px;
+  min-height: 56px;
+  font-size: 12px;
 }
 
 /* the optional care tools sit in their own row under the case tools */
 .hud-left .tool-btn.optional {
-  opacity: 0.82;
+  opacity: 0.9;
 }
 
 .tool-btn.idle {
-  opacity: 0.38;
+  opacity: 0.6;
 }
 
 .tool-count {
@@ -414,9 +414,9 @@
 
 .tool-btn .key {
   position: absolute;
-  top: 4px;
-  right: 6px;
-  font-size: 9.5px;
+  top: 3px;
+  left: 6px;
+  font-size: 11px;
   color: var(--text-2);
 }
 
@@ -562,9 +562,8 @@
     transform: none;
     display: flex;
     flex-direction: row;
-    left: 50%;
-    translate: -50% 0;
-    max-width: calc(100vw - 24px);
+    left: 8px;
+    right: 8px;
     overflow-x: auto;
   }
   .tool-btn {
@@ -719,7 +718,7 @@
 
 @media (max-width: 900px) {
   .results-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -787,9 +786,7 @@
 }
 
 .settings-section h3 {
-  font-size: 15px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-size: 18px;
   color: var(--mint);
   margin: 18px 0 4px;
 }
@@ -818,7 +815,7 @@
 
 @media (max-width: 900px) {
   .select-layout.sandbox {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -846,10 +843,9 @@
     gap: 5px;
   }
   .hud-right .btn-icon {
-    width: 38px;
-    height: 38px;
-    min-height: 38px;
-    border-radius: 11px;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
   }
   .hud-right .hide-mobile {
     display: none;
@@ -984,3 +980,127 @@
   transition: transform 0.15s, background 0.2s;
 }
 .icon-tile:hover { background: rgba(255, 255, 255, 0.1); transform: translateY(-1px); }
+
+/* ================= UI refresh: readable, reachable, works on a phone ================= */
+
+.stat-pill .lvl-word { font-size: 14px; }
+
+/* customers: cards are real buttons, so the keyboard can reach them */
+.customer-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.customer-card { width: 100%; text-align: left; color: inherit; font: inherit; }
+
+/* treatment: the pause button needs its own dark back, or it vanishes over a white wall */
+.pause-btn,
+.hud .hud-right .btn-icon,
+.next-case {
+  background: rgba(14, 25, 27, 0.88);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+.pause-btn:hover,
+.hud .hud-right .btn-icon:hover,
+.next-case:hover { background: rgba(40, 62, 62, 0.95); }
+.hud .hud-right .btn-icon.active { background: #28564c; border-color: var(--mint); }
+
+.who-name { font-size: 15px; }
+.tool-name { line-height: 1.15; }
+.auto-tool .tool-ico { color: var(--mint); }
+
+.streak {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--accent-ink);
+  background: var(--mint);
+  border-radius: 999px;
+  padding: 4px 10px;
+  white-space: nowrap;
+  animation: streakPop 0.35s var(--ease);
+}
+@keyframes streakPop {
+  from { transform: scale(1.25); }
+}
+
+.hud-bottom { flex-direction: row; justify-content: center; width: min(720px, calc(100% - 24px)); }
+.hud-bottom .hint-bar { flex: 1; width: auto; min-width: 0; padding: 11px 16px; }
+.hint-bar .hint-text { font-size: 15px; }
+.next-case { flex: none; pointer-events: auto; min-height: 48px; }
+.round-guide { border-color: rgba(127, 224, 196, 0.5); }
+.round-guide .hint-text { display: grid; gap: 2px; }
+.round-guide .hint-text strong { font-size: 16px; }
+.round-guide .hint-text span { color: var(--text-1); }
+
+/* results */
+.results-tip { color: var(--text-1); line-height: 1.45; }
+.results-actions { flex-wrap: wrap; }
+.results-actions .btn { flex: 1 1 110px !important; }
+
+/* settings: a wide control goes under its label instead of on top of it */
+.settings-row.wide { flex-wrap: wrap; }
+.settings-row.wide .lbl { flex: 1 1 240px; }
+.settings-row.wide .ctl { width: auto; }
+
+/* menu */
+.more-modes { justify-content: flex-start; flex-wrap: nowrap; gap: 12px; border-radius: 18px; padding: 10px 16px; background: rgba(14, 25, 27, 0.7); }
+.daily-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 16px;
+  border-radius: 18px;
+  border: 1px solid rgba(244, 207, 108, 0.35);
+  background: rgba(60, 48, 20, 0.6);
+  color: var(--text-0);
+  text-align: left;
+}
+.daily-row > svg { color: var(--gold); flex: none; }
+.daily-row:hover { background: rgba(84, 67, 28, 0.75); }
+.icon-tile { background: rgba(14, 25, 27, 0.8); font-size: 13px; }
+
+@media (max-width: 760px) {
+  /* the tray wraps to two rows, so no tool is hidden off the edge */
+  .hud .hud-left {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 5px;
+    padding: 6px;
+    bottom: calc(86px + var(--safe-bottom));
+    overflow: visible;
+  }
+  .hud .hud-left .tool-btn { width: auto; min-height: 54px; padding: 4px 1px; font-size: 11px; gap: 1px; border-radius: 13px; }
+  .hud .tool-btn .key { display: none; } /* no number keys on a phone */
+  .hud .tool-btn .tool-ico { height: 26px; }
+  .hud-bottom { width: calc(100% - 16px); gap: 6px; bottom: calc(8px + var(--safe-bottom)); align-items: stretch; }
+  .hud-bottom .hint-bar { padding: 8px 12px; gap: 6px; min-height: 68px; }
+  .hint-bar .hint-text { font-size: 14px; }
+  .round-guide .btn { padding: 8px 12px; }
+  .round-guide ~ .next-case { display: none; }
+  .next-case { min-height: 68px; flex-direction: column; gap: 4px; border-radius: 16px; font-size: 13px !important; padding: 8px 12px !important; }
+  .streak { position: absolute; top: calc(100% + 8px); right: 0; }
+  .cases-pill { position: relative; }
+  .hud-customer .who-name { display: none; }
+  .hud-customer { padding: 5px; }
+  .finish-btn { width: auto; padding: 9px 14px; }
+  .finish-btn .lbl { display: inline; }
+  .screen.see-through { background: linear-gradient(0deg, rgba(8, 14, 15, 0.97) 0%, rgba(8, 14, 15, 0.9) 48%, rgba(8, 14, 15, 0) 68%); }
+  .menu-wrap.menu-simple { gap: 14px; }
+  .icon-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .icon-tile { width: auto; height: 62px; }
+  .play-btn.btn { min-height: 62px; font-size: 22px; }
+  .play-block { max-width: none; }
+  .loading-pill { top: calc(14px + var(--safe-top, 0px)); bottom: auto; white-space: nowrap; }
+}
+
+/* step 3 of the guide points at the button it talks about */
+.round-guide[data-step='2'] ~ .next-case { display: inline-flex; box-shadow: 0 0 0 3px var(--mint); }
+
+/* custom sandbox: the table scrolls inside its own box and the case names stay put */
+.select-layout > * { min-width: 0; }
+.case-table { overflow-x: auto; touch-action: pan-x pan-y; }
+.case-table th:first-child,
+.case-table td:first-child { position: sticky; left: 0; background: var(--panel-solid); z-index: 1; }
+
+@media (max-width: 900px) {
+  /* beats the desktop rule for the sandbox, which kept two columns on phones */
+  .select-layout.sandbox { grid-template-columns: minmax(0, 1fr); }
+  .select-layout.sandbox .grid { grid-template-columns: minmax(0, 1fr) !important; }
+}

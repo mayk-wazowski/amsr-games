@@ -71,9 +71,24 @@ export default function MainMenu() {
             </div>
           )}
           <button className="btn btn-ghost more-modes" onClick={() => openSelect('campaign')}>
-            <Icon name="user" size={16} /> Choose a face or mode
-            <span className="muted small">Campaign · Free · Sandbox · Daily{daily && !daily.claimed ? ' (new)' : ''}</span>
+            <Icon name="user" size={20} />
+            <span className="col" style={{ gap: 0 }}>
+              <span>Choose a face or mode</span>
+              <span className="muted small">Campaign, free, sandbox, daily</span>
+            </span>
           </button>
+          {daily && !daily.claimed && (
+            <button className="daily-row" onClick={() => openSelect('daily')}>
+              <Icon name={daily.completed ? 'gift' : 'calendar'} size={20} />
+              <span className="col" style={{ gap: 0, flex: 1, minWidth: 0 }}>
+                <strong>{daily.completed ? 'Daily reward ready' : `Daily: ${daily.title || "today's challenge"}`}</strong>
+                <span className="muted small">
+                  {daily.completed ? 'Tap to claim it' : `${Math.min(daily.progress || 0, daily.target || 1)} of ${daily.target || 1} done`}
+                  {daily.reward?.coins ? ` · ${daily.reward.coins} coins` : ''}
+                </span>
+              </span>
+            </button>
+          )}
         </div>
 
         <div className="icon-row">
@@ -98,7 +113,7 @@ export default function MainMenu() {
         <div className="menu-footer">
           {isPlaceholder && charReady && <span className="placeholder-tag">Placeholder head model</span>}
           <span>Fictional cosmetic game. Not medical advice.</span>
-          <a className="btn btn-ghost" style={{ minHeight: 30, padding: '4px 10px', fontSize: 12.5 }} href={HUB_HREF}>
+          <a className="btn btn-ghost" href={HUB_HREF}>
             All games
           </a>
         </div>

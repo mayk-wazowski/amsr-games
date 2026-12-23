@@ -132,9 +132,10 @@ export default function CameraController() {
   useEffect(() => {
     const c = ref.current;
     if (!c) return;
+    cameraApi.setNarrow(narrow);
     if (MENU_SCREENS.has(screen)) {
       c.setLookAt(0.2, 0.03, narrow ? 1.45 : 0.92, 0, -0.02, 0, true);
-      c.setFocalOffset(narrow ? 0 : -0.17, narrow ? -0.22 : 0, 0, true);
+      c.setFocalOffset(narrow ? 0 : -0.17, narrow ? 0.2 : 0, 0, true); // phones: face above the buttons
     } else if (screen === 'treatment') {
       cameraApi.reset(true);
     } else if (screen === 'results') {

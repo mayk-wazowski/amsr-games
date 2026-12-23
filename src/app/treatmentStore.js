@@ -7,4 +7,6 @@ export const treatmentStore = createStore({
   sessionKey: 0, // bump to restart the layer
   onEvent: null,
 });
+// The mounted 3D layer (nextCase, shiftClock, setAutoTool); null outside a round.
+export const layerRef = { current: null };
 export const useTreatment = treatmentStore.useStore;

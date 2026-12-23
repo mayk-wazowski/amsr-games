@@ -83,7 +83,7 @@ The third game, at `/smile-perfect`. One visit cleans a whole mouth: scrape off 
 
 1. Press **Play** on the menu: you go straight into a treatment with the next customer. Or press **Choose a face or mode** to pick the customer, their face (11 realistic faces) and outfit, or a mode.
 2. Every visit is a **new random mix of cases** in random spots: 14 on the first customers, up to 22 on the hardest, with harder kinds (deep cysts, ingrown hairs, milia) as you go.
-3. Treat them **in any order, with any tool**. The tool tray shows how many cases each tool has left. Using the wrong tool just shows a hint.
+3. Treat them **in any order, with any tool**. The tool tray shows how many cases each tool has left. Using the wrong tool just shows a hint, or turn on **Auto** in the tool tray and pressing a case picks the right tool for you. **Next case** (or **N**) takes you to another case with the right tool in hand.
 4. The round ends when the face is clear (or press **Finish** any time). Results: score, stars, medal, coins and XP, and a before/after slider you can save as an image card.
 
 | Tool | For | How |
@@ -114,11 +114,13 @@ Holiday outfits (Christmas, Halloween, New Year) switch on by themselves during 
 | Move the view | Space + drag, or middle-drag | Three-finger drag |
 | Use a tool | Press on a case | Press on a case |
 
-Zoom and turning always work, even while a tool is selected: a tool only takes the press when it starts on a case. Keys during a treatment: **H** hide the interface (for recording), **F** fullscreen, **R** reset the view, **1–9** pick tools, **Esc** pause (the pause screen lists the controls).
+Zoom and turning always work, even while a tool is selected: a tool only takes the press when it starts on a case. Keys during a treatment: **N** next case, **H** hide the interface (for recording), **F** fullscreen, **R** reset the view, **1–9** and **0** pick tools, **Esc** pause (the pause screen lists the controls).
 
 For OBS / livestreams: Settings › Minimal interface, then press **H** for a clean picture. No pop-ups and no ads appear during a treatment.
 
 ## Settings
+
+**Auto tool** and **First-round guide** (shows the short how-to again) are under Treatment screen.
 
 Graphics Auto / Low / Medium / High. **Auto** (the default) starts from a guess for the device and steps down or up with the frame rate. Changing quality applies at once (the 3D view isn't rebuilt). Reduce motion, separate volume sliders for ASMR, tools, cleaning, water, reactions, ambience, music and interface, mute all, music on/off, hints and camera speed.
 
@@ -142,6 +144,8 @@ src/services/       api, auth, progress (online with offline fallback)
 server/             Node + Express API, SQLite/PostgreSQL, Argon2id accounts
 public/assets/      characters, outfits, tools, room, textures, icons, audio
 ```
+
+UI rules and a checklist for anyone (or any assistant) changing a screen: `.claude/skills/pore-perfect-ui/SKILL.md`.
 
 ## Adding a game to the hub
 
