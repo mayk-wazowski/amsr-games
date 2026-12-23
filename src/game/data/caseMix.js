@@ -13,6 +13,7 @@ export { CASES_BY_DIFFICULTY };
 // Where each kind of case likes to appear (weights per face area).
 const AREA_WEIGHTS = {
   juicyPimple: { forehead: 3, chin: 3, leftCheek: 2, rightCheek: 2, nose: 0.4 },
+  giantPimple: { forehead: 3, leftCheek: 3, rightCheek: 3, chin: 1.5 },
   whitehead: { forehead: 3, chin: 3, leftCheek: 2, rightCheek: 2, nose: 0.6 },
   inflamedSpot: { forehead: 2, chin: 3, leftCheek: 2, rightCheek: 2 },
   deepBump: { leftCheek: 3, rightCheek: 3, chin: 2, forehead: 1 },
@@ -149,6 +150,11 @@ export function randomCounts(total, seed = newRoundSeed()) {
     counts[type] = (counts[type] || 0) + 1;
   }
   return counts;
+}
+
+/** One area that suits this kind of case (Live rounds add spots one by one). */
+export function randomAreaFor(type) {
+  return pickWeighted(Math.random, Object.entries(AREA_WEIGHTS[type] || { forehead: 1, chin: 1, leftCheek: 1, rightCheek: 1 }));
 }
 
 /** Turns { type: count } into conditions, spread over the face. */

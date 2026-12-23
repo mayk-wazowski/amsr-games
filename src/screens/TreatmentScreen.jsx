@@ -16,6 +16,7 @@ import { useToolIcons } from '../app/toolIcons.js';
 import { CasePicker } from './FreeplayScreen.jsx';
 import { randomCounts, spreadCounts } from '../game/data/caseMix.js';
 import RoundGuide, { guideWanted } from './RoundGuide.jsx';
+import LiveLayer from '../live/LiveLayer.jsx';
 import { loadCharacters } from '../game/character/characters.js';
 
 const DEFAULT_LINES = {
@@ -116,6 +117,7 @@ export default function TreatmentScreen() {
   const snapTaken = useRef(false);
 
   const sandbox = mode === 'sandbox' || !!customer?.sandbox;
+  const live = !!customer?.live; // stream viewers add the spots
   const lines = useMemo(() => {
     const q = customer?.quotes || {};
     const l = { ...DEFAULT_LINES, ...(customer?.lines || {}) };
@@ -200,9 +202,10 @@ export default function TreatmentScreen() {
     treatmentStore.setState({ watch: watchNow });
     return () => treatmentStore.setState({ watch: false });
   }, [watchNow]);
+  const keepAwake = watchNow || (live && !stopped);
   // keep the phone's screen on while nobody touches it
   useEffect(() => {
-    if (!watchNow) return undefined;
+    if (!keepAwake) return undefined;
     let lock = null;
     let on = true;
     const keep = () => {
@@ -219,7 +222,7 @@ export default function TreatmentScreen() {
       document.removeEventListener('visibilitychange', keep);
       lock?.release().catch(() => {});
     };
-  }, [watchNow]);
+  }, [keepAwake]);
   // a fresh set of cases a moment after the face is clear
   const [refill, setRefill] = useState(0);
   useEffect(() => {
@@ -305,11 +308,15 @@ export default function TreatmentScreen() {
           break;
         case 'casesAdded':
           stats.current.total = evt.total;
-          setLeftByType((evt.blemishes || []).reduce((m, b) => ((m[b.type] = (m[b.type] || 0) + 1), m), {}));
-          setCounts({ done: evt.total - evt.blemishes.length, total: evt.total });
+          {
+            const open = (evt.blemishes || []).filter((b) => b.state !== 'done');
+            setLeftByType(open.reduce((m, b) => ((m[b.type] = (m[b.type] || 0) + 1), m), {}));
+            setCounts({ done: evt.total - open.length, total: evt.total });
+          }
           break;
         case 'allClear':
           sfx(['treatment_complete', 'success_chime']);
+          if (customer?.live) break; // viewers send the next ones
           if (watchRef.current) {
             setRefill((n) => n + 1);
             break;
@@ -591,7 +598,7 @@ export default function TreatmentScreen() {
             <div className="col" style={{ gap: 1, minWidth: 0 }}>
               <strong className="who-name">{faceNames[root?.userData?.characterId] || customer.name}</strong>
               <span className="tiny muted who-sub">
-                {sandbox ? 'Freeplay · no timer' : `${fmtTime} · ${mistakes} mistake${mistakes === 1 ? '' : 's'}`}
+                {live ? 'Live' : sandbox ? 'Freeplay · no timer' : `${fmtTime} · ${mistakes} mistake${mistakes === 1 ? '' : 's'}`}
               </span>
             </div>
           </div>
@@ -615,16 +622,20 @@ export default function TreatmentScreen() {
           </div>
         </div>
         <div className="row" style={{ pointerEvents: 'auto', gap: 8 }}>
-          <button className="btn btn-primary finish-btn" onClick={askFinish} title="Finish and see the results">
-            <Icon name="check" size={16} /> <span className="lbl">Finish</span>
-          </button>
+          {!live && (
+            <button className="btn btn-primary finish-btn" onClick={askFinish} title="Finish and see the results">
+              <Icon name="check" size={16} /> <span className="lbl">Finish</span>
+            </button>
+          )}
           <button className="btn btn-icon pause-btn" onClick={() => setPaused(true)} aria-label="Pause" title="Pause (Esc)">
             <Icon name="pause" size={16} />
           </button>
         </div>
       </div>
 
-      {speech && (
+      {live && <LiveLayer running={toolsReady && !stopped} tucked={toolsOpen} />}
+
+      {speech && !live && (
         <div className="speech" key={speech.k}>
           {speech.text}
         </div>
@@ -632,9 +643,9 @@ export default function TreatmentScreen() {
 
       {toolsOpen && tray(false)}
 
-      {(toolsOpen || customer.freeplay) && (
+      {(toolsOpen || (customer.freeplay && !live)) && (
       <div className="hud-right panel">
-        {customer.freeplay && (
+        {customer.freeplay && !live && (
           <button className="btn btn-warm add-btn" onClick={openAdd} title="Put more cases on the face">
             <Icon name="plus" size={20} /> Add
           </button>
@@ -819,7 +830,7 @@ export default function TreatmentScreen() {
                 </>
               )}
             </div>
-            {customer.freeplay && (
+            {customer.freeplay && !live && (
               <button
                 className="btn btn-block"
                 onClick={() => {

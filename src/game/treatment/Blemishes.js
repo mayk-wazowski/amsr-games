@@ -141,6 +141,8 @@ export class Blemish {
     this.inspected = false;
     this.workTime = 0;
     this.lean = 0;
+    this.by = null; // the viewer who sent it (Live)
+    this.grow = 1; // 0..1, spots sent by viewers swell up
     // visuals
     this.dome = null;
     this.strand = null;
@@ -180,6 +182,7 @@ export class Blemish {
 
   update(dt, time) {
     this.anchor.world(this.pos, this.normal);
+    if (this.grow < 1) this.grow = Math.min(1, this.grow + dt * 1.6);
     // healing after it is treated
     if (this.state === 'done') {
       this.popT += dt;
@@ -211,8 +214,8 @@ export class Blemish {
         }
       }
       u.uHL.value = this.highlight;
-      const R = this.r;
-      d.visible = h > 0.004;
+      const R = this.r * this.grow;
+      d.visible = h > 0.004 && R > 0;
       _q.setFromUnitVectors(_up, this.normal);
       if (this.lean > 0.001) {
         _ax.crossVectors(this.normal, this.pullDir).normalize();
@@ -246,7 +249,7 @@ export class Blemish {
   writeUniforms(overlay, i) {
     const u = overlay.uniforms;
     const r = this.anchor.rest;
-    u.uPPA.value[i].set(r.x, r.y, r.z, this.restR);
+    u.uPPA.value[i].set(r.x, r.y, r.z, this.restR * Math.max(0.05, this.grow));
     u.uPPB.value[i].set(this.code, this.amount, this.redness, this.seed);
     u.uPPC.value[i].set(this.swell + this.press * 0.6, this.residue, this.healed, this.highlight);
   }

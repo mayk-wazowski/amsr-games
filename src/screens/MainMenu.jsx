@@ -7,6 +7,7 @@ const HUB_HREF = (import.meta.env.BASE_URL || '/').replace(/\/?$/, '/');
 import { useGame, go, gameStore, startTreatment } from '../app/gameStore.js';
 import { CUSTOMERS, progress } from '../app/modules.js';
 import { CASES_BY_DIFFICULTY } from '../game/data/customers.js';
+import { startLive } from '../live/startLive.js';
 import { nextCampaignCustomer } from './customerLogic.js';
 
 export default function MainMenu() {
@@ -79,6 +80,11 @@ export default function MainMenu() {
             <button className="btn more-modes" onClick={() => openSelect('campaign')}>
               Choose a face
             </button>
+            {next && (
+              <button className="btn live-btn" onClick={() => startLive(next)}>
+                Live
+              </button>
+            )}
           </div>
           {daily && !daily.claimed && (
             <button className="daily-row" onClick={() => openSelect('daily')}>

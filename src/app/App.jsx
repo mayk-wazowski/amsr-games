@@ -4,6 +4,7 @@ import { Modal, Toasts } from '../components/common.jsx';
 import { useGame, refreshProfile, refreshSession, gameStore, go, startTreatment } from './gameStore.js';
 import { audio, loopSfx, progress, CUSTOMERS } from './modules.js';
 import { applyAudioSettings } from './settings.js';
+import { startLive } from '../live/startLive.js';
 import { nextCampaignCustomer } from '../screens/customerLogic.js';
 import LoadingScreen from '../screens/LoadingScreen.jsx';
 import MainMenu from '../screens/MainMenu.jsx';
@@ -111,7 +112,8 @@ export default function App() {
     refreshProfile().then((profile) => {
       if (gameStore.getState().screen !== 'loading') return;
       const next = nextCampaignCustomer(CUSTOMERS, profile);
-      if (next) startTreatment(next, 'campaign');
+      if (next && START_SCREEN === 'live') startLive(next);
+      else if (next) startTreatment(next, 'campaign');
       else gameStore.setState({ screen: 'menu' });
     });
     // keep the profile in sync if the progression service pushes changes

@@ -53,6 +53,7 @@ export const TreatmentLayer = forwardRef(function TreatmentLayer(
     focusNext: () => ctl.focusNext(),
     nextCase: () => ctl.nextCase(),
     addCases: (conditions) => ctl.addCases(conditions),
+    addLiveSpot: (conditions, by) => ctl.addLiveSpot(conditions, by),
     roomForMore: () => ctl.roomForMore(),
     shiftClock: (ms) => ctl.shiftClock(ms),
     getSummary: () => ctl.summary(),

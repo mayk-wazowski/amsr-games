@@ -271,6 +271,71 @@ export class TreatmentController {
     return placed.length;
   }
 
+  /** Live: adds one spot without disturbing the one being worked on. Returns true if it fitted. */
+  addLiveSpot(conditions, by = null) {
+    if (!this.ready || !this.faceMesh) return false;
+    // healed spots stay until their place is needed, oldest first
+    while (this.blemishes.length >= MAX_BLEMISHES) {
+      const i = this.blemishes.findIndex((b) => b.done && b.popT > 1);
+      if (i < 0) return false;
+      const [old] = this.blemishes.splice(i, 1);
+      old.dome?.removeFromParent();
+      old.dispose();
+      if (this.hover === old) this.hover = null;
+      this.cleared += 1;
+    }
+    const size = (t) => getBlemishType(t).radius * (t === 'giantPimple' ? 1.2 : getBlemishType(t).category === 'bump' ? 1.7 : 1.1);
+    const open = this.blemishes.filter((b) => !b.done);
+    const find = () => placeConditions(this.faceMesh, this.areas, conditions, {
+      scale: this.scale,
+      rng: Math.random,
+      avoid: [...this.sensitive, ...open.map((b) => ({ pos: b.pos, r: size(b.typeId) * this.scale }))],
+      radiusOf: size,
+    })[0];
+    let p = find();
+    // a giant one should face the viewers, not sit on the edge of the face
+    if (p && conditions[0].type === 'giantPimple') {
+      for (let i = 0; i < 5; i++) {
+        const q = find();
+        if ((q?.hit.wn?.z ?? -1) > (p.hit.wn?.z ?? -1)) p = q;
+      }
+    }
+    if (!p) return false;
+    const b = new Blemish({ def: getBlemishType(p.typeId), mesh: this.faceMesh, hit: p.hit, scale: this.scale, areaId: p.areaId, seed: Math.random(), difficulty: 1, fx: this.fx });
+    b.by = by;
+    b.born = this.time;
+    b.grow = 0;
+    if (b.dome) this.group.add(b.dome);
+    this.blemishes.push(b);
+    this.allClearT = 0;
+    this.emit({ type: 'casesAdded', added: 1, total: this.cleared + this.blemishes.length, blemishes: this.summary() });
+    this.refreshMarkers();
+    return true;
+  }
+
+  /** Live: where each viewer's name goes on screen. Small spots show it for a moment, giants keep it. */
+  nameTags() {
+    if (!this.el || !this.camera || !this.ready) return [];
+    const w = this.el.clientWidth;
+    const h = this.el.clientHeight;
+    const out = [];
+    const latest = new Map(); // a viewer with many spots shows the name once
+    for (const b of this.blemishes) if (b.by && b.typeId !== 'giantPimple') latest.set(b.by, b);
+    for (const b of this.blemishes) {
+      if (!b.by || (b.done && b.popT > 1.2)) continue;
+      const giant = b.typeId === 'giantPimple';
+      const lift = (b.r * 1.3) / Math.max(1e-6, this.worldPerPx(b.pos));
+      _v.copy(b.pos).project(this.camera);
+      out.push({
+        id: b.id, by: b.by, giant,
+        x: Math.round(((_v.x + 1) / 2) * w),
+        y: Math.round(((1 - _v.y) / 2) * h - lift - 4),
+        show: !b.done && this.facingCamera(b.pos, b.normal) > 0.15 && (giant || b === this.hover || (latest.get(b.by) === b && this.time - b.born < 4)),
+      });
+    }
+    return out;
+  }
+
   clearBlemishes() {
     for (const b of this.blemishes) {
       b.dome?.removeFromParent();

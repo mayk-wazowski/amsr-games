@@ -17,7 +17,7 @@ export const MAX_BLOBS = 32;
 export const TYPE_CODE = {
   whitehead: 1, deepBump: 2, milia: 3, ingrownHair: 4, blackhead: 5,
   cloggedPore: 6, oilyPatch: 7, dryFlake: 8, makeupResidue: 9, dirtPatch: 10,
-  juicyPimple: 1, inflamedSpot: 2, noseCongestion: 6, congestedZone: 11,
+  juicyPimple: 1, giantPimple: 1, inflamedSpot: 2, noseCongestion: 6, congestedZone: 11,
 };
 export const BLOB_KIND = { foam: 1, sheen: 2, scrub: 3, mask: 4 };
 

@@ -80,6 +80,13 @@ export const BLEMISH_TYPES = {
     radius: 0.0044, redness: 0.62, difficulty: 1, parTimeSec: 6, points: 110, content: 'sebum',
     colors: { head: '#f5e7b9', core: '#f1e3b2' },
   },
+  // Only in Live rounds, when a viewer sends it.
+  giantPimple: {
+    id: 'giantPimple', name: 'Giant pimple', short: 'Hold the cotton swabs on it and keep squeezing.',
+    tools: ['swabs', 'extractor'], interaction: 'squeeze', category: 'bump',
+    radius: 0.0115, redness: 0.8, difficulty: 5, parTimeSec: 12, points: 250, content: 'sebum',
+    colors: { head: '#f5e7b9', core: '#f1e3b2' },
+  },
   inflamedSpot: {
     id: 'inflamedSpot', name: 'Angry spot', short: 'Stick a pimple patch on it, wait, then peel it off.',
     tools: ['patch'], interaction: 'patch', category: 'bump',
