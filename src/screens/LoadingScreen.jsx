@@ -34,7 +34,14 @@ export default function LoadingScreen() {
   const [late, setLate] = useState(false);
   // the menu never waits for the tools; only a round does
   const starting = screen === 'treatment' || screen === 'loading';
-  const busy = screen === 'loading' || active || !charReady || (screen === 'treatment' && !toolsReady);
+  // once a round has opened, small things that load later must not cover it again
+  const [opened, setOpened] = useState(false);
+  const waiting = screen === 'loading' || !charReady || (screen === 'treatment' && !toolsReady);
+  const busy = waiting || (active && !(screen === 'treatment' && opened));
+  useEffect(() => {
+    if (screen !== 'treatment') setOpened(false);
+    else if (!busy) setOpened(true);
+  }, [screen, busy]);
 
   // only show the full card if loading takes more than a moment
   useEffect(() => {
