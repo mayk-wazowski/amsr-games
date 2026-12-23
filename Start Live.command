@@ -1,0 +1,42 @@
+#!/bin/bash
+# Double-click on a Mac to open the Live screen for streaming. Keep this window open while you stream.
+cd "$(dirname "$0")" || exit 1
+export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
+[ -s "$HOME/.nvm/nvm.sh" ] && . "$HOME/.nvm/nvm.sh"
+URL="http://localhost:4173/stream"
+stop() { echo; echo "$1"; echo "Press Return to close."; read -r _; exit 1; }
+
+if ! command -v npm >/dev/null; then
+  open "https://nodejs.org/en/download"
+  stop "Node.js is missing. Install it from the page that just opened, then double-click Start Live again."
+fi
+if [ ! -d node_modules ] || [ -f .needs-build ]; then
+  echo "New version: getting the game ready. This can take a few minutes..."
+  npm ci --no-audit --no-fund || stop "That didn't work. Check your internet and try again."
+fi
+if [ ! -d dist ] || [ -f .needs-build ]; then
+  echo "Preparing the game..."
+  npm run build >/tmp/asmr-live-build.log 2>&1 || stop "The game could not be prepared. Send a photo of /tmp/asmr-live-build.log to Claude."
+  rm -f .needs-build
+fi
+
+npx vite preview --port 4173 --strictPort --host 127.0.0.1 >/tmp/asmr-live.log 2>&1 &
+SERVER=$!
+trap 'kill $SERVER 2>/dev/null' EXIT
+for _ in $(seq 40); do curl -s -o /dev/null "http://127.0.0.1:4173/" && break; sleep 0.25; done
+kill -0 $SERVER 2>/dev/null || stop "The game is already open in another window. Close that one first."
+
+CHROME="/Applications/Google Chrome.app"
+if [ -d "$CHROME" ]; then
+  # its own clean window: no tabs or bookmarks on stream, and it keeps drawing when another window covers it
+  open -na "$CHROME" --args --user-data-dir="$HOME/.asmr-live-chrome" --no-first-run --no-default-browser-check \
+    --app="$URL" --window-size=1280,748 --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-background-timer-throttling
+else
+  open "$URL"
+fi
+echo
+echo "The Live screen is open. Keep this window open while you stream."
+echo "To stop, close the game and then this window."
+# keeps the Mac awake for as long as the game runs
+caffeinate -dims -w $SERVER 2>/dev/null &
+wait $SERVER

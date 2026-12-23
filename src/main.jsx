@@ -8,6 +8,7 @@ import { findGameByPath } from './hub/games.js';
 
 // Routes: "/" is the game hub (no 3D code), "/privacy", "/about", "/contact" are plain
 // pages, and each game lives on its own path (see src/hub/games.js), loaded only there.
+// "/stream" is the Live round laid out for streaming from a computer.
 // (A page that can't have its own addresses, such as a private test page, names the route itself.)
 const path = (window.__route || window.location.pathname).replace(/\/+$/, '') || '/';
 const PAGES = { '/': Hub, '/privacy': Privacy, '/about': About, '/contact': Contact };
@@ -39,7 +40,7 @@ if (game) {
     /* optional */
   }
 }
-const Page = game ? lazy(game.load) : PAGES[path] || NotFound;
+const Page = game ? lazy(game.load) : path === '/stream' ? lazy(() => import('./live/Stage.jsx')) : PAGES[path] || NotFound;
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

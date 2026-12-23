@@ -8,6 +8,10 @@ This is a fictional cosmetic game, not medical advice.
 
 You need [Node.js](https://nodejs.org) 22.13 or newer.
 
+### Streaming it (Mac)
+
+Double-click `Start Live.command`. It opens `/stream`: the Live round in phone shape in the middle, with free space on the left for a camera.
+
 ### Option A: play without accounts (quickest)
 
 ```bash

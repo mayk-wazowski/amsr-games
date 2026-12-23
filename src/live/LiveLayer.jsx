@@ -41,6 +41,9 @@ const HOW_TO = {
   tiktok: <>TikTok: like for a <b>pimple</b>. Follow for a <b>giant</b> one!</>,
 };
 
+// on the streaming page viewers see everything, so the test buttons hide once chat is linked (T shows them)
+const ON_STAGE = new URLSearchParams(window.location.search).has('stage');
+
 const CHAT_STATE = { connecting: 'Connecting to chat…', on: 'Chat linked', retry: 'No chat link yet, trying again…' };
 
 function LinkChat({ session, state, onLink, onClose }) {
@@ -56,14 +59,14 @@ function LinkChat({ session, state, onLink, onClose }) {
       >
         <ol>
           <li>Install Social Stream Ninja on your computer (it’s free) and open your TikTok, YouTube and Facebook lives in it.</li>
-          <li>In Global settings, under Mechanics, turn on “Enable remote API control” and “Send chat messages to API server”. For likes, also turn on “Include individual likes in the event feed” and “Send platform like totals”.</li>
+          <li>In Global settings and tools, under Mechanics, turn on “Enable remote API control” and “Send chat messages to API server”. For likes, also turn on “Include individual likes in the event feed” and “Send platform like totals”.</li>
           <li>Copy its session ID and paste it here. Keep the ID off your stream.</li>
         </ol>
         <label>
           Session ID
           <input type="password" autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} />
         </label>
-        {session && <p role="status">{CHAT_STATE[state]}</p>}
+        {session && <p role="status">{CHAT_STATE[state]}{ON_STAGE && state === 'on' ? '. Press T to hide or show the test buttons.' : ''}</p>}
         <button className="btn btn-primary btn-block" disabled={!cleanSession(text)}>Link chat</button>
         {session && (
           <button type="button" className="btn btn-block" onClick={() => onLink('')}>
@@ -157,6 +160,17 @@ export default function LiveLayer({ running, tucked }) {
     refresh();
     toast('New stream: everyone can like and follow again.', 'info', 2600);
   };
+
+  useEffect(() => {
+    if (!ON_STAGE) return undefined;
+    const key = (e) => {
+      if (e.code === 'KeyT' && !e.metaKey && !e.ctrlKey && !/INPUT|TEXTAREA/.test(e.target?.tagName || '')) setTesting((t) => !t);
+    };
+    // the keys may reach the page around the game instead
+    const pages = [window, window.parent !== window && window.parent].filter(Boolean);
+    pages.forEach((w) => w.addEventListener('keydown', key));
+    return () => pages.forEach((w) => w.removeEventListener('keydown', key));
+  }, []);
 
   // the real chat
   useEffect(() => (session ? listenToChat(session, send, setChat) : undefined), [session, send]);
@@ -264,9 +278,11 @@ export default function LiveLayer({ running, tucked }) {
             </p>
           )}
           {session && chat !== 'on' && <p className="live-line">{CHAT_STATE[chat]}</p>}
-          <button className="btn live-test-btn" onClick={() => setTesting((t) => !t)} aria-expanded={testing}>
-            {testing ? 'Hide test' : 'Test'}
-          </button>
+          {(testing || !ON_STAGE || chat !== 'on') && (
+            <button className="btn live-test-btn" onClick={() => setTesting((t) => !t)} aria-expanded={testing}>
+              {testing ? 'Hide test' : 'Test'}
+            </button>
+          )}
           {testing && (
             <div className="live-tests" role="group" aria-label="Pretend to be a viewer">
               {TESTS.map((t) => (
