@@ -1,0 +1,55 @@
+/* Pop Perfect: self-contained screen styles (colours come from styles/variables.css). */
+body.pop-body { margin: 0; overflow: hidden; overscroll-behavior: none; }
+.pop-root {
+  position: fixed; inset: 0; overflow: hidden; color: var(--ink); font: 700 16px/1.4 var(--font); transition: background 0.5s;
+  padding: calc(72px + var(--safe-top)) calc(10px + max(var(--safe-left), var(--safe-right))) calc(14px + var(--safe-bottom));
+  user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.pop-root *, .pop-root *::before { box-sizing: border-box; }
+.pop-root h2, .pop-root p, .pop-root ul { margin: 0; padding: 0; }
+.pop-root h2 { font: 400 30px/1.05 var(--font-display); text-align: center; }
+.pop-root button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
+.pop-root :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.pop-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.pop-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer; }
+.pop-root .pop-canvas:focus-visible { outline: none; } /* the game draws its own ring on a bubble */
+
+.pop-top { position: absolute; z-index: 2; inset: calc(12px + var(--safe-top)) calc(12px + var(--safe-right)) auto calc(12px + var(--safe-left)); display: flex; align-items: center; gap: 8px; pointer-events: none; }
+.pop-top > a, .pop-top > button { pointer-events: auto; }
+.pop-round { display: grid; place-items: center; flex: none; width: 48px; height: 48px; padding: 0; border-radius: 50%; background: #fff; color: var(--ink); transition: transform 0.12s var(--ease); }
+.pop-round:active { transform: scale(0.92); }
+.pop-root p.pop-count { flex: 1; padding-left: 56px; text-align: center; font: 400 34px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+
+.pop-root p.pop-hint {
+  position: absolute; z-index: 2; left: 50%; bottom: calc(34px + var(--safe-bottom)); max-width: calc(100% - 40px); width: max-content; padding: 12px 22px; border-radius: 999px;
+  background: #fff; font-size: 17px; font-weight: 800; text-align: center; pointer-events: none; opacity: 0; transform: translate(-50%, 12px); transition: opacity 0.25s, transform 0.25s var(--ease);
+}
+.pop-root p.pop-hint.on { opacity: 1; transform: translate(-50%, 0); }
+
+.pop-picker { width: min(460px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 30px; background: #fff; color: var(--ink); overflow: auto; overscroll-behavior: contain; }
+.pop-picker::backdrop { background: rgba(11, 46, 40, 0.55); }
+.pop-inner { display: flex; flex-direction: column; gap: 14px; padding: 22px 16px; }
+.pop-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pop-root button.pop-tile { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px 10px; border-radius: 20px; background: #eef6f3; line-height: 1.2; font-size: 15px; }
+.pop-tile[aria-current] { box-shadow: inset 0 0 0 3px var(--mint-deep); }
+.pop-tile small { font-size: 12.5px; }
+.pop-root button.pop-tile:disabled { background: #eceeed; color: #55625f; cursor: default; }
+.pop-thumb { position: relative; display: grid; place-items: center; }
+.pop-thumb canvas { width: min(96px, 24vw); height: min(96px, 24vw); }
+.pop-tile:disabled canvas { filter: grayscale(1); opacity: 0.35; }
+.pop-thumb svg { position: absolute; }
+.pop-toys { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; list-style: none; }
+.pop-toys li { display: grid; place-items: center; height: 46px; border-radius: 14px; background: #eceeed; color: #55625f; font-size: 18px; }
+.pop-toys li.got { background: #fff0bf; font-size: 26px; }
+.pop-root button.pop-main { margin-bottom: var(--lip); min-height: 58px; border-radius: 22px; background: var(--mint); font: 400 23px/1.1 var(--font-display); box-shadow: 0 var(--lip) 0 var(--mint-deep); transition: transform 0.12s var(--ease), box-shadow 0.12s var(--ease); }
+.pop-root button.pop-main:active { transform: translateY(var(--lip)); box-shadow: 0 0 0 var(--mint-deep); }
+
+/* a phone on its side */
+@media (max-height: 460px) {
+  .pop-root { padding-top: calc(10px + var(--safe-top)); padding-left: calc(72px + var(--safe-left)); padding-right: calc(72px + var(--safe-right)); }
+  .pop-top { display: grid; grid-template-columns: 1fr auto; }
+  .pop-top > button { grid-column: 2; }
+  .pop-top > button:last-child { grid-row: 1; }
+  .pop-root p.pop-count { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .pop-root, .pop-root p.pop-hint, .pop-round { transition: none; } }
