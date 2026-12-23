@@ -6,6 +6,7 @@ import { CoinPill, LevelPill, Avatar } from '../components/common.jsx';
 const HUB_HREF = (import.meta.env.BASE_URL || '/').replace(/\/?$/, '/');
 import { useGame, go, gameStore, startTreatment } from '../app/gameStore.js';
 import { CUSTOMERS, progress } from '../app/modules.js';
+import { CASES_BY_DIFFICULTY } from '../game/data/customers.js';
 import { nextCampaignCustomer } from './customerLogic.js';
 
 export default function MainMenu() {
@@ -36,7 +37,7 @@ export default function MainMenu() {
     go('select');
   };
 
-  const caseCount = ({ 1: 14, 2: 16, 3: 18, 4: 20, 5: 22 })[Math.max(1, Math.min(5, Math.round(next?.difficulty || 1)))];
+  const caseCount = CASES_BY_DIFFICULTY[Math.max(1, Math.min(5, Math.round(next?.difficulty || 1)))];
   const play = () => {
     if (!next) return openSelect('campaign');
     gameStore.setState({ mode: 'campaign' });

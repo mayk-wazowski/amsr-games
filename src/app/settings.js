@@ -30,11 +30,12 @@ const defaults = () => ({
   musicOn: true,
   hud: 'full', // 'full' | 'minimal'
   showHints: true,
-  autoTool: false, // pressing a case picks the right tool by itself
+  autoTool: true, // pressing a case picks the right tool by itself
   touchLens: true, // close-up bubble above the finger on touch screens
   cameraSpeed: 1,
   reduceMotion: false,
   showFps: false,
+  version: 2,
 });
 
 const load = () => {
@@ -42,6 +43,7 @@ const load = () => {
     const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (!saved) return defaults();
     const d = defaults();
+    if (!saved.version) delete saved.autoTool; // it was off by default before; now the tool picks itself
     return { ...d, ...saved, volumes: { ...d.volumes, ...(saved.volumes || {}) } };
   } catch {
     return defaults();

@@ -196,3 +196,23 @@ h1, h2, h3, h4,
 
 /* on phones, messages sit under the top bar instead of covering it */
 @media (max-width: 720px) { .toast-stack { top: calc(112px + var(--safe-top)); } }
+
+/* a round shows the face; the tools and view buttons open from the small arrow */
+.tool-now.btn { flex: none; pointer-events: auto; min-height: 52px; padding: 4px 10px 4px 12px; gap: 6px; border-radius: 18px; background: #12332e; color: #fff; }
+.tool-now img { width: 32px; height: 32px; object-fit: contain; }
+.tool-now svg { color: var(--mint); transition: transform 0.18s; }
+.tool-now[aria-expanded='true'] svg { transform: rotate(180deg); }
+.hud .hud-bottom { align-items: center; justify-content: flex-start; }
+.hud .hud-bottom .next-case { margin-left: auto; }
+.hud .hud-bottom .hint-bar.panel { width: auto; min-height: 0; padding: 9px 14px; }
+@media (max-width: 760px) {
+  .hud .hud-bottom .next-case.btn { min-height: 52px; flex-direction: row; gap: 6px; padding: 8px 14px !important; margin-bottom: 0; }
+  .hud .hud-left { bottom: calc(72px + var(--safe-bottom)); }
+  .hud .hud-bottom .round-guide.panel { flex: 1 0 100%; order: -1; }
+  .hud .hud-bottom:has(.round-guide) { flex-wrap: wrap; }
+  .hud:has(.round-guide) .hud-left { bottom: calc(190px + var(--safe-bottom)); }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .hud .hud-bottom { left: calc(8px + var(--safe-left)); right: calc(8px + var(--safe-right)); }
+  .hud .hud-left { top: auto; bottom: calc(68px + var(--safe-bottom)); grid-template-columns: repeat(6, 54px); }
+}

@@ -1,3 +1,4 @@
+import { CASES_BY_DIFFICULTY } from '../game/data/customers.js';
 import { useEffect, useMemo, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import { TopBar, Avatar, Difficulty, Stars } from '../components/common.jsx';
@@ -9,7 +10,7 @@ import AdSlot from '../ads/AdSlot.jsx';
 import RewardedButton from '../ads/RewardedButton.jsx';
 
 // cases per round (the mix itself is random every time)
-const caseCount = (c) => ({ 1: 14, 2: 16, 3: 18, 4: 20, 5: 22 })[Math.max(1, Math.min(5, Math.round(c?.difficulty || 1)))];
+const caseCount = (c) => CASES_BY_DIFFICULTY[Math.max(1, Math.min(5, Math.round(c?.difficulty || 1)))];
 
 const MODES = [
   { id: 'campaign', label: 'Campaign', icon: 'user' },

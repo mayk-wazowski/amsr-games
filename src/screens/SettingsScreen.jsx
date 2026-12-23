@@ -90,7 +90,7 @@ export default function SettingsScreen() {
           <Row label="Close-up bubble" sub="On touch screens, shows what is under your finger while you press.">
             <Toggle on={s.touchLens} onChange={(v) => updateSettings({ touchLens: v })} label="Close-up bubble" />
           </Row>
-          <Row label="First-round guide" sub="Shows the short how-to again in your next round.">
+          <Row label="How to play" sub="Shows a short how-to in your next round.">
             <button
               className="btn"
               onClick={() => {
@@ -98,7 +98,7 @@ export default function SettingsScreen() {
                 toast('The guide will show in your next round.', 'good');
               }}
             >
-              Show again
+              Show it
             </button>
           </Row>
           <Row label="Camera speed">

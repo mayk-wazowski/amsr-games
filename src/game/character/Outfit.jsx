@@ -41,7 +41,7 @@ function boxIn(space, meshes) {
 }
 
 function Piece({ url, fit, yOffset = 0, shadows, slot, rootRef }) {
-  const { scene } = useGLTF(assetUrl(url));
+  const { scene } = useGLTF(assetUrl(url), assetUrl('/draco/'));
   const obj = useMemo(() => {
     const c = scene.clone(true);
     c.traverse((o) => {

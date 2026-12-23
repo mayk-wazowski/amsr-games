@@ -396,7 +396,7 @@ export function getCustomer(id) {
  * Cases per round by difficulty. Every round gets a fresh random mix of this many
  * cases (src/game/data/caseMix.js); the server counts the same way, so rewards match.
  */
-export const CASES_BY_DIFFICULTY = { 1: 14, 2: 16, 3: 18, 4: 20, 5: 22 };
+export const CASES_BY_DIFFICULTY = { 1: 12, 2: 13, 3: 14, 4: 15, 5: 16 };
 
 /** Total number of treatment targets a customer starts with. */
 export function countTargets(customer) {

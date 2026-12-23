@@ -8,7 +8,7 @@ const randomConditions = caseMix.randomConditions || ((c) => c?.conditions || []
 const newRoundSeed = caseMix.newRoundSeed || (() => (Math.random() * 0xffffffff) >>> 0);
 
 export const gameStore = createStore({
-  screen: 'menu',
+  screen: 'loading', // the game opens straight into a round (see App.jsx)
   prevScreen: null,
   mode: 'campaign', // campaign | free | sandbox | daily
   customer: null,

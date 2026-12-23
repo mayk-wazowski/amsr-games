@@ -2,6 +2,7 @@
 const P = {
   plus: 'M12 5v14M5 12h14',
   back: 'M15 18l-6-6 6-6',
+  chevronUp: 'M6 15l6-6 6 6',
   close: 'M6 6l12 12M18 6L6 18',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   settings:

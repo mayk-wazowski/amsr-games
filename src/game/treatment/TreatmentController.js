@@ -635,7 +635,8 @@ export class TreatmentController {
     if (!this.mainCue) return;
     const want = [];
     if (this.stage === 'examine') for (const b of this.blemishes) if (!b.done) want.push({ pos: b, color: '#ffffff', px: 46 });
-    if (this.stage === 'treat' && this.tool && TOOL_BY_ID[this.tool]?.stage === 'treat') {
+    // rings show what the tool in hand can treat; with auto tool that is everything, so none are needed
+    if (this.stage === 'treat' && !this.autoTool && this.tool && TOOL_BY_ID[this.tool]?.stage === 'treat') {
       for (const b of this.blemishes) if (!b.done && b.def.tools.includes(this.tool)) want.push({ pos: b, color: '#7fe3d6', px: 34, faint: true });
     }
     if ((this.stage === 'clean' || this.stage === 'finish') && !this.reported[`stage:${this.stage}`]) {
@@ -803,7 +804,7 @@ export class TreatmentController {
     const zones = this.sensitive;
     if (!zones?.length || !this.camera || !this.pointer.inside) return false;
     // working a case close to the eye is fine
-    if (this.hover && !this.hover.done && this.tool && this.hover.def.tools.includes(this.tool)) return false;
+    if (this.hover && !this.hover.done && this.tool && (this.autoTool || this.hover.def.tools.includes(this.tool))) return false;
     _ndc.set(this.pointer.x, this.pointer.y);
     this.raycaster.setFromCamera(_ndc, this.camera);
     const ray = this.raycaster.ray;
@@ -861,12 +862,13 @@ export class TreatmentController {
     if (id === 'patch' && [...this.tools.patch.on.keys()].some((x) => x.pos.distanceTo(p) < x.r * 2.6)) return true;
     const b = this.hover;
     if (!b || b.done) return false;
+    // auto tool: always the best tool for this case, even when the one in hand would do
+    if (this.autoTool && b.def.tools[0] !== id) {
+      this.setTool(b.def.tools[0]);
+      this.emit({ type: 'toolSwitch', tool: this.tool });
+      return true;
+    }
     if (!b.def.tools.includes(id)) {
-      if (this.autoTool) {
-        this.setTool(b.def.tools[0]);
-        this.emit({ type: 'toolSwitch', tool: this.tool });
-        return true;
-      }
       this.wrongTool(b);
       return false;
     }

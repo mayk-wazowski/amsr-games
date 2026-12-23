@@ -77,6 +77,7 @@ class SkinSheet {
       this.mesh2.renderOrder = 4;
       this.mesh.add(this.mesh2);
     }
+    this.curl = Math.min(0.035 * s, w * 0.55); // how high the edge comes up: a small patch curls, it doesn't tower
     this.normal = normal.clone();
     this.lift = 0;
     this.peel = 0;
@@ -102,7 +103,7 @@ class SkinSheet {
       if (a) { a.world(p, n); fallback = fallback || p.clone(); } else if (fallback) p.copy(fallback);
       // peel from the left edge: lifted height grows with how far the peel has passed this column
       const lifted = Math.max(0, this.peel * 1.25 - this.u[i]);
-      const h = 0.0004 * s + lifted * lifted * 0.035 * s + this.lift * 0.0015 * s;
+      const h = 0.0004 * s + lifted * lifted * this.curl + this.lift * 0.0015 * s;
       p.addScaledVector(n.lengthSq() ? n : this.normal, h);
       pos.setXYZ(i, p.x, p.y, p.z);
     }
@@ -539,7 +540,7 @@ export class PatchTool {
       if (b && !b.done) ctx.wrongTool(b);
       return false;
     }
-    const sheet = new SkinSheet(ctx, b.pos, b.normal, { w: b.r * 4.4, h: b.r * 4.4, sx: 6, sy: 6, round: true, map: patchTexture(), map2: gunkTexture(), opacity: 1 });
+    const sheet = new SkinSheet(ctx, b.pos, b.normal, { w: b.r * 3.4, h: b.r * 3.4, sx: 14, sy: 14, round: true, map: patchTexture(), map2: gunkTexture(), opacity: 1 });
     if (!sheet.ok) { sheet.dispose(); return false; }
     sheet.mat.roughness = 0.25;
     toolTexture(SHEET_TEXTURES.patchClean).then((t) => { if (t && !sheet.disposed) { sheet.mat.map = t; sheet.mat.needsUpdate = true; } });

@@ -57,33 +57,29 @@ function pickWeighted(rng, entries) {
   return entries[entries.length - 1][0];
 }
 
-/** Which kinds of case a round needs, with every tool getting something to do. */
+/** Which kinds of case a round needs: mostly pimples and blackheads, with a few others for variety. */
 function caseList(difficulty, total, rng, flavour) {
   const d = Math.max(1, Math.min(5, Math.round(difficulty) || 1));
   const list = [];
   const add = (t, n = 1) => { for (let i = 0; i < n; i++) list.push(t); };
   // the satisfying core of every round
-  add('juicyPimple', d >= 3 ? 3 : 4);
-  add('whitehead', 2);
+  add('juicyPimple', 4);
   add('blackhead', 3);
+  add('whitehead', 2);
   add('noseCongestion', 1);
-  add('cloggedPore', 1);
-  add('inflamedSpot', 1);
-  add('congestedZone', 1);
-  add(PATCHES[Math.floor(rng() * PATCHES.length)], 1);
-  // harder kinds come in as the levels go up
-  if (d >= 2) { add('ingrownHair', 1); add('deepBump', 1); }
-  if (d >= 3) { add('milia', 2); add('ingrownHair', 1); add(PATCHES[Math.floor(rng() * PATCHES.length)], 1); }
-  if (d >= 4) { add('deepBump', 1); add('cloggedPore', 1); }
-  if (d >= 5) { add('milia', 1); add('deepBump', 1); }
+  // one or more others, a different one each time; harder kinds come in as the levels go up
+  const others = ['cloggedPore', 'inflamedSpot', 'congestedZone', PATCHES[Math.floor(rng() * PATCHES.length)]];
+  if (d >= 2) others.push('deepBump', 'ingrownHair');
+  if (d >= 3) others.push('milia', 'milia');
+  for (let n = Math.min(d, 4); n > 0; n--) add(others.splice(Math.floor(rng() * others.length), 1)[0]);
   // fill up to the total, leaning on easy, juicy cases and the customer's own conditions
   const pool = {
-    juicyPimple: 4, whitehead: 3, blackhead: 3, cloggedPore: 1.5, inflamedSpot: 1,
+    juicyPimple: 4, whitehead: 2, blackhead: 4, cloggedPore: 0.8, inflamedSpot: 0.5,
     deepBump: d >= 2 ? 1 + d * 0.3 : 0, ingrownHair: d >= 2 ? 0.8 : 0, milia: d >= 3 ? 1 : 0,
   };
   for (const t of flavour) if (pool[t] !== undefined) pool[t] += 2;
   while (list.length < total) add(pickWeighted(rng, Object.entries(pool)));
-  // too many for this round (a low total): drop the extras from the end, keep one of each tool
+  // too many for this round (a low total): drop the extras from the end
   while (list.length > total) list.pop();
   return list;
 }

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import GameCanvas from '../game/scene/GameCanvas.jsx';
 import { Modal, Toasts } from '../components/common.jsx';
-import { useGame, refreshProfile, refreshSession, gameStore, go } from './gameStore.js';
-import { audio, loopSfx, progress } from './modules.js';
+import { useGame, refreshProfile, refreshSession, gameStore, go, startTreatment } from './gameStore.js';
+import { audio, loopSfx, progress, CUSTOMERS } from './modules.js';
 import { applyAudioSettings } from './settings.js';
+import { nextCampaignCustomer } from '../screens/customerLogic.js';
 import LoadingScreen from '../screens/LoadingScreen.jsx';
 import MainMenu from '../screens/MainMenu.jsx';
 import CustomerSelection from '../screens/CustomerSelection.jsx';
@@ -81,12 +82,12 @@ function useAudioBoot(screen) {
 /** The phone's Back button goes to the menu (or pauses a round) before it leaves the game. */
 function useBackButton(screen) {
   useEffect(() => {
-    if (screen !== 'menu' && !window.history.state?.pp) window.history.pushState({ pp: true }, '');
+    if (screen !== 'menu' && screen !== 'loading' && !window.history.state?.pp) window.history.pushState({ pp: true }, '');
   }, [screen]);
   useEffect(() => {
     const onBack = () => {
       const now = gameStore.getState().screen;
-      if (now === 'menu') window.history.back(); // the step we added is used up: leave as asked
+      if (now === 'menu' || now === 'loading') window.history.back(); // the step we added is used up: leave as asked
       else if (now === 'treatment') {
         window.history.pushState({ pp: true }, '');
         window.dispatchEvent(new Event('pp:back'));
@@ -109,7 +110,13 @@ export default function App() {
     document.title = 'Pore Perfect · ASMR Games';
     applyAudioSettings();
     refreshSession();
-    refreshProfile();
+    // straight into popping: opening the game starts a round, and the menu is behind Pause
+    refreshProfile().then((profile) => {
+      if (gameStore.getState().screen !== 'loading') return;
+      const next = nextCampaignCustomer(CUSTOMERS, profile);
+      if (next) startTreatment(next, 'campaign');
+      else gameStore.setState({ screen: 'menu' });
+    });
     // keep the profile in sync if the progression service pushes changes
     if (progress.subscribe) {
       try {

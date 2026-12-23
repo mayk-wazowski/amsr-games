@@ -15,7 +15,7 @@ import { computeScore } from './scoring.js';
 import { useToolIcons } from '../app/toolIcons.js';
 import { CasePicker } from './FreeplayScreen.jsx';
 import { randomCounts, spreadCounts } from '../game/data/caseMix.js';
-import RoundGuide, { guideSeen } from './RoundGuide.jsx';
+import RoundGuide, { guideWanted } from './RoundGuide.jsx';
 import { loadCharacters } from '../game/character/characters.js';
 
 const DEFAULT_LINES = {
@@ -24,6 +24,18 @@ const DEFAULT_LINES = {
   relief: ['Oh, that feels so much better.', 'Wow, that is satisfying.', 'Ahh, much better.'],
   happy: ['My skin feels amazing!', 'I can already see the difference!', 'You are really good at this.'],
   neutral: ['Hmm.', 'Okay.'],
+};
+
+// what to do with a spot, in a few words (by its way of working)
+const HOW = {
+  pull: 'Hold, then drag along the arrow.',
+  pressure: 'Hold in the green, let go before red.',
+  squeeze: 'Hold until it pops.',
+  suction: 'Hold and move over it.',
+  scrub: 'Rub it clean.',
+  patch: 'Tap, wait, then peel it off.',
+  strip: 'Hold until it sets, then peel slowly.',
+  mask: 'Paint it on, let it dry, then wipe it off.',
 };
 
 const isImg = (icon) => typeof icon === 'string' && /\.(png|svg|webp|jpg)$/i.test(icon);
@@ -95,7 +107,8 @@ export default function TreatmentScreen() {
   const [elapsed, setElapsed] = useState(0);
   const [mistakes, setMistakes] = useState(0);
   const [streak, setStreak] = useState(0); // cases cleared in a row without a mistake
-  const [guide, setGuide] = useState(() => (guideSeen() ? -1 : 0)); // first-round guide step, -1 = off
+  const [guide, setGuide] = useState(() => (guideWanted() ? 0 : -1)); // how-to step, -1 = off
+  const [toolsOpen, setToolsOpen] = useState(false); // the tray and the view buttons are tucked behind the arrow
   const stats = useRef({ mistakes: 0, completed: 0, total: 0, startedAt: 0, treatStats: null, streak: 0, bestStreak: 0 });
   const speechTimer = useRef();
   const finished = useRef(false);
@@ -314,7 +327,7 @@ export default function TreatmentScreen() {
           stats.current.streak += 1;
           stats.current.bestStreak = Math.max(stats.current.bestStreak, stats.current.streak);
           setStreak(stats.current.streak);
-          setGuide((g) => (g === 1 ? 2 : g));
+          setGuide((g) => (g === 0 || g === 1 ? 2 : g));
           if (Math.random() < 0.35) say(pick(lines.relief), 1800);
           break;
         case 'mistake': {
@@ -372,7 +385,7 @@ export default function TreatmentScreen() {
     }
     sfx(['tool_select', 'ui_click']);
     treatmentStore.setState({ activeTool: t.id });
-    setGuide((g) => (g === 0 ? 1 : g));
+    setToolsOpen(false);
   };
   const nextCase = () => {
     const n = layerRef.current?.nextCase?.();
@@ -399,6 +412,19 @@ export default function TreatmentScreen() {
     setAdding(null);
     if (cameraApi.reset) cameraApi.reset();
   };
+
+  // touching the face puts the tools away again
+  useEffect(() => {
+    if (!toolsOpen) return undefined;
+    const shut = (e) => {
+      if (e.target?.tagName === 'CANVAS') {
+        setToolsOpen(false);
+        setFocusOpen(false);
+      }
+    };
+    window.addEventListener('pointerdown', shut);
+    return () => window.removeEventListener('pointerdown', shut);
+  }, [toolsOpen]);
 
   /* ---------- keyboard ---------- */
   const keyRef = useRef();
@@ -474,13 +500,15 @@ export default function TreatmentScreen() {
     if (area) cameraApi.focus(area.point, area.normal, d);
     sfx(['ui_click']);
   };
-  const hintText = hover
+  const hintText = hover && HOW[BLEMISH_TYPES?.[hover.type]?.interaction]
+    ? HOW[BLEMISH_TYPES[hover.type].interaction]
+    : hover
     ? `${hover.name || blemishName(hover.type)}: ${hover.hint || `use the ${TOOLS.find((t) => t.id === hover.tool)?.name || 'right tool'}`}`
-    : activeToolDef?.desc
-      ? `${activeToolDef.name}: ${activeToolDef.desc}`
-      : TOUCH
-        ? 'Pick a tool and press on a case. Pinch to zoom, drag clear skin to turn.'
-        : 'Pick a tool and press on a case. Scroll to zoom, drag clear skin to turn, double-click to look closer.';
+    : counts.done > 0
+      ? '' // they know how it works: leave the face clear
+      : autoTool
+        ? 'Press and hold a spot to pop it.'
+        : 'Pick a tool, then press on a spot.';
   const askFinish = () => (left > 0 ? setConfirmFinish(true) : finishTreatment());
 
   if (!customer) return null;
@@ -602,44 +630,50 @@ export default function TreatmentScreen() {
         </div>
       )}
 
-      {tray(false)}
+      {toolsOpen && tray(false)}
 
+      {(toolsOpen || customer.freeplay) && (
       <div className="hud-right panel">
         {customer.freeplay && (
           <button className="btn btn-warm add-btn" onClick={openAdd} title="Put more cases on the face">
             <Icon name="plus" size={20} /> Add
           </button>
         )}
-        <button className="btn btn-icon" onClick={() => cameraApi.reset()} title="Reset camera (R)" aria-label="Reset camera">
-          <Icon name="reset" size={18} />
-        </button>
-        <button className="btn btn-icon hide-mobile" onClick={() => cameraApi.zoom(0.22)} title="Zoom in" aria-label="Zoom in">
-          <Icon name="zoomIn" size={18} />
-        </button>
-        <button className="btn btn-icon hide-mobile" onClick={() => cameraApi.zoom(-0.28)} title="Zoom out" aria-label="Zoom out">
-          <Icon name="zoomOut" size={18} />
-        </button>
-        <button className={`btn btn-icon ${focusOpen ? 'active' : ''}`} onClick={() => setFocusOpen((o) => !o)} title="Look at an area" aria-label="Look at an area">
-          <Icon name="focus" size={18} />
-        </button>
-        <button
-          className={`btn btn-icon ${camLocked ? 'active' : ''}`}
-          onClick={() => {
-            cameraApi.setUserLock(!cameraApi.isLocked());
-            toast(cameraApi.isLocked() ? 'Left-drag now only uses the tool. Zoom and right-drag still move the view.' : 'Drag clear skin to turn the head.', 'info', 2200);
-          }}
-          title="Optional: stop left-drag from turning the head"
-          aria-label="Lock rotation"
-        >
-          <Icon name={camLocked ? 'lock' : 'hand'} size={18} />
-        </button>
-        <button className="btn btn-icon" onClick={() => setHidden(true)} title="Hide interface (H)" aria-label="Hide interface">
-          <Icon name="eyeOff" size={18} />
-        </button>
-        <button className="btn btn-icon hide-mobile" onClick={toggleFullscreen} title="Fullscreen (F)" aria-label="Fullscreen">
-          <Icon name="fullscreen" size={18} />
-        </button>
+        {toolsOpen && (
+          <>
+            <button className="btn btn-icon" onClick={() => cameraApi.reset()} title="Reset camera (R)" aria-label="Reset camera">
+              <Icon name="reset" size={18} />
+            </button>
+            <button className="btn btn-icon hide-mobile" onClick={() => cameraApi.zoom(0.22)} title="Zoom in" aria-label="Zoom in">
+              <Icon name="zoomIn" size={18} />
+            </button>
+            <button className="btn btn-icon hide-mobile" onClick={() => cameraApi.zoom(-0.28)} title="Zoom out" aria-label="Zoom out">
+              <Icon name="zoomOut" size={18} />
+            </button>
+            <button className={`btn btn-icon ${focusOpen ? 'active' : ''}`} onClick={() => setFocusOpen((o) => !o)} title="Look at an area" aria-label="Look at an area">
+              <Icon name="focus" size={18} />
+            </button>
+            <button
+              className={`btn btn-icon ${camLocked ? 'active' : ''}`}
+              onClick={() => {
+                cameraApi.setUserLock(!cameraApi.isLocked());
+                toast(cameraApi.isLocked() ? 'Left-drag now only uses the tool. Zoom and right-drag still move the view.' : 'Drag clear skin to turn the head.', 'info', 2200);
+              }}
+              title="Optional: stop left-drag from turning the head"
+              aria-label="Lock rotation"
+            >
+              <Icon name={camLocked ? 'lock' : 'hand'} size={18} />
+            </button>
+            <button className="btn btn-icon" onClick={() => setHidden(true)} title="Hide interface (H)" aria-label="Hide interface">
+              <Icon name="eyeOff" size={18} />
+            </button>
+            <button className="btn btn-icon hide-mobile" onClick={toggleFullscreen} title="Fullscreen (F)" aria-label="Fullscreen">
+              <Icon name="fullscreen" size={18} />
+            </button>
+          </>
+        )}
       </div>
+      )}
 
       {focusOpen && (
         <div className="panel focus-menu" style={{ position: 'absolute', right: 80, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'auto' }}>
@@ -659,10 +693,25 @@ export default function TreatmentScreen() {
       )}
 
       <div className="hud-bottom">
+        <button
+          className="btn tool-now"
+          onClick={() => {
+            sfx(['ui_click']);
+            setToolsOpen((o) => !o);
+            setFocusOpen(false);
+          }}
+          aria-expanded={toolsOpen}
+          aria-label={`${toolsOpen ? 'Hide' : 'Show'} the tools. In hand: ${activeToolDef?.name || 'none'}`}
+        >
+          {activeToolDef && <ToolIcon tool={activeToolDef} />}
+          <Icon name="chevronUp" size={18} />
+        </button>
         {guide >= 0 && toolsReady ? (
           <RoundGuide step={guide} onStep={setGuide} />
         ) : (
           showHints &&
+          hintText &&
+          !toolsOpen &&
           !minimal && (
             <div className="hint-bar panel">
               <span className="hint-text">{hintText}</span>

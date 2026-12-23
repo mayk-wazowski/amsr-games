@@ -4,10 +4,9 @@ import { useGame } from '../app/gameStore.js';
 import AdSlot from '../ads/AdSlot.jsx';
 
 const TIPS = [
-  'Tip: a warm towel first makes every extraction easier.',
   'Tip: pinch or scroll to zoom right into the pores.',
-  'Tip: press H during a treatment to hide the interface for recording.',
-  'Tip: the right tool for the right blemish means fewer winces.',
+  'Tip: tap the small arrow to see every tool.',
+  'Tip: press a spot and the right tool comes by itself.',
   'Tip: Freeplay has no timer, and you choose what is on the face.',
 ];
 
@@ -34,21 +33,22 @@ export default function LoadingScreen() {
   const [tip] = useState(() => TIPS[Math.floor(Math.random() * TIPS.length)]);
   const [late, setLate] = useState(false);
   // the menu never waits for the tools; only a round does
-  const busy = active || !charReady || (screen === 'treatment' && !toolsReady);
+  const starting = screen === 'treatment' || screen === 'loading';
+  const busy = screen === 'loading' || active || !charReady || (screen === 'treatment' && !toolsReady);
 
   // only show the full card if loading takes more than a moment
   useEffect(() => {
-    if (!busy || screen !== 'treatment') {
+    if (!busy || !starting) {
       setLate(false);
       return undefined;
     }
     const t = setTimeout(() => setLate(true), 250);
     return () => clearTimeout(t);
-  }, [busy, screen]);
+  }, [busy, starting]);
 
   const pct = Math.round(Math.min(99, Math.max(5, progress)));
   if (!busy) return null;
-  if (screen === 'treatment') {
+  if (starting) {
     if (!late) return null;
     return (
       <div className="loading-screen">

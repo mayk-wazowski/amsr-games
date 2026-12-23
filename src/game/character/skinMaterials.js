@@ -83,9 +83,11 @@ export function setupCharacterMaterials(root, { faceMeshName, quality = 'medium'
         if (!m) return;
         m.side = THREE.DoubleSide;
         if (m.map || m.alphaMap) {
-          m.alphaTest = Math.max(m.alphaTest || 0, 0.35);
-          m.transparent = false;
-          m.depthWrite = true;
+          // lashes are thinner than a pixel of their texture: blend them, or they turn into black blocks
+          const lash = /lash/i.test(name);
+          m.alphaTest = lash ? 0.02 : Math.max(m.alphaTest || 0, 0.35);
+          m.transparent = lash;
+          m.depthWrite = !lash;
         }
         m.roughness = Math.max(m.roughness ?? 0.6, 0.55);
       });

@@ -70,7 +70,7 @@ function prepare(scene, shadows) {
 }
 
 function Glb({ url, shadows, ...props }) {
-  const { scene } = useGLTF(assetUrl(url));
+  const { scene } = useGLTF(assetUrl(url), assetUrl('/draco/'));
   const obj = useMemo(() => {
     const c = scene.clone(true);
     prepare(c, shadows);
@@ -80,7 +80,7 @@ function Glb({ url, shadows, ...props }) {
 }
 
 function Room({ url, theme, themeTextures, shadows }) {
-  const { scene } = useGLTF(assetUrl(url));
+  const { scene } = useGLTF(assetUrl(url), assetUrl('/draco/'));
   const marble = themeTextures?.marble?.map;
   const room = useMemo(() => {
     const c = scene.clone(true);

@@ -2,12 +2,12 @@ import { useEffect } from 'react';
 
 const KEY = 'poreperfect.guide.v1';
 
-/** True once the player has finished or skipped the guide on this device. */
-export function guideSeen() {
+/** The guide shows only after "Show again" in Settings; a round otherwise starts straight away. */
+export function guideWanted() {
   try {
-    return localStorage.getItem(KEY) === 'done';
+    return localStorage.getItem(KEY) === 'show';
   } catch {
-    return true; // storage blocked: never nag
+    return false;
   }
 }
 
@@ -19,10 +19,9 @@ function markSeen() {
   }
 }
 
-/** Settings can bring the guide back for the next round. */
 export function resetGuide() {
   try {
-    localStorage.removeItem(KEY);
+    localStorage.setItem(KEY, 'show');
   } catch {
     /* optional */
   }
@@ -31,13 +30,13 @@ export function resetGuide() {
 const TOUCH = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
 
 const STEPS = [
-  { title: 'Pick a tool', text: 'The number on a tool shows how many cases it can clear.' },
-  { title: 'Clear your first case', text: 'Press on a ringed spot and follow the arrow, or hold until it finishes.' },
+  { title: 'Pop your first one', text: 'Press and hold a spot. The right tool comes by itself.' },
+  { title: 'Follow the arrow', text: 'Some spots need a pull: drag along the arrow until it comes out.' },
   { title: 'Find the next one', text: 'Press "Next case". It takes you there with the right tool in hand.' },
   { title: "You've got it", text: `Drag clear skin to turn the head. ${TOUCH ? 'Pinch' : 'Scroll or pinch'} to zoom. Take your time.` },
 ];
 
-/** First-round guide. Each step moves on by itself when the player does it. */
+/** The short how-to. Each step moves on by itself when the player does it. */
 export default function RoundGuide({ step, onStep }) {
   const last = step >= STEPS.length - 1;
   const s = STEPS[Math.min(step, STEPS.length - 1)];
