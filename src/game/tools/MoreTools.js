@@ -528,8 +528,9 @@ export class PatchTool {
     // press on a patch that is already on: peel it
     for (const [pb, st] of this.on) {
       if (ctx.hit && ctx.hit.point.distanceTo(pb.pos) < pb.r * 2.6) {
-        if (st.t < 1) { ctx.hint('Give the patch a moment to work.', 'patch-wait'); return false; }
         this.peeling = pb;
+        // not ready yet: keep the press (so the face doesn't turn away) and peel once it is
+        if (st.t < 1) { ctx.hint('Give the patch a moment to work.', 'patch-wait'); return true; }
         ctx.sfx.play('patchGrab', { volume: 0.5, gap: 120 });
         return true;
       }
@@ -556,7 +557,7 @@ export class PatchTool {
     const b = this.peeling;
     if (!b) return;
     const st = this.on.get(b);
-    if (!st) return;
+    if (!st || st.t < 1) return;
     st.peel = Math.min(1, (st.peel || 0) + Math.hypot(dx, dy) / 140);
     if (st.peel >= 1) this.finish(b);
   }
@@ -589,7 +590,7 @@ export class PatchTool {
       st.sheet.update(dt);
       if (st.t >= 1 && b !== ctx.hover && Math.random() < dt * 0.5) ctx.fx.sparkle(b.pos, b.normal, 1, b.r * 2);
     }
-    if (this.peeling) {
+    if (this.peeling && this.on.get(this.peeling)?.t >= 1) {
       const b = this.peeling;
       ctx.cueState = { mode: 1, b, progress: 0.7 + 0.3 * (this.on.get(b)?.peel || 0), arrow: 0 };
     }

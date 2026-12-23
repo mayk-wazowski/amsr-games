@@ -1,0 +1,176 @@
+// "Just watch": treats the face by itself. An invisible hand picks the next case and
+// calls the same pointer functions a player's finger does, so no game rule is bypassed.
+const POINTER = -77;
+const FRAME = 1 / 60;
+
+export class AutoPlay {
+  constructor(ctl) {
+    this.ctl = ctl;
+    this.x = 0;
+    this.y = 0;
+    this.script = this.run();
+  }
+
+  update(dt) {
+    this.dt = dt || FRAME;
+    this.script.next();
+  }
+
+  stop() {
+    this.release();
+    this.script.return();
+  }
+
+  /* ---------- the hand ---------- */
+
+  event() {
+    return { pointerId: POINTER, pointerType: 'auto', target: this.ctl.el, button: 0, clientX: this.x, clientY: this.y, timeStamp: performance.now() };
+  }
+
+  press(b) {
+    this.toCase(b);
+    this.ctl.onPointerDown(this.event());
+    this.isDown = true;
+  }
+
+  moveTo(x, y) {
+    this.x = x;
+    this.y = y;
+    this.ctl.onPointerMove(this.event());
+  }
+
+  release() {
+    if (!this.isDown) return;
+    this.isDown = false;
+    this.ctl.onPointerUp(this.event());
+  }
+
+  /** Where a case is on the screen, and its size there in pixels. */
+  spot(b) {
+    const { ctl } = this;
+    const r = ctl.el.getBoundingClientRect();
+    const q = b.pos.clone().project(ctl.camera);
+    return { x: r.left + ((q.x + 1) / 2) * r.width, y: r.top + ((1 - q.y) / 2) * r.height, r: b.r / ctl.worldPerPx(b.pos) };
+  }
+
+  toCase(b) {
+    const s = this.spot(b);
+    this.x = s.x;
+    this.y = s.y;
+  }
+
+  /* ---------- the script: one step per frame ---------- */
+
+  * wait(seconds) {
+    for (let t = 0; t < seconds; t += this.dt) yield;
+  }
+
+  /** Runs step(t) every frame until done() or the time is up. */
+  * until(done, limit, step) {
+    for (let t = 0; t < limit && !done(); t += this.dt) {
+      step?.(t);
+      yield;
+    }
+  }
+
+  /** Small circles over a patch, from the middle out and back. */
+  circle(b, t, size = 0.7) {
+    const s = this.spot(b);
+    const r = Math.max(8, s.r * size) * (0.5 - 0.5 * Math.cos(t * 1.7));
+    this.moveTo(s.x + Math.cos(t * 5) * r, s.y + Math.sin(t * 5) * r);
+  }
+
+  * run() {
+    const { ctl } = this;
+    while (true) {
+      yield* this.wait(0.5);
+      const next = ctl.blemishes.some((b) => !b.done) && ctl.nextCase();
+      if (!next) continue;
+      const b = ctl.blemishes.find((x) => x.id === next.id);
+      if (ctl.tool !== next.tool) {
+        ctl.setTool(next.tool);
+        ctl.emit({ type: 'toolSwitch', tool: next.tool });
+      }
+      yield* this.wait(1.1); // the camera glides over
+      const how = this[b.def.interaction];
+      for (let i = 0; how && i < 3 && !b.done; i++) {
+        yield* how.call(this, b);
+        this.release();
+        yield* this.wait(0.35);
+      }
+    }
+  }
+
+  /* ---------- one way of working for each kind ---------- */
+
+  * pull(b) {
+    this.press(b);
+    yield* this.wait(0.5);
+    const arrow = this.ctl.screenDir(b.pos, b.pullDir, b.pullDir.clone());
+    const { x, y } = this;
+    yield* this.until(() => b.done, 2.6, (t) => this.moveTo(x + arrow.x * t * 85, y + arrow.y * t * 85));
+  }
+
+  * pressure(b) {
+    const { ctl } = this;
+    const tool = ctl.tools[ctl.tool];
+    const zone = tool.zone(b, ctl.upgrade('extractor'));
+    this.press(b);
+    yield* this.until(() => b.done, 14, () => {
+      if (this.isDown && b.pressure > zone[1] - 0.05) this.release();
+      else if (!this.isDown && b.pressure < zone[0] + 0.03) this.press(b);
+    });
+  }
+
+  * squeeze(b) {
+    this.press(b);
+    yield* this.until(() => b.done, 7);
+  }
+
+  * suction(b) {
+    this.press(b);
+    yield* this.until(() => b.done, 9, (t) => this.circle(b, t));
+  }
+
+  * scrub(b) {
+    this.press(b);
+    yield* this.until(() => b.done, 9, (t) => this.circle(b, t));
+  }
+
+  * patch(b) {
+    const { patch } = this.ctl.tools;
+    if (!patch.on.has(b)) {
+      this.press(b);
+      this.release();
+    }
+    yield* this.until(() => !patch.on.has(b) || patch.on.get(b).t >= 1, 5);
+    yield* this.wait(0.4);
+    this.press(b);
+    const { x, y } = this;
+    yield* this.until(() => b.done, 3, (t) => this.moveTo(x + t * 70, y - t * 30));
+  }
+
+  * strip(b) {
+    const { strip } = this.ctl.tools;
+    this.press(b);
+    yield* this.until(() => strip.phase === 'ready', 4);
+    yield* this.wait(0.3);
+    this.release();
+    this.press(b);
+    const { x, y } = this;
+    yield* this.until(() => b.done, 6, (t) => this.moveTo(x + Math.sin(t * 2.2) * 60, y + (1 - Math.cos(t * 1.1)) * 35));
+  }
+
+  * mask(b) {
+    const { ctl } = this;
+    const near = () => ctl.blobs.filter((m) => m.kind === 'mask' && m.pos.distanceTo(b.pos) < m.r + b.r);
+    if (!near().length) {
+      this.press(b);
+      yield* this.until(() => b.done, 3.6, (t) => this.circle(b, t, 1));
+      this.release();
+    }
+    yield* this.until(() => near().every((m) => (m.dry || 0) >= 1), 12);
+    this.press(b);
+    yield* this.until(() => b.done, 7, (t) => this.circle(b, t, 1.2));
+  }
+}

@@ -59,7 +59,7 @@ function Scene({ graphics }) {
   const root = useGame((s) => s.character.root);
   const characterId = useGame((s) => s.characterId);
   const menuCustomerId = useGame((s) => s.menuCustomerId);
-  const { stage, activeTool, sessionKey, onEvent } = useTreatment();
+  const { stage, activeTool, sessionKey, onEvent, watch } = useTreatment();
   const autoTool = useSettings((s) => s.autoTool);
   const rootRef = useRef(null);
   const envManifest = useEnvironmentManifest();
@@ -103,6 +103,7 @@ function Scene({ graphics }) {
             toolLevels={profile?.toolUpgrades}
             free
             autoTool={autoTool}
+            watch={watch}
             ref={layerRef}
             onEvent={onEvent}
           />

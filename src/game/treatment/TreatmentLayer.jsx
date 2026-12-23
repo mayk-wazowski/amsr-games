@@ -19,7 +19,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { TreatmentController } from './TreatmentController.js';
 
 export const TreatmentLayer = forwardRef(function TreatmentLayer(
-  { target, customer, activeTool = null, onEvent, stage = 'treat', sandbox = false, quality = 'high', toolLevels, free = false, autoTool = false },
+  { target, customer, activeTool = null, onEvent, stage = 'treat', sandbox = false, quality = 'high', toolLevels, free = false, autoTool = false, watch = false },
   ref,
 ) {
   const ctl = useMemo(() => new TreatmentController(), []);
@@ -42,6 +42,7 @@ export const TreatmentLayer = forwardRef(function TreatmentLayer(
   useEffect(() => () => ctl.dispose(), [ctl]);
   useEffect(() => { ctl.setOptions({ sandbox, quality, toolLevels, free }); }, [ctl, sandbox, quality, toolLevels, free]);
   useEffect(() => { ctl.autoTool = !!autoTool; }, [ctl, autoTool]);
+  useEffect(() => { ctl.setAuto(watch); }, [ctl, watch]);
   useEffect(() => { ctl.setCustomer(customer || null); }, [ctl, customer]);
   useEffect(() => { ctl.setStage(stage); }, [ctl, stage]);
   useEffect(() => { ctl.setTool(activeTool || null); }, [ctl, activeTool]);

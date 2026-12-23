@@ -66,7 +66,9 @@ export class ExtractorTool {
     const along = dx * arrow.x + dy * arrow.y;
     const perp = Math.abs(dx * arrow.y - dy * arrow.x);
     const up = ctx.upgrade('extractor');
-    const need = (95 + 28 * b.difficulty * (b.def.id === 'blackhead' ? 0.4 : 1)) / (up.speed * ctx.prepBonus);
+    // a thumb has less room than a mouse, so the pull is shorter by touch
+    const reach = ctx.pointer.type === 'touch' ? 0.72 : 1;
+    const need = (reach * (95 + 28 * b.difficulty * (b.def.id === 'blackhead' ? 0.4 : 1))) / (up.speed * ctx.prepBonus);
     if (along > 0) b.progress = Math.min(1, b.progress + along / need);
     else b.progress = Math.max(0, b.progress + along / (need * 3));
     // slipping: sideways wander or a yank

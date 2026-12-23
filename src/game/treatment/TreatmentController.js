@@ -3,6 +3,7 @@
 // skin overlay, tools and their 3D ghosts, pointer input on the face, stages,
 // scoring and the events CORE listens to.
 
+import { AutoPlay } from './AutoPlay.js';
 import * as THREE from 'three';
 import { getBlemishType } from '../data/blemishTypes.js';
 import { TOOL_BY_ID, toolUpgrade } from '../data/tools.js';
@@ -935,6 +936,7 @@ export class TreatmentController {
       return;
     }
     this.overlay?.ensure();
+    this.auto?.update(dt);
     if (this.pointer.dirty || this.stroke) this.raycastNow();
     if (this.stroke && ['brush', 'vacuum', 'mask', 'cleanser', 'serum'].includes(this.tool)) this.checkSensitive();
 
@@ -1181,12 +1183,23 @@ export class TreatmentController {
     return { id: b.id, tool: b.def.tools[0] };
   }
 
+  /** "Just watch" on or off. */
+  setAuto(on) {
+    if (!!on === !!this.auto) return;
+    if (on) this.auto = new AutoPlay(this);
+    else {
+      this.auto.stop();
+      this.auto = null;
+    }
+  }
+
   /** Time spent on the pause screen doesn't count toward the score. */
   shiftClock(ms) {
     if (this.treat.start) this.treat.start += ms;
   }
 
   dispose() {
+    this.setAuto(false);
     this.endStroke();
     this.setCursor(false);
     this.listeners?.();

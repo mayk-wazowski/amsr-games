@@ -64,13 +64,13 @@ export default function FreeplayScreen() {
     }
   };
 
-  const start = async () => {
+  const start = async (watch) => {
     // the customer carries the chosen face's own name and picture
     const { characterId, characterFor, customer } = gameStore.getState();
     const picked = characterFor === base.id || customer?.id === base.id ? characterId : null;
     const [list, usual] = await Promise.all([loadCharacters(), suggestedCharacter(base.id)]).catch(() => [[], null]);
     const face = list.find((c) => c.id === (picked || usual));
-    startTreatment({ ...base, ...(face ? { name: face.name, portrait: face.portrait || base.portrait } : {}), intro: null, quotes: null, sandbox: true, customCases: true, freeplay: counts }, 'sandbox');
+    startTreatment({ ...base, ...(face ? { name: face.name, portrait: face.portrait || base.portrait } : {}), intro: null, quotes: null, sandbox: true, customCases: true, freeplay: counts, watch }, 'sandbox');
   };
 
   return (
@@ -81,9 +81,14 @@ export default function FreeplayScreen() {
         <CasePicker counts={counts} onChange={change} />
         <CharacterPicker defaultId={base.modelKey || 'head'} customerId={base.id} />
         <div className="freeplay-go">
-          <button className="btn btn-primary play-btn btn-block" disabled={!total || !charReady} onClick={start}>
+          <button className="btn btn-primary play-btn btn-block" disabled={!total || !charReady} onClick={() => start(false)}>
             <Icon name="play" size={24} /> {!charReady ? 'Loading…' : total ? 'Play' : 'Add a case first'}
           </button>
+          {!!total && charReady && (
+            <button className="btn btn-block watch-btn" onClick={() => start(true)}>
+              <Icon name="eye" size={20} /> Just watch
+            </button>
+          )}
         </div>
       </div>
     </div>

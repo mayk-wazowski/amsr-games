@@ -6,6 +6,7 @@ export const treatmentStore = createStore({
   activeTool: null,
   sessionKey: 0, // bump to restart the layer
   onEvent: null,
+  watch: false, // "Just watch": the game plays itself
 });
 // The mounted 3D layer (nextCase, shiftClock, setAutoTool); null outside a round.
 export const layerRef = { current: null };

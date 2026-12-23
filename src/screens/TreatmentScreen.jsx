@@ -81,6 +81,7 @@ export default function TreatmentScreen() {
   const [adding, setAdding] = useState(null); // Freeplay: null, 'add' or 'clear' (the face is done)
   const [more, setMore] = useState({});
   const [focusOpen, setFocusOpen] = useState(false);
+  const [watching, setWatching] = useState(false); // "Just watch": the game plays itself
   const [camLocked, setCamLocked] = useState(false);
   const [speech, setSpeech] = useState(null);
   const [hover, setHover] = useState(null);
@@ -133,6 +134,7 @@ export default function TreatmentScreen() {
     stats.current = { mistakes: 0, completed: 0, total: plannedTotal, startedAt: performance.now(), treatStats: null, streak: 0, bestStreak: 0 };
     setStreak(0);
     setAdding(null);
+    setWatching(!!customer.watch);
     setCounts({ done: 0, total: plannedTotal });
     setMistakes(0);
     setElapsed(0);
@@ -174,6 +176,46 @@ export default function TreatmentScreen() {
     const id = setInterval(() => setElapsed(Math.round((performance.now() - stats.current.startedAt) / 1000)), 500);
     return () => clearInterval(id);
   }, [stopped]);
+
+  /* ---------- Just watch ---------- */
+  const watchNow = watching && !stopped;
+  const watchRef = useRef(false);
+  watchRef.current = watching;
+  useEffect(() => {
+    treatmentStore.setState({ watch: watchNow });
+    return () => treatmentStore.setState({ watch: false });
+  }, [watchNow]);
+  // keep the phone's screen on while nobody touches it
+  useEffect(() => {
+    if (!watchNow) return undefined;
+    let lock = null;
+    let on = true;
+    const keep = () => {
+      if (document.hidden) return;
+      navigator.wakeLock?.request('screen').then((l) => {
+        if (on) lock = l;
+        else l.release();
+      }).catch(() => {});
+    };
+    keep();
+    document.addEventListener('visibilitychange', keep);
+    return () => {
+      on = false;
+      document.removeEventListener('visibilitychange', keep);
+      lock?.release().catch(() => {});
+    };
+  }, [watchNow]);
+  // a fresh set of cases a moment after the face is clear
+  const [refill, setRefill] = useState(0);
+  useEffect(() => {
+    if (!refill || !watchNow) return undefined;
+    cameraApi.reset();
+    const id = setTimeout(() => {
+      layerRef.current?.addCases?.(spreadCounts(randomCounts(10)));
+      setRefill(0);
+    }, 3500);
+    return () => clearTimeout(id);
+  }, [refill, watchNow]);
 
   /* ---------- results ---------- */
   const finishTreatment = useCallback(async () => {
@@ -253,6 +295,10 @@ export default function TreatmentScreen() {
           break;
         case 'allClear':
           sfx(['treatment_complete', 'success_chime']);
+          if (watchRef.current) {
+            setRefill((n) => n + 1);
+            break;
+          }
           setMore(randomCounts(8));
           setAdding('clear');
           break;
@@ -359,7 +405,8 @@ export default function TreatmentScreen() {
     if (e.metaKey || e.ctrlKey || e.altKey) return; // leave browser shortcuts alone
     const k = e.key.toLowerCase();
     if (k === 'escape') {
-      if (adding) setAdding(null);
+      if (watching) stopWatching();
+    else if (adding) setAdding(null);
       else if (confirmFinish) setConfirmFinish(false);
       else setPaused((p) => !p);
       return;
@@ -379,6 +426,16 @@ export default function TreatmentScreen() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  const stopWatching = () => {
+    setWatching(false);
+    customer.watch = false; // Restart and Play again are for the player from here on
+    if (refill) {
+      setRefill(0);
+      setMore(randomCounts(8));
+      setAdding('clear');
+    } else toast('Your turn. Press on a case to treat it.', 'info', 2200);
+  };
 
   // the phone's Back button: close what is open, then pause, then leave
   const backRef = useRef();
@@ -467,6 +524,16 @@ export default function TreatmentScreen() {
       )}
     </div>
   );
+
+  if (watching) {
+    return (
+      <div className="hud">
+        <button className="watch-cover" onClick={stopWatching} aria-label="Stop watching and take over">
+          <span className="watch-tip">Watching. Tap to take over</span>
+        </button>
+      </div>
+    );
+  }
 
   /* ---------- hidden (recording) mode ---------- */
   if (hidden) {
@@ -701,6 +768,17 @@ export default function TreatmentScreen() {
                 </>
               )}
             </div>
+            {customer.freeplay && (
+              <button
+                className="btn btn-block"
+                onClick={() => {
+                  setPaused(false);
+                  setWatching(true);
+                }}
+              >
+                <Icon name="eye" size={16} /> Just watch
+              </button>
+            )}
             <button className="btn btn-danger btn-block" onClick={() => go('menu')}>
               <Icon name="home" size={16} /> Quit to menu
             </button>
