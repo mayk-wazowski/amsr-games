@@ -97,3 +97,20 @@ test('an Ear Perfect visit pays coins but leaves Pore Perfect progress alone', (
   const rough = P.applyTreatment(s0, { ...full(locked, { mode: 'ear' }), stats: { completed: 999, total: 999, mistakes: 9, timeMs: 1000 } }, NOW).result;
   assert.ok(rough.coins < result.coins);
 });
+
+test('a Smile Perfect visit pays coins but leaves Pore Perfect progress alone', () => {
+  const maya = CUSTOMERS.find((c) => c.id === 'maya');
+  const locked = CUSTOMERS.find((c) => c.id === 'sofia');
+  const s0 = P.createInitialState();
+  const { state, result } = P.applyTreatment(s0, full(maya, { mode: 'smile' }), NOW);
+  assert.equal(result.stars, 3);
+  assert.equal(state.coins, s0.coins + result.coins);
+  assert.ok(result.coins > 0 && result.coins <= 70);
+  assert.deepEqual(state.customers, {});
+  assert.equal(state.stats.treatments, 0);
+  assert.equal(P.dailyView(state, NOW).progress, P.dailyView(s0, NOW).progress);
+  assert.equal(state.history[0].mode, 'smile');
+  // every customer is open there, and rough hands earn less
+  const rough = P.applyTreatment(s0, { ...full(locked, { mode: 'smile' }), stats: { completed: 999, total: 999, mistakes: 9, timeMs: 1000 } }, NOW).result;
+  assert.ok(rough.coins < result.coins);
+});

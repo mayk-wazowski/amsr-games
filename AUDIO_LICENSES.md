@@ -46,3 +46,7 @@ The output is deterministic (fixed seeds), so the same files come out every time
 ## Ear Perfect
 
 The sounds in `public/assets/audio/ear/` are original too: synthesized by `src/games/ear/audio/generate_ear_sounds.py`, with no samples or recordings.
+
+## Smile Perfect
+
+The sounds in `public/assets/audio/smile/` are original too: synthesized by `src/games/smile/audio/generate_smile_sounds.py`, with no samples or recordings.

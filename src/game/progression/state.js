@@ -8,7 +8,7 @@
 
 import { CUSTOMERS, CAMPAIGN_CUSTOMERS, getCustomer, countTargetsByType } from '../data/customers.js';
 import { levelForXp, levelProgress } from './levels.js';
-import { computeTreatmentRewards, computeEarRewards, normalizeStats } from './rewards.js';
+import { computeTreatmentRewards, computeVisitRewards, normalizeStats } from './rewards.js';
 import {
   TOOL_UNLOCKS, TOOL_UPGRADE_LEVELS, MAX_TOOL_UPGRADE, toolModifiers,
   SHOP_ITEMS, SHOP_BY_ID, STARTER_ITEMS, MAX_DECORATIONS_EQUIPPED, ACHIEVEMENTS,
@@ -18,7 +18,9 @@ import { dayId, getDailyChallengeDef, getWeeklyEventDef, readMetric } from './ch
 export const STATE_VERSION = 1;
 export const STARTING_COINS = 100;
 export const HISTORY_LIMIT = 50;
-export const MODES = ['campaign', 'free', 'sandbox', 'event', 'ear']; // 'ear' = a visit in Ear Perfect
+/** Visits in the other games: 'ear' is Ear Perfect, 'smile' is Smile Perfect. */
+export const VISIT_MODES = ['ear', 'smile'];
+export const MODES = ['campaign', 'free', 'sandbox', 'event', ...VISIT_MODES];
 
 export class GameError extends Error {
   constructor(code, message, status = 400) {
@@ -126,7 +128,7 @@ export function checkCanStart(state, customerId, mode, nowMs = Date.now()) {
   const customer = getCustomer(customerId);
   if (!customer) throw new GameError('unknown_customer', 'That customer doesn\u2019t exist.', 404);
   if (!MODES.includes(mode)) throw new GameError('bad_mode', 'Unknown game mode.');
-  if (mode === 'ear') return customer; // every customer is open in Ear Perfect
+  if (VISIT_MODES.includes(mode)) return customer; // every customer is open in the other games
   const unlocked = isCustomerUnlocked(state, customer, nowMs);
   if (mode === 'free' && !state.customers[customerId]?.completed) {
     throw new GameError('not_completed', 'Finish this customer in the campaign first.', 403);
@@ -235,7 +237,7 @@ export function applyTreatment(state, input, nowMs = Date.now()) {
   const mode = input?.mode === 'daily' ? 'campaign' : input?.mode || (input?.sandbox ? 'sandbox' : 'campaign');
   const before = migrateState(state);
   const customer = checkCanStart(before, input?.customerId, mode, nowMs);
-  if (mode === 'ear') return applyEarVisit(before, customer, input, nowMs);
+  if (VISIT_MODES.includes(mode)) return applyVisit(before, customer, input, nowMs, mode);
   const s = clone(before);
   refreshPeriods(s, nowMs);
 
@@ -302,19 +304,19 @@ export function applyTreatment(state, input, nowMs = Date.now()) {
 }
 
 /**
- * A finished visit in Ear Perfect. It pays into the same coins and XP, but leaves Pore Perfect's
+ * A finished visit in Ear Perfect or Smile Perfect. It pays into the same coins and XP, but leaves Pore Perfect's
  * campaign, records, challenges and achievements alone.
  */
-function applyEarVisit(before, customer, input, nowMs) {
+function applyVisit(before, customer, input, nowMs, mode) {
   const s = clone(before);
-  const r = computeEarRewards(customer, input);
+  const r = computeVisitRewards(customer, input, mode);
   s.coins += r.coins;
   s.xp += r.xp;
   s.level = levelForXp(s.xp);
   s.stats.coinsEarned += r.coins;
   s.stats.playTimeMs += r.stats.timeMs;
   s.history = [
-    { at: nowMs, customerId: customer.id, mode: 'ear', score: r.score, stars: r.stars, medal: null, coins: r.coins, xp: r.xp },
+    { at: nowMs, customerId: customer.id, mode, score: r.score, stars: r.stars, medal: null, coins: r.coins, xp: r.xp },
     ...s.history,
   ].slice(0, HISTORY_LIMIT);
   const result = buildResult(before, s, r, [], customer);

@@ -34,6 +34,16 @@ export const GAMES = [
     load: () => import('../games/ear/EarGame.jsx'),
   },
   {
+    id: 'smile-perfect',
+    title: 'Smile Perfect',
+    tagline: 'Crack off crunchy tartar, polish away the stains and make every tooth shine.',
+    path: '/smile-perfect',
+    cover: '/assets/hub/smile-perfect.jpg',
+    tags: ['3D', 'Teeth cleaning', 'ASMR'],
+    status: 'live',
+    load: () => import('../games/smile/SmileGame.jsx'),
+  },
+  {
     id: 'soap-cutting',
     title: 'Soap Cutting',
     tagline: 'Slice crunchy soap cubes and starch blocks into satisfying flakes.',

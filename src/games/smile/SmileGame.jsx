@@ -1,0 +1,505 @@
+// Smile Perfect (/smile-perfect): pick a customer, clean their teeth, see the before and after.
+// The screens share Ear Perfect's styles (the ear- classes).
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { CUSTOMERS } from '../../game/data/customers.js';
+import { voiceFor } from '../../game/audio/voices.js';
+import { assetUrl } from '../../app/assetUrl.js';
+import { CREDITS } from '../../app/credits.js';
+import { loadProfile, startTreatment, saveTreatmentResult, claimAdReward, subscribe } from '../../services/progress.js';
+import AdSlot from '../../ads/AdSlot.jsx';
+import StickyAnchor from '../../ads/StickyAnchor.jsx';
+import RewardedButton from '../../ads/RewardedButton.jsx';
+import { ADS, h5Ready } from '../../ads/config.js';
+import { showInterstitial } from '../../ads/adsense.js';
+import { SmileEngine } from './engine.js';
+import { makeVisit, TOOLS, STAGES, STAGE_INFO, KINDS, SURPRISES } from './cases.js';
+import { fx } from './sound.js';
+import '../../styles/variables.css';
+import '../ear/ear.css';
+import './smile.css';
+
+const PEOPLE = CUSTOMERS.filter((c) => !c.eventOnly);
+const first = (c) => (c.name.startsWith('Grandma') ? c.name : c.name.split(' ')[0]);
+const THANKS = ['Wow, they feel so smooth!', 'I can’t stop smiling.', 'So fresh and minty!', 'That was stuck in there?!'];
+const START = { stage: 'scrape', progress: 0, tool: 'scaler', mistakes: 0 };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const DONE_KEY = 'smileperfect.done.v1';
+
+const readDone = () => {
+  try {
+    return JSON.parse(localStorage.getItem(DONE_KEY)) || {};
+  } catch {
+    return {};
+  }
+};
+
+function Icon({ name }) {
+  const p = {
+    scaler: <path d="M20 4 9 15M9 15c-2 2-4.5 1.5-4.5-1 0-1.6 1.2-2.6 2.6-2.4" />,
+    tweezers: <path d="M12 3c-1 5-4 9-6.5 17.5M12 3c1 5 4 9 6.5 17.5M9.5 11h5" />,
+    polish: <path d="M20 4l-8.5 8.5M9 10l5 5-3.5 3.5a3.5 3.5 0 0 1-5-5zM4 20.5l1-1M8 21l.3-1M3 16l1-.3" />,
+    rinse: <path d="M20 4l-6 6M16 12l-4-4-3 3 4 4zM8 14l-3 3M10 16l-2 4M7 12l-4 1.5" />,
+    suction: <path d="M20 4l-8 8M14 10l-5 1-2.5 6.5L13 15l1-5zM4 20l2-2M3.5 16l1.5-.5M8 20.5l.5-1.5" />,
+    sound: <path d="M4 10v4h4l5 4V6L8 10zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11" />,
+    muted: <path d="M4 10v4h4l5 4V6L8 10zM17 10l4 4M21 10l-4 4" />,
+    back: <path d="M15 5l-7 7 7 7" />,
+    check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  }[name];
+  return (
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {p}
+    </svg>
+  );
+}
+
+function Stars({ n }) {
+  return (
+    <span className="ear-stars" role="img" aria-label={`${n} of 3 stars`}>
+      {[1, 2, 3].map((i) => (
+        <span key={i} className={i <= n ? 'on' : ''} style={{ animationDelay: `${i * 0.25}s` }}>
+          ★
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function BeforeAfter({ before, after }) {
+  const [x, setX] = useState(50);
+  return (
+    <div className="ear-ba">
+      <img src={after} alt="After: the clean teeth" draggable="false" />
+      <img src={before} alt="Before: the teeth full of tartar" draggable="false" style={{ clipPath: `inset(0 ${100 - x}% 0 0)` }} />
+      <i style={{ left: `${x}%` }} />
+      <b className="l">Before</b>
+      <b className="r">After</b>
+      <input type="range" min="0" max="100" value={x} onChange={(e) => setX(Number(e.target.value))} aria-label="Slide between before and after" />
+    </div>
+  );
+}
+
+export default function SmileGame() {
+  const canvas = useRef(null);
+  const eng = useRef(null);
+  const [screen, setScreen] = useState('loading'); // loading | menu | pick | travel | play | results
+  const [loaded, setLoaded] = useState(0);
+  const [error, setError] = useState(null);
+  const [customer, setCustomer] = useState(() => PEOPLE[Math.floor(Math.random() * 4)] || PEOPLE[0]);
+  const [faceReady, setFaceReady] = useState(false);
+  const [profile, setProfile] = useState(null);
+  const [hud, setHud] = useState(START);
+  const [mouth, setMouth] = useState(null);
+  const [bubble, setBubble] = useState(null);
+  const [hint, setHint] = useState(null);
+  const [big, setBig] = useState(null);
+  const [result, setResult] = useState(null);
+  const [doubled, setDoubled] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [done, setDone] = useState(readDone);
+  const visit = useRef(null);
+  const lastKind = useRef(null);
+  const timers = useRef({});
+  const handler = useRef(() => {});
+  const busy = useRef(false);
+
+  const flash = useCallback((set, key, value, ms) => {
+    clearTimeout(timers.current[key]);
+    set(value);
+    timers.current[key] = setTimeout(() => set(null), ms);
+  }, []);
+
+  // ------------------------------------------------------------- engine
+  useEffect(() => {
+    let live = true;
+    let e;
+    document.title = 'Smile Perfect · ASMR Games';
+    document.body.classList.add('ear-body');
+    try {
+      e = new SmileEngine(canvas.current, {
+        onState: (p) => live && setHud((h) => ({ ...h, ...p })),
+        onEvent: (name, data) => live && handler.current(name, data),
+        fx,
+        reduceMotion: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+      });
+    } catch {
+      setError('This game needs 3D graphics (WebGL), and this browser has them turned off.');
+      return undefined;
+    }
+    eng.current = e;
+    if (import.meta.env.DEV) window.__smile = e;
+    e.load((k) => live && setLoaded(k))
+      .then(() => {
+        if (!live) return;
+        setLoaded(1);
+        setScreen('menu');
+        e.start();
+      })
+      .catch((err) => {
+        if (!live) return;
+        console.error(err);
+        setError('The game could not load. Please refresh the page.');
+      });
+    const onResize = () => e.resize();
+    window.addEventListener('resize', onResize);
+    loadProfile().then((p) => live && setProfile(p)).catch(() => {});
+    const off = subscribe((p) => live && setProfile(p));
+    const unlock = () => {
+      fx.unlock().then(() => {
+        if (!live) return;
+        setMuted(fx.isMuted());
+        fx.music('music_spa');
+        fx.ambience('amb_spa');
+      });
+      window.removeEventListener('pointerdown', unlock, true);
+      window.removeEventListener('keydown', unlock, true);
+    };
+    window.addEventListener('pointerdown', unlock, true);
+    window.addEventListener('keydown', unlock, true);
+    const pending = timers.current;
+    return () => {
+      live = false;
+      Object.values(pending).forEach(clearTimeout);
+      document.body.classList.remove('ear-body');
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('pointerdown', unlock, true);
+      window.removeEventListener('keydown', unlock, true);
+      off();
+      fx.quiet();
+      e.dispose();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (loaded < 1) return;
+    if (eng.current.headStage.customerId !== customer.id) setFaceReady(false);
+    eng.current.showCustomer(customer);
+  }, [customer, loaded]);
+
+  // ------------------------------------------------------------- visit
+  const begin = useCallback(
+    async (who = customer) => {
+      if (busy.current) return;
+      busy.current = true;
+      fx.play('ui_confirm');
+      if (who.id !== customer.id) setCustomer(who);
+      const e = eng.current;
+      e.showHead();
+      await e.showCustomer(who);
+      const def = makeVisit(undefined, lastKind.current);
+      lastKind.current = def.kind;
+      const mine = { def, who, startedAt: Date.now() };
+      visit.current = mine;
+      setResult(null);
+      setDoubled(false);
+      setBig(null);
+      setBubble(null);
+      startTreatment(who.id, 'smile').catch(() => {});
+      fx.music('music_lofi');
+      fx.ambience('amb_treatment');
+      busy.current = false;
+      setMouth(def);
+      setHud(START);
+      setScreen('travel');
+      await e.flyIn();
+      if (visit.current !== mine) return;
+      await wait(60); // let the dark ring close before the mouth is built
+      if (visit.current !== mine) return;
+      e.startMouth(def, who);
+      fx.play('glove_snap', { volume: 0.5 });
+      setScreen('play');
+    },
+    [customer]
+  );
+
+  const finishVisit = useCallback(async (data) => {
+    const v = visit.current;
+    const base = { ...data, who: v.who };
+    setResult({ ...base, saving: true });
+    setScreen('results');
+    eng.current.showHead(true);
+    fx.music('music_results');
+    fx.ambience('amb_spa');
+    fx.play('treatment_complete');
+    fx.react('happy', voiceFor(v.who));
+    let saved = null;
+    let problem = null;
+    try {
+      saved = await saveTreatmentResult({ customerId: v.who.id, mode: 'smile', stats: { completed: 999, total: 999, mistakes: data.mistakes, timeMs: Date.now() - v.startedAt }, stagesDone: ['prep', 'clean', 'finish'] });
+    } catch (e) {
+      problem = e?.message || 'Your coins could not be saved.';
+    }
+    if (visit.current === v) setResult({ ...base, saved, problem });
+    const stars = saved?.stars ?? 0;
+    for (let i = 1; i <= stars; i++) fx.play(`star_${i}`, { delay: i * 0.25 });
+    if (stars) {
+      const next = { ...readDone(), [v.who.id]: Math.max(stars, readDone()[v.who.id] || 0) };
+      setDone(next);
+      try {
+        localStorage.setItem(DONE_KEY, JSON.stringify(next));
+      } catch {
+        /* private mode */
+      }
+    }
+  }, []);
+
+  handler.current = (name, data) => {
+    const voice = voiceFor(customer);
+    if (name === 'customerReady') setFaceReady(true);
+    if (name === 'hint') flash(setHint, 'hint', data, 2600);
+    if (name === 'ouch') {
+      fx.react(data.mood, voice, { interrupt: true });
+      flash(setBubble, 'bubble', data.text, 2200);
+      navigator.vibrate?.(60);
+    }
+    if (name === 'pop') {
+      navigator.vibrate?.([30, 40, 70]);
+      timers.current.relief = setTimeout(() => fx.react('relief', voice), 700);
+      flash(setBig, 'big', { title: 'Got it!', sub: `${data.kindName}, ${data.lengthMm} mm` }, data.hidden ? 1500 : 2300);
+    }
+    if (name === 'surprise') flash(setBig, 'big', { title: 'What’s that?', sub: `It’s ${SURPRISES[data].name}!` }, 2700);
+    if (name === 'done' && visit.current) {
+      flash(setBubble, 'bubble', THANKS[Math.floor(Math.random() * THANKS.length)], 3200);
+      fx.react('content', voice);
+      timers.current.next = setTimeout(() => visit.current && finishVisit(data), 4200);
+    }
+  };
+
+  const leave = () => {
+    visit.current = null;
+    clearTimeout(timers.current.next);
+    eng.current.showHead();
+    fx.music('music_spa');
+    fx.ambience('amb_spa');
+    fx.play('ui_click');
+    setScreen('menu');
+  };
+
+  const nextCustomer = async () => {
+    let n = 0;
+    try {
+      n = Number(sessionStorage.getItem('asmr.rounds') || 0) + 1;
+      sessionStorage.setItem('asmr.rounds', String(n));
+    } catch {
+      /* private mode */
+    }
+    if (h5Ready('interstitial') && n % (ADS.placements.interstitial?.everyRounds || 3) === 0) await showInterstitial('next-customer');
+    begin(PEOPLE[(PEOPLE.findIndex((c) => c.id === customer.id) + 1) % PEOPLE.length]);
+  };
+
+  const pickTool = (id) => {
+    fx.play('tool_select');
+    eng.current.setTool(id);
+    flash(setHint, 'hint', TOOLS.find((t) => t.id === id).how, 2600);
+  };
+
+  // ------------------------------------------------------------- pointer, wheel, pinch, keys
+  const touches = useRef(new Map());
+  const pinch = useRef(null);
+  const at = (e) => {
+    const r = canvas.current.getBoundingClientRect();
+    return [e.clientX - r.left, e.clientY - r.top];
+  };
+  const spread = () => {
+    const [a, b] = [...touches.current.values()];
+    return Math.hypot(a[0] - b[0], a[1] - b[1]);
+  };
+  const onDown = (e) => {
+    if (screen !== 'play' || e.button > 0) return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    touches.current.set(e.pointerId, at(e));
+    if (touches.current.size === 2) {
+      eng.current.pointerUp();
+      pinch.current = { d: spread(), z: eng.current.zoom };
+      return;
+    }
+    eng.current.pointerDown(...at(e), e.pointerType === 'touch');
+  };
+  const onMove = (e) => {
+    if (touches.current.has(e.pointerId)) touches.current.set(e.pointerId, at(e));
+    if (pinch.current && touches.current.size === 2) {
+      eng.current.setZoom(pinch.current.z + (spread() / pinch.current.d - 1) * 2.4);
+      return;
+    }
+    if (!pinch.current) eng.current?.pointerMove(...at(e));
+  };
+  const onUp = (e) => {
+    touches.current.delete(e.pointerId);
+    if (touches.current.size === 0) pinch.current = null;
+    eng.current?.pointerUp();
+  };
+
+  useEffect(() => {
+    if (screen !== 'play') return undefined;
+    const el = canvas.current;
+    const wheel = (e) => {
+      e.preventDefault();
+      eng.current.setZoom(eng.current.zoom - e.deltaY * 0.003);
+    };
+    const key = (e) => {
+      const t = TOOLS[Number(e.key) - 1];
+      if (t) pickTool(t.id);
+      if (e.key === '+' || e.key === '=') eng.current.setZoom(eng.current.zoom + 0.4);
+      if (e.key === '-') eng.current.setZoom(eng.current.zoom - 0.4);
+    };
+    el.addEventListener('wheel', wheel, { passive: false });
+    window.addEventListener('keydown', key);
+    return () => {
+      el.removeEventListener('wheel', wheel);
+      window.removeEventListener('keydown', key);
+      touches.current.clear();
+      pinch.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [screen]);
+
+  const stageIndex = STAGES.indexOf(hud.stage);
+  const info = STAGE_INFO[hud.stage];
+  const saved = result?.saved;
+
+  return (
+    <div className={`ear-root smile-root is-${screen}`}>
+      <canvas ref={canvas} className="ear-canvas" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onPointerLeave={() => eng.current && (eng.current.pointer.inside = false)} onContextMenu={(e) => e.preventDefault()} />
+      <div className="ear-iris" />
+
+      {screen === 'loading' && (
+        <div className="ear-load">
+          <h1>Smile Perfect</h1>
+          {error ? <p role="alert">{error}</p> : <div className="ear-bar"><i style={{ width: `${loaded * 100}%` }} /></div>}
+          {error && <a className="ear-btn" href="/">All games</a>}
+          <AdSlot placement="loading" />
+        </div>
+      )}
+
+      {screen !== 'loading' && (
+        <header className="ear-top">
+          {screen === 'menu' ? (
+            <a className="ear-chip" href="/"><Icon name="back" />All games</a>
+          ) : (
+            <button className="ear-chip" onClick={leave}><Icon name="back" />Menu</button>
+          )}
+          <span className="ear-gap" />
+          {profile && screen !== 'play' && screen !== 'travel' && <span className="ear-chip gold" title="Shared by all games">{profile.coins} coins</span>}
+          <button
+            className="ear-chip round"
+            aria-label={muted ? 'Turn sound on' : 'Turn sound off'}
+            onClick={() => {
+              fx.toggleMute();
+              setMuted(fx.isMuted());
+            }}
+          >
+            <Icon name={muted ? 'muted' : 'sound'} />
+          </button>
+        </header>
+      )}
+
+      {screen === 'menu' && (
+        <main className="ear-menu">
+          <h1>Smile Perfect</h1>
+          <p>Crack off the tartar, polish away the stains and make every tooth shine.</p>
+          <button className="ear-btn main" disabled={!faceReady} onClick={() => begin()}>
+            {faceReady ? `Play with ${first(customer)}` : 'Getting ready…'}
+          </button>
+          <button className="ear-btn" onClick={() => { fx.play('ui_click'); setScreen('pick'); }}>Choose a customer</button>
+          <small>Best with headphones: sounds move with your hand, left and right.</small>
+          <details>
+            <summary>Credits</summary>
+            {CREDITS.filter((c) => c.what !== 'Potted plant').map((c) => <p key={c.what}>{c.text}</p>)}
+            <p>A pretend game, not medical advice. Real teeth need a real dentist.</p>
+          </details>
+          <StickyAnchor />
+        </main>
+      )}
+
+      {screen === 'pick' && (
+        <main className="ear-panel">
+          <h2>Choose a customer</h2>
+          <div className="ear-people">
+            {PEOPLE.map((c) => (
+              <button key={c.id} className={c.id === customer.id ? 'on' : ''} onClick={() => { fx.play('ui_click'); setCustomer(c); }}>
+                <img src={assetUrl(c.portrait)} alt="" loading="lazy" />
+                <span>{first(c)}</span>
+                <em>{done[c.id] ? '★'.repeat(done[c.id]) : 'New'}</em>
+              </button>
+            ))}
+          </div>
+          <button className="ear-btn main" disabled={!faceReady} onClick={() => begin()}>{faceReady ? `Start with ${first(customer)}` : 'Getting ready…'}</button>
+          <AdSlot placement="picker" />
+        </main>
+      )}
+
+      {screen === 'play' && mouth && (
+        <>
+          <div className="ear-status">
+            <strong>{KINDS[mouth.kind].name}</strong>
+            <ol>
+              {STAGES.map((s, i) => (
+                <li key={s} className={i < stageIndex || hud.stage === 'done' ? 'done' : i === stageIndex ? 'now' : ''}>
+                  <span>{STAGE_INFO[s].label}</span>
+                  <i><b style={{ width: `${i < stageIndex || hud.stage === 'done' ? 100 : i === stageIndex ? hud.progress * 100 : 0}%` }} /></i>
+                </li>
+              ))}
+            </ol>
+          </div>
+          {!big && hud.stage !== 'done' && (
+            <p className="ear-hint" role="status">{hint || info?.hint}</p>
+          )}
+          <nav className="ear-tools" aria-label="Tools">
+            {TOOLS.map((t) => (
+              <button key={t.id} className={`${hud.tool === t.id ? 'on' : ''} ${info?.tool === t.id ? 'next' : ''}`} aria-pressed={hud.tool === t.id} onClick={() => pickTool(t.id)}>
+                <Icon name={t.icon} />
+                <span>{t.name}</span>
+              </button>
+            ))}
+          </nav>
+          {hud.stage === 'scrape' && hud.progress === 0 && !hint && <p className="ear-kind">{KINDS[mouth.kind].name}. {KINDS[mouth.kind].tip}</p>}
+        </>
+      )}
+
+      {big && screen === 'play' && (
+        <div className="ear-big" role="status">
+          <h2>{big.title}</h2>
+          <p>{big.sub}</p>
+        </div>
+      )}
+      {bubble && screen === 'play' && (
+        <div className="ear-bubble" role="status">
+          <img src={assetUrl(customer.portrait)} alt="" />
+          <span>{bubble}</span>
+        </div>
+      )}
+
+      {screen === 'results' && result && (
+        <main className="ear-card wide">
+          <h2>{first(result.who)}’s teeth sparkle!</h2>
+          {saved && <Stars n={saved.stars} />}
+          <BeforeAfter {...result.photos} />
+          <p className="ear-found">
+            {KINDS[result.kind].chunk}, {result.lengthMm} mm{result.surprise ? `, and ${SURPRISES[result.surprise].name}` : ''}
+          </p>
+          <div className="ear-pay">
+            {saved && <span className="ear-chip gold">+{saved.coins * (doubled ? 2 : 1)} coins</span>}
+            {saved && <span className="ear-chip">+{saved.xp} XP</span>}
+            <span className="ear-chip">{result.mistakes === 0 ? 'No ouches' : `${result.mistakes} ${result.mistakes === 1 ? 'ouch' : 'ouches'}`}</span>
+          </div>
+          {result.problem && <p role="alert">{result.problem}</p>}
+          {saved?.coins > 0 && !doubled && (
+            <RewardedButton
+              placement="rewardedDoubleCoins"
+              name="double-coins"
+              className="ear-btn"
+              label={`Watch an ad to double your coins (+${saved.coins})`}
+              onReward={async () => {
+                await claimAdReward('doubleCoins');
+                setDoubled(true);
+                fx.play('coin');
+              }}
+            />
+          )}
+          <button className="ear-btn main" onClick={nextCustomer} disabled={result.saving}>Next customer</button>
+          <button className="ear-btn" onClick={() => begin(result.who)} disabled={result.saving}>Clean {first(result.who)}’s teeth again</button>
+          <AdSlot placement="results" />
+        </main>
+      )}
+    </div>
+  );
+}

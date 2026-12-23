@@ -6,7 +6,7 @@ import { newId } from '../security/tokens.js';
 import { fullProfile } from '../store.js';
 import {
   applyTreatment, checkCanStart, purchase, equip, upgradeTool, claimDaily, claimWeekly, updateSettings,
-  normalizeStats, countTargets, getCustomer, weekInfo, MODES, GameError, claimAdReward,
+  normalizeStats, countTargets, getCustomer, weekInfo, MODES, VISIT_MODES, GameError, claimAdReward,
 } from '../shared.js';
 
 export function gameRoutes({ config, db, clock, store, limiters }) {
@@ -19,7 +19,7 @@ export function gameRoutes({ config, db, clock, store, limiters }) {
   const minPlausibleMs = (completed) => config.minTreatmentMs + completed * config.minMsPerTarget;
 
   async function addWeeklyPoints(t, userId, result, now) {
-    if (!result.cleared || result.mode === 'sandbox' || result.mode === 'ear') return; // the board ranks Pore Perfect only
+    if (!result.cleared || result.mode === 'sandbox' || VISIT_MODES.includes(result.mode)) return; // the board ranks Pore Perfect only
     await t.run(
       'INSERT INTO weekly_scores (user_id, week_id, points) VALUES (?, ?, ?) ON CONFLICT (user_id, week_id) DO UPDATE SET points = weekly_scores.points + excluded.points',
       [userId, weekInfo(now).weekId, result.score],

@@ -1,4 +1,4 @@
-# ASMR Games · Pore Perfect and Ear Perfect
+# ASMR Games · Pore Perfect, Ear Perfect and Smile Perfect
 
 A small game site. The homepage (`/`) is a fast game hub called **ASMR Games** that lists the games; **Pore Perfect**, a relaxing, realistic 3D skincare clinic, lives at `/pore-perfect` and only loads when someone opens it. Pick a face and play: pop, squeeze, peel and clean a random mix of cases in any order, then compare before and after.
 
@@ -70,6 +70,14 @@ The second game, at `/ear-perfect`. A visit cleans the left ear, then the right:
 - Sounds: `public/assets/audio/ear/`, made by `src/games/ear/audio/generate_ear_sounds.py`.
 - Coins and XP are shared with Pore Perfect (mode `ear` in `src/game/progression/`). It doesn't touch Pore Perfect's campaign, achievements or leaderboard.
 - Online accounts: restart the account server after updating, so it knows the new mode.
+
+## Smile Perfect
+
+The third game, at `/smile-perfect`. One visit cleans a whole mouth: scrape off the tartar, pick out food, polish, rinse, suction. Keys: **1** to **5** pick a tool, scroll or pinch (or **+** / **-**) zooms.
+
+- Code: `src/games/smile/`. `cases.js` has the kinds of tartar, the surprises and the steps; `mouth.js` builds the 3D mouth; `engine.js` is the game; `SmileGame.jsx` is the screens. It shares styles, noise helpers and three tools with `src/games/ear/`.
+- Sounds: `public/assets/audio/smile/`, made by `src/games/smile/audio/generate_smile_sounds.py`.
+- Coins and XP are shared (mode `smile`), with the same rules as Ear Perfect. Restart the account server after updating.
 
 ## How to play
 

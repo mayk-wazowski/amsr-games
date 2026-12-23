@@ -167,11 +167,13 @@ export function computeTreatmentRewards(customer, rawStats, { mode = 'campaign',
   return { ...scored, stats, objectives, coins: Math.max(0, coins), xp: Math.max(0, xp), breakdown, isReplay, mode };
 }
 
+const VISIT_LABEL = { ear: 'Ear cleaning', smile: 'Teeth cleaning' };
+
 /**
- * Ear Perfect: 60 points for clean ears, up to 25 for being gentle, 15 for the care steps.
+ * Ear Perfect and Smile Perfect: 60 points for a full clean, up to 25 for being gentle, 15 for the care steps.
  * Nothing is timed. About the same pay as an easy Pore Perfect customer.
  */
-export function computeEarRewards(customer, rawStats) {
+export function computeVisitRewards(customer, rawStats, mode) {
   const stats = normalizeStats(rawStats, customer);
   const completion = stats.total > 0 ? stats.completed / stats.total : 0;
   const cleared = completion >= 1;
@@ -183,7 +185,7 @@ export function computeEarRewards(customer, rawStats) {
   const base = Math.round(40 * completion * (0.5 + score / 200));
   const bonus = STAR_COIN_BONUS[stars] || 0;
   const xp = Math.round(30 * completion * (0.6 + score / 250));
-  const breakdown = [{ label: 'Ear cleaning', coins: base, xp }];
+  const breakdown = [{ label: VISIT_LABEL[mode], coins: base, xp }];
   if (bonus) breakdown.push({ label: `${stars}-star bonus`, coins: bonus, xp: 0 });
-  return { score, stars, medal: null, cleared, parts, accuracy: gentle, underPar: false, stats, objectives: [], coins: base + bonus, xp, breakdown, isReplay: false, mode: 'ear' };
+  return { score, stars, medal: null, cleared, parts, accuracy: gentle, underPar: false, stats, objectives: [], coins: base + bonus, xp, breakdown, isReplay: false, mode };
 }

@@ -318,3 +318,16 @@ test('an Ear Perfect visit is saved online and stays off the Pore Perfect leader
   assert.equal(fin.body.profile.coins, 100 + fin.body.result.coins);
   assert.equal((await srv.db.all('SELECT * FROM weekly_scores')).length, before.length);
 });
+
+test('a Smile Perfect visit is saved online and stays off the Pore Perfect leaderboard', async () => {
+  const { c } = await newPlayer('SmileFan');
+  const start = await c.post('/api/treatments/start', { customerId: 'sofia', mode: 'smile' });
+  assert.equal(start.status, 201, JSON.stringify(start.body));
+  srv.advance(120_000);
+  const before = await srv.db.all('SELECT * FROM weekly_scores');
+  const fin = await c.post(`/api/treatments/${start.body.treatmentId}/finish`, { completed: 999, total: 999, mistakes: 1, timeMs: 110_000, stagesDone: ['prep', 'clean', 'finish'] });
+  assert.equal(fin.status, 200, JSON.stringify(fin.body));
+  assert.equal(fin.body.result.mode, 'smile');
+  assert.equal(fin.body.profile.coins, 100 + fin.body.result.coins);
+  assert.equal((await srv.db.all('SELECT * FROM weekly_scores')).length, before.length);
+});

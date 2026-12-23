@@ -1,0 +1,5 @@
+/* Smile Perfect: only what differs from Ear Perfect's screens (../ear/ear.css). */
+.smile-root .ear-load { background: #17303c; }
+.smile-root .ear-iris { background: radial-gradient(ellipse 85% 85% at center, transparent 66%, rgba(12, 22, 26, 0.3) 92%, rgba(8, 16, 20, 0.6) 112%); }
+.smile-root .ear-ba { background: #2b5b56; }
+.smile-root.is-travel .ear-iris { background: #1a0605; }
