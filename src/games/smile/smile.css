@@ -79,6 +79,8 @@
 @media (prefers-reduced-motion: reduce) { .smile-shelf .fresh { animation: none; } }
 
 .smile-free > p { margin: -8px 0 0; text-align: center; }
+.smile-go { flex: none; display: grid; grid-template-columns: 1.7fr 1fr; gap: 10px; }
+.smile-root .smile-go .ear-btn { min-width: 0; padding: 0 6px; margin-bottom: var(--lip); }
 .smile-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; }
 .smile-scroll .count-picker { margin-bottom: 4px; }
 .smile-faces { display: flex; flex: none; gap: 8px; overflow-x: auto; padding: 3px; }
@@ -96,8 +98,6 @@
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) {
   .smile-menu .smile-shelf { display: none; }
   .smile-root .ear-panel.smile-free { width: min(560px, 66vw); top: calc(62px + var(--safe-top)); bottom: 8px; left: 12px; gap: 8px; padding: 10px 12px 12px; border-radius: 24px; background: var(--panel-solid); }
-  .smile-root .smile-free { display: grid; grid-template-columns: 2fr 1fr; grid-template-rows: minmax(0, 1fr) auto; }
-  .smile-root .smile-free .smile-scroll { grid-column: 1 / -1; }
   .smile-root .smile-free .ear-btn { min-height: 50px; }
   .smile-root .smile-free h2 { display: none; }
   .smile-root .smile-sheet .ear-card .ear-btn { min-height: 44px; }
@@ -107,4 +107,8 @@
 }
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) {
   .smile-root .ear-card .smile-share { order: 9; }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 700px) {
+  .smile-free > p { display: none; }
+  .smile-root .smile-faces button { width: 46px; height: 46px; border-radius: 15px; }
 }

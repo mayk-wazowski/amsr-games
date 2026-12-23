@@ -81,7 +81,7 @@ function Treasures({ found, fresh }) {
   const all = Object.values(SURPRISES);
   return (
     <section className="smile-shelf" aria-label={`Treasures found: ${found.length} of ${all.length}`}>
-      <strong>{found.length === all.length ? 'You found every treasure!' : `Treasures ${found.length} of ${all.length}`}</strong>
+      <strong>{found.length === all.length ? 'You found every treasure!' : found.length ? `Treasures ${found.length} of ${all.length}` : `${all.length} hidden treasures to find`}</strong>
       <ul>
         {all.map((s) => (
           <li key={s.id} className={`${found.includes(s.id) ? 'have' : ''} ${fresh === s.id ? 'fresh' : ''}`} title={found.includes(s.id) ? s.name : 'Not found yet'}>
@@ -520,8 +520,7 @@ export default function SmileGame() {
       // the first touch takes over
       setAuto(false);
       eng.current.setAuto(false);
-      flash(setHint, 'hint', 'Your turn!', 2000);
-      return;
+      flash(setHint, 'hint', `Your turn! ${STAGE_INFO[hud.stage]?.hint || ''}`, 2600);
     }
     e.currentTarget.setPointerCapture?.(e.pointerId);
     touches.current.set(e.pointerId, at(e));
@@ -570,6 +569,16 @@ export default function SmileGame() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen, auto]);
 
+  // Phones drop the click of a quick tap that follows a rub, so a tool change can get lost.
+  // When a finger lifts from a button and no click comes, press the button here.
+  const missed = useRef(0);
+  const onTapEnd = (e) => {
+    clearTimeout(missed.current);
+    const button = e.pointerType === 'touch' && screen === 'play' && e.target.closest?.('button');
+    if (!button || !button.contains(document.elementFromPoint(e.clientX, e.clientY))) return;
+    missed.current = setTimeout(() => button.isConnected && button.click(), 90);
+  };
+
   // keep the phone's screen on while watching
   useEffect(() => {
     if (!auto) return undefined;
@@ -596,7 +605,7 @@ export default function SmileGame() {
   const saved = result?.saved;
 
   return (
-    <div className={`ear-root smile-root is-${screen}`}>
+    <div className={`ear-root smile-root is-${screen}`} onPointerUpCapture={onTapEnd} onClickCapture={() => clearTimeout(missed.current)}>
       <canvas ref={canvas} className="ear-canvas" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onPointerLeave={() => eng.current && !auto && (eng.current.pointer.inside = false)} onContextMenu={(e) => e.preventDefault()} />
       <div className="ear-iris" />
 
@@ -691,10 +700,12 @@ export default function SmileGame() {
             ))}
           </div>
           <div className="smile-scroll"><TartarPicker counts={counts} onChange={changeCounts} /></div>
-          <button className="ear-btn main" disabled={!faceReady || !sumCounts(counts)} onClick={() => begin(customer, counts)}>
-            {!sumCounts(counts) ? 'Add some tartar first' : faceReady ? 'Play' : 'Getting ready…'}
-          </button>
-          <button className="ear-btn calm" disabled={!faceReady || !sumCounts(counts)} onClick={() => begin(customer, counts, true)}>Just watch</button>
+          <div className="smile-go">
+            <button className="ear-btn main" disabled={!faceReady || !sumCounts(counts)} onClick={() => begin(customer, counts)}>
+              {!sumCounts(counts) ? 'Add some tartar first' : faceReady ? 'Play' : 'Getting ready…'}
+            </button>
+            <button className="ear-btn calm" disabled={!faceReady || !sumCounts(counts)} onClick={() => begin(customer, counts, true)}>Just watch</button>
+          </div>
         </main>
       )}
 
