@@ -406,7 +406,7 @@ export default function EarGame() {
 
       {screen === 'loading' && (
         <div className="ear-load">
-          <h1>Ear Perfect</h1>
+          <h1>Ear <em>Perfect</em></h1>
           {error ? <p role="alert">{error}</p> : <div className="ear-bar"><i style={{ width: `${loaded * 100}%` }} /></div>}
           {error && <a className="ear-btn" href="/">All games</a>}
           <AdSlot placement="loading" />
@@ -437,11 +437,12 @@ export default function EarGame() {
 
       {screen === 'menu' && (
         <main className="ear-menu">
-          <h1>Ear Perfect</h1>
+          <h1>Ear <em>Perfect</em></h1>
           <p>Go in with a tiny camera, soften the wax and slowly pull it all out.</p>
           <button className="ear-btn main" disabled={!faceReady} onClick={() => begin()}>
-            {faceReady ? `Play with ${first(customer)}` : 'Getting ready…'}
+            {faceReady ? 'Play' : 'Getting ready…'}
           </button>
+          <div className="ear-next"><img src={assetUrl(customer.portrait)} alt="" />{first(customer)} is waiting</div>
           <button className="ear-btn" onClick={() => { fx.play('ui_click'); setScreen('pick'); }}>Choose a customer</button>
           <small>Best with headphones: you hear each ear on its own side.</small>
           <details>
@@ -473,7 +474,7 @@ export default function EarGame() {
       {screen === 'play' && ear && (
         <>
           <div className="ear-status">
-            <strong>{ear.side === 'left' ? 'Left' : 'Right'} ear<span className="ear-now">{info ? `: ${info.label}` : ''}</span></strong>
+            <strong>{ear.side === 'left' ? 'Left' : 'Right'} ear<span className="ear-now">{info ? info.label : ''}</span></strong>
             <ol>
               {STAGES.map((s, i) => (
                 <li key={s} className={i < stageIndex || hud.stage === 'done' ? 'done' : i === stageIndex ? 'now' : ''}>

@@ -438,6 +438,14 @@ export class EarEngine {
     this._prepareEar(def, TONES[customer?.look?.skinTone] || TONES.medium);
     this.mode = 'canal';
     this.stage = 'drops';
+    const p = this.pointer;
+    if (!p.inside || p.touch) {
+      // nobody is pointing at the ear yet: rest the tool in the middle, not in a corner by the camera
+      p.x = this.canvas.clientWidth / 2;
+      p.y = this.canvas.clientHeight / 2;
+      p.dx = p.dy = 0;
+      this.lift = 0;
+    }
     this._particles(0); // clears foam, dust and water left from the last ear
     this.photos = {};
     this.photos.before = this._photo();
