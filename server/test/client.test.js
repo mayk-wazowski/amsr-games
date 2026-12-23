@@ -1,0 +1,117 @@
+// End-to-end check of the game's own save code (src/services) against a real server:
+// guest play, sign-up with guest import, online saving, going offline, and syncing back.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { countTargets, getCustomer } from '../../src/game/data/customers.js';
+import { startTestServer, GOOD_PASSWORD } from './helpers.js';
+
+let srv;
+let offline = false;
+const jar = {};
+
+test.before(async () => {
+  srv = await startTestServer();
+  const realFetch = globalThis.fetch;
+  // a browser-like fetch: relative /api URLs, a cookie jar, and a switch to cut the network
+  globalThis.fetch = async (url, opts = {}) => {
+    if (offline) throw new TypeError('Failed to fetch');
+    const headers = { ...(opts.headers || {}) };
+    const cookie = Object.entries(jar).filter(([, v]) => v).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('; ');
+    if (cookie) headers.cookie = cookie;
+    const { signal, credentials, ...rest } = opts;
+    void signal;
+    void credentials;
+    const res = await realFetch(srv.base + url, { ...rest, headers });
+    for (const sc of res.headers.getSetCookie()) {
+      const [pair] = sc.split(';');
+      const i = pair.indexOf('=');
+      jar[pair.slice(0, i)] = decodeURIComponent(pair.slice(i + 1));
+    }
+    return res;
+  };
+});
+test.after(async () => {
+  await srv.stop();
+});
+
+const MAYA_CASES = countTargets(getCustomer('maya'));
+const stats = { completed: MAYA_CASES, total: MAYA_CASES, mistakes: 1, accuracy: 0.9, timeMs: 50_000 };
+
+test('guest -> account -> online -> offline -> sync', async () => {
+  const progress = await import('../../src/services/progress.js');
+  const auth = await import('../../src/services/auth.js');
+
+  // 1. guest
+  let p = await progress.loadProfile();
+  assert.equal(p.mode, 'guest');
+  assert.equal(p.coins, 100);
+  await progress.startTreatment('maya');
+  let r = await progress.saveTreatmentResult({ customerId: 'maya', stats, stagesDone: ['prep', 'clean', 'finish'] });
+  assert.ok(r.coins > 0);
+  assert.equal(r.pending, false);
+  const guestCoins = progress.getProfile().coins;
+  assert.ok(guestCoins > 100);
+  await assert.rejects(progress.startTreatment('sofia'), /locked/);
+
+  // sandbox pays nothing
+  r = await progress.saveTreatmentResult({ customerId: 'maya', sandbox: true, stats });
+  assert.equal(r.coins, 0);
+  assert.equal(progress.getProfile().coins, guestCoins);
+
+  // 2. sign up: guest save moves into the account (capped by the server)
+  const reg = await auth.register('ClientTester', GOOD_PASSWORD);
+  assert.equal(reg.recoveryCodes.length, 10);
+  p = progress.getProfile();
+  assert.equal(p.mode, 'online');
+  assert.equal(p.username, 'ClientTester');
+  assert.equal(p.coins, guestCoins);
+  assert.ok(p.unlockedCustomers.includes('dev'));
+
+  // 3. online treatment: the server measures the time and pays
+  await progress.startTreatment('dev');
+  srv.advance(60_000);
+  r = await progress.saveTreatmentResult({ customerId: 'dev', stats: { completed: 6, total: 6, mistakes: 0, timeMs: 55_000 } });
+  assert.equal(r.pending, false);
+  assert.ok(r.coins > 0);
+  const onlineCoins = progress.getProfile().coins;
+
+  // shop works online
+  const items = await progress.getShopItems();
+  assert.ok(items.find((i) => i.id === 'deco_candles'));
+  await progress.purchase('deco_candles');
+  assert.ok(progress.getProfile().owned.includes('deco_candles'));
+
+  // 4. the network drops: play continues and results wait in a queue
+  offline = true;
+  const realNow = Date.now;
+  let skew = 0;
+  // the player's clock follows the test server's fake clock, then a minute passes on the treatment
+  Date.now = () => srv.now() + skew;
+  await progress.startTreatment('maya');
+  skew = 60_000;
+  r = await progress.saveTreatmentResult({ customerId: 'maya', stats });
+  assert.equal(r.pending, true);
+  assert.equal(progress.getMode(), 'offline');
+  assert.equal(progress.getProfile().pendingResults, 1);
+  await assert.rejects(progress.purchase('deco_art'), /offline/);
+
+  // 5. back online: the queue is sent and the server's numbers replace the local ones
+  offline = false;
+  const sync = await progress.syncNow();
+  Date.now = realNow;
+  assert.deepEqual(sync, { saved: 1, rejected: 0 });
+  p = progress.getProfile();
+  assert.equal(p.mode, 'online');
+  assert.equal(p.pendingResults, 0);
+  assert.ok(p.coins > onlineCoins - 150);
+  assert.ok(Array.isArray((await progress.getLeaderboard('weekly')).entries));
+
+  // 6. a fresh visit (page reload) finds the session via the cookie
+  const s = await auth.getSession({ refresh: true });
+  assert.equal(s.username, 'ClientTester');
+
+  // 7. log out: back to the guest save on this device
+  await auth.logout();
+  assert.equal(progress.getMode(), 'guest');
+  assert.equal(progress.getProfile().coins, guestCoins);
+});

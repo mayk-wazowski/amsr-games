@@ -1,0 +1,262 @@
+// One Blemish = data + state + its 3D pieces (a raised dome for bumps and the
+// strand that comes out). Flat looks (redness, pores, flakes, oil) are drawn by
+// SkinOverlay from the same state.
+
+import * as THREE from 'three';
+import { SurfaceAnchor } from './Surface.js';
+import { TYPE_CODE } from './SkinOverlay.js';
+
+const _p = new THREE.Vector3();
+const _n = new THREE.Vector3();
+const _t = new THREE.Vector3();
+const _q = new THREE.Quaternion();
+const _q2 = new THREE.Quaternion();
+const _up = new THREE.Vector3(0, 1, 0);
+const _ax = new THREE.Vector3();
+
+let _domeGeo = null;
+export function domeGeometry() {
+  if (_domeGeo) return _domeGeo;
+  const g = new THREE.SphereGeometry(1, 40, 18, 0, Math.PI * 2, 0, Math.PI / 2);
+  // soften the profile: rounded top, gentle flare at the base
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const rr = Math.sqrt(x * x + z * z);
+    const flare = 1 + 0.25 * (1 - y) ** 3;
+    p.setXYZ(i, x * flare, y ** 1.15, z * flare);
+    void rr;
+  }
+  g.computeVertexNormals();
+  _domeGeo = g;
+  return g;
+}
+
+export function domeMaterial() {
+  const u = {
+    uSkin: { value: new THREE.Color('#d9a08a') },
+    uRed: { value: new THREE.Color('#c4554a') },
+    uHead: { value: new THREE.Color('#f2e3b3') },
+    uRedAmt: { value: 0.5 },
+    uHeadAmt: { value: 1 },
+    uHeadStart: { value: 0.45 },
+    uHL: { value: 0 },
+  };
+  const mat = new THREE.MeshPhysicalMaterial({
+    color: '#ffffff', roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.35, sheen: 0.4,
+    sheenColor: new THREE.Color('#ffd6c9'), sheenRoughness: 0.5,
+  });
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, u);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying float vDomeY;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDomeY = position.y;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vDomeY;\nuniform vec3 uSkin; uniform vec3 uRed; uniform vec3 uHead; uniform float uRedAmt; uniform float uHeadAmt; uniform float uHeadStart; uniform float uHL;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        float hy = smoothstep(uHeadStart, 1.0, vDomeY) * uHeadAmt;
+        vec3 base = mix(uSkin, uRed, uRedAmt * (0.55 + 0.45 * smoothstep(0.0, 0.7, vDomeY)));
+        diffuseColor.rgb = mix(base, uHead, hy);
+        diffuseColor.rgb *= 1.0 + 0.08 * uHL;`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor = mix(roughnessFactor, 0.2, hy);`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        totalEmissiveRadiance += uHead * 0.06 * hy + uRed * 0.035 * uRedAmt * (1.0 - vDomeY);`);
+  };
+  mat.customProgramCacheKey = () => 'pp-dome-v1';
+  mat.userData.u = u;
+  return mat;
+}
+
+/** Reads the skin colour under a hit from the face texture, if it can. */
+export function sampleSkinColor(mesh, hit, out = new THREE.Color()) {
+  const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+  out.set(mat?.color || '#d9a08a');
+  try {
+    const tex = mat?.map;
+    const img = tex?.image;
+    if (img && hit.uv && (img.width || img.videoWidth)) {
+      if (!tex.userData.__ppSample) {
+        const w = 256, h = 256;
+        const cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        const c = cv.getContext('2d', { willReadFrequently: true });
+        c.drawImage(img, 0, 0, w, h);
+        tex.userData.__ppSample = { w, h, data: c.getImageData(0, 0, w, h).data };
+      }
+      const s = tex.userData.__ppSample;
+      const uv = hit.uv.clone();
+      tex.transformUv?.(uv);
+      const x = Math.min(s.w - 1, Math.max(0, Math.floor((((uv.x % 1) + 1) % 1) * s.w)));
+      const yv = (((uv.y % 1) + 1) % 1);
+      const y = Math.min(s.h - 1, Math.max(0, Math.floor((tex.flipY ? 1 - yv : yv) * s.h)));
+      // average a small neighbourhood so a pore or freckle does not decide the colour
+      let r = 0, g = 0, b = 0, n = 0;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+        const xx = Math.min(s.w - 1, Math.max(0, x + dx)), yy = Math.min(s.h - 1, Math.max(0, y + dy));
+        const i = (yy * s.w + xx) * 4;
+        r += s.data[i]; g += s.data[i + 1]; b += s.data[i + 2]; n++;
+      }
+      const c = new THREE.Color().setRGB(r / n / 255, g / n / 255, b / n / 255, THREE.SRGBColorSpace);
+      out.multiply(c);
+    }
+  } catch { /* fall back to the material colour */ }
+  return out;
+}
+
+let _uid = 0;
+
+export class Blemish {
+  constructor({ def, mesh, hit, scale, areaId, seed, difficulty = 1, fx }) {
+    this.id = `b${++_uid}`;
+    this.def = def;
+    this.typeId = def.id;
+    this.code = TYPE_CODE[def.id] || 1;
+    this.areaId = areaId;
+    this.seed = seed;
+    this.anchor = new SurfaceAnchor(mesh, hit);
+    this.r = def.radius * scale * (0.85 + 0.3 * ((seed * 7.13) % 1));
+    this.restR = this.r / this.anchor.restToWorld;
+    this.difficulty = Math.max(1, Math.min(5, def.difficulty + (difficulty - 1) * 0.5));
+    this.pos = new THREE.Vector3();
+    this.normal = new THREE.Vector3();
+    this.anchor.world(this.pos, this.normal);
+    // pull direction: one of eight readable angles in the skin's tangent frame
+    this.pullAngle = Math.round((seed * 97.3) % 8) * (Math.PI / 4);
+    this.pullDir = new THREE.Vector3();
+    // state
+    this.state = 'active'; // active | working | done
+    this.progress = 0;
+    this.amount = 1;
+    this.redness = def.redness;
+    this.swell = 0;
+    this.press = 0;
+    this.residue = 0;
+    this.healed = 0;
+    this.highlight = 0;
+    this.emerge = 0;
+    this.popT = -1;
+    this.quality = 1;
+    this.mistakes = 0;
+    this.inspected = false;
+    this.workTime = 0;
+    this.lean = 0;
+    // visuals
+    this.dome = null;
+    this.strand = null;
+    if (def.category === 'bump') {
+      const m = domeMaterial();
+      const u = m.userData.u;
+      sampleSkinColor(mesh, hit, u.uSkin.value);
+      u.uRed.value.copy(u.uSkin.value).multiply(new THREE.Color(1.0, 0.55, 0.5)).lerp(new THREE.Color('#c4554a'), 0.35);
+      u.uHead.value.set(def.colors?.head || '#f2e3b3');
+      if (def.id === 'deepBump') { u.uHeadAmt.value = 0.35; u.uHeadStart.value = 0.8; }
+      if (def.id === 'milia') { u.uHeadAmt.value = 1; u.uHeadStart.value = 0.0; u.uRedAmt.value = 0.1; }
+      if (def.id === 'ingrownHair') { u.uHeadAmt.value = 0.2; u.uHeadStart.value = 0.75; }
+      this.dome = new THREE.Mesh(domeGeometry(), m);
+      this.dome.name = `blemish-${def.id}`;
+      this.dome.frustumCulled = false;
+      this.domeH = { whitehead: 0.62, deepBump: 0.34, milia: 0.7, ingrownHair: 0.45 }[def.id] || 0.5;
+    }
+    const content = def.content;
+    if (content && fx) {
+      const n = { sebum: 14, pearl: 3, hair: 18, plug: 5 }[content] || 10;
+      this.strand = fx.strand(content, n);
+    }
+  }
+
+  get done() {
+    return this.state === 'done';
+  }
+
+  /** Tangent pull direction in world space for the current pose. */
+  updatePullDir(camera) {
+    // tangent frame aligned with the screen so the eight angles read as up/down/left/right
+    _ax.set(1, 0, 0).applyQuaternion(camera.quaternion);
+    _t.copy(_ax).addScaledVector(this.normal, -_ax.dot(this.normal)).normalize();
+    _p.crossVectors(this.normal, _t).normalize();
+    this.pullDir.copy(_t).multiplyScalar(Math.cos(this.pullAngle)).addScaledVector(_p, Math.sin(this.pullAngle)).normalize();
+  }
+
+  update(dt, time) {
+    this.anchor.world(this.pos, this.normal);
+    // healing after it is treated
+    if (this.state === 'done') {
+      this.popT += dt;
+      this.redness += (this.def.redness * 0.35 * (1 - this.healed) - this.redness) * Math.min(1, dt * 0.8);
+      this.healed = Math.min(1, this.healed + dt * 0.05);
+    }
+    this.press += ((this.state === 'working' ? this.pressTarget || 0 : 0) - this.press) * Math.min(1, dt * 12);
+    if (this.dome) {
+      const d = this.dome;
+      const u = d.material.userData.u;
+      let h = this.domeH;
+      let rx = 1;
+      if (this.state === 'done') {
+        const k = Math.min(1, Math.max(0, this.popT) / 0.45);
+        const ease = 1 - (1 - k) ** 3;
+        h *= THREE.MathUtils.lerp(1, 0.12, ease) * (1 - this.healed * 0.6);
+        rx = THREE.MathUtils.lerp(1, 0.85, ease);
+        u.uHeadAmt.value = Math.max(0, u.uHeadAmt.value - dt * 4);
+        u.uRedAmt.value = Math.min(1, this.redness * 1.2);
+      } else {
+        const wob = Math.sin(time * 22 + this.seed * 10) * 0.04 * this.press;
+        h *= 1 + 0.55 * this.press + 0.25 * this.swell + wob;
+        rx = 1 - 0.16 * this.press;
+        u.uRedAmt.value = Math.min(1, this.redness + 0.25 * this.press);
+        if (this.def.id === 'whitehead' || this.def.id === 'deepBump') {
+          const base = this.def.id === 'deepBump' ? 0.35 : 1;
+          u.uHeadAmt.value = Math.min(1, base + this.progress * 0.6 + this.press * 0.2);
+          u.uHeadStart.value = this.def.id === 'deepBump' ? 0.8 - this.progress * 0.3 : 0.45 - this.press * 0.1;
+        }
+      }
+      u.uHL.value = this.highlight;
+      const R = this.r;
+      d.visible = h > 0.004;
+      _q.setFromUnitVectors(_up, this.normal);
+      if (this.lean > 0.001) {
+        _ax.crossVectors(this.normal, this.pullDir).normalize();
+        _q2.setFromAxisAngle(_ax, this.lean * 0.35);
+        _q.premultiply(_q2);
+      }
+      d.quaternion.copy(_q);
+      d.position.copy(this.pos).addScaledVector(this.normal, -R * h * 0.22);
+      d.scale.set(R * rx, R * h, R * rx);
+      d.updateMatrixWorld();
+    }
+    // the strand that comes out
+    if (this.strand && !this.strand.free) {
+      const e = this.emerge;
+      if (e <= 0.001 || this.state === 'done') {
+        this.strand.mesh.visible = false;
+      } else {
+        const R = this.r;
+        const top = (this.dome ? this.domeH * (1 + 0.55 * this.press) : 0.1) * R * 0.8;
+        _p.copy(this.pos).addScaledVector(this.normal, top);
+        const c = this.def.content;
+        if (c === 'sebum') this.strand.shape(_p, this.normal, this.pullDir, e * R * (this.def.id === 'deepBump' ? 2.4 : 2.0), R * 0.4, R * 0.24, 1.3 * e, time * 2);
+        else if (c === 'pearl') this.strand.shape(_p, this.normal, this.pullDir, e * R * 0.6, R * 0.55, R * 0.5, 0);
+        else if (c === 'hair') this.strand.shape(_p, this.normal, this.pullDir, e * R * 5, R * 0.075, R * 0.06, 2.4 * e);
+        else if (c === 'plug') this.strand.shape(_p.copy(this.pos), this.normal, this.pullDir, e * R * 1.8, R * 0.85, R * 0.6, 0.3);
+      }
+    }
+  }
+
+  /** Writes this blemish into the overlay uniform slot i. */
+  writeUniforms(overlay, i) {
+    const u = overlay.uniforms;
+    const r = this.anchor.rest;
+    u.uPPA.value[i].set(r.x, r.y, r.z, this.restR);
+    u.uPPB.value[i].set(this.code, this.amount, this.redness, this.seed);
+    u.uPPC.value[i].set(this.swell + this.press * 0.6, this.residue, this.healed, this.highlight);
+  }
+
+  dispose() {
+    if (this.dome) this.dome.material.dispose();
+    if (this.strand) {
+      this.strand.mesh.removeFromParent();
+      this.strand.mesh.geometry.dispose();
+      this.strand.mesh.material.dispose();
+    }
+  }
+}

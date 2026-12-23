@@ -1,0 +1,100 @@
+import { createStore } from './createStore.js';
+import { progress, auth, sfx } from './modules.js';
+
+// the random case mix is optional: without it a round uses the customer's own conditions
+const caseMix = Object.values(import.meta.glob('../game/data/caseMix.js', { eager: true }))[0] || {};
+const randomConditions = caseMix.randomConditions || ((c) => c?.conditions || []);
+const newRoundSeed = caseMix.newRoundSeed || (() => (Math.random() * 0xffffffff) >>> 0);
+
+export const gameStore = createStore({
+  screen: 'menu',
+  prevScreen: null,
+  mode: 'campaign', // campaign | free | sandbox | daily
+  customer: null,
+  profile: null,
+  session: null,
+  result: null,
+  toasts: [],
+  character: { root: null, ready: false, isPlaceholder: true, error: null },
+  toolsReady: false, // every tool's shaders, textures and sounds are prepared (see ToolWarmup)
+  snapshots: { before: null, after: null },
+  previewTheme: null,
+  previewDecorations: null,
+  menuOrbit: true,
+  characterId: null, // face picked for the current customer (null = their suggested face)
+  menuCustomerId: null,
+});
+
+export const useGame = gameStore.useStore;
+const set = gameStore.setState;
+const get = gameStore.getState;
+
+let toastId = 0;
+export function toast(text, kind = 'info', ms = 2600) {
+  const id = ++toastId;
+  set((s) => ({ toasts: [...s.toasts.slice(-3), { id, text, kind }] }));
+  setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), ms);
+}
+
+export function go(screen) {
+  if (screen === get().screen) return;
+  sfx(['ui_open', 'ui_click']);
+  set((s) => ({ prevScreen: s.screen, screen, previewTheme: null, previewDecorations: null }));
+}
+
+export function back() {
+  go(get().prevScreen && get().prevScreen !== 'loading' ? get().prevScreen : 'menu');
+}
+
+export async function refreshProfile() {
+  try {
+    const profile = await progress.loadProfile();
+    set({ profile });
+    return profile;
+  } catch (e) {
+    console.warn('[profile] load failed', e);
+    return get().profile;
+  }
+}
+
+export async function refreshSession() {
+  try {
+    const session = await auth.getSession();
+    set({ session: session || null });
+  } catch {
+    set({ session: null });
+  }
+}
+
+export function setCharacter(patch) {
+  set((s) => ({ character: { ...s.character, ...patch } }));
+}
+
+export function startTreatment(customer, mode = get().mode) {
+  const sameCustomer = get().customer?.id === customer?.id;
+  // every round: a fresh random mix of cases in random spots (custom sandbox setups keep theirs)
+  if (customer && !customer.customCases) {
+    const roundSeed = newRoundSeed();
+    customer = { ...customer, roundSeed, conditions: randomConditions(customer, roundSeed) };
+  }
+  set({ customer, characterId: sameCustomer ? get().characterId : null, mode, result: null, snapshots: { before: null, after: null }, prevScreen: get().screen, screen: 'treatment' });
+}
+
+export function setSnapshot(which, dataUrl) {
+  set((s) => ({ snapshots: { ...s.snapshots, [which]: dataUrl } }));
+}
+
+export function showResults(result) {
+  set({ result, prevScreen: 'treatment', screen: 'results' });
+}
+
+export const levelProgress = (profile) => {
+  if (!profile) return { level: 1, frac: 0 };
+  const level = profile.level || 1;
+  if (profile.levelProgress?.ratio != null) return { level, frac: profile.levelProgress.ratio };
+  if (profile.xpForNext && profile.xpIntoLevel != null) return { level, frac: Math.min(1, profile.xpIntoLevel / profile.xpForNext) };
+  // matches the fallback curve: level = 1 + floor(sqrt(xp/50))
+  const lo = 50 * (level - 1) ** 2;
+  const hi = 50 * level ** 2;
+  return { level, frac: Math.max(0, Math.min(1, ((profile.xp || 0) - lo) / (hi - lo || 1))) };
+};

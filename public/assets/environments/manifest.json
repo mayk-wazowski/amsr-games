@@ -1,0 +1,115 @@
+{
+  "note": "Metres, Y up, floor at y=0. The room is open toward +Z for the camera. Markers (empty nodes) inside each GLB give suggested spots.",
+  "environmentMap": {
+    "url": "/assets/environments/clinic_studio.hdr",
+    "type": "equirect-rgbe",
+    "note": "Original soft studio lighting; use as scene.environment (drei <Environment files=...>). Works offline."
+  },
+  "room": {
+    "url": "/assets/environments/clinic_room.glb",
+    "recolorMaterials": {
+      "Wall_Paint": "wall colour per theme",
+      "Floor_Oak": "floor; swap map to /assets/textures/marble_albedo.webp for theme_marble"
+    },
+    "markers": [
+      "bed_spot",
+      "cart_spot",
+      "lamp_spot",
+      "deco_plant",
+      "deco_shelf",
+      "deco_art",
+      "deco_neon",
+      "deco_ringlight",
+      "deco_candles"
+    ]
+  },
+  "furniture": [
+    {
+      "id": "treatment_bed",
+      "url": "/assets/environments/treatment_bed.glb",
+      "markers": [
+        "head_anchor"
+      ],
+      "blanketNode": "Client_Blanket",
+      "headPose": {
+        "position": [
+          0,
+          1,
+          -0.7
+        ],
+        "rotation": [
+          -0.75,
+          0,
+          0
+        ]
+      },
+      "note": "Put head.glb at headPose (also stored on the head_anchor node) to lay the customer on the pillow; Client_Blanket covers the shoulders. Hide it for an upright close-up."
+    },
+    {
+      "id": "tool_cart",
+      "url": "/assets/environments/tool_cart.glb",
+      "markers": [
+        "slot_extractor",
+        "slot_vacuum",
+        "slot_brush",
+        "slot_serum",
+        "slot_cleanser",
+        "slot_towel"
+      ]
+    },
+    {
+      "id": "magnifier_lamp",
+      "url": "/assets/environments/magnifier_lamp.glb",
+      "markers": [
+        "light_origin"
+      ],
+      "emissiveNode": "Lamp_LED_Ring"
+    },
+    {
+      "id": "vase_flowers",
+      "url": "/assets/environments/vase_flowers.glb"
+    }
+  ],
+  "decorations": {
+    "deco_plant": {
+      "url": "/assets/environments/deco_plant.glb",
+      "note": "floor-standing, about 0.84 m tall"
+    },
+    "deco_ringlight": {
+      "url": "/assets/environments/deco_ringlight.glb",
+      "emissiveNode": "Ring_LED"
+    },
+    "deco_shelf": {
+      "url": "/assets/environments/deco_shelf.glb",
+      "note": "wall-mounted, origin at back edge"
+    },
+    "deco_neon": {
+      "url": "/assets/environments/deco_neon.glb",
+      "emissiveNodes": [
+        "Neon_Heart",
+        "Neon_Sparkles"
+      ],
+      "note": "wall-mounted, faces +Z; add bloom for glow"
+    },
+    "deco_candles": {
+      "url": "/assets/environments/deco_candles.glb",
+      "flameNode": "Flames"
+    },
+    "deco_art": {
+      "url": "/assets/environments/deco_art.glb",
+      "note": "wall-mounted, faces +Z"
+    }
+  },
+  "themeTextures": {
+    "floor_oak": {
+      "map": "/assets/textures/floor_oak_albedo.webp",
+      "normalMap": "/assets/textures/floor_oak_normal.webp",
+      "orm": "/assets/textures/floor_oak_orm.webp"
+    },
+    "marble": {
+      "map": "/assets/textures/marble_albedo.webp",
+      "orm": "/assets/textures/marble_orm.webp"
+    },
+    "wallNormal": "/assets/textures/plaster_normal.webp"
+  }
+}

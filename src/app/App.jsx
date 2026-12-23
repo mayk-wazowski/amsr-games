@@ -1,0 +1,126 @@
+import { useEffect, useState } from 'react';
+import GameCanvas from '../game/scene/GameCanvas.jsx';
+import { Toasts } from '../components/common.jsx';
+import { useGame, refreshProfile, refreshSession, gameStore } from './gameStore.js';
+import { audio, loopSfx, progress } from './modules.js';
+import { applyAudioSettings } from './settings.js';
+import LoadingScreen from '../screens/LoadingScreen.jsx';
+import MainMenu from '../screens/MainMenu.jsx';
+import CustomerSelection from '../screens/CustomerSelection.jsx';
+import TreatmentScreen from '../screens/TreatmentScreen.jsx';
+import ResultsScreen from '../screens/ResultsScreen.jsx';
+import ProfileScreen from '../screens/ProfileScreen.jsx';
+import ClinicScreen from '../screens/ClinicScreen.jsx';
+import ShopScreen from '../screens/ShopScreen.jsx';
+import SettingsScreen from '../screens/SettingsScreen.jsx';
+import '../styles/screens.css';
+import StickyAnchor from '../ads/StickyAnchor.jsx';
+
+const ANCHOR_SCREENS = new Set(['menu', 'select', 'profile', 'clinic', 'shop', 'settings']);
+
+// /pore-perfect?screen=profile opens a screen directly (the hub's Sign in link uses it)
+const START_SCREEN = new URLSearchParams(window.location.search).get('screen');
+
+const SCREENS = {
+  menu: MainMenu,
+  select: CustomerSelection,
+  treatment: TreatmentScreen,
+  results: ResultsScreen,
+  profile: ProfileScreen,
+  clinic: ClinicScreen,
+  shop: ShopScreen,
+  settings: SettingsScreen,
+};
+
+const MUSIC_FOR = { menu: 'music_spa', select: 'music_spa', profile: 'music_spa', settings: 'music_spa', clinic: 'music_results', shop: 'music_results', treatment: 'music_lofi', results: 'music_results' };
+const AMBIENCE_FOR = { treatment: 'amb_treatment' };
+
+/** Starts sound on the first tap or key press (browsers block audio before that) and follows the screen. */
+function useAudioBoot(screen) {
+  const [unlocked, setUnlocked] = useState(false);
+
+  useEffect(() => {
+    const unlock = () => {
+      try {
+        Promise.resolve(audio.unlock()).finally(() => {
+          applyAudioSettings();
+          setUnlocked(true);
+        });
+      } catch {
+        /* optional */
+      }
+      window.removeEventListener('pointerdown', unlock, true);
+      window.removeEventListener('keydown', unlock, true);
+    };
+    window.addEventListener('pointerdown', unlock, true);
+    window.addEventListener('keydown', unlock, true);
+    return () => {
+      window.removeEventListener('pointerdown', unlock, true);
+      window.removeEventListener('keydown', unlock, true);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!unlocked || screen === 'loading') return;
+    try {
+      const music = MUSIC_FOR[screen] || 'music_spa';
+      const amb = AMBIENCE_FOR[screen] || 'amb_spa';
+      if (typeof audio.playMusic === 'function') audio.playMusic(music);
+      else loopSfx([music]);
+      if (typeof audio.playAmbience === 'function') audio.playAmbience(amb);
+      else loopSfx([amb]);
+    } catch {
+      /* optional */
+    }
+  }, [unlocked, screen]);
+}
+
+export default function App() {
+  const screen = useGame((s) => s.screen);
+  const Screen = SCREENS[screen];
+  useAudioBoot(screen);
+
+  useEffect(() => {
+    if (START_SCREEN && SCREENS[START_SCREEN] && !['treatment', 'results'].includes(START_SCREEN)) gameStore.setState({ screen: START_SCREEN });
+    document.title = 'Pore Perfect · ASMR Games';
+    applyAudioSettings();
+    refreshSession();
+    refreshProfile();
+    // keep the profile in sync if the progression service pushes changes
+    if (progress.subscribe) {
+      try {
+        return progress.subscribe((p) => p && gameStore.setState({ profile: p }));
+      } catch {
+        /* optional */
+      }
+    }
+  }, []);
+
+  // stop page scroll / pinch-zoom of the page itself on touch devices
+  useEffect(() => {
+    const prevent = (e) => {
+      if (e.touches && e.touches.length > 1) e.preventDefault();
+    };
+    document.addEventListener('touchmove', prevent, { passive: false });
+    const gesture = (e) => e.preventDefault();
+    document.addEventListener('gesturestart', gesture);
+    return () => {
+      document.removeEventListener('touchmove', prevent);
+      document.removeEventListener('gesturestart', gesture);
+    };
+  }, []);
+
+  return (
+    <div className="app-root">
+      <div className="canvas-layer">
+        <GameCanvas />
+      </div>
+      <div className="ui-layer">
+        {Screen && <Screen key={screen} />}
+        <LoadingScreen />
+        {ANCHOR_SCREENS.has(screen) && <StickyAnchor />}
+        <Toasts />
+      </div>
+    </div>
+  );
+}

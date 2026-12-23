@@ -1,0 +1,122 @@
+// Random case mix for each round (CORE). Pure data and maths, no imports from
+// React or Three.js. Every round gets a fresh, balanced mix of cases in random
+// spots; the customer's difficulty sets how many there are and which kinds
+// appear. The total always equals countTargets(customer), so the server's
+// reward check (which counts the same way) stays in step.
+//
+// randomConditions(customer, seed) -> [{ type, area, count }]
+
+import { countTargets, CASES_BY_DIFFICULTY } from './customers.js';
+
+export { CASES_BY_DIFFICULTY };
+
+// Where each kind of case likes to appear (weights per face area).
+const AREA_WEIGHTS = {
+  juicyPimple: { forehead: 3, chin: 3, leftCheek: 2, rightCheek: 2, nose: 0.4 },
+  whitehead: { forehead: 3, chin: 3, leftCheek: 2, rightCheek: 2, nose: 0.6 },
+  inflamedSpot: { forehead: 2, chin: 3, leftCheek: 2, rightCheek: 2 },
+  deepBump: { leftCheek: 3, rightCheek: 3, chin: 2, forehead: 1 },
+  milia: { leftCheek: 3, rightCheek: 3, forehead: 2 },
+  ingrownHair: { chin: 4, leftCheek: 1.5, rightCheek: 1.5 },
+  blackhead: { nose: 4, chin: 2, forehead: 1, leftCheek: 0.5, rightCheek: 0.5 },
+  noseCongestion: { nose: 1 },
+  cloggedPore: { chin: 2, leftCheek: 2, rightCheek: 2, forehead: 1, nose: 0.6 },
+  congestedZone: { forehead: 2, leftCheek: 2, rightCheek: 2, chin: 1 },
+  oilyPatch: { forehead: 3, nose: 1, chin: 1, leftCheek: 1, rightCheek: 1 },
+  dryFlake: { leftCheek: 3, rightCheek: 3, forehead: 1, chin: 1 },
+  makeupResidue: { forehead: 2, leftCheek: 2, rightCheek: 2, chin: 1 },
+  dirtPatch: { forehead: 2, chin: 2, leftCheek: 1, rightCheek: 1 },
+};
+
+// How much room a case takes in an area, and how much room each area has.
+const COST = { patch: 3, cluster: 2, bump: 1, spot: 0.6 };
+const KIND = {
+  noseCongestion: 'cluster', cloggedPore: 'cluster', congestedZone: 'patch', oilyPatch: 'patch', dryFlake: 'patch',
+  makeupResidue: 'patch', dirtPatch: 'patch', blackhead: 'spot', milia: 'spot',
+};
+const ROOM = { forehead: 11, nose: 4.4, leftCheek: 9, rightCheek: 9, chin: 9 };
+const PATCHES = ['oilyPatch', 'dryFlake', 'makeupResidue', 'dirtPatch'];
+
+function mulberry32(a) {
+  return function rng() {
+    let t = (a += 0x6d2b79f5);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function pickWeighted(rng, entries) {
+  const total = entries.reduce((a, [, w]) => a + Math.max(0, w), 0);
+  if (total <= 0) return null;
+  let x = rng() * total;
+  for (const [k, w] of entries) {
+    x -= Math.max(0, w);
+    if (x <= 0) return k;
+  }
+  return entries[entries.length - 1][0];
+}
+
+/** Which kinds of case a round needs, with every tool getting something to do. */
+function caseList(difficulty, total, rng, flavour) {
+  const d = Math.max(1, Math.min(5, Math.round(difficulty) || 1));
+  const list = [];
+  const add = (t, n = 1) => { for (let i = 0; i < n; i++) list.push(t); };
+  // the satisfying core of every round
+  add('juicyPimple', d >= 3 ? 3 : 4);
+  add('whitehead', 2);
+  add('blackhead', 3);
+  add('noseCongestion', 1);
+  add('cloggedPore', 1);
+  add('inflamedSpot', 1);
+  add('congestedZone', 1);
+  add(PATCHES[Math.floor(rng() * PATCHES.length)], 1);
+  // harder kinds come in as the levels go up
+  if (d >= 2) { add('ingrownHair', 1); add('deepBump', 1); }
+  if (d >= 3) { add('milia', 2); add('ingrownHair', 1); add(PATCHES[Math.floor(rng() * PATCHES.length)], 1); }
+  if (d >= 4) { add('deepBump', 1); add('cloggedPore', 1); }
+  if (d >= 5) { add('milia', 1); add('deepBump', 1); }
+  // fill up to the total, leaning on easy, juicy cases and the customer's own conditions
+  const pool = {
+    juicyPimple: 4, whitehead: 3, blackhead: 3, cloggedPore: 1.5, inflamedSpot: 1,
+    deepBump: d >= 2 ? 1 + d * 0.3 : 0, ingrownHair: d >= 2 ? 0.8 : 0, milia: d >= 3 ? 1 : 0,
+  };
+  for (const t of flavour) if (pool[t] !== undefined) pool[t] += 2;
+  while (list.length < total) add(pickWeighted(rng, Object.entries(pool)));
+  // too many for this round (a low total): drop the extras from the end, keep one of each tool
+  while (list.length > total) list.pop();
+  return list;
+}
+
+/**
+ * A fresh random mix for one round. The same seed always gives the same mix.
+ * `customer.customCases` keeps the customer's own conditions (sandbox custom setups).
+ */
+export function randomConditions(customer, seed = Date.now()) {
+  if (!customer || customer.customCases) return customer?.conditions || [];
+  const rng = mulberry32((seed >>> 0) ^ 0x51ed27);
+  const total = Math.min(24, countTargets(customer));
+  const flavour = (customer.conditions || []).map((c) => c.type);
+  const types = caseList(customer.difficulty || 1, total, rng, flavour);
+  const room = { ...ROOM };
+  const counts = {};
+  for (const type of types) {
+    const kind = KIND[type] || 'bump';
+    const cost = COST[kind];
+    const weights = AREA_WEIGHTS[type] || { forehead: 1, chin: 1, leftCheek: 1, rightCheek: 1 };
+    let area = pickWeighted(rng, Object.entries(weights).map(([a, w]) => [a, room[a] >= cost ? w * (0.5 + room[a] / ROOM[a]) : 0]));
+    if (!area) area = pickWeighted(rng, Object.entries(weights)) || 'forehead';
+    room[area] -= cost;
+    const key = `${type}|${area}`;
+    counts[key] = (counts[key] || 0) + 1;
+  }
+  return Object.entries(counts).map(([k, count]) => {
+    const [type, area] = k.split('|');
+    return { type, area, count };
+  });
+}
+
+/** A new seed for each round. */
+export function newRoundSeed() {
+  return (Math.floor(Math.random() * 0xffffffff) ^ Date.now()) >>> 0;
+}

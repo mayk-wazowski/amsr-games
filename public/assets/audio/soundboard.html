@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pore Perfect sound board</title>
+<style>
+  :root { --bg:#f4f8f7; --card:#fff; --text:#24312f; --muted:#667673; --accent:#5fb39b; --border:#d7e3e0; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#141a19; --card:#1d2524; --text:#e6efed; --muted:#9db0ac; --accent:#6fc9ae; --border:#2c3836; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:20px 20px 8px; max-width:1100px; margin:0 auto; }
+  h1 { margin:0 0 4px; font-size:1.5rem; }
+  header p { margin:0; color:var(--muted); }
+  main { max-width:1100px; margin:0 auto; padding:8px 20px 40px; }
+  h2 { font-size:1.05rem; text-transform:capitalize; margin:22px 0 10px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:10px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:8px; }
+  .top { display:flex; align-items:center; gap:10px; }
+  button { font:inherit; cursor:pointer; border-radius:999px; border:1px solid var(--accent); background:var(--accent); color:#fff; padding:6px 14px; min-height:36px; }
+  button.ghost { background:transparent; color:var(--text); border-color:var(--border); padding:2px 9px; min-height:28px; font-size:.8rem; }
+  button.on { background:#e0806b; border-color:#e0806b; }
+  code { font-size:.85rem; }
+  .desc { color:var(--muted); font-size:.85rem; }
+  .vars { display:flex; flex-wrap:wrap; gap:6px; }
+  .bar { position:sticky; top:0; background:var(--bg); padding:10px 0; display:flex; gap:12px; align-items:center; flex-wrap:wrap; z-index:2; border-bottom:1px solid var(--border); }
+  label { color:var(--muted); font-size:.9rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Pore Perfect sound board</h1>
+  <p>Every sound in the game. All original, made from scratch for Pore Perfect. Tap a name to hear a random variation.</p>
+</header>
+<main>
+  <div class="bar">
+    <button id="stop" class="ghost">Stop all</button>
+    <label>Volume <input id="vol" type="range" min="0" max="100" value="80"></label>
+    <label><input id="seq" type="checkbox"> Play pops in a row</label>
+  </div>
+  <div id="root">Loading…</div>
+</main>
+<script>
+(async () => {
+  const root = document.getElementById('root');
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  const ctx = new Ctx();
+  const out = ctx.createGain(); out.connect(ctx.destination); out.gain.value = 0.64;
+  document.getElementById('vol').oninput = (e) => { out.gain.value = (e.target.value / 100) ** 2; };
+  const ext = document.createElement('audio').canPlayType('audio/ogg; codecs="vorbis"') ? 'ogg' : 'mp3';
+  const cache = new Map();
+  const live = new Set();
+  const loops = new Map();
+  const load = (file) => {
+    if (!cache.has(file)) cache.set(file, fetch(`${file}.${ext}`).then(r => r.arrayBuffer()).then(b => new Promise((res, rej) => { const p = ctx.decodeAudioData(b, res, rej); if (p && p.then) p.then(res, rej); })));
+    return cache.get(file);
+  };
+  const play = async (file, loop = false, delay = 0) => {
+    if (ctx.state !== 'running') await ctx.resume();
+    const buf = await load(file);
+    const s = ctx.createBufferSource(); s.buffer = buf; s.loop = loop; s.connect(out);
+    s.start(ctx.currentTime + delay); live.add(s); s.onended = () => live.delete(s);
+    return s;
+  };
+  document.getElementById('stop').onclick = () => { live.forEach(s => { try { s.stop(); } catch {} }); live.clear(); loops.forEach((_, b) => b.classList.remove('on')); loops.clear(); };
+
+  let man;
+  try { man = await (await fetch('manifest.json')).json(); } catch { root.textContent = 'Open this page from a web server (e.g. npm run dev, then /assets/audio/soundboard.html).'; return; }
+  const files = {};
+  man.files.forEach(f => (files[f.id] = files[f.id] || []).push(f.file));
+  const byCat = {};
+  Object.entries(man.sounds).forEach(([id, s]) => (byCat[s.category] = byCat[s.category] || []).push([id, s]));
+  root.textContent = '';
+  const order = ['asmr', 'tools', 'cleaning', 'water', 'reactions', 'ui', 'ambience', 'music'];
+  for (const cat of order) {
+    if (!byCat[cat]) continue;
+    const h = document.createElement('h2'); h.textContent = cat === 'asmr' ? 'ASMR treatment' : cat === 'ui' ? 'Interface and rewards' : cat; root.appendChild(h);
+    const grid = document.createElement('div'); grid.className = 'grid'; root.appendChild(grid);
+    for (const [id, s] of byCat[cat]) {
+      const list = (files[id] || []).sort();
+      const card = document.createElement('div'); card.className = 'card';
+      const top = document.createElement('div'); top.className = 'top';
+      const b = document.createElement('button'); b.textContent = s.loop ? '▶ Loop' : '▶ Play';
+      const name = document.createElement('code'); name.textContent = id + (s.title ? ` · "${s.title}"` : '');
+      top.append(b, name);
+      const d = document.createElement('div'); d.className = 'desc'; d.textContent = s.description;
+      card.append(top, d);
+      if (s.loop) {
+        b.onclick = async () => {
+          if (loops.has(b)) { try { loops.get(b).stop(); } catch {} loops.delete(b); b.classList.remove('on'); b.textContent = '▶ Loop'; return; }
+          b.classList.add('on'); b.textContent = '■ Stop'; loops.set(b, await play(list[0], true));
+        };
+      } else {
+        b.onclick = () => {
+          if (id === 'pop' && document.getElementById('seq').checked) list.forEach((f, i) => play(f, false, i * 0.45));
+          else play(list[Math.floor(Math.random() * list.length)]);
+        };
+        if (list.length > 1) {
+          const vars = document.createElement('div'); vars.className = 'vars';
+          list.forEach((f, i) => { const v = document.createElement('button'); v.className = 'ghost'; v.textContent = i + 1; v.title = f; v.onclick = () => play(f); vars.appendChild(v); });
+          card.appendChild(vars);
+        }
+      }
+      grid.appendChild(card);
+    }
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,273 @@
+{
+  "note": "Tools are modelled at real size in metres, working tip at the origin, handle along +Y (point -Y at the skin). Ids match src/game/data/tools.js.",
+  "tools": [
+    {
+      "id": "extractor",
+      "url": "/assets/tools/extractor_loop.glb",
+      "icon": "/assets/icons/tool_extractor.png",
+      "name": "Extraction Loop",
+      "tipNode": "tip",
+      "tipAxis": [
+        0,
+        -1,
+        0
+      ],
+      "handleAxis": [
+        0,
+        1,
+        0
+      ],
+      "units": "metres",
+      "lengthM": 0.135
+    },
+    {
+      "id": "vacuum",
+      "url": "/assets/tools/pore_vacuum.glb",
+      "icon": "/assets/icons/tool_vacuum.png",
+      "name": "Pore Vacuum",
+      "tipNode": "tip",
+      "tipAxis": [
+        0,
+        -1,
+        0
+      ],
+      "handleAxis": [
+        0,
+        1,
+        0
+      ],
+      "units": "metres",
+      "lengthM": 0.167,
+      "ledNode": "Suction_Level_LEDs",
+      "glassNode": "Suction_Head"
+    },
+    {
+      "id": "brush",
+      "url": "/assets/tools/cleansing_brush.glb",
+      "icon": "/assets/icons/tool_brush.png",
+      "name": "Cleansing Brush",
+      "tipNode": "tip",
+      "tipAxis": [
+        0,
+        -1,
+        0
+      ],
+      "handleAxis": [
+        0,
+        1,
+        0
+      ],
+      "units": "metres",
+      "spinNode": "Bristles",
+      "spinAxis": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "id": "towel",
+      "url": "/assets/tools/warm_towel_rolled.glb",
+      "icon": "/assets/icons/tool_towel.png",
+      "name": "Warm Towel",
+      "tipNode": null,
+      "tipAxis": [
+        0,
+        -1,
+        0
+      ],
+      "handleAxis": [
+        0,
+        1,
+        0
+      ],
+      "units": "metres",
+      "onFaceUrl": "/assets/tools/warm_towel_on_face.glb",
+      "foldedUrl": "/assets/tools/warm_towel_folded.glb",
+      "steamNode": "steam_origin"
+    },
+    {
+      "id": "cleanser",
+      "url": "/assets/tools/cleanser_bottle.glb",
+      "icon": "/assets/icons/tool_cleanser.png",
+      "name": "Foam Cleanser",
+      "tipNode": null,
+      "tipAxis": [
+        0,
+        -1,
+        0
+      ],
+      "handleAxis": [
+        0,
+        1,
+        0
+      ],
+      "units": "metres",
+      "dispenseNode": "dispense"
+    },
+    {
+      "id": "serum",
+      "url": "/assets/tools/serum_bottle.glb",
+      "icon": "/assets/icons/tool_serum.png",
+      "name": "Glow Serum",
+      "tipNode": null,
+      "tipAxis": [
+        0,
+        -1,
+        0
+      ],
+      "handleAxis": [
+        0,
+        1,
+        0
+      ],
+      "units": "metres",
+      "dropNode": "drop_tip"
+    },
+    {
+      "id": "tweezers",
+      "url": "/assets/tools/tweezers.glb",
+      "icon": "/assets/icons/tool_tweezers.png",
+      "name": "Tweezers",
+      "tipNode": "tip",
+      "tipAxis": [
+        0,
+        -1,
+        0
+      ],
+      "handleAxis": [
+        0,
+        1,
+        0
+      ],
+      "units": "metres",
+      "openAxis": [
+        0,
+        0,
+        1
+      ],
+      "note": "Prongs open along Z; squeeze by scaling the Prongs node toward Z=0. Suits ingrown hairs."
+    },
+    {
+      "id": "poreStrip",
+      "url": "/assets/tools/pore_strip.glb",
+      "icon": "/assets/icons/tool_poreStrip.png",
+      "name": "Pore Strip",
+      "tipNode": null,
+      "tipAxis": [
+        0,
+        -1,
+        0
+      ],
+      "handleAxis": [
+        0,
+        1,
+        0
+      ],
+      "units": "metres",
+      "usedUrl": "/assets/tools/pore_strip_used.glb",
+      "usedTexture": "/assets/textures/tools/pore_strip_used.png",
+      "grid": [
+        61,
+        25
+      ],
+      "note": "Flat 61x25 vertex grid in XY; wrap onto the nose by raycasting each vertex along -Z, peel by lifting rows from one end, then swap to the used look."
+    },
+    {
+      "id": "swab",
+      "url": "/assets/tools/cotton_swabs.glb",
+      "icon": "/assets/icons/tool_swab.png",
+      "name": "Cotton Swabs",
+      "tipNode": "tip",
+      "tipAxis": [
+        0,
+        -1,
+        0
+      ],
+      "handleAxis": [
+        0,
+        1,
+        0
+      ],
+      "units": "metres",
+      "note": "A pair; the lower tip of the first swab is at the origin."
+    },
+    {
+      "id": "clayMask",
+      "url": "/assets/tools/mask_brush.glb",
+      "icon": "/assets/icons/tool_clayMask.png",
+      "name": "Clay Mask",
+      "tipNode": "tip",
+      "tipAxis": [
+        0,
+        -1,
+        0
+      ],
+      "handleAxis": [
+        0,
+        1,
+        0
+      ],
+      "units": "metres",
+      "potUrl": "/assets/tools/clay_mask_pot.glb",
+      "overlay": {
+        "wet": {
+          "map": "/assets/textures/tools/clay_mask_wet_albedo.webp",
+          "normalMap": "/assets/textures/tools/clay_mask_wet_normal.webp"
+        },
+        "dry": {
+          "map": "/assets/textures/tools/clay_mask_dry_albedo.webp",
+          "normalMap": "/assets/textures/tools/clay_mask_dry_normal.webp"
+        }
+      },
+      "note": "The brush is the hand tool; the pot sits on the cart. Overlay textures are tileable: paint them onto the skin overlay, wet first, then blend to dry."
+    },
+    {
+      "id": "patch",
+      "url": "/assets/tools/pimple_patch.glb",
+      "icon": "/assets/icons/tool_patch.png",
+      "name": "Pimple Patch",
+      "tipNode": null,
+      "tipAxis": [
+        0,
+        -1,
+        0
+      ],
+      "handleAxis": [
+        0,
+        1,
+        0
+      ],
+      "units": "metres",
+      "usedUrl": "/assets/tools/pimple_patch_used.glb",
+      "sheetUrl": "/assets/tools/pimple_patch_sheet.glb",
+      "decal": {
+        "clean": "/assets/textures/tools/pimple_patch_clean.png",
+        "used": "/assets/textures/tools/pimple_patch_used.png"
+      },
+      "diameterM": 0.012,
+      "note": "Place with +Z along the skin normal; swap to the used look (white dot) when lifted."
+    }
+  ],
+  "props": [
+    {
+      "id": "cream_jar",
+      "url": "/assets/tools/cream_jar.glb",
+      "name": "Finishing cream jar"
+    },
+    {
+      "id": "clay_mask_pot",
+      "url": "/assets/tools/clay_mask_pot.glb",
+      "name": "Clay mask pot"
+    },
+    {
+      "id": "pimple_patch_sheet",
+      "url": "/assets/tools/pimple_patch_sheet.glb",
+      "name": "Pimple patch sheet"
+    }
+  ],
+  "fx": {
+    "foam": "/assets/textures/blemishes/fx_foam.png",
+    "steam": "/assets/textures/blemishes/fx_steam.png"
+  }
+}

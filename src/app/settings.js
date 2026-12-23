@@ -1,0 +1,90 @@
+import { createStore } from './createStore.js';
+import { audio, usingFallbackAudio } from './modules.js';
+
+const KEY = 'poreperfect.settings.v1';
+
+export const guessQuality = () => {
+  if (typeof window === 'undefined') return 'medium';
+  const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia?.('(pointer: coarse)').matches;
+  const cores = navigator.hardwareConcurrency || 4;
+  if (mobile) return cores >= 8 ? 'medium' : 'low';
+  return cores >= 8 ? 'high' : 'medium';
+};
+
+export const AUDIO_CATEGORIES = [
+  { id: 'asmr', label: 'ASMR treatment' },
+  { id: 'tools', label: 'Tool sounds' },
+  { id: 'cleaning', label: 'Cleaning' },
+  { id: 'water', label: 'Water & towel' },
+  { id: 'reactions', label: 'Customer reactions' },
+  { id: 'ambience', label: 'Spa ambience' },
+  { id: 'music', label: 'Music' },
+  { id: 'ui', label: 'Interface' },
+];
+
+const defaults = () => ({
+  graphics: 'auto', // 'auto' picks low / medium / high from the frame rate
+  master: 0.85,
+  volumes: { asmr: 0.9, tools: 0.8, cleaning: 0.8, water: 0.75, reactions: 0.7, ambience: 0.45, music: 0.35, ui: 0.6 },
+  muted: false,
+  musicOn: true,
+  hud: 'full', // 'full' | 'minimal'
+  showHints: true,
+  cameraSpeed: 1,
+  reduceMotion: false,
+  showFps: false,
+});
+
+const load = () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (!saved) return defaults();
+    const d = defaults();
+    return { ...d, ...saved, volumes: { ...d.volumes, ...(saved.volumes || {}) } };
+  } catch {
+    return defaults();
+  }
+};
+
+export const settingsStore = createStore(load());
+export const useSettings = settingsStore.useStore;
+
+export function applyAudioSettings(s = settingsStore.getState()) {
+  // The real AudioManager keeps and saves its own volumes; only drive the stand-in.
+  if (!usingFallbackAudio) return;
+  try {
+    // Raw slider values: the AudioManager applies master itself.
+    for (const c of AUDIO_CATEGORIES) audio.setVolume(c.id, s.volumes[c.id] ?? 1);
+    if (typeof audio.setMasterVolume === 'function') audio.setMasterVolume(s.master);
+    else audio.setVolume('master', s.master);
+    if (typeof audio.setMusicEnabled === 'function') audio.setMusicEnabled(!!s.musicOn);
+    audio.mute(!!s.muted);
+  } catch {
+    /* optional */
+  }
+}
+
+export function updateSettings(patch) {
+  settingsStore.setState(patch);
+  const s = settingsStore.getState();
+  try {
+    localStorage.setItem(KEY, JSON.stringify(s));
+  } catch {
+    /* storage may be full or blocked */
+  }
+  applyAudioSettings(s);
+}
+
+export function resetSettings() {
+  updateSettings(defaults());
+}
+
+// Switching quality never rebuilds the scene: only the pixel ratio, shadow map size and
+// extra room furniture change, so it applies at once. Shadows stay on in every preset
+// so no shader has to recompile. High is tuned to hold 60 fps on a typical MacBook.
+export const QUALITY = {
+  low: { dpr: [0.7, 1], shadows: true, envRes: 128, physicalSkin: false, antialias: true, shadowMapSize: 512, furniture: false },
+  medium: { dpr: [1, 1.4], shadows: true, envRes: 128, physicalSkin: true, antialias: true, shadowMapSize: 1024, furniture: true },
+  high: { dpr: [1, 1.75], shadows: true, envRes: 128, physicalSkin: true, antialias: true, shadowMapSize: 1024, furniture: true },
+};
+export const QUALITY_STEPS = ['low', 'medium', 'high'];

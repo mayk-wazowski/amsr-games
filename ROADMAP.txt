@@ -1,0 +1,563 @@
+PORE PERFECT DETAILED DEVELOPMENT ROADMAP AND IMPLEMENTATION GUIDE
+Version 1.0
+
+PURPOSE This document explains exactly how to build Pore Perfect: a
+browser-based, realistic 3D skincare and pimple-popping ASMR simulator.
+It is intended to be given to Claude Code or another coding assistant as
+the project’s implementation guide.
+
+The goal is not to build every feature in one attempt. Build a stable,
+genuinely playable 3D treatment experience first, then add progression,
+accounts, customization, social features, and monetization.
+
+============================================================ 1. PRODUCT
+VISION ============================================================
+
+Working title: Pore Perfect
+
+Game concept: The player operates a skincare clinic. Customers arrive
+with different appearances, personalities, and cosmetic skin conditions.
+The player examines the customer’s face, prepares the skin, chooses
+tools, performs treatments, cleans the area, and reviews the
+before-and-after result.
+
+The game must combine: 1. A relaxing ASMR experience. 2. A realistic 3D
+human-character skincare simulator. 3. A progression game with
+customers, rewards, upgrades, and unlockables.
+
+Primary quality goals: - Realistic-looking human characters, not cartoon
+characters. - Convincing skin materials and facial proportions. -
+Satisfying, responsive treatment interactions. - Strong audio feedback
+with varied sounds. - Smooth camera controls and close-up views. -
+Responsive desktop and mobile controls. - Stable performance on
+mid-range devices. - Real online account saving, not fake local-only
+authentication. - A clean presentation suitable for recording and
+livestreaming.
+
+Important scope rule: A polished first treatment is more valuable than
+ten unfinished menus. Do not build the entire game at once.
+
+============================================================ 2.
+RECOMMENDED TECHNOLOGY
+============================================================
+
+Frontend: - React - Vite - JavaScript initially, or TypeScript if the
+project is already configured for it - CSS modules, plain CSS, or
+Tailwind CSS; choose one consistent approach
+
+3D: - Three.js - React Three Fiber - Drei for useful camera, controls,
+and helper components - GLB/glTF models for characters, tools, and
+environment assets
+
+Audio: - Web Audio API or a small audio library built on browser audio -
+Separate categories for ASMR, sound effects, voices, ambience, and music
+
+Backend: - PostgreSQL database - Secure server-side authentication -
+Supabase may be used for database hosting and other backend services,
+but username-only authentication needs a suitable custom authentication
+layer or a backend designed for usernames.
+
+Hosting: - Cloudflare Pages or another static frontend host - A separate
+backend/API or serverless functions for private operations
+
+Do not expose database service-role keys, passwords, signing secrets, or
+other private credentials in frontend code.
+
+============================================================ 3. FIRST
+ACTION: INSPECT THE EXISTING PROJECT
+============================================================
+
+Before writing or replacing code, ask Claude to inspect the project.
+
+Tasks: 1. Check the current working directory. 2. Read package.json. 3.
+Identify the current framework and installed dependencies. 4. Inspect
+src, public, and configuration files. 5. Check whether routing, styling,
+and 3D libraries already exist. 6. Identify existing working features.
+7. Do not delete or overwrite useful files without explaining why. 8.
+Report the current project structure. 9. Recommend the smallest set of
+changes needed.
+
+If no project exists, create a Vite React project.
+
+Suggested commands for a new project:
+
+npm create vite@latest pore-perfect – –template react cd pore-perfect
+npm install npm install three @react-three/fiber @react-three/drei npm
+run dev
+
+Do not run setup commands blindly if the user already has a project.
+Inspect first.
+
+============================================================ 4. PROJECT
+STRUCTURE ============================================================
+
+Use a modular structure similar to:
+
+src/ app/ App.jsx routes/ providers/ components/ common/ layout/
+buttons/ panels/ game/ scene/ GameCanvas.jsx Lighting.jsx
+Environment.jsx CameraController.jsx character/ CharacterModel.jsx
+CharacterController.js FacialExpressions.js treatment/
+TreatmentManager.js Blemish.js ToolController.js TreatmentSteps.js
+Scoring.js tools/ ExtractorTool.jsx VacuumTool.jsx CleansingBrush.jsx
+audio/ AudioManager.js SoundSettings.jsx data/ customers.js
+blemishTypes.js tools.js screens/ LoadingScreen.jsx MainMenu.jsx
+CustomerSelection.jsx TreatmentScreen.jsx ResultsScreen.jsx
+ProfileScreen.jsx ClinicScreen.jsx ShopScreen.jsx SettingsScreen.jsx
+services/ api.js auth.js progress.js styles/ global.css variables.css
+utils/ validation.js formatting.js
+
+public/ assets/ characters/ tools/ textures/ audio/ environments/ icons/
+
+Keep game logic separate from display components. Keep network and
+account logic separate from 3D rendering.
+
+============================================================ 5. ASSET
+PLAN: THE MOST IMPORTANT VISUAL WORK
+============================================================
+
+The desired art direction is realistic 3D human character simulation.
+
+The character should have: - Natural facial proportions. - Realistic
+eyes, eyelids, eyebrows, nose, lips, and ears. - Natural skin color and
+roughness. - Detailed facial texture. - Hair or a suitable head
+covering. - Facial expressions. - A model that can be viewed from
+different angles.
+
+Skin should not look like shiny plastic. Use suitable PBR materials and
+textures. Avoid exaggerated cartoon proportions.
+
+Asset requirements: A. One main human head/face model. B. One body or
+upper-body model if the scene needs it. C. Facial textures and normal
+maps. D. Blemish and pore textures or meshes. E. Three initial tools. F.
+Treatment bed and simple clinic environment. G. Warm towel and cleansing
+product assets. H. Audio files for interactions.
+
+Asset sourcing: - Prefer original assets or assets with clear
+commercial-use rights. - Record the source, license, and attribution
+requirements for every external asset. - Do not use copyrighted game
+characters or unlicensed commercial models. - Check polygon count,
+texture size, file size, and animation support before importing. -
+Prefer GLB/glTF for web delivery. - Compress large textures and models
+where practical.
+
+Do not claim that a basic sphere or generic head is a realistic
+character. Temporary placeholders must be clearly marked as
+placeholders.
+
+If the project has no suitable human model, create a temporary scene to
+test camera and interaction architecture while searching for or
+producing a proper model. Do not make the placeholder the final visual
+quality.
+
+============================================================ 6. PHASE 1:
+BUILD THE PLAYABLE 3D PROTOTYPE
+============================================================
+
+This is the first major milestone. Do not start accounts, leaderboards,
+ads, or a large shop yet.
+
+6.1 Create the 3D scene - Add a React Three Fiber Canvas. - Set a
+sensible camera position and field of view. - Add soft key lighting,
+fill lighting, and environment lighting. - Add a neutral clinic
+background. - Load one human face/head model. - Add a loading state
+while the model loads. - Handle model loading errors visibly. - Ensure
+the scene resizes with the browser.
+
+6.2 Camera controls Desktop: - Drag to rotate the head or camera around
+the character. - Mouse wheel to zoom. - Add a reset-camera button. -
+Prevent the camera from flipping upside down. - Set sensible minimum and
+maximum zoom distances.
+
+Mobile: - One-finger drag to rotate. - Pinch to zoom. - Prevent
+accidental page scrolling while interacting with the 3D view. - Keep
+interface buttons separate from the 3D gesture area.
+
+Camera quality: - Use smooth damping. - Avoid sudden jumps. - Allow
+automatic focus on a selected treatment area. - Add a way to return to
+the default view.
+
+6.3 Blemish placement Create a data-driven blemish system.
+
+Each blemish should include: - Unique ID. - Type. - Position on the
+face. - Size. - Visual asset or material. - Difficulty. - Required or
+suggested interaction. - Current state. - Completion state.
+
+Do not position blemishes randomly in a way that makes them float above
+the face. They must follow the character’s surface. Use model-authored
+attachment points, UV coordinates, raycasting, or another reliable
+surface-placement method.
+
+6.4 First interaction Implement one blemish first.
+
+The player should: 1. See the blemish. 2. Move the pointer or touch to
+it. 3. Receive a hover or selection cue. 4. Select a tool. 5. Perform
+the correct interaction. 6. See a visual state change. 7. Hear an
+appropriate sound. 8. Receive feedback.
+
+Do not make every click instantly remove a blemish. Use a short
+interaction sequence with visible progress and clear completion.
+
+6.5 First three tools Build three tools with different interactions.
+
+Tool A: Extraction loop - Select the tool. - Position it over the
+target. - Hold or drag in the intended direction. - Show a controlled
+progress animation. - Complete the extraction when the interaction is
+valid.
+
+Tool B: Pore vacuum - Move the tool over the treatment area. - Show a
+suction indicator or progress. - Use a distinct sound and visual
+effect. - Avoid allowing the tool to work anywhere on the screen.
+
+Tool C: Cleansing brush - Drag over the treatment area. - Show a
+cleaning trail or material change. - Support a different sound and
+animation.
+
+These are game interactions, not real medical instructions. Keep the
+simulation fictional and cosmetic.
+
+6.6 First milestone acceptance test Do not move to Phase 2 until: - A
+character is visible. - The camera rotates. - Zoom works. - A blemish is
+attached to the face. - Three tools can be selected. - Each tool has a
+distinct interaction. - At least one blemish can be treated
+successfully. - Audio feedback works. - The interface works with mouse
+and touch. - There are no blocking console errors.
+
+============================================================ 7. PHASE 2:
+COMPLETE TREATMENT FLOW
+============================================================
+
+Create a clear sequence for each customer treatment.
+
+Step 1: Customer introduction - Show name and short personality
+description. - Show a brief skin concern summary. - Show treatment
+objective.
+
+Step 2: Examination - Let the player rotate and zoom. - Highlight areas
+of interest. - Show the number and type of target blemishes.
+
+Step 3: Preparation - Add warm towel interaction. - Show a short
+animation. - Play towel and ambience audio. - Mark the preparation stage
+complete.
+
+Step 4: Treatment - Select a tool. - Interact with each target. - Give
+feedback for valid and invalid actions. - Show character reactions. -
+Track treatment progress.
+
+Step 5: Cleaning - Allow the player to clean the treated area. - Use a
+different interaction and sound. - Show a visible improvement.
+
+Step 6: Finishing - Apply a cosmetic finishing product. - Show a short
+finishing animation. - Complete the treatment.
+
+Step 7: Results - Display before-and-after images or views. - Show
+customer satisfaction. - Show score, stars, coins, and XP. - Allow
+replay or next customer.
+
+Do not make the player wait through long unskippable animations. Provide
+a skip or speed-up option for repeated sequences where appropriate.
+
+============================================================ 8. PHASE 3:
+AUDIO AND ASMR QUALITY
+============================================================
+
+Build an audio manager rather than playing random audio files directly
+from every component.
+
+Audio categories: - ASMR treatment. - Tool sounds. - Cleaning sounds. -
+Water and towel sounds. - Character reactions. - Ambient spa sounds. -
+Background music. - Interface sounds.
+
+Requirements: - Separate volume sliders. - Music on/off. - Mute all. -
+Avoid overlapping too many sounds. - Add variations for repeated
+interactions. - Synchronize sounds with animations. - Preload only
+important sounds. - Handle browsers that require a user gesture before
+audio can start. - Respect mute settings.
+
+Use original or properly licensed audio.
+
+The audio should be satisfying without being painfully loud, repetitive,
+or unnecessarily graphic.
+
+============================================================ 9. PHASE 4:
+CUSTOMERS AND PROGRESSION
+============================================================
+
+Create customer definitions in data files or the database rather than
+hardcoding every customer into the screen.
+
+Each customer: - ID. - Name. - Portrait. - Character model reference. -
+Personality. - Story. - Skin condition list. - Difficulty. - Treatment
+objectives. - Reward configuration. - Unlock requirements.
+
+Create a progression system: - Player XP. - Player level. - Coins. -
+Treatment score. - One to three stars. - Bronze, silver, and gold
+medals. - Achievements. - Customer unlocks. - Tool unlocks. - Tool
+upgrades.
+
+Reward calculations: - Validate treatment completion. - Calculate score
+from completion, accuracy, time, and mistakes. - Award coins and XP
+based on defined rules. - Do not allow client-side manipulation to grant
+unlimited coins. - Keep the reward formula understandable and
+consistent.
+
+Do not make mistakes excessively punishing. Players should receive
+useful feedback and be able to retry.
+
+============================================================ 10. PHASE
+5: GAME MODES
+============================================================
+
+Campaign mode: - Introduce customers gradually. - Increase difficulty
+over time. - Unlock new conditions and tools. - Include customer
+stories.
+
+Free treatment: - Replay unlocked customers. - Earn appropriate replay
+rewards. - Let players practice.
+
+Sandbox: - Choose available characters. - Choose a skin-condition
+setup. - Use unlocked or sandbox-enabled tools. - Remove time
+pressure. - Allow repeated treatments. - Do not spend campaign coins in
+sandbox mode.
+
+Daily challenges: - Rotate objectives. - Give clear rewards. - Prevent
+players from claiming the same reward repeatedly.
+
+Weekly events: - Add special customers or themed treatment challenges. -
+Track event dates using server time. - Make the game work even when an
+event is unavailable.
+
+============================================================ 11. PHASE
+6: ACCOUNTS AND ONLINE SAVING
+============================================================
+
+The user requires username and password only. No Gmail or email address
+should be required.
+
+Important: Do not pretend that an email-based authentication service is
+username-only just by placing a username into an email field.
+
+Use a secure backend authentication design.
+
+Registration: 1. Player chooses a username. 2. Validate length and
+allowed characters. 3. Check username availability on the server. 4.
+Player enters a password. 5. Validate password strength. 6. Server
+hashes the password using a modern password-hashing algorithm such as
+Argon2id or bcrypt with appropriate parameters. 7. Save only the
+password hash. 8. Create the player profile. 9. Issue a secure session.
+
+Login: 1. Player enters username and password. 2. Server looks up the
+username. 3. Server verifies the password hash. 4. Server returns a
+secure session. 5. Client loads the player’s progress.
+
+Security: - Never store plaintext passwords. - Never send password
+hashes to the frontend. - Rate-limit login attempts. - Avoid revealing
+whether a username exists during login. - Use secure cookies where
+supported. - Protect state-changing requests against CSRF where
+relevant. - Validate all server inputs. - Use HTTPS in production. - Add
+account recovery codes or another suitable recovery method. - Clearly
+tell players that without email, account recovery needs a recovery code
+or other chosen method.
+
+Save: - Username and profile. - Coins and XP. - Player level. - Unlocked
+tools. - Tool upgrades. - Customer progress. - Achievements. - Clinic
+decorations. - Treatment history. - Settings.
+
+Use database access controls and server-side validation. Players must
+not be able to edit their own coin totals by changing browser state or
+sending a modified request.
+
+============================================================ 12. PHASE
+7: CLINIC AND CUSTOMIZATION
+============================================================
+
+Create a clinic customization screen.
+
+Items: - Treatment bed. - Furniture. - Wall decorations. - Lighting. -
+Room themes. - Tool storage. - Background environment.
+
+Allow: - Preview before purchase. - Purchase with coins. - Equip and
+unequip. - Save the selected layout. - Show locked items and unlock
+requirements.
+
+Start with a small number of items. Add more only after the system
+works.
+
+============================================================ 13. PHASE
+8: SOCIAL AND COMPETITIVE FEATURES
+============================================================
+
+Potential features: - Global leaderboard. - Weekly leaderboard. -
+Friends leaderboard. - Achievement sharing. - Before-and-after image
+sharing. - Shareable treatment result cards.
+
+Security and fairness: - Scores must be validated by the backend. -
+Prevent repeated reward claims. - Do not trust client-submitted coin
+totals. - Avoid exposing private player information. - Add reporting and
+moderation controls if social content is introduced.
+
+Video clip export can be considered later. Do not delay core gameplay to
+build it.
+
+============================================================ 14. PHASE
+9: ADVERTISING
+============================================================
+
+Ads are a later feature, not part of the first playable milestone.
+
+Potential rewarded-ad placements: - Double a completed treatment
+reward. - Claim a bonus coin reward. - Unlock a temporary bonus. - Claim
+an optional daily reward.
+
+Rules: - Never interrupt a treatment. - Never force an advertisement. -
+Never simulate a completed ad. - Only grant rewards after the ad
+provider confirms completion. - Handle ad loading failure. - Do not show
+an ad when the provider is unavailable. - Keep the game playable without
+ads.
+
+Research the current provider requirements before integration. Provider
+approval, geography, game eligibility, and policy compliance may affect
+availability.
+
+============================================================ 15.
+PERFORMANCE AND RESPONSIVENESS
+============================================================
+
+Test on: - Desktop browsers. - Laptop browsers. - iOS Safari where
+possible. - Android Chrome where possible.
+
+Performance tasks: - Compress textures. - Reduce unnecessary polygon
+counts. - Reuse geometries and materials. - Avoid unnecessary React
+re-renders. - Avoid allocating new objects every frame. - Use
+appropriate shadow settings. - Limit expensive post-processing. - Use
+adaptive resolution or quality settings. - Load assets only when
+needed. - Dispose of unused GPU resources. - Provide low, medium, and
+high graphics settings.
+
+The game must remain usable on weaker devices. Do not assume every
+player has a gaming PC.
+
+============================================================ 16.
+LIVESTREAM-FRIENDLY DESIGN
+============================================================
+
+Design the treatment screen for OBS capture.
+
+Include: - Fullscreen mode. - Optional minimal HUD. - Hideable
+interface. - No forced pop-ups during treatments. - Long-running sandbox
+sessions. - Clear close-up camera. - Visible but unobtrusive progress. -
+Audio settings suitable for recording.
+
+The gameplay should be easy to understand when viewed by someone who has
+never played before.
+
+============================================================ 17. TESTING
+CHECKLIST ============================================================
+
+Gameplay: - Can a player start a treatment? - Can the player rotate and
+zoom? - Can the player select tools? - Does each tool behave
+differently? - Can blemishes be completed? - Does treatment progress
+update correctly? - Do character reactions play? - Does the result
+screen show correct results?
+
+Audio: - Do sounds play at the right time? - Do volume controls work? -
+Does mute work? - Are sounds varied? - Does audio work after the first
+user interaction?
+
+Accounts: - Can a player register with a username and password? - Are
+duplicate usernames rejected? - Can a player log in? - Does progress
+survive a refresh? - Can one player access another player’s data? - Are
+login attempts rate-limited? - Are passwords stored only as secure
+hashes?
+
+Responsive: - Does the interface fit desktop? - Does it fit mobile? -
+Are touch controls usable? - Do buttons remain accessible? - Does the
+camera gesture conflict with UI controls?
+
+Reliability: - Are there console errors? - Are assets missing? - Does
+the app recover from network failures? - Does the loading screen handle
+slow assets? - Can the player return to the main menu safely?
+
+============================================================ 18. HOW TO
+WORK WITH CLAUDE CODE
+============================================================
+
+Use the following development cycle.
+
+A. Give Claude this document and ask it to inspect the project.
+
+B. Ask for a concise implementation plan before large changes.
+
+C. Work on one phase or one small milestone at a time.
+
+D. Ask Claude to explain: - Files it will create. - Files it will
+modify. - Dependencies it will install. - Assets it needs. - How to test
+the result.
+
+E. Let Claude implement the milestone.
+
+F. Run the app locally.
+
+G. Test the actual interactions yourself.
+
+H. Report bugs with exact steps to reproduce them.
+
+I. Ask Claude to fix the bugs before starting the next milestone.
+
+J. Commit working milestones to Git so you can roll back if necessary.
+
+Useful Git workflow: - Commit before a large change. - Use descriptive
+commit messages. - Do not commit secrets or .env files. - Keep a backup
+of original assets. - Test after each meaningful change.
+
+Suggested milestone names: 1. project-inspection 2. 3d-scene 3.
+camera-controls 4. blemish-interaction 5. treatment-tools 6. asmr-audio
+7. treatment-flow 8. customer-system 9. progression-system 10.
+account-system 11. clinic-customization 12. sandbox-mode 13.
+social-features 14. deployment
+
+============================================================ 19. FIRST
+PROMPT TO GIVE CLAUDE
+============================================================
+
+Read the entire PORE PERFECT development roadmap.
+
+Do not start by implementing every feature.
+
+First inspect my existing project. Report: 1. Current project structure.
+2. Installed dependencies. 3. What can be reused. 4. What needs to be
+installed. 5. What 3D assets are missing. 6. The best architecture for
+this project. 7. Any major risks or technical limitations.
+
+Then propose Phase 1 as a series of small, testable tasks.
+
+Do not delete existing working code.
+
+After I approve the plan, implement only the first task. Run the
+application, check for errors, and explain how I can test it.
+
+The first playable milestone must contain: - One realistic human
+character model. - A close-up 3D camera. - Rotation and zoom. - One
+blemish attached to the face. - Three selectable treatment tools. -
+Distinct interactions for the tools. - A working extraction or treatment
+interaction. - Visual feedback. - ASMR audio feedback. - Mouse and touch
+support.
+
+Do not claim a feature is complete unless it has been implemented and
+tested.
+
+============================================================ 20. FINAL
+QUALITY STANDARD
+============================================================
+
+Pore Perfect should feel like a real, polished game.
+
+The player should immediately understand what to do. The character
+should look convincing. The camera should feel smooth. The tools should
+feel responsive. The sounds should feel satisfying. The treatment should
+have a clear beginning and ending. The results should feel rewarding.
+Progress should save reliably. The game should remain enjoyable without
+advertisements.
+
+Build the core experience first. Polish it. Test it. Then expand it.
+
+END OF DOCUMENT

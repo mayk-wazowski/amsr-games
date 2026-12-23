@@ -1,0 +1,2342 @@
+{
+  "head": {
+    "url": "/assets/characters/head.glb",
+    "urlLite": "/assets/characters/head_lite.glb",
+    "scale": 1,
+    "position": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "faceMeshName": "Head_Skin",
+    "rootNodeName": "Customer_Head",
+    "faceForward": [
+      0,
+      0,
+      1
+    ],
+    "up": [
+      0,
+      1,
+      0
+    ],
+    "units": "metres",
+    "headHeight": 0.238,
+    "bounds": {
+      "min": [
+        -0.22236868739128113,
+        -0.29419243335723877,
+        -0.1490800976753235
+      ],
+      "max": [
+        0.22236868739128113,
+        0.1189524307847023,
+        0.12031818181276321
+      ]
+    },
+    "morphTargets": {
+      "wince": "wince",
+      "happy": "happy",
+      "relief": "relief"
+    },
+    "anchors": {
+      "forehead": {
+        "point": [
+          0.0023,
+          0.0541,
+          0.0937
+        ],
+        "normal": [
+          0.081,
+          0.205,
+          0.975
+        ]
+      },
+      "nose": {
+        "point": [
+          -0.0044,
+          -0.0268,
+          0.1197
+        ],
+        "normal": [
+          0.056,
+          0.296,
+          0.954
+        ]
+      },
+      "leftCheek": {
+        "point": [
+          0.0509,
+          -0.0332,
+          0.0683
+        ],
+        "normal": [
+          0.806,
+          -0.037,
+          0.591
+        ]
+      },
+      "rightCheek": {
+        "point": [
+          -0.0499,
+          -0.037,
+          0.0835
+        ],
+        "normal": [
+          -0.657,
+          0.12,
+          0.744
+        ]
+      },
+      "chin": {
+        "point": [
+          0.0005,
+          -0.1021,
+          0.1031
+        ],
+        "normal": [
+          0.163,
+          -0.197,
+          0.967
+        ]
+      },
+      "leftTemple": {
+        "point": [
+          0.0704,
+          0.0128,
+          0.0084
+        ],
+        "normal": [
+          0.983,
+          -0.058,
+          0.173
+        ]
+      },
+      "rightTemple": {
+        "point": [
+          -0.0758,
+          0.0169,
+          0.0352
+        ],
+        "normal": [
+          -0.971,
+          0.016,
+          0.24
+        ]
+      }
+    },
+    "anchorNodes": [
+      "anchor_forehead",
+      "anchor_nose",
+      "anchor_leftCheek",
+      "anchor_rightCheek",
+      "anchor_chin",
+      "anchor_leftTemple",
+      "anchor_rightTemple"
+    ],
+    "isPlaceholder": false,
+    "attribution": "\"Infinite, 3D Head Scan\" by Lee Perry-Smith (Infinite-Realities), CC BY 3.0, via the three.js examples. Textures upscaled and re-mastered, expressions added for Pore Perfect.",
+    "notes": "Real photo-scanned head and shoulders, already in metres with the origin at the centre of the head (crown y=+0.119, chin about y=-0.119). Do not rescale by bounding box: the bust includes shoulders down to y=-0.294. Eyes are closed in the scan (customer relaxing). Material \"Skin\" is PBR with 2K albedo/normal/ORM WebP maps, KHR_materials_sheen and KHR_materials_specular. For close-ups, layer /assets/textures/skin_pore_detail_normal.webp as a tiling detail normal (repeat about 40x). Morph targets on Head_Skin: wince, happy, relief (0..1, blend for reactions). Anchor points are on the real skin surface; \"leftCheek\" is the customer's own left (+X). head_lite.glb is identical with 1K maps for quality=\"low\"."
+  },
+  "extras": {
+    "faceTowel": {
+      "url": "/assets/tools/warm_towel_on_face.glb",
+      "note": "Fitted to head.glb: add as a child of the head root, no offset."
+    }
+  },
+  "customers": [
+    {
+      "id": "head",
+      "model": "head",
+      "label": "Man, bald, eyes closed (photo scan)",
+      "portrait": "/assets/characters/portraits/model_head.webp"
+    },
+    {
+      "id": "customer_f01",
+      "model": "customer_f01",
+      "label": "Woman, blonde hair in a ponytail",
+      "portrait": "/assets/characters/portraits/model_customer_f01.webp"
+    },
+    {
+      "id": "customer_f03",
+      "model": "customer_f03",
+      "label": "Woman, long black hair with side bangs",
+      "portrait": "/assets/characters/portraits/model_customer_f03.webp"
+    },
+    {
+      "id": "customer_f05",
+      "model": "customer_f05",
+      "label": "Woman, dark bob",
+      "portrait": "/assets/characters/portraits/model_customer_f05.webp"
+    },
+    {
+      "id": "customer_f11",
+      "model": "customer_f11",
+      "label": "Woman, dark hair pulled back",
+      "portrait": "/assets/characters/portraits/model_customer_f11.webp"
+    },
+    {
+      "id": "customer_f12",
+      "model": "customer_f12",
+      "label": "Woman, brown hair with bangs, lip piercing",
+      "portrait": "/assets/characters/portraits/model_customer_f12.webp"
+    },
+    {
+      "id": "customer_m04",
+      "model": "customer_m04",
+      "label": "Man, curly hair and stubble",
+      "portrait": "/assets/characters/portraits/model_customer_m04.webp"
+    },
+    {
+      "id": "customer_m05",
+      "model": "customer_m05",
+      "label": "Older man, short grey hair and beard",
+      "portrait": "/assets/characters/portraits/model_customer_m05.webp"
+    },
+    {
+      "id": "customer_m09",
+      "model": "customer_m09",
+      "label": "Man, dark hair tied back",
+      "portrait": "/assets/characters/portraits/model_customer_m09.webp"
+    },
+    {
+      "id": "customer_m10",
+      "model": "customer_m10",
+      "label": "Man, short black hair",
+      "portrait": "/assets/characters/portraits/model_customer_m10.webp"
+    },
+    {
+      "id": "customer_m12",
+      "model": "customer_m12",
+      "label": "Man, very short hair",
+      "portrait": "/assets/characters/portraits/model_customer_m12.webp"
+    }
+  ],
+  "models": {
+    "head": {
+      "url": "/assets/characters/head.glb",
+      "urlLite": "/assets/characters/head_lite.glb",
+      "portrait": "/assets/characters/portraits/model_head.webp",
+      "label": "Man, bald, eyes closed (photo scan)",
+      "morphTargets": [
+        "wince",
+        "happy",
+        "relief"
+      ],
+      "hasHair": false,
+      "eyesOpen": false,
+      "attribution": "\"Infinite, 3D Head Scan\" by Lee Perry-Smith (Infinite-Realities), CC BY 3.0, via the three.js examples. Textures upscaled and re-mastered, expressions added for Pore Perfect."
+    },
+    "customer_f01": {
+      "url": "/assets/characters/customer_f01.glb",
+      "portrait": "/assets/characters/portraits/model_customer_f01.webp",
+      "label": "Woman, blonde hair in a ponytail",
+      "scale": 1,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faceMeshName": "Head_Skin",
+      "rootNodeName": "Customer_Head",
+      "extraMeshes": [
+        "Hair",
+        "Neck_And_Clothes"
+      ],
+      "faceForward": [
+        0,
+        0,
+        1
+      ],
+      "units": "metres",
+      "morphTargets": [
+        "wince",
+        "happy",
+        "relief",
+        "eyesClosed",
+        "blink",
+        "jawOpen",
+        "surprise"
+      ],
+      "morphMeshes": [
+        "Head_Skin",
+        "Hair",
+        "Neck_And_Clothes"
+      ],
+      "hasHair": true,
+      "eyesOpen": true,
+      "anchors": {
+        "forehead": {
+          "point": [
+            0,
+            0.0428,
+            0.0981
+          ],
+          "normal": [
+            0,
+            0.263,
+            0.965
+          ]
+        },
+        "nose": {
+          "point": [
+            0,
+            -0.035,
+            0.12
+          ],
+          "normal": [
+            -0.006,
+            0.009,
+            1
+          ]
+        },
+        "leftCheek": {
+          "point": [
+            0.0346,
+            -0.0235,
+            0.0914
+          ],
+          "normal": [
+            0.29,
+            0.019,
+            0.957
+          ]
+        },
+        "rightCheek": {
+          "point": [
+            -0.0347,
+            -0.0235,
+            0.0913
+          ],
+          "normal": [
+            -0.299,
+            0.021,
+            0.954
+          ]
+        },
+        "chin": {
+          "point": [
+            0,
+            -0.1024,
+            0.0934
+          ],
+          "normal": [
+            0,
+            -0.688,
+            0.726
+          ]
+        },
+        "leftTemple": {
+          "point": [
+            0.0561,
+            0.0229,
+            0.0681
+          ],
+          "normal": [
+            0.923,
+            0.097,
+            0.373
+          ]
+        },
+        "rightTemple": {
+          "point": [
+            -0.0561,
+            0.0229,
+            0.0681
+          ],
+          "normal": [
+            -0.908,
+            0.101,
+            0.407
+          ]
+        }
+      },
+      "bounds": {
+        "mn": [
+          -0.2890112102031708,
+          -0.2881934940814972,
+          -0.20611636340618134
+        ],
+        "mx": [
+          0.28901198506355286,
+          0.12512966990470886,
+          0.12278075516223907
+        ]
+      },
+      "source": "Rocketbox Female_Adult_01",
+      "attribution": "Microsoft Rocketbox Avatar Library (MIT License, Copyright (c) 2020 Microsoft), converted for Pore Perfect"
+    },
+    "customer_f03": {
+      "url": "/assets/characters/customer_f03.glb",
+      "portrait": "/assets/characters/portraits/model_customer_f03.webp",
+      "label": "Woman, long black hair with side bangs",
+      "scale": 1,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faceMeshName": "Head_Skin",
+      "rootNodeName": "Customer_Head",
+      "extraMeshes": [
+        "Hair",
+        "Neck_And_Clothes"
+      ],
+      "faceForward": [
+        0,
+        0,
+        1
+      ],
+      "units": "metres",
+      "morphTargets": [
+        "wince",
+        "happy",
+        "relief",
+        "eyesClosed",
+        "blink",
+        "jawOpen",
+        "surprise"
+      ],
+      "morphMeshes": [
+        "Head_Skin",
+        "Hair",
+        "Neck_And_Clothes"
+      ],
+      "hasHair": true,
+      "eyesOpen": true,
+      "anchors": {
+        "forehead": {
+          "point": [
+            0,
+            0.0325,
+            0.1071
+          ],
+          "normal": [
+            0,
+            0.023,
+            1
+          ]
+        },
+        "nose": {
+          "point": [
+            0,
+            -0.035,
+            0.12
+          ],
+          "normal": [
+            -0.005,
+            -0.049,
+            0.999
+          ]
+        },
+        "leftCheek": {
+          "point": [
+            0.035,
+            -0.022,
+            0.0948
+          ],
+          "normal": [
+            0.415,
+            0.141,
+            0.899
+          ]
+        },
+        "rightCheek": {
+          "point": [
+            -0.0342,
+            -0.0221,
+            0.0944
+          ],
+          "normal": [
+            -0.402,
+            0.136,
+            0.905
+          ]
+        },
+        "chin": {
+          "point": [
+            0,
+            -0.1029,
+            0.0856
+          ],
+          "normal": [
+            0,
+            -0.987,
+            0.159
+          ]
+        },
+        "leftTemple": {
+          "point": [
+            0.0582,
+            0.0243,
+            0.0734
+          ],
+          "normal": [
+            0.81,
+            -0.081,
+            0.581
+          ]
+        },
+        "rightTemple": {
+          "point": [
+            -0.0608,
+            0.0237,
+            0.0767
+          ],
+          "normal": [
+            -0.861,
+            -0.054,
+            0.506
+          ]
+        }
+      },
+      "bounds": {
+        "mn": [
+          -0.2715471684932709,
+          -0.287762314081192,
+          -0.15268345177173615
+        ],
+        "mx": [
+          0.27154794335365295,
+          0.12596473097801208,
+          0.12838605046272278
+        ]
+      },
+      "source": "Rocketbox Female_Adult_03",
+      "attribution": "Microsoft Rocketbox Avatar Library (MIT License, Copyright (c) 2020 Microsoft), converted for Pore Perfect"
+    },
+    "customer_f05": {
+      "url": "/assets/characters/customer_f05.glb",
+      "portrait": "/assets/characters/portraits/model_customer_f05.webp",
+      "label": "Woman, dark bob",
+      "scale": 1,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faceMeshName": "Head_Skin",
+      "rootNodeName": "Customer_Head",
+      "extraMeshes": [
+        "Hair",
+        "Neck_And_Clothes"
+      ],
+      "faceForward": [
+        0,
+        0,
+        1
+      ],
+      "units": "metres",
+      "morphTargets": [
+        "wince",
+        "happy",
+        "relief",
+        "eyesClosed",
+        "blink",
+        "jawOpen",
+        "surprise"
+      ],
+      "morphMeshes": [
+        "Head_Skin",
+        "Hair",
+        "Neck_And_Clothes"
+      ],
+      "hasHair": true,
+      "eyesOpen": true,
+      "anchors": {
+        "forehead": {
+          "point": [
+            0,
+            0.0395,
+            0.0973
+          ],
+          "normal": [
+            0.008,
+            0.248,
+            0.969
+          ]
+        },
+        "nose": {
+          "point": [
+            0,
+            -0.035,
+            0.12
+          ],
+          "normal": [
+            0,
+            0.093,
+            0.996
+          ]
+        },
+        "leftCheek": {
+          "point": [
+            0.0345,
+            -0.0251,
+            0.0932
+          ],
+          "normal": [
+            0.325,
+            0.137,
+            0.936
+          ]
+        },
+        "rightCheek": {
+          "point": [
+            -0.0345,
+            -0.0251,
+            0.0933
+          ],
+          "normal": [
+            -0.334,
+            0.118,
+            0.935
+          ]
+        },
+        "chin": {
+          "point": [
+            0,
+            -0.1101,
+            0.0505
+          ],
+          "normal": [
+            0,
+            -0.711,
+            0.703
+          ]
+        },
+        "leftTemple": {
+          "point": [
+            0.0526,
+            0.0239,
+            0.0719
+          ],
+          "normal": [
+            0.884,
+            0.206,
+            0.42
+          ]
+        },
+        "rightTemple": {
+          "point": [
+            -0.0547,
+            0.0298,
+            0.0653
+          ],
+          "normal": [
+            -0.897,
+            0.195,
+            0.396
+          ]
+        }
+      },
+      "bounds": {
+        "mn": [
+          -0.23968377709388733,
+          -0.28977170586586,
+          -0.11634667217731476
+        ],
+        "mx": [
+          0.2396848052740097,
+          0.12247201800346375,
+          0.11999999731779099
+        ]
+      },
+      "source": "Rocketbox Female_Adult_05",
+      "attribution": "Microsoft Rocketbox Avatar Library (MIT License, Copyright (c) 2020 Microsoft), converted for Pore Perfect"
+    },
+    "customer_f11": {
+      "url": "/assets/characters/customer_f11.glb",
+      "portrait": "/assets/characters/portraits/model_customer_f11.webp",
+      "label": "Woman, dark hair pulled back",
+      "scale": 1,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faceMeshName": "Head_Skin",
+      "rootNodeName": "Customer_Head",
+      "extraMeshes": [
+        "Hair",
+        "Neck_And_Clothes"
+      ],
+      "faceForward": [
+        0,
+        0,
+        1
+      ],
+      "units": "metres",
+      "morphTargets": [
+        "wince",
+        "happy",
+        "relief",
+        "eyesClosed",
+        "blink",
+        "jawOpen",
+        "surprise"
+      ],
+      "morphMeshes": [
+        "Head_Skin",
+        "Hair",
+        "Neck_And_Clothes"
+      ],
+      "hasHair": true,
+      "eyesOpen": true,
+      "anchors": {
+        "forehead": {
+          "point": [
+            0,
+            0.0429,
+            0.0998
+          ],
+          "normal": [
+            0,
+            0.239,
+            0.971
+          ]
+        },
+        "nose": {
+          "point": [
+            0,
+            -0.035,
+            0.12
+          ],
+          "normal": [
+            0,
+            -0.129,
+            0.992
+          ]
+        },
+        "leftCheek": {
+          "point": [
+            0.0349,
+            -0.0193,
+            0.0978
+          ],
+          "normal": [
+            0.242,
+            0.186,
+            0.952
+          ]
+        },
+        "rightCheek": {
+          "point": [
+            -0.0349,
+            -0.0193,
+            0.0978
+          ],
+          "normal": [
+            -0.244,
+            0.19,
+            0.951
+          ]
+        },
+        "chin": {
+          "point": [
+            0,
+            -0.1021,
+            0.0767
+          ],
+          "normal": [
+            0.044,
+            -0.983,
+            0.179
+          ]
+        },
+        "leftTemple": {
+          "point": [
+            0.0581,
+            0.0259,
+            0.074
+          ],
+          "normal": [
+            0.899,
+            0.058,
+            0.434
+          ]
+        },
+        "rightTemple": {
+          "point": [
+            -0.0581,
+            0.0259,
+            0.074
+          ],
+          "normal": [
+            -0.905,
+            0.074,
+            0.419
+          ]
+        }
+      },
+      "bounds": {
+        "mn": [
+          -0.2365151196718216,
+          -0.2866577208042145,
+          -0.1950129270553589
+        ],
+        "mx": [
+          0.23651619255542755,
+          0.12296351790428162,
+          0.1279432624578476
+        ]
+      },
+      "source": "Rocketbox Female_Adult_11",
+      "attribution": "Microsoft Rocketbox Avatar Library (MIT License, Copyright (c) 2020 Microsoft), converted for Pore Perfect"
+    },
+    "customer_f12": {
+      "url": "/assets/characters/customer_f12.glb",
+      "portrait": "/assets/characters/portraits/model_customer_f12.webp",
+      "label": "Woman, brown hair with bangs, lip piercing",
+      "scale": 1,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faceMeshName": "Head_Skin",
+      "rootNodeName": "Customer_Head",
+      "extraMeshes": [
+        "Hair",
+        "Neck_And_Clothes"
+      ],
+      "faceForward": [
+        0,
+        0,
+        1
+      ],
+      "units": "metres",
+      "morphTargets": [
+        "wince",
+        "happy",
+        "relief",
+        "eyesClosed",
+        "blink",
+        "jawOpen",
+        "surprise"
+      ],
+      "morphMeshes": [
+        "Head_Skin",
+        "Hair",
+        "Neck_And_Clothes"
+      ],
+      "hasHair": true,
+      "eyesOpen": true,
+      "anchors": {
+        "forehead": {
+          "point": [
+            0,
+            0.0462,
+            0.1116
+          ],
+          "normal": [
+            0,
+            0.281,
+            0.96
+          ]
+        },
+        "nose": {
+          "point": [
+            0,
+            -0.035,
+            0.12
+          ],
+          "normal": [
+            0,
+            0.052,
+            0.999
+          ]
+        },
+        "leftCheek": {
+          "point": [
+            0.0354,
+            -0.0218,
+            0.0945
+          ],
+          "normal": [
+            0.164,
+            0.292,
+            0.942
+          ]
+        },
+        "rightCheek": {
+          "point": [
+            -0.035,
+            -0.026,
+            0.0963
+          ],
+          "normal": [
+            -0.209,
+            0.083,
+            0.974
+          ]
+        },
+        "chin": {
+          "point": [
+            0,
+            -0.106,
+            0.089
+          ],
+          "normal": [
+            0,
+            -0.939,
+            0.344
+          ]
+        },
+        "leftTemple": {
+          "point": [
+            0.0631,
+            0.0209,
+            0.0715
+          ],
+          "normal": [
+            0.879,
+            -0.011,
+            0.477
+          ]
+        },
+        "rightTemple": {
+          "point": [
+            -0.0614,
+            0.0209,
+            0.0715
+          ],
+          "normal": [
+            -0.882,
+            -0.017,
+            0.471
+          ]
+        }
+      },
+      "bounds": {
+        "mn": [
+          -0.24047531187534332,
+          -0.31537774205207825,
+          -0.18949350714683533
+        ],
+        "mx": [
+          0.24047619104385376,
+          0.1132790744304657,
+          0.12563945353031158
+        ]
+      },
+      "source": "Rocketbox Female_Adult_12",
+      "attribution": "Microsoft Rocketbox Avatar Library (MIT License, Copyright (c) 2020 Microsoft), converted for Pore Perfect"
+    },
+    "customer_m04": {
+      "url": "/assets/characters/customer_m04.glb",
+      "portrait": "/assets/characters/portraits/model_customer_m04.webp",
+      "label": "Man, curly hair and stubble",
+      "scale": 1,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faceMeshName": "Head_Skin",
+      "rootNodeName": "Customer_Head",
+      "extraMeshes": [
+        "Hair",
+        "Neck_And_Clothes"
+      ],
+      "faceForward": [
+        0,
+        0,
+        1
+      ],
+      "units": "metres",
+      "morphTargets": [
+        "wince",
+        "happy",
+        "relief",
+        "eyesClosed",
+        "blink",
+        "jawOpen",
+        "surprise"
+      ],
+      "morphMeshes": [
+        "Head_Skin",
+        "Hair",
+        "Neck_And_Clothes"
+      ],
+      "hasHair": true,
+      "eyesOpen": true,
+      "anchors": {
+        "forehead": {
+          "point": [
+            0,
+            0.0381,
+            0.0934
+          ],
+          "normal": [
+            0,
+            0.354,
+            0.935
+          ]
+        },
+        "nose": {
+          "point": [
+            0,
+            -0.035,
+            0.12
+          ],
+          "normal": [
+            0,
+            -0.048,
+            0.999
+          ]
+        },
+        "leftCheek": {
+          "point": [
+            0.035,
+            -0.0195,
+            0.0855
+          ],
+          "normal": [
+            0.144,
+            0.218,
+            0.965
+          ]
+        },
+        "rightCheek": {
+          "point": [
+            -0.035,
+            -0.0195,
+            0.0855
+          ],
+          "normal": [
+            -0.131,
+            0.22,
+            0.967
+          ]
+        },
+        "chin": {
+          "point": [
+            0,
+            -0.1143,
+            0.1031
+          ],
+          "normal": [
+            0.037,
+            -0.454,
+            0.89
+          ]
+        },
+        "leftTemple": {
+          "point": [
+            0.0617,
+            0.0217,
+            0.062
+          ],
+          "normal": [
+            0.914,
+            0.113,
+            0.389
+          ]
+        },
+        "rightTemple": {
+          "point": [
+            -0.0618,
+            0.0218,
+            0.062
+          ],
+          "normal": [
+            -0.917,
+            0.124,
+            0.38
+          ]
+        }
+      },
+      "bounds": {
+        "mn": [
+          -0.2746925354003906,
+          -0.28896036744117737,
+          -0.17892731726169586
+        ],
+        "mx": [
+          0.27469393610954285,
+          0.18146023154258728,
+          0.12798276543617249
+        ]
+      },
+      "source": "Rocketbox Male_Adult_04",
+      "attribution": "Microsoft Rocketbox Avatar Library (MIT License, Copyright (c) 2020 Microsoft), converted for Pore Perfect"
+    },
+    "customer_m05": {
+      "url": "/assets/characters/customer_m05.glb",
+      "portrait": "/assets/characters/portraits/model_customer_m05.webp",
+      "label": "Older man, short grey hair and beard",
+      "scale": 1,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faceMeshName": "Head_Skin",
+      "rootNodeName": "Customer_Head",
+      "extraMeshes": [
+        "Hair",
+        "Neck_And_Clothes"
+      ],
+      "faceForward": [
+        0,
+        0,
+        1
+      ],
+      "units": "metres",
+      "morphTargets": [
+        "wince",
+        "happy",
+        "relief",
+        "eyesClosed",
+        "blink",
+        "jawOpen",
+        "surprise"
+      ],
+      "morphMeshes": [
+        "Head_Skin",
+        "Hair",
+        "Neck_And_Clothes"
+      ],
+      "hasHair": true,
+      "eyesOpen": true,
+      "anchors": {
+        "forehead": {
+          "point": [
+            0,
+            0.041,
+            0.0912
+          ],
+          "normal": [
+            0,
+            0.459,
+            0.889
+          ]
+        },
+        "nose": {
+          "point": [
+            0,
+            -0.035,
+            0.12
+          ],
+          "normal": [
+            0.078,
+            -0.113,
+            0.991
+          ]
+        },
+        "leftCheek": {
+          "point": [
+            0.0346,
+            -0.0241,
+            0.0914
+          ],
+          "normal": [
+            0.264,
+            0.122,
+            0.957
+          ]
+        },
+        "rightCheek": {
+          "point": [
+            -0.0347,
+            -0.0241,
+            0.0914
+          ],
+          "normal": [
+            -0.278,
+            0.074,
+            0.958
+          ]
+        },
+        "chin": {
+          "point": [
+            0,
+            -0.116,
+            0.0962
+          ],
+          "normal": [
+            0,
+            -0.655,
+            0.756
+          ]
+        },
+        "leftTemple": {
+          "point": [
+            0.0572,
+            0.0191,
+            0.0731
+          ],
+          "normal": [
+            0.91,
+            0.115,
+            0.398
+          ]
+        },
+        "rightTemple": {
+          "point": [
+            -0.0572,
+            0.019,
+            0.0728
+          ],
+          "normal": [
+            -0.904,
+            0.132,
+            0.406
+          ]
+        }
+      },
+      "bounds": {
+        "mn": [
+          -0.29843685030937195,
+          -0.28731921315193176,
+          -0.15542376041412354
+        ],
+        "mx": [
+          0.30455243587493896,
+          0.1286294162273407,
+          0.11999999731779099
+        ]
+      },
+      "source": "Rocketbox Male_Adult_05",
+      "attribution": "Microsoft Rocketbox Avatar Library (MIT License, Copyright (c) 2020 Microsoft), converted for Pore Perfect"
+    },
+    "customer_m09": {
+      "url": "/assets/characters/customer_m09.glb",
+      "portrait": "/assets/characters/portraits/model_customer_m09.webp",
+      "label": "Man, dark hair tied back",
+      "scale": 1,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faceMeshName": "Head_Skin",
+      "rootNodeName": "Customer_Head",
+      "extraMeshes": [
+        "Hair",
+        "Neck_And_Clothes"
+      ],
+      "faceForward": [
+        0,
+        0,
+        1
+      ],
+      "units": "metres",
+      "morphTargets": [
+        "wince",
+        "happy",
+        "relief",
+        "eyesClosed",
+        "blink",
+        "jawOpen",
+        "surprise"
+      ],
+      "morphMeshes": [
+        "Head_Skin",
+        "Hair",
+        "Neck_And_Clothes"
+      ],
+      "hasHair": true,
+      "eyesOpen": true,
+      "anchors": {
+        "forehead": {
+          "point": [
+            -0.0001,
+            0.0439,
+            0.0948
+          ],
+          "normal": [
+            0,
+            0.312,
+            0.95
+          ]
+        },
+        "nose": {
+          "point": [
+            -0.0001,
+            -0.035,
+            0.12
+          ],
+          "normal": [
+            0,
+            0.091,
+            0.996
+          ]
+        },
+        "leftCheek": {
+          "point": [
+            0.0361,
+            -0.0244,
+            0.0962
+          ],
+          "normal": [
+            0.192,
+            0.162,
+            0.968
+          ]
+        },
+        "rightCheek": {
+          "point": [
+            -0.0362,
+            -0.0244,
+            0.0962
+          ],
+          "normal": [
+            -0.193,
+            0.161,
+            0.968
+          ]
+        },
+        "chin": {
+          "point": [
+            -0.0001,
+            -0.1104,
+            0.0996
+          ],
+          "normal": [
+            0.001,
+            -0.682,
+            0.731
+          ]
+        },
+        "leftTemple": {
+          "point": [
+            0.053,
+            0.027,
+            0.0823
+          ],
+          "normal": [
+            0.711,
+            0.297,
+            0.638
+          ]
+        },
+        "rightTemple": {
+          "point": [
+            -0.0537,
+            0.027,
+            0.0823
+          ],
+          "normal": [
+            -0.72,
+            0.309,
+            0.621
+          ]
+        }
+      },
+      "bounds": {
+        "mn": [
+          -0.2498120218515396,
+          -0.2899790108203888,
+          -0.19101586937904358
+        ],
+        "mx": [
+          0.2499028444290161,
+          0.1372344195842743,
+          0.11999999731779099
+        ]
+      },
+      "source": "Rocketbox Male_Adult_09",
+      "attribution": "Microsoft Rocketbox Avatar Library (MIT License, Copyright (c) 2020 Microsoft), converted for Pore Perfect"
+    },
+    "customer_m10": {
+      "url": "/assets/characters/customer_m10.glb",
+      "portrait": "/assets/characters/portraits/model_customer_m10.webp",
+      "label": "Man, short black hair",
+      "scale": 1,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faceMeshName": "Head_Skin",
+      "rootNodeName": "Customer_Head",
+      "extraMeshes": [
+        "Hair",
+        "Neck_And_Clothes"
+      ],
+      "faceForward": [
+        0,
+        0,
+        1
+      ],
+      "units": "metres",
+      "morphTargets": [
+        "wince",
+        "happy",
+        "relief",
+        "eyesClosed",
+        "blink",
+        "jawOpen",
+        "surprise"
+      ],
+      "morphMeshes": [
+        "Head_Skin",
+        "Hair",
+        "Neck_And_Clothes"
+      ],
+      "hasHair": true,
+      "eyesOpen": true,
+      "anchors": {
+        "forehead": {
+          "point": [
+            0,
+            0.0448,
+            0.0955
+          ],
+          "normal": [
+            0,
+            0.329,
+            0.944
+          ]
+        },
+        "nose": {
+          "point": [
+            0,
+            -0.035,
+            0.12
+          ],
+          "normal": [
+            0,
+            0.166,
+            0.986
+          ]
+        },
+        "leftCheek": {
+          "point": [
+            0.0346,
+            -0.0243,
+            0.0964
+          ],
+          "normal": [
+            0.189,
+            0.304,
+            0.934
+          ]
+        },
+        "rightCheek": {
+          "point": [
+            -0.0346,
+            -0.0243,
+            0.0957
+          ],
+          "normal": [
+            -0.179,
+            0.28,
+            0.943
+          ]
+        },
+        "chin": {
+          "point": [
+            0,
+            -0.102,
+            0.1043
+          ],
+          "normal": [
+            0,
+            -0.118,
+            0.993
+          ]
+        },
+        "leftTemple": {
+          "point": [
+            0.0592,
+            0.0204,
+            0.0816
+          ],
+          "normal": [
+            0.83,
+            0.069,
+            0.553
+          ]
+        },
+        "rightTemple": {
+          "point": [
+            -0.0592,
+            0.0204,
+            0.0816
+          ],
+          "normal": [
+            -0.83,
+            0.069,
+            0.553
+          ]
+        }
+      },
+      "bounds": {
+        "mn": [
+          -0.3009978234767914,
+          -0.2898634970188141,
+          -0.14998383820056915
+        ],
+        "mx": [
+          0.2989385724067688,
+          0.14778217673301697,
+          0.11999999731779099
+        ]
+      },
+      "source": "Rocketbox Male_Adult_10",
+      "attribution": "Microsoft Rocketbox Avatar Library (MIT License, Copyright (c) 2020 Microsoft), converted for Pore Perfect"
+    },
+    "customer_m12": {
+      "url": "/assets/characters/customer_m12.glb",
+      "portrait": "/assets/characters/portraits/model_customer_m12.webp",
+      "label": "Man, very short hair",
+      "scale": 1,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faceMeshName": "Head_Skin",
+      "rootNodeName": "Customer_Head",
+      "extraMeshes": [
+        "Hair",
+        "Neck_And_Clothes"
+      ],
+      "faceForward": [
+        0,
+        0,
+        1
+      ],
+      "units": "metres",
+      "morphTargets": [
+        "wince",
+        "happy",
+        "relief",
+        "eyesClosed",
+        "blink",
+        "jawOpen",
+        "surprise"
+      ],
+      "morphMeshes": [
+        "Head_Skin",
+        "Hair",
+        "Neck_And_Clothes"
+      ],
+      "hasHair": true,
+      "eyesOpen": true,
+      "anchors": {
+        "forehead": {
+          "point": [
+            0,
+            0.0467,
+            0.089
+          ],
+          "normal": [
+            0,
+            0.394,
+            0.919
+          ]
+        },
+        "nose": {
+          "point": [
+            0,
+            -0.035,
+            0.12
+          ],
+          "normal": [
+            -0.005,
+            0.084,
+            0.996
+          ]
+        },
+        "leftCheek": {
+          "point": [
+            0.0356,
+            -0.0241,
+            0.0941
+          ],
+          "normal": [
+            0.234,
+            0.304,
+            0.924
+          ]
+        },
+        "rightCheek": {
+          "point": [
+            -0.0356,
+            -0.0241,
+            0.0941
+          ],
+          "normal": [
+            -0.234,
+            0.304,
+            0.924
+          ]
+        },
+        "chin": {
+          "point": [
+            0,
+            -0.1061,
+            0.106
+          ],
+          "normal": [
+            0,
+            -0.144,
+            0.99
+          ]
+        },
+        "leftTemple": {
+          "point": [
+            0.0619,
+            0.019,
+            0.0651
+          ],
+          "normal": [
+            0.895,
+            0.131,
+            0.427
+          ]
+        },
+        "rightTemple": {
+          "point": [
+            -0.0619,
+            0.019,
+            0.0651
+          ],
+          "normal": [
+            -0.895,
+            0.131,
+            0.427
+          ]
+        }
+      },
+      "bounds": {
+        "mn": [
+          -0.2664291262626648,
+          -0.28994157910346985,
+          -0.15286387503147125
+        ],
+        "mx": [
+          0.23003360629081726,
+          0.11541768908500671,
+          0.11999999731779099
+        ]
+      },
+      "source": "Rocketbox Male_Adult_12",
+      "attribution": "Microsoft Rocketbox Avatar Library (MIT License, Copyright (c) 2020 Microsoft), converted for Pore Perfect"
+    }
+  },
+  "customerModels": {
+    "note": "Suggested model for each customer in src/game/data/customers.js (PROGRESSION can change). Portraits for each customer id are in /assets/characters/portraits/<id>.webp.",
+    "maya": "customer_f11",
+    "dev": "customer_m10",
+    "grandma-rose": "customer_f05",
+    "jordan": "customer_m04",
+    "aiko": "customer_f03",
+    "marcus": "customer_m05",
+    "lena": "customer_f12",
+    "theo": "customer_m09",
+    "sofia": "customer_f05",
+    "kai": "head",
+    "blaze": "customer_m12",
+    "celeste": "customer_f01"
+  },
+  "pickerNote": "Every model shares head.glb conventions: metres, origin at the head centre near eye level, face toward +Z, skin mesh \"Head_Skin\" for raycasts. Morph targets are on every mesh of a model (set the same weight on Head_Skin, Hair and Neck_And_Clothes so lashes and hair follow). Hair uses alpha-tested cards (MASK), so no sorting is needed.",
+  "outfits": {
+    "note": "Holiday outfits that fit every model. Add each piece as a child of the customer root (same space as the head) with the transform from fits[modelId][piece.slot], then add piece.yOffset to position[1]. Pieces stay off the face, so forehead, nose, cheek and chin blemishes stay reachable. Raycast only against Head_Skin so hats and scarves never block a tool.",
+    "events": {
+      "christmas": {
+        "name": "Christmas",
+        "pieces": [
+          {
+            "id": "christmas_hat",
+            "url": "/assets/characters/outfits/christmas_hat.glb",
+            "slot": "crown",
+            "name": "Santa hat",
+            "yOffset": 0
+          },
+          {
+            "id": "christmas_scarf",
+            "url": "/assets/characters/outfits/christmas_scarf.glb",
+            "slot": "neck",
+            "name": "Striped knit scarf",
+            "yOffset": 0
+          }
+        ],
+        "accent": "#c8102e"
+      },
+      "halloween": {
+        "name": "Halloween",
+        "pieces": [
+          {
+            "id": "halloween_hat",
+            "url": "/assets/characters/outfits/halloween_hat.glb",
+            "slot": "crown",
+            "name": "Witch hat",
+            "yOffset": -0.014
+          },
+          {
+            "id": "halloween_collar",
+            "url": "/assets/characters/outfits/halloween_collar.glb",
+            "slot": "neck",
+            "name": "Vampire cape collar",
+            "yOffset": 0
+          }
+        ],
+        "accent": "#f28c28"
+      },
+      "newyear": {
+        "name": "New Year",
+        "pieces": [
+          {
+            "id": "newyear_hat",
+            "url": "/assets/characters/outfits/newyear_hat.glb",
+            "slot": "crownTop",
+            "name": "Gold party hat",
+            "yOffset": 0
+          },
+          {
+            "id": "newyear_boa",
+            "url": "/assets/characters/outfits/newyear_boa.glb",
+            "slot": "neck",
+            "name": "Gold tinsel garland",
+            "yOffset": 0
+          }
+        ],
+        "accent": "#d4af37"
+      }
+    },
+    "fits": {
+      "head": {
+        "crown": {
+          "position": [
+            -0.0037,
+            0.039,
+            -0.0091
+          ],
+          "rotation": [
+            -0.12,
+            0,
+            0
+          ],
+          "scale": [
+            0.8798,
+            1.0099,
+            1.1399
+          ]
+        },
+        "crownTop": {
+          "position": [
+            0.0083,
+            0.107,
+            -0.0211
+          ],
+          "rotation": [
+            -0.25,
+            0,
+            -0.18
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "neck": {
+          "position": [
+            -0.0061,
+            -0.1521,
+            -0.0325
+          ],
+          "rotation": [
+            0.18,
+            0,
+            0
+          ],
+          "scale": [
+            1.1243,
+            1.0962,
+            1.0681
+          ]
+        }
+      },
+      "customer_f01": {
+        "crown": {
+          "position": [
+            -0.0036,
+            0.0451,
+            -0.036
+          ],
+          "rotation": [
+            -0.12,
+            0,
+            0
+          ],
+          "scale": [
+            0.868,
+            1.1344,
+            1.4008
+          ]
+        },
+        "crownTop": {
+          "position": [
+            0.0084,
+            0.1131,
+            -0.048
+          ],
+          "rotation": [
+            -0.25,
+            0,
+            -0.18
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "neck": {
+          "position": [
+            0.0001,
+            -0.1524,
+            -0.0177
+          ],
+          "rotation": [
+            0.18,
+            0,
+            0
+          ],
+          "scale": [
+            1.2,
+            1.17,
+            1.14
+          ]
+        }
+      },
+      "customer_f03": {
+        "crown": {
+          "position": [
+            0.0023,
+            0.046,
+            0.0123
+          ],
+          "rotation": [
+            -0.12,
+            0,
+            0
+          ],
+          "scale": [
+            1.0045,
+            1.0103,
+            1.016
+          ]
+        },
+        "crownTop": {
+          "position": [
+            0.0143,
+            0.114,
+            0.0003
+          ],
+          "rotation": [
+            -0.25,
+            0,
+            -0.18
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "neck": {
+          "position": [
+            0.0038,
+            -0.1529,
+            -0.0377
+          ],
+          "rotation": [
+            0.18,
+            0,
+            0
+          ],
+          "scale": [
+            1.17,
+            1.1407,
+            1.1115
+          ]
+        }
+      },
+      "customer_f05": {
+        "crown": {
+          "position": [
+            -0.004,
+            0.0425,
+            0.0211
+          ],
+          "rotation": [
+            -0.12,
+            0,
+            0
+          ],
+          "scale": [
+            0.9401,
+            0.963,
+            0.9859
+          ]
+        },
+        "crownTop": {
+          "position": [
+            0.008,
+            0.1105,
+            0.0091
+          ],
+          "rotation": [
+            -0.25,
+            0,
+            -0.18
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "neck": {
+          "position": [
+            0,
+            -0.1601,
+            -0.0072
+          ],
+          "rotation": [
+            0.18,
+            0,
+            0
+          ],
+          "scale": [
+            1.178,
+            1.1485,
+            1.1191
+          ]
+        }
+      },
+      "customer_f11": {
+        "crown": {
+          "position": [
+            -0.0017,
+            0.043,
+            -0.0197
+          ],
+          "rotation": [
+            -0.12,
+            0,
+            0
+          ],
+          "scale": [
+            0.8726,
+            1.0634,
+            1.2541
+          ]
+        },
+        "crownTop": {
+          "position": [
+            0.0103,
+            0.111,
+            -0.0317
+          ],
+          "rotation": [
+            -0.25,
+            0,
+            -0.18
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "neck": {
+          "position": [
+            0,
+            -0.1521,
+            -0.0194
+          ],
+          "rotation": [
+            0.18,
+            0,
+            0
+          ],
+          "scale": [
+            1.1674,
+            1.1382,
+            1.109
+          ]
+        }
+      },
+      "customer_f12": {
+        "crown": {
+          "position": [
+            0.0004,
+            0.0333,
+            0.0083
+          ],
+          "rotation": [
+            -0.12,
+            0,
+            0
+          ],
+          "scale": [
+            0.9461,
+            1.0265,
+            1.107
+          ]
+        },
+        "crownTop": {
+          "position": [
+            0.0124,
+            0.1013,
+            -0.0037
+          ],
+          "rotation": [
+            -0.25,
+            0,
+            -0.18
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "neck": {
+          "position": [
+            0.0001,
+            -0.156,
+            -0.0372
+          ],
+          "rotation": [
+            0.18,
+            0,
+            0
+          ],
+          "scale": [
+            1.2,
+            1.17,
+            1.14
+          ]
+        }
+      },
+      "customer_m04": {
+        "crown": {
+          "position": [
+            0.0027,
+            0.1015,
+            0.009
+          ],
+          "rotation": [
+            -0.12,
+            0,
+            0
+          ],
+          "scale": [
+            1.3722,
+            1.3112,
+            1.2501
+          ]
+        },
+        "crownTop": {
+          "position": [
+            0.0147,
+            0.1695,
+            -0.003
+          ],
+          "rotation": [
+            -0.25,
+            0,
+            -0.18
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "neck": {
+          "position": [
+            -0.0142,
+            -0.1643,
+            -0.0067
+          ],
+          "rotation": [
+            0.18,
+            0,
+            0
+          ],
+          "scale": [
+            1.0382,
+            1.0122,
+            0.9863
+          ]
+        }
+      },
+      "customer_m05": {
+        "crown": {
+          "position": [
+            0.0005,
+            0.0486,
+            0.0001
+          ],
+          "rotation": [
+            -0.12,
+            0,
+            0
+          ],
+          "scale": [
+            0.931,
+            0.9507,
+            0.9705
+          ]
+        },
+        "crownTop": {
+          "position": [
+            0.0125,
+            0.1166,
+            -0.0119
+          ],
+          "rotation": [
+            -0.25,
+            0,
+            -0.18
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "neck": {
+          "position": [
+            0.0001,
+            -0.166,
+            -0.0079
+          ],
+          "rotation": [
+            0.18,
+            0,
+            0
+          ],
+          "scale": [
+            1.2,
+            1.17,
+            1.14
+          ]
+        }
+      },
+      "customer_m09": {
+        "crown": {
+          "position": [
+            -0.0011,
+            0.0572,
+            -0.0105
+          ],
+          "rotation": [
+            -0.12,
+            0,
+            0
+          ],
+          "scale": [
+            0.9412,
+            0.9973,
+            1.0534
+          ]
+        },
+        "crownTop": {
+          "position": [
+            0.0109,
+            0.1252,
+            -0.0225
+          ],
+          "rotation": [
+            -0.25,
+            0,
+            -0.18
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "neck": {
+          "position": [
+            -0.0001,
+            -0.1604,
+            -0.0339
+          ],
+          "rotation": [
+            0.18,
+            0,
+            0
+          ],
+          "scale": [
+            1.2,
+            1.17,
+            1.14
+          ]
+        }
+      },
+      "customer_m10": {
+        "crown": {
+          "position": [
+            -0.002,
+            0.0678,
+            -0.0045
+          ],
+          "rotation": [
+            -0.12,
+            0,
+            0
+          ],
+          "scale": [
+            1.0697,
+            1.0395,
+            1.0094
+          ]
+        },
+        "crownTop": {
+          "position": [
+            0.01,
+            0.1358,
+            -0.0165
+          ],
+          "rotation": [
+            -0.25,
+            0,
+            -0.18
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "neck": {
+          "position": [
+            -0.0009,
+            -0.152,
+            -0.0218
+          ],
+          "rotation": [
+            0.18,
+            0,
+            0
+          ],
+          "scale": [
+            1.1546,
+            1.1258,
+            1.0969
+          ]
+        }
+      },
+      "customer_m12": {
+        "crown": {
+          "position": [
+            0,
+            0.0354,
+            -0.0136
+          ],
+          "rotation": [
+            -0.12,
+            0,
+            0
+          ],
+          "scale": [
+            0.9016,
+            1.0237,
+            1.1459
+          ]
+        },
+        "crownTop": {
+          "position": [
+            0.012,
+            0.1034,
+            -0.0256
+          ],
+          "rotation": [
+            -0.25,
+            0,
+            -0.18
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "neck": {
+          "position": [
+            -0.0031,
+            -0.1561,
+            -0.0302
+          ],
+          "rotation": [
+            0.18,
+            0,
+            0
+          ],
+          "scale": [
+            1.2,
+            1.17,
+            1.14
+          ]
+        }
+      }
+    }
+  }
+}

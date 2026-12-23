@@ -1,0 +1,539 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Icon from '../components/Icon.jsx';
+import { Avatar, Modal, Slider } from '../components/common.jsx';
+import { useGame, go, toast, showResults, refreshProfile, setSnapshot, gameStore } from '../app/gameStore.js';
+import { treatmentStore, useTreatment } from '../app/treatmentStore.js';
+import { TOOLS, BLEMISH_TYPES, sfx, progress, SoundSettingsPanel } from '../app/modules.js';
+import { useSettings, updateSettings } from '../app/settings.js';
+import { cameraApi } from '../game/scene/cameraApi.js';
+import { snapshot } from '../game/scene/snapshot.js';
+import { reactions } from '../game/character/reactions.js';
+import { AREA_LABELS } from '../game/character/faceAreas.js';
+import { totalBlemishes, rewardOf } from './customerLogic.js';
+import { computeScore } from './scoring.js';
+import { useToolIcons } from '../app/toolIcons.js';
+import { loadCharacters } from '../game/character/characters.js';
+
+const DEFAULT_LINES = {
+  greeting: ['Hi! I have heard great things about this clinic.', 'Hello. Please be gentle with me today.'],
+  wince: ['Ouch! Careful…', 'Mmh, that one stung a little.', 'Oof. Easy there.'],
+  relief: ['Oh, that feels so much better.', 'Wow, that is satisfying.', 'Ahh, much better.'],
+  happy: ['My skin feels amazing!', 'I can already see the difference!', 'You are really good at this.'],
+  neutral: ['Hmm.', 'Okay.'],
+};
+
+const isImg = (icon) => typeof icon === 'string' && /\.(png|svg|webp|jpg)$/i.test(icon);
+const iconSrc = (icon) => (/^(https?:|data:|\/)/.test(icon) ? icon : `${import.meta.env.BASE_URL}${icon.replace(/^\.\//, '')}`);
+const toolStage = (t) => t.stage || 'treat';
+const pick = (arr) => (Array.isArray(arr) && arr.length ? arr[Math.floor(Math.random() * arr.length)] : arr || '');
+
+function ToolIcon({ tool }) {
+  const icons = useToolIcons();
+  if (icons[tool.id]) return <img src={icons[tool.id]} alt="" draggable={false} />;
+  if (isImg(tool.icon)) return <img src={iconSrc(tool.icon)} alt="" />;
+  return <span>{tool.icon || '✦'}</span>;
+}
+
+export function toggleFullscreen() {
+  const el = document.documentElement;
+  try {
+    if (!document.fullscreenElement) (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el);
+    else (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
+  } catch {
+    toast('Fullscreen is not available in this browser.', 'bad');
+  }
+}
+
+
+// case tools first, then the optional care tools
+const TOOL_KEYS = ['extractor', 'swabs', 'tweezers', 'vacuum', 'strip', 'brush', 'mask', 'patch', 'towel', 'cleanser', 'serum'];
+const OPTIONAL_TOOLS = new Set(['towel', 'cleanser', 'serum']);
+
+export default function TreatmentScreen() {
+  const customer = useGame((s) => s.customer);
+  const mode = useGame((s) => s.mode);
+  const profile = useGame((s) => s.profile);
+  const root = useGame((s) => s.character.root);
+  const isPlaceholder = useGame((s) => s.character.isPlaceholder);
+  const { activeTool } = useTreatment();
+  const hudMode = useSettings((s) => s.hud);
+  const showHints = useSettings((s) => s.showHints);
+  const master = useSettings((s) => s.master);
+
+  const [hidden, setHidden] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [confirmFinish, setConfirmFinish] = useState(false);
+  const [focusOpen, setFocusOpen] = useState(false);
+  const [camLocked, setCamLocked] = useState(false);
+  const [speech, setSpeech] = useState(null);
+  const [hover, setHover] = useState(null);
+  const [counts, setCounts] = useState({ done: 0, total: 0 });
+  const [leftByType, setLeftByType] = useState({});
+  const [faceNames, setFaceNames] = useState({});
+  useEffect(() => {
+    loadCharacters().then((list) => setFaceNames(Object.fromEntries(list.map((c) => [c.id, c.name])))).catch(() => {});
+  }, []);
+  const [elapsed, setElapsed] = useState(0);
+  const [mistakes, setMistakes] = useState(0);
+  const stats = useRef({ mistakes: 0, completed: 0, total: 0, startedAt: 0, treatStats: null });
+  const speechTimer = useRef();
+  const finished = useRef(false);
+  const treatmentId = useRef(null);
+  const snapTaken = useRef(false);
+
+  const sandbox = mode === 'sandbox' || !!customer?.sandbox;
+  const lines = useMemo(() => {
+    const q = customer?.quotes || {};
+    const l = { ...DEFAULT_LINES, ...(customer?.lines || {}) };
+    if (customer?.intro) l.greeting = [customer.intro];
+    if (q.ouch) l.wince = [q.ouch, ...DEFAULT_LINES.wince.slice(0, 1)];
+    if (q.happy) l.relief = [q.happy, ...DEFAULT_LINES.relief];
+    if (q.done) l.happy = [q.done];
+    return l;
+  }, [customer]);
+  const plannedTotal = useMemo(() => totalBlemishes(customer), [customer]);
+  const unlocked = profile?.unlockedTools;
+  const level = profile?.level || 1;
+
+  const say = useCallback((text, ms = 2600) => {
+    if (!text) return;
+    clearTimeout(speechTimer.current);
+    setSpeech({ text, k: Math.random() });
+    speechTimer.current = setTimeout(() => setSpeech(null), ms);
+  }, []);
+
+  /* ---------- start: straight into play ---------- */
+  useEffect(() => {
+    if (!customer) {
+      go('menu');
+      return;
+    }
+    finished.current = false;
+    snapTaken.current = false;
+    treatmentId.current = null;
+    stats.current = { mistakes: 0, completed: 0, total: plannedTotal, startedAt: performance.now(), treatStats: null };
+    setCounts({ done: 0, total: plannedTotal });
+    setMistakes(0);
+    setElapsed(0);
+    cameraApi.setUserLock(false);
+    treatmentStore.setState((s) => ({ stage: 'treat', activeTool: 'extractor', sessionKey: s.sessionKey + 1 }));
+    Promise.resolve(progress.startTreatment(customer.id, mode)).then(
+      (t) => (treatmentId.current = t?.treatmentId || null),
+      (e) => {
+        toast(e?.message || 'This customer is not available yet.', 'bad', 3200);
+        go('select');
+      }
+    );
+    const g = setTimeout(() => say(pick(lines.greeting), 2800), 700);
+    return () => {
+      clearTimeout(g);
+      treatmentStore.setState({ stage: 'intro', activeTool: null });
+      cameraApi.setUserLock(false);
+      clearTimeout(speechTimer.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [customer]);
+
+  useEffect(() => cameraApi.onLockChange(() => setCamLocked(cameraApi.isLocked())), []);
+
+  useEffect(() => {
+    if (paused) return;
+    const id = setInterval(() => setElapsed(Math.round((performance.now() - stats.current.startedAt) / 1000)), 500);
+    return () => clearInterval(id);
+  }, [paused]);
+
+  /* ---------- results ---------- */
+  const finishTreatment = useCallback(async () => {
+    if (finished.current) return;
+    finished.current = true;
+    treatmentStore.setState({ activeTool: null });
+    cameraApi.setUserLock(false);
+    cameraApi.reset(true);
+    sfx(['treatment_complete', 'success_chime']);
+    reactions.emit('happy');
+    say(pick(lines.happy), 2200);
+    await new Promise((r) => setTimeout(r, 900));
+    setSnapshot('after', snapshot.capture());
+    const s = stats.current;
+    const t = s.treatStats || {};
+    const completed = t.completed ?? s.completed;
+    const totalB = t.total ?? (s.total || plannedTotal);
+    const mistakesN = Math.max(t.mistakes ?? 0, s.mistakes);
+    const timeMs = performance.now() - s.startedAt;
+    const score = computeScore({ completed, total: totalB, mistakes: mistakesN, timeMs, difficulty: customer.difficulty || 1, sandbox });
+    if (typeof t.score === 'number' && completed >= totalB) {
+      score.score = Math.round(t.score);
+      score.stars = t.stars ?? score.stars;
+    }
+    treatmentStore.setState({ stage: 'done' });
+    const result = {
+      customerId: customer.id,
+      treatmentId: treatmentId.current,
+      customerName: faceNames[root?.userData?.characterId] || customer.name,
+      mode: mode === 'daily' ? 'campaign' : mode,
+      sandbox,
+      daily: mode === 'daily' ? customer.dailyId || true : false,
+      score: score.score,
+      breakdown: score.breakdown,
+      stars: score.stars,
+      stats: { completed, total: totalB, mistakes: mistakesN, accuracy: score.accuracy, timeMs },
+      completed,
+      total: totalB,
+      mistakes: mistakesN,
+      accuracy: score.accuracy,
+      timeMs,
+      rewards: rewardOf(customer),
+      stagesDone: ['treat'],
+    };
+    let saved = null;
+    try {
+      saved = await progress.saveTreatmentResult(result);
+    } catch (e) {
+      console.warn('[treatment] save failed', e);
+      toast(e?.message ? `Not saved: ${e.message}` : 'Could not save this result.', 'bad', 3500);
+    }
+    await refreshProfile();
+    showResults({ ...result, saved: saved || null });
+  }, [customer, mode, sandbox, plannedTotal, lines, say, faceNames, root]);
+
+  /* ---------- events from the 3D layer ---------- */
+  const onEvent = useCallback(
+    (evt) => {
+      if (!evt || finished.current) return;
+      switch (evt.type) {
+        case 'ready':
+          stats.current.total = evt.total ?? stats.current.total;
+          setLeftByType((evt.blemishes || []).reduce((m, b) => ((m[b.type] = (m[b.type] || 0) + (b.state === 'done' ? 0 : 1)), m), {}));
+          setCounts({ done: 0, total: evt.total ?? stats.current.total });
+          if (!snapTaken.current) {
+            snapTaken.current = true;
+            // the before photo, taken from the starting view once the cases are on the face
+            setTimeout(() => setSnapshot('before', snapshot.capture()), 900);
+          }
+          break;
+        case 'progress':
+          if (evt.stage === 'treat' && evt.total != null) setCounts({ done: evt.done ?? 0, total: evt.total });
+          break;
+        case 'blemishDone':
+          stats.current.completed += 1;
+          if (evt.blemishType) setLeftByType((m) => ({ ...m, [evt.blemishType]: Math.max(0, (m[evt.blemishType] || 0) - 1) }));
+          setCounts((c) => ({ ...c, done: Math.max(c.done, stats.current.completed) }));
+          if (Math.random() < 0.35) say(pick(lines.relief), 1800);
+          break;
+        case 'mistake': {
+          stats.current.mistakes += 1;
+          setMistakes(stats.current.mistakes);
+          if (evt.text || evt.message) toast(evt.text || evt.message, 'bad', 1800);
+          break;
+        }
+        case 'hint':
+          if (evt.text) toast(evt.text, 'info', 2000);
+          break;
+        case 'hover':
+          setHover(evt.blemish || null);
+          break;
+        case 'reaction':
+          reactions.emit(evt.mood || 'neutral', evt.text);
+          if (evt.text) say(evt.text);
+          else if (evt.mood === 'wince') say(pick(lines.wince), 1600);
+          break;
+        case 'treatmentDone':
+          stats.current.treatStats = evt.stats || null;
+          if (evt.stats?.allDone !== false) finishTreatment();
+          break;
+        default:
+          break;
+      }
+    },
+    [say, lines, finishTreatment]
+  );
+
+  useEffect(() => {
+    treatmentStore.setState({ onEvent });
+  }, [onEvent]);
+
+  /* ---------- tools ---------- */
+  const tools = useMemo(() => {
+    const list = TOOLS.filter((t) => TOOL_KEYS.includes(t.id));
+    return list.length ? list.sort((a, b) => TOOL_KEYS.indexOf(a.id) - TOOL_KEYS.indexOf(b.id)) : TOOLS;
+  }, []);
+  const toolLocked = (t) => {
+    if (sandbox) return false;
+    if (Array.isArray(unlocked) && unlocked.includes(t.id)) return false;
+    return (t.unlockLevel || 1) > level;
+  };
+  const selectTool = (t) => {
+    if (toolLocked(t)) {
+      sfx(['ui_error']);
+      toast(`${t.name} unlocks at level ${t.unlockLevel}.`, 'bad');
+      return;
+    }
+    sfx(['tool_select', 'ui_click']);
+    treatmentStore.setState({ activeTool: t.id });
+  };
+
+  /* ---------- keyboard ---------- */
+  const keyRef = useRef();
+  keyRef.current = (e) => {
+    if (e.target?.tagName === 'INPUT') return;
+    const k = e.key.toLowerCase();
+    if (k === 'h') setHidden((h) => !h);
+    else if (k === 'f') toggleFullscreen();
+    else if (k === 'r') cameraApi.reset();
+    else if (k === 'escape') setPaused((p) => !p);
+    else if (/^[1-9]$/.test(k)) {
+      const t = tools[parseInt(k, 10) - 1];
+      if (t) selectTool(t);
+    }
+  };
+  useEffect(() => {
+    const onKey = (e) => keyRef.current(e);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  /* ---------- derived ---------- */
+  const total = counts.total || plannedTotal;
+  const left = Math.max(0, total - counts.done);
+  const frac = total ? counts.done / total : 0;
+  const minimal = hudMode === 'minimal';
+  const activeToolDef = TOOLS.find((t) => t.id === activeTool);
+  const fmtTime = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}`;
+  const blemishName = (type) => BLEMISH_TYPES?.[type]?.name || BLEMISH_TYPES?.[type]?.label || type;
+  const areaCounts = useMemo(() => {
+    const m = {};
+    (customer?.conditions || []).forEach((c) => {
+      m[c.area] = (m[c.area] || 0) + (c.count || 1);
+    });
+    return m;
+  }, [customer]);
+  const focusArea = (a, d = 0.26) => {
+    const area = root?.userData?.areas?.[a];
+    if (area) cameraApi.focus(area.point, area.normal, d);
+    sfx(['ui_click']);
+  };
+  const hintText = hover
+    ? `${hover.name || blemishName(hover.type)}: ${hover.hint || `use the ${TOOLS.find((t) => t.id === hover.tool)?.name || 'right tool'}`}`
+    : activeToolDef?.desc
+      ? `${activeToolDef.name}: ${activeToolDef.desc}`
+      : 'Pick a tool and press on a case. Scroll to zoom, drag clear skin to turn, double-click to look closer.';
+  const askFinish = () => (left > 0 ? setConfirmFinish(true) : finishTreatment());
+
+  if (!customer) return null;
+
+  // cases left for each tool (counted by the tool each case is best treated with)
+  const toolWork = {};
+  for (const [type, n] of Object.entries(leftByType)) {
+    const best = BLEMISH_TYPES?.[type]?.tools?.[0];
+    if (best && n > 0) toolWork[best] = (toolWork[best] || 0) + n;
+  }
+  const tray = (dim) => (
+    <div className="hud-left panel" style={dim ? { opacity: 0.55 } : undefined}>
+      {tools.map((t, i) => (
+        <button
+          key={t.id}
+          className={`tool-btn ${activeTool === t.id ? 'active' : ''} ${toolLocked(t) ? 'locked' : ''} ${!OPTIONAL_TOOLS.has(t.id) && !toolWork[t.id] && counts.total ? 'idle' : ''} ${OPTIONAL_TOOLS.has(t.id) ? 'optional' : ''}`}
+          onClick={() => selectTool(t)}
+          title={`${t.name}${t.desc ? ` · ${t.desc}` : ''} (${i + 1})`}
+          aria-label={t.name}
+        >
+          {!dim && <span className="key">{i + 1}</span>}
+          <span className="tool-ico">{toolLocked(t) ? <Icon name="lock" size={20} /> : <ToolIcon tool={t} />}</span>
+          {!dim && <span>{t.short || t.name.split(' ').slice(-1)[0]}</span>}
+          {!dim && toolWork[t.id] > 0 && <span className="tool-count">{toolWork[t.id]}</span>}
+        </button>
+      ))}
+    </div>
+  );
+
+  /* ---------- hidden (recording) mode ---------- */
+  if (hidden) {
+    return (
+      <div className="hud">
+        <div className="mini-progress">
+          <div className="progress">
+            <span style={{ width: `${frac * 100}%` }} />
+          </div>
+        </div>
+        {tray(true)}
+        <button className="btn btn-icon hud-mini-toggle" onClick={() => setHidden(false)} aria-label="Show interface (H)">
+          <Icon name="eye" />
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="hud">
+      <div className="hud-top">
+        {!minimal && (
+          <div className="hud-customer panel">
+            <Avatar customer={customer} size={40} />
+            <div className="col" style={{ gap: 1, minWidth: 0 }}>
+              <strong style={{ fontSize: 14.5 }}>{faceNames[root?.userData?.characterId] || customer.name}</strong>
+              <span className="tiny muted who-sub">
+                {sandbox ? 'Sandbox · no timer' : `${fmtTime} · ${mistakes} mistake${mistakes === 1 ? '' : 's'}`}
+              </span>
+            </div>
+          </div>
+        )}
+        <div className="stepper">
+          <div className="cases-pill panel">
+            <span className="cases-num">{left}</span>
+            <span className="col" style={{ gap: 4, minWidth: 90 }}>
+              <span className="tiny" style={{ fontWeight: 700 }}>
+                {left === 1 ? 'case left' : 'cases left'}
+              </span>
+              <span className="progress" style={{ height: 5 }}>
+                <span style={{ width: `${frac * 100}%` }} />
+              </span>
+            </span>
+          </div>
+        </div>
+        <div className="row" style={{ pointerEvents: 'auto', gap: 8 }}>
+          <button className="btn btn-primary finish-btn" onClick={askFinish} title="Finish and see the results">
+            <Icon name="check" size={16} /> <span className="lbl">Finish</span>
+          </button>
+          <button className="btn btn-icon panel" onClick={() => setPaused(true)} aria-label="Pause" title="Pause (Esc)">
+            <Icon name="pause" size={16} />
+          </button>
+        </div>
+      </div>
+
+      {speech && (
+        <div className="speech" key={speech.k}>
+          {speech.text}
+        </div>
+      )}
+
+      {tray(false)}
+
+      <div className="hud-right panel">
+        <button className="btn btn-icon" onClick={() => cameraApi.reset()} title="Reset camera (R)" aria-label="Reset camera">
+          <Icon name="reset" size={18} />
+        </button>
+        <button className="btn btn-icon hide-mobile" onClick={() => cameraApi.zoom(0.22)} title="Zoom in" aria-label="Zoom in">
+          <Icon name="zoomIn" size={18} />
+        </button>
+        <button className="btn btn-icon hide-mobile" onClick={() => cameraApi.zoom(-0.28)} title="Zoom out" aria-label="Zoom out">
+          <Icon name="zoomOut" size={18} />
+        </button>
+        <button className={`btn btn-icon ${focusOpen ? 'active' : ''}`} onClick={() => setFocusOpen((o) => !o)} title="Look at an area" aria-label="Look at an area">
+          <Icon name="focus" size={18} />
+        </button>
+        <button
+          className={`btn btn-icon ${camLocked ? 'active' : ''}`}
+          onClick={() => {
+            cameraApi.setUserLock(!cameraApi.isLocked());
+            toast(cameraApi.isLocked() ? 'Left-drag now only uses the tool. Zoom and right-drag still move the view.' : 'Drag clear skin to turn the head.', 'info', 2200);
+          }}
+          title="Optional: stop left-drag from turning the head"
+          aria-label="Lock rotation"
+        >
+          <Icon name={camLocked ? 'lock' : 'hand'} size={18} />
+        </button>
+        <button className="btn btn-icon" onClick={() => setHidden(true)} title="Hide interface (H)" aria-label="Hide interface">
+          <Icon name="eyeOff" size={18} />
+        </button>
+        <button className="btn btn-icon hide-mobile" onClick={toggleFullscreen} title="Fullscreen (F)" aria-label="Fullscreen">
+          <Icon name="fullscreen" size={18} />
+        </button>
+      </div>
+
+      {focusOpen && (
+        <div className="panel focus-menu" style={{ position: 'absolute', right: 80, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'auto' }}>
+          {Object.keys(AREA_LABELS).map((a) => (
+            <button key={a} className="btn" style={{ minHeight: 38, justifyContent: 'space-between', gap: 14 }} onClick={() => focusArea(a)}>
+              {AREA_LABELS[a]}
+              {areaCounts[a] ? <span className="chip peach">{areaCounts[a]}</span> : null}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {isPlaceholder && !minimal && (
+        <div className="placeholder-badge">
+          <span className="placeholder-tag">Placeholder head · realistic model not loaded</span>
+        </div>
+      )}
+
+      {showHints && !minimal && (
+        <div className="hud-bottom">
+          <div className="hint-bar panel" style={{ padding: '9px 14px' }}>
+            <span className="hint-text" style={{ fontSize: 13.5 }}>
+              {hintText}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {confirmFinish && (
+        <Modal title="Finish now?" onClose={() => setConfirmFinish(false)}>
+          <div className="col" style={{ gap: 10 }}>
+            <p className="small" style={{ lineHeight: 1.5 }}>
+              {left} {left === 1 ? 'case is' : 'cases are'} still on the face. You can finish now; the score counts what you cleared.
+            </p>
+            <button className="btn btn-primary btn-block" onClick={() => setConfirmFinish(false)}>
+              Keep cleaning
+            </button>
+            <button
+              className="btn btn-block"
+              onClick={() => {
+                setConfirmFinish(false);
+                finishTreatment();
+              }}
+            >
+              Finish and see results
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {paused && (
+        <Modal title="Paused" onClose={() => setPaused(false)}>
+          <div className="col" style={{ gap: 10 }}>
+            <div className="controls-help small">
+              <div><b>Zoom:</b> scroll wheel, trackpad pinch, or + and −</div>
+              <div><b>Turn the head:</b> drag clear skin, or right-drag</div>
+              <div><b>Move the view:</b> Space + drag, or middle-drag</div>
+              <div><b>Look closer:</b> double-click a spot. R resets the view.</div>
+              <div><b>Tools:</b> press on a case. Number keys pick a tool.</div>
+            </div>
+            <button className="btn btn-primary btn-block" onClick={() => setPaused(false)}>
+              <Icon name="play" size={16} /> Resume
+            </button>
+            <button
+              className="btn btn-block"
+              onClick={() => {
+                setPaused(false);
+                gameStore.setState({ customer: { ...customer } });
+              }}
+            >
+              <Icon name="reset" size={16} /> Restart
+            </button>
+            {SoundSettingsPanel ? (
+              <SoundSettingsPanel compact />
+            ) : (
+              <div className="col" style={{ gap: 4, padding: '6px 2px' }}>
+                <span className="small muted">Master volume</span>
+                <Slider value={master} onChange={(v) => updateSettings({ master: v })} label="Master volume" />
+              </div>
+            )}
+            <div className="row" style={{ justifyContent: 'space-between' }}>
+              <span className="small">Minimal interface</span>
+              <button className="btn" onClick={() => updateSettings({ hud: minimal ? 'full' : 'minimal' })}>
+                {minimal ? 'On' : 'Off'}
+              </button>
+            </div>
+            <button className="btn btn-danger btn-block" onClick={() => go('menu')}>
+              <Icon name="home" size={16} /> Quit to menu
+            </button>
+            <p className="tiny muted center">
+              Scroll or pinch to zoom · drag clear skin or right-drag to turn · Space + drag to pan · H hide UI · F fullscreen · R reset · 1–6 tools
+            </p>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}

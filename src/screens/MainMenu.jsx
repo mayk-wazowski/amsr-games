@@ -1,0 +1,108 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Logo } from './LoadingScreen.jsx';
+import Icon from '../components/Icon.jsx';
+import { CoinPill, LevelPill, Avatar } from '../components/common.jsx';
+
+const HUB_HREF = (import.meta.env.BASE_URL || '/').replace(/\/?$/, '/');
+import { useGame, go, gameStore, startTreatment } from '../app/gameStore.js';
+import { CUSTOMERS, progress } from '../app/modules.js';
+import { nextCampaignCustomer } from './customerLogic.js';
+
+export default function MainMenu() {
+  const profile = useGame((s) => s.profile);
+  const session = useGame((s) => s.session);
+  const isPlaceholder = useGame((s) => s.character.isPlaceholder);
+  const charReady = useGame((s) => s.character.ready);
+  const [daily, setDaily] = useState(null);
+
+  useEffect(() => {
+    let live = true;
+    Promise.resolve(progress.getDailyChallenge())
+      .then((d) => live && setDaily(d || null))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const next = useMemo(() => nextCampaignCustomer(CUSTOMERS, profile), [profile]);
+  useEffect(() => {
+    if (next) gameStore.setState({ menuCustomerId: next.id });
+  }, [next]);
+  const name = session?.username || profile?.username;
+
+  const openSelect = (mode) => {
+    gameStore.setState({ mode });
+    go('select');
+  };
+
+  const caseCount = ({ 1: 14, 2: 16, 3: 18, 4: 20, 5: 22 })[Math.max(1, Math.min(5, Math.round(next?.difficulty || 1)))];
+  const play = () => {
+    if (!next) return openSelect('campaign');
+    gameStore.setState({ mode: 'campaign' });
+    startTreatment(next, 'campaign');
+  };
+
+  return (
+    <div className="screen see-through">
+      <div className="menu-wrap menu-simple">
+        <div className="col" style={{ gap: 12 }}>
+          <Logo />
+          <p className="menu-tagline">Pop, squeeze, peel and clean. Every face is a new mix of cases.</p>
+          {profile && (
+            <div className="row">
+              <LevelPill profile={profile} />
+              <CoinPill value={profile.coins} />
+            </div>
+          )}
+        </div>
+
+        <div className="play-block">
+          <button className="btn btn-primary play-btn" onClick={play}>
+            <Icon name="play" size={26} /> Play
+          </button>
+          {next && (
+            <div className="play-next">
+              <Avatar customer={next} size={34} />
+              <span>
+                <strong>{next.name}</strong>
+                <span className="muted"> · {caseCount} cases{!charReady ? ' · loading…' : ''}</span>
+              </span>
+            </div>
+          )}
+          <button className="btn btn-ghost more-modes" onClick={() => openSelect('campaign')}>
+            <Icon name="user" size={16} /> Choose a face or mode
+            <span className="muted small">Campaign · Free · Sandbox · Daily{daily && !daily.claimed ? ' (new)' : ''}</span>
+          </button>
+        </div>
+
+        <div className="icon-row">
+          <button className="icon-tile" onClick={() => go('shop')} aria-label="Shop">
+            <Icon name="shop" size={22} />
+            <span>Shop</span>
+          </button>
+          <button className="icon-tile" onClick={() => go('clinic')} aria-label="Clinic">
+            <Icon name="palette" size={22} />
+            <span>Clinic</span>
+          </button>
+          <button className="icon-tile" onClick={() => go('profile')} aria-label="Profile">
+            <Icon name="trophy" size={22} />
+            <span>{name ? 'Profile' : 'Sign in'}</span>
+          </button>
+          <button className="icon-tile" onClick={() => go('settings')} aria-label="Settings">
+            <Icon name="settings" size={22} />
+            <span>Settings</span>
+          </button>
+        </div>
+
+        <div className="menu-footer">
+          {isPlaceholder && charReady && <span className="placeholder-tag">Placeholder head model</span>}
+          <span>Fictional cosmetic game. Not medical advice.</span>
+          <a className="btn btn-ghost" style={{ minHeight: 30, padding: '4px 10px', fontSize: 12.5 }} href={HUB_HREF}>
+            All games
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}

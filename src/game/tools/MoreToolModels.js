@@ -1,0 +1,261 @@
+// Procedural ghost models for the newer tools (CORE). Same conventions as
+// ToolModels.js: the working tip sits at the origin, the skin normal is +Y and
+// the handle leans along -Z. Sizes are metres for a head about 0.24 tall.
+// ASSETS may replace these with modelled versions later; the ids stay the same.
+
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { assetUrl } from '../../app/assetUrl.js';
+
+const steel = () => new THREE.MeshPhysicalMaterial({ color: '#dfe3e8', metalness: 0.9, roughness: 0.2, clearcoat: 0.5 });
+const satin = (c, r = 0.4) => new THREE.MeshPhysicalMaterial({ color: c, roughness: r, clearcoat: 0.5, clearcoatRoughness: 0.3 });
+const cotton = () => new THREE.MeshStandardMaterial({ color: '#fbfaf6', roughness: 1 });
+const UP = new THREE.Vector3(0, 1, 0);
+
+function along(mesh, from, dir, len) {
+  const d = dir.clone().normalize();
+  mesh.quaternion.setFromUnitVectors(UP, d);
+  mesh.position.copy(from).addScaledVector(d, len / 2);
+  return mesh;
+}
+
+export function makeTweezers() {
+  const g = new THREE.Group();
+  g.name = 'TweezersTool';
+  const m = steel();
+  const dir = new THREE.Vector3(0, Math.sin(0.55), -Math.cos(0.55));
+  const arms = [];
+  for (const side of [-1, 1]) {
+    const arm = new THREE.Group();
+    const tip = along(new THREE.Mesh(new THREE.BoxGeometry(0.0011, 0.03, 0.0005), m), new THREE.Vector3(0, 0.0003, 0), dir, 0.03);
+    const body = along(new THREE.Mesh(new THREE.BoxGeometry(0.0026, 0.06, 0.0007), m), new THREE.Vector3(0, 0, 0).addScaledVector(dir, 0.03), dir, 0.06);
+    arm.add(tip, body);
+    arm.userData.side = side;
+    arm.position.x = side * 0.0016;
+    arm.rotation.y = side * 0.03;
+    g.add(arm);
+    arms.push(arm);
+  }
+  g.userData.parts = { arms };
+  return g;
+}
+
+export function makeSwabs() {
+  const g = new THREE.Group();
+  g.name = 'SwabsTool';
+  const stickMat = satin('#f3efe6', 0.6);
+  const dir = new THREE.Vector3(0, Math.sin(0.75), -Math.cos(0.75));
+  const swabs = [];
+  for (const side of [-1, 1]) {
+    const s = new THREE.Group();
+    const bud = new THREE.Mesh(new THREE.SphereGeometry(0.0026, 16, 12), cotton());
+    bud.scale.set(1, 1.7, 1);
+    bud.position.y = 0.0028;
+    const stick = along(new THREE.Mesh(new THREE.CylinderGeometry(0.0007, 0.0007, 0.07, 8), stickMat), new THREE.Vector3(0, 0.004, 0), dir, 0.07);
+    s.add(bud, stick);
+    s.position.x = side * 0.0075;
+    s.rotation.z = -side * 0.25;
+    s.userData.side = side;
+    g.add(s);
+    swabs.push(s);
+  }
+  g.userData.parts = { swabs };
+  return g;
+}
+
+export function stripTexture() {
+  const s = 256;
+  const cv = document.createElement('canvas');
+  cv.width = s;
+  cv.height = s / 2;
+  const c = cv.getContext('2d');
+  c.fillStyle = '#f7f3ec';
+  c.fillRect(0, 0, s, s / 2);
+  // fine fabric weave
+  c.globalAlpha = 0.08;
+  for (let i = 0; i < s; i += 3) { c.fillStyle = i % 6 ? '#d8d0c4' : '#ffffff'; c.fillRect(i, 0, 1, s / 2); }
+  c.globalAlpha = 1;
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** The dots that a peeled strip shows: little black plugs pulled out of the pores. */
+export function stripDotsTexture(seed = 1) {
+  const s = 256;
+  const cv = document.createElement('canvas');
+  cv.width = s;
+  cv.height = s / 2;
+  const c = cv.getContext('2d');
+  let r = seed * 9301 + 49297;
+  const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
+  for (let i = 0; i < 420; i++) {
+    const x = s * (0.12 + 0.76 * rnd());
+    const y = (s / 2) * (0.15 + 0.7 * rnd());
+    const d = Math.hypot((x - s / 2) / (s * 0.38), (y - s / 4) / (s * 0.18));
+    if (d > 1 || rnd() < d * 0.6) continue;
+    const rad = 0.6 + rnd() * 2.2;
+    c.fillStyle = `rgba(${30 + rnd() * 25},${22 + rnd() * 15},${16 + rnd() * 10},${0.75 + rnd() * 0.25})`;
+    c.beginPath();
+    c.ellipse(x, y, rad, rad * (0.8 + rnd() * 0.5), rnd() * 3, 0, Math.PI * 2);
+    c.fill();
+    if (rad > 1.8) { c.fillStyle = 'rgba(240,226,180,0.6)'; c.fillRect(x - 0.5, y + rad * 0.6, 1, rad * 1.5); }
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function makeStrip() {
+  const g = new THREE.Group();
+  g.name = 'StripTool';
+  const mat = new THREE.MeshStandardMaterial({ map: stripTexture(), roughness: 0.85, side: THREE.DoubleSide });
+  const geo = new THREE.PlaneGeometry(0.03, 0.012, 8, 2);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setZ(i, -0.004 * (p.getX(i) / 0.015) ** 2);
+  geo.computeVertexNormals();
+  const strip = new THREE.Mesh(geo, mat);
+  strip.rotation.x = -Math.PI / 2;
+  strip.position.y = 0.002;
+  // the backing tab held between finger and thumb
+  const tab = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.0006, 0.006), satin('#8fd3c8'));
+  tab.position.set(0.016, 0.003, -0.002);
+  g.add(strip, tab);
+  g.userData.parts = { strip };
+  return g;
+}
+
+export function makeMaskBrush() {
+  const g = new THREE.Group();
+  g.name = 'MaskTool';
+  const dir = new THREE.Vector3(0, Math.sin(0.6), -Math.cos(0.6));
+  const bristles = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.009, 0.0026, 4, 4, 1), new THREE.MeshStandardMaterial({ color: '#f1ead9', roughness: 0.9 }));
+  const bp = bristles.geometry.attributes.position;
+  for (let i = 0; i < bp.count; i++) if (bp.getY(i) < 0) bp.setX(i, bp.getX(i) * 0.86);
+  bristles.geometry.computeVertexNormals();
+  bristles.position.y = 0.0045;
+  const clay = new THREE.Mesh(new THREE.SphereGeometry(0.0062, 16, 8, 0, Math.PI * 2, Math.PI * 0.55, Math.PI * 0.45), satin('#8fa483', 0.75));
+  clay.scale.set(1, 0.45, 0.42);
+  clay.position.y = 0.0028;
+  const ferrule = new THREE.Mesh(new THREE.BoxGeometry(0.0128, 0.004, 0.003), steel());
+  ferrule.position.y = 0.0105;
+  const handle = along(new THREE.Mesh(new THREE.CylinderGeometry(0.0022, 0.0015, 0.08, 12), satin('#2f3a40')), new THREE.Vector3(0, 0.0125, 0), dir, 0.08);
+  g.add(bristles, clay, ferrule, handle);
+  g.userData.parts = { clay };
+  return g;
+}
+
+export function patchTexture() {
+  const s = 128;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = s;
+  const c = cv.getContext('2d');
+  const grd = c.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+  grd.addColorStop(0, 'rgba(255,252,240,0.55)');
+  grd.addColorStop(0.85, 'rgba(250,246,236,0.42)');
+  grd.addColorStop(1, 'rgba(250,246,236,0)');
+  c.fillStyle = grd;
+  c.beginPath();
+  c.arc(s / 2, s / 2, s / 2, 0, Math.PI * 2);
+  c.fill();
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function makePatch() {
+  const g = new THREE.Group();
+  g.name = 'PatchTool';
+  const sheet = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.0005, 0.016), satin('#e9f1f4', 0.5));
+  sheet.position.set(0.006, 0.0035, -0.006);
+  const dot = new THREE.Mesh(new THREE.CircleGeometry(0.0055, 32), new THREE.MeshStandardMaterial({ map: patchTexture(), transparent: true, roughness: 0.25, depthWrite: false }));
+  dot.rotation.x = -Math.PI / 2;
+  dot.position.y = 0.0009;
+  g.add(sheet, dot);
+  g.userData.parts = { dot };
+  return g;
+}
+
+export const MORE_TOOL_MODELS = {
+  tweezers: makeTweezers,
+  swabs: makeSwabs,
+  strip: makeStrip,
+  mask: makeMaskBrush,
+  patch: makePatch,
+};
+
+/* ------------------------------------------------------------------ ASSETS models */
+// ASSETS made real models for these tools (public/assets/tools/manifest.json).
+// The procedural ghosts above show at once; the models replace them when loaded.
+
+
+const ASSET_IDS = { tweezers: 'tweezers', swabs: 'swab', strip: 'poreStrip', mask: 'clayMask', patch: 'patch' };
+let manifestP = null;
+const glbCache = {};
+
+export function toolAsset(id) {
+  if (!manifestP) {
+    manifestP = fetch(assetUrl('assets/tools/manifest.json'))
+      .then((r) => (r.ok ? r.json() : null))
+      .then((m) => Object.fromEntries((m?.tools || []).map((t) => [t.id, t])))
+      .catch(() => ({}));
+  }
+  return manifestP.then((m) => m[ASSET_IDS[id] || id] || null);
+}
+
+function loadGlb(url) {
+  if (!glbCache[url]) glbCache[url] = new GLTFLoader().loadAsync(assetUrl(url)).catch(() => null);
+  return glbCache[url];
+}
+
+/** Swaps the placeholder inside ghost `g` for the ASSETS model once it has loaded. */
+export function upgradeGhost(id, g) {
+  return toolAsset(id).then(async (a) => {
+    if (!a?.url) return;
+    const gltf = await loadGlb(a.url);
+    if (!gltf || !g.parent) return;
+    const model = gltf.scene.clone(true);
+    const holder = new THREE.Group();
+    holder.name = `${id}-asset`;
+    holder.userData.sharedAsset = true; // its materials and textures belong to the cache
+    holder.add(model);
+    model.updateMatrixWorld(true);
+    // tip at the origin
+    const tip = a.tipNode && model.getObjectByName(a.tipNode);
+    const off = new THREE.Vector3();
+    if (tip) tip.getWorldPosition(off);
+    model.position.sub(off);
+    if (id === 'strip' || id === 'patch') {
+      // flat sheets: their face normal is +Z, ours is +Y
+      holder.rotation.x = -Math.PI / 2;
+      holder.position.y = 0.0015;
+    } else {
+      holder.rotation.x = -0.5; // lean the handle away from the skin, toward the bottom of the screen
+    }
+    const keep = g.userData.parts || {};
+    const prongs = model.getObjectByName('Prongs');
+    // hide the placeholder meshes, keep anything the tool animates
+    g.children.slice().forEach((c) => { c.visible = false; });
+    g.add(holder);
+    g.traverse((o) => { o.frustumCulled = false; o.renderOrder = 2; });
+    g.userData.alpha = undefined; // let the layer set see-through on the new materials
+    g.userData.parts = { ...keep, prongs, asset: holder };
+  });
+}
+
+export const SHEET_TEXTURES = {
+  stripClean: '/assets/textures/tools/pore_strip_clean.png',
+  stripUsed: '/assets/textures/tools/pore_strip_used.png',
+  patchClean: '/assets/textures/tools/pimple_patch_clean.png',
+  patchUsed: '/assets/textures/tools/pimple_patch_used.png',
+};
+
+/** Textures ASSETS made for the strip and patch sheets (null until loaded). */
+const texCache = {};
+export function toolTexture(url) {
+  if (!url) return Promise.resolve(null);
+  if (!texCache[url]) {
+    texCache[url] = new THREE.TextureLoader().loadAsync(assetUrl(url)).then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.userData.shared = true; return t; }).catch(() => null);
+  }
+  return texCache[url];
+}

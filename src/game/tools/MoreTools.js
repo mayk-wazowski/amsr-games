@@ -1,0 +1,634 @@
+// The newer tools (CORE): tweezers, cotton swabs, pore strip, clay mask and
+// pimple patch. Each works like the original tools: down() takes the press when
+// it starts on something the tool can treat, move() gets the drag, up() ends it,
+// update(dt) runs every frame. Fictional and cosmetic: a game interaction.
+
+import * as THREE from 'three';
+import { ExtractorTool } from './ExtractorTool.js';
+import { castOnto, SurfaceAnchor } from '../treatment/Surface.js';
+import { stripTexture, stripDotsTexture, patchTexture, toolTexture, SHEET_TEXTURES } from './MoreToolModels.js';
+
+const _v = new THREE.Vector3();
+const _n = new THREE.Vector3();
+
+function smooth(a, b, x) {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
+
+function tangentFrame(n, t1, t2) {
+  t1.set(0, 1, 0);
+  if (Math.abs(n.dot(t1)) > 0.9) t1.set(1, 0, 0);
+  t2.crossVectors(n, t1).normalize();
+  t1.crossVectors(t2, n).normalize();
+}
+
+/** The sheet itself, and the layer on top that shows what it pulled out. Also used by warmup.js. */
+export const sheetMaterial = ({ map, opacity = 1, round = false }) => new THREE.MeshStandardMaterial({ map, roughness: 0.8, side: THREE.DoubleSide, transparent: opacity < 1 || round, opacity, polygonOffset: true, polygonOffsetFactor: -4, depthWrite: !round });
+export const sheetTopMaterial = (map) => new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5 });
+
+/**
+ * A soft sheet laid onto the skin (pore strip, pimple patch). Every vertex is
+ * glued to the face with a SurfaceAnchor, so it follows the head when it moves.
+ * peel (0..1) lifts it off from one edge.
+ */
+class SkinSheet {
+  constructor(ctx, centre, normal, { w, h, sx = 10, sy = 4, round = false, map, map2 = null, opacity = 1 }) {
+    this.ctx = ctx;
+    const t1 = new THREE.Vector3();
+    const t2 = new THREE.Vector3();
+    tangentFrame(normal, t1, t2);
+    // lay the long side across the screen (left to right as the player sees it)
+    const camRight = new THREE.Vector3(1, 0, 0).applyQuaternion(ctx.camera.quaternion);
+    const across = camRight.addScaledVector(normal, -camRight.dot(normal)).normalize();
+    if (across.lengthSq() > 0.5) { t2.copy(across); t1.crossVectors(t2, normal).normalize().negate(); }
+    const geo = new THREE.PlaneGeometry(1, 1, sx, sy);
+    const uvs = geo.attributes.uv;
+    const pos = geo.attributes.position;
+    this.anchors = [];
+    this.u = [];
+    const s = ctx.scale;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i) * w;
+      const y = pos.getY(i) * h;
+      let px = x;
+      let py = y;
+      if (round) {
+        // squash the square grid into a disc
+        const u = pos.getX(i) * 2, v = pos.getY(i) * 2;
+        px = (u * Math.sqrt(Math.max(0, 1 - (v * v) / 2)) * w) / 2;
+        py = (v * Math.sqrt(Math.max(0, 1 - (u * u) / 2)) * h) / 2;
+      }
+      _v.copy(centre).addScaledVector(t2, px).addScaledVector(t1, py).addScaledVector(normal, 0.03 * s);
+      const hit = castOnto(ctx.faceMesh, _v, _n.copy(normal).negate(), 0.08 * s);
+      this.anchors.push(hit && hit.face ? new SurfaceAnchor(ctx.faceMesh, hit) : null);
+      this.u.push(uvs.getX(i));
+    }
+    this.geo = geo;
+    this.mat = sheetMaterial({ map, opacity, round });
+    this.mesh = new THREE.Mesh(geo, this.mat);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 3;
+    this.mesh.name = 'SkinSheet';
+    if (map2) {
+      this.mat2 = sheetTopMaterial(map2);
+      this.mesh2 = new THREE.Mesh(geo, this.mat2);
+      this.mesh2.frustumCulled = false;
+      this.mesh2.renderOrder = 4;
+      this.mesh.add(this.mesh2);
+    }
+    this.normal = normal.clone();
+    this.lift = 0;
+    this.peel = 0;
+    this.fly = -1;
+    this.flyVel = new THREE.Vector3();
+    this.flySpin = 0;
+    ctx.group.add(this.mesh);
+    this.update(0);
+  }
+
+  get ok() {
+    return this.anchors.filter(Boolean).length > this.anchors.length * 0.6;
+  }
+
+  update(dt) {
+    const s = this.ctx.scale;
+    const pos = this.geo.attributes.position;
+    const p = new THREE.Vector3();
+    const n = new THREE.Vector3();
+    let fallback = null;
+    for (let i = 0; i < pos.count; i++) {
+      const a = this.anchors[i];
+      if (a) { a.world(p, n); fallback = fallback || p.clone(); } else if (fallback) p.copy(fallback);
+      // peel from the left edge: lifted height grows with how far the peel has passed this column
+      const lifted = Math.max(0, this.peel * 1.25 - this.u[i]);
+      const h = 0.0004 * s + lifted * lifted * 0.035 * s + this.lift * 0.0015 * s;
+      p.addScaledVector(n.lengthSq() ? n : this.normal, h);
+      pos.setXYZ(i, p.x, p.y, p.z);
+    }
+    pos.needsUpdate = true;
+    this.geo.computeVertexNormals();
+    this.geo.computeBoundingSphere();
+    if (this.fly >= 0) {
+      this.fly += dt;
+      this.flyVel.y -= dt * 0.25 * s;
+      this.mesh.position.addScaledVector(this.flyVel, dt);
+      this.mat.opacity = Math.max(0, 1 - this.fly / 0.9);
+      this.mat.transparent = true;
+      if (this.mat2) this.mat2.opacity = this.mat.opacity;
+      if (this.fly > 0.95) this.dispose();
+    }
+  }
+
+  flyOff(dir) {
+    this.fly = 0;
+    this.flyVel.copy(dir);
+  }
+
+  dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.mesh.removeFromParent();
+    this.geo.dispose();
+    if (this.mat.map && !this.mat.map.userData?.shared) this.mat.map.dispose?.();
+    this.mat.dispose();
+    this.mat2?.dispose();
+  }
+}
+
+/* ------------------------------------------------------------------ tweezers */
+
+export class TweezersTool extends ExtractorTool {
+  constructor(ctx) {
+    super(ctx);
+    this.id = 'tweezers';
+    this.noun = 'tweezers';
+    this.toolKey = 'tweezers';
+    this.cue = { press: 'tweezerGrab', pluck: 'tweezerPluck', slip: 'tweezerSlip' };
+  }
+
+  canTreat(b) {
+    return b && !b.done && b.def.tools.includes('tweezers');
+  }
+
+  update(dt) {
+    super.update(dt);
+    const parts = this.ctx.ghostParts('tweezers');
+    if (parts) {
+      const close = this.held ? 1 : 0;
+      this.closeAmt = (this.closeAmt || 0) + (close - (this.closeAmt || 0)) * Math.min(1, dt * 18);
+      for (const a of parts.arms) a.position.x = a.userData.side * 0.0016 * (1 - 0.8 * this.closeAmt);
+      if (parts.prongs) parts.prongs.scale.z = 1 - 0.75 * this.closeAmt;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ cotton swabs */
+
+export class SwabsTool {
+  constructor(ctx) {
+    this.ctx = ctx;
+    this.id = 'swabs';
+    this.t = null;
+    this.held = false;
+    this.squeeze = 0;
+    this.nextSquish = 0;
+  }
+
+  down() {
+    const { ctx } = this;
+    const b = ctx.hover;
+    if (!b || b.done || !b.def.tools.includes('swabs')) {
+      if (b && !b.done) ctx.wrongTool(b);
+      return false;
+    }
+    this.t = b;
+    this.held = true;
+    b.state = 'working';
+    b.inspected = true;
+    ctx.startWork(b);
+    ctx.sfx.play('swabPress', { volume: 0.6, rate: 0.95 + Math.random() * 0.1, gap: 120 });
+    return true;
+  }
+
+  move() {}
+
+  up() {
+    this.held = false;
+    const b = this.t;
+    if (b && !b.done) { b.state = 'active'; b.pressTarget = 0; }
+  }
+
+  release() {
+    this.up();
+    this.t = null;
+  }
+
+  update(dt) {
+    const { ctx } = this;
+    const b = this.t;
+    const parts = ctx.ghostParts('swabs');
+    const target = this.held ? 1 : 0;
+    this.squeeze += (target - this.squeeze) * Math.min(1, dt * (this.held ? 4 : 10));
+    if (parts) for (const s of parts.swabs) s.position.x = s.userData.side * (0.0075 - 0.0042 * this.squeeze);
+    if (!b) return;
+    if (b.done) { this.t = null; return; }
+    // drifting off the pimple stops the squeeze
+    if (this.held && ctx.hit && ctx.hit.point.distanceTo(b.pos) > b.r * 4) this.up();
+    const up = ctx.upgrade('swabs');
+    if (this.held) {
+      const rate = (0.42 / (0.8 + 0.2 * b.difficulty)) * up.speed * ctx.prepBonus;
+      b.progress = Math.min(1, b.progress + dt * rate * (0.4 + 0.6 * this.squeeze));
+      b.pressTarget = 0.4 + 0.6 * this.squeeze;
+      b.swell = 0.35 * b.progress;
+      this.nextSquish -= dt;
+      if (this.nextSquish <= 0) {
+        this.nextSquish = 0.32 - b.progress * 0.12;
+        ctx.sfx.play(Math.random() < 0.5 ? 'swabRoll' : 'squish', { volume: 0.35 + b.progress * 0.4, rate: 0.85 + b.progress * 0.4, gap: 120 });
+      }
+    } else if (b.progress > 0) {
+      b.progress = Math.max(0, b.progress - dt * 0.05);
+    }
+    b.emerge = smooth(0.45, 1, b.progress) * 0.85;
+    ctx.cueState = { mode: 1, b, progress: b.progress, arrow: 0 };
+    if (b.progress >= 1) this.pop(b);
+  }
+
+  pop(b) {
+    const { ctx } = this;
+    const n = b.normal;
+    if (b.strand) ctx.fx.fling(b.strand, n.clone().multiplyScalar(0.1 * ctx.scale));
+    ctx.fx.burst(b.pos.clone().addScaledVector(n, b.r * 0.6), n, { count: 18, color: 0xf1e3b2, speed: 0.1 * ctx.scale, r: b.r * 0.15, spread: 0.85 });
+    ctx.fx.sparkle(b.pos, n, 14, b.r * 2.6);
+    ctx.sfx.play('popBig', { volume: 1, rate: 0.9 + Math.random() * 0.2, gap: 30 });
+    setTimeout(() => ctx.sfx.play('squish', { volume: 0.45, rate: 1.15, gap: 30 }), 80);
+    ctx.complete(b, b.quality);
+    this.t = null;
+    this.held = false;
+  }
+}
+
+/* ------------------------------------------------------------------ pore strip */
+
+export class StripTool {
+  constructor(ctx) {
+    this.ctx = ctx;
+    this.id = 'strip';
+    this.sheet = null;
+    this.targets = [];
+    this.set = 0;
+    this.peel = 0;
+    this.held = false;
+    this.phase = 'none'; // none | setting | ready | peeling
+    this.lastTick = 0;
+  }
+
+  near(p) {
+    return this.ctx.blemishes.find((b) => !b.done && b.def.id === 'noseCongestion' && b.pos.distanceTo(p) < b.r * 2.2) || null;
+  }
+
+  down() {
+    const { ctx } = this;
+    if (this.phase === 'ready' || this.phase === 'peeling' || this.phase === 'setting') {
+      // press on the strip again: keep setting it, or start peeling
+      if (ctx.hit && this.sheet && ctx.hit.point.distanceTo(this.centre) < this.size * 1.2) {
+        this.held = true;
+        if (this.phase === 'ready') { this.phase = 'peeling'; ctx.sfx.play('stripGrab', { volume: 0.5, gap: 200 }); }
+        return true;
+      }
+      ctx.hint('Peel the strip that is on the nose first.', 'strip-busy');
+      return false;
+    }
+    const b = (ctx.hover && ctx.hover.def.id === 'noseCongestion' && !ctx.hover.done ? ctx.hover : null) || (ctx.hit && this.near(ctx.hit.point));
+    if (!b) {
+      if (ctx.hover && !ctx.hover.done) ctx.wrongTool(ctx.hover);
+      return false;
+    }
+    this.size = Math.max(b.r * 2.6, 0.018 * ctx.scale);
+    this.centre = b.pos.clone();
+    const sheet = new SkinSheet(ctx, b.pos, b.normal, { w: this.size * 1.7, h: this.size * 0.75, sx: 12, sy: 4, map: stripTexture(), map2: stripDotsTexture(Math.floor(b.seed * 1000)) });
+    if (!sheet.ok) { sheet.dispose(); ctx.hint('Put the strip on the nose.', 'strip-place'); return false; }
+    this.sheet = sheet;
+    toolTexture(SHEET_TEXTURES.stripClean).then((t) => { if (t && !sheet.disposed) { sheet.mat.map = t; sheet.mat.needsUpdate = true; } });
+    toolTexture(SHEET_TEXTURES.stripUsed).then((t) => { if (t && !sheet.disposed && sheet.mat2) { sheet.mat2.map = t; sheet.mat2.needsUpdate = true; } });
+    sheet.mat.color.set('#dfe8ea');
+    sheet.mat.transparent = true;
+    sheet.mat.opacity = 0.82;
+    // everything under the strip comes off with it
+    this.targets = ctx.blemishes.filter((x) => !x.done && (x === b || (x.def.tools.includes('strip') && x.pos.distanceTo(b.pos) < this.size * 0.95)));
+    this.targets.forEach((x) => { x.state = 'working'; x.inspected = true; });
+    this.set = 0;
+    this.peel = 0;
+    this.phase = 'setting';
+    this.held = true;
+    ctx.startWork(b);
+    ctx.sfx.play('stripPlace', { volume: 0.7, gap: 150 });
+    ctx.hint('Hold it down until the strip sets.', 'strip-hold');
+    return true;
+  }
+
+  move(dx, dy, speedPx) {
+    if (this.phase !== 'peeling' || !this.held) return;
+    const { ctx } = this;
+    const d = Math.hypot(dx, dy);
+    const up = ctx.upgrade('strip');
+    if (speedPx > 1900 * up.grace) {
+      this.tooFast = (this.tooFast || 0) + d;
+      if (this.tooFast > 60) {
+        this.tooFast = 0;
+        this.targets.forEach((x) => { x.quality = Math.max(0.4, x.quality - 0.15); x.redness = Math.min(1, x.redness + 0.1); });
+        ctx.flashWarn();
+        ctx.mistake('strip', this.targets[0], 'Too fast! Peel the strip off slowly.');
+      }
+      return;
+    }
+    this.peel = Math.min(1, this.peel + (d / 320) * up.speed);
+    const now = performance.now();
+    if (now - this.lastTick > 70) {
+      this.lastTick = now;
+      ctx.sfx.play('stripPeel', { volume: 0.35 + 0.4 * this.peel, rate: 0.85 + Math.random() * 0.3, gap: 60 });
+    }
+    if (this.peel >= 1) this.finish();
+  }
+
+  up() {
+    this.held = false;
+  }
+
+  release() {
+    this.held = false;
+  }
+
+  update(dt) {
+    const { ctx } = this;
+    const sh = this.sheet;
+    if (!sh) return;
+    if (this.phase === 'setting' && this.held) {
+      const up = ctx.upgrade('strip');
+      this.set = Math.min(1, this.set + (dt / 1.4) * up.speed * ctx.prepBonus);
+      sh.mat.color.lerpColors(new THREE.Color('#dfe8ea'), new THREE.Color('#ffffff'), this.set);
+      sh.mat.opacity = 0.82 + 0.18 * this.set;
+      if (this.set >= 1) {
+        this.phase = 'ready';
+        sh.mat.transparent = false;
+        ctx.sfx.play('sparkle', { volume: 0.3, gap: 200 });
+        ctx.hint('Set! Now drag to peel the strip off slowly.', 'strip-ready');
+      }
+    }
+    sh.peel = this.peel;
+    if (sh.mat2) sh.mat2.opacity = smooth(0.05, 0.6, this.peel);
+    for (const b of this.targets) {
+      if (b.done) continue;
+      b.progress = this.set * 0.4 + this.peel * 0.6;
+      b.amount = 1 - smooth(0.1, 1, this.peel);
+    }
+    sh.update(dt);
+    if (this.phase !== 'none' && this.targets[0] && !this.targets[0].done) {
+      ctx.cueState = { mode: 1, b: this.targets[0], progress: this.targets[0].progress, arrow: 0 };
+    }
+  }
+
+  finish() {
+    const { ctx } = this;
+    const sh = this.sheet;
+    sh.peel = 1;
+    sh.flyOff(sh.normal.clone().multiplyScalar(0.12 * ctx.scale).add(new THREE.Vector3(0, 0.05 * ctx.scale, 0)));
+    for (const b of this.targets) {
+      if (b.done) continue;
+      ctx.fx.burst(b.pos, b.normal, { count: 8, color: 0x2a1f19, speed: 0.05 * ctx.scale, r: Math.max(0.0004 * ctx.scale, b.r * 0.06), spread: 0.9 });
+      b.amount = 0;
+      b.residue = 0.3;
+      ctx.complete(b, b.quality);
+    }
+    ctx.fx.sparkle(this.centre, sh.normal, 16, this.size);
+    ctx.sfx.play('stripRip', { volume: 0.9, rate: 0.95 + Math.random() * 0.1, gap: 60 });
+    ctx.react('relief');
+    this.sheet = null;
+    this.targets = [];
+    this.phase = 'none';
+    this.held = false;
+    this.peel = 0;
+    this.set = 0;
+  }
+
+  dispose() {
+    this.sheet?.dispose();
+    this.sheet = null;
+  }
+}
+
+/* ------------------------------------------------------------------ clay mask */
+
+export class MaskTool {
+  constructor(ctx) {
+    this.ctx = ctx;
+    this.id = 'mask';
+    this.held = false;
+    this.mode = 'paint';
+    this.lastPos = new THREE.Vector3();
+    this.cool = 0;
+  }
+
+  cases() {
+    return this.ctx.blemishes.filter((b) => !b.done && b.def.tools.includes('mask'));
+  }
+
+  down() {
+    const { ctx } = this;
+    if (!ctx.hit) return false;
+    const p = ctx.hit.point;
+    const onCase = this.cases().some((b) => b.pos.distanceTo(p) < b.r * 1.8);
+    const onMask = ctx.blobs.some((bl) => bl.kind === 'mask' && bl.pos.distanceTo(p) < bl.r * 1.1);
+    if (!onCase && !onMask) {
+      if (ctx.hover && !ctx.hover.done) ctx.wrongTool(ctx.hover);
+      else ctx.hint('Paint the clay over the congested patches.', 'mask-bare');
+      return false;
+    }
+    const dryHere = ctx.blobs.some((bl) => bl.kind === 'mask' && (bl.dry || 0) >= 1 && bl.pos.distanceTo(p) < bl.r * 1.1);
+    this.mode = dryHere ? 'wipe' : 'paint';
+    this.held = true;
+    this.lastPos.copy(p);
+    ctx.sfx.play(this.mode === 'wipe' ? 'maskWipe' : 'maskDab', { volume: 0.55, gap: 120 });
+    this.loopOn = !!ctx.sfx.loop(this.mode === 'wipe' ? 'maskWipeLoop' : 'maskLoop', { volume: 0.35 });
+    return true;
+  }
+
+  move() {}
+
+  up() {
+    this.held = false;
+    if (this.loopOn) { this.ctx.sfx.stopLoop('maskWipeLoop'); this.ctx.sfx.stopLoop('maskLoop'); }
+    this.loopOn = false;
+  }
+
+  release() {
+    this.up();
+  }
+
+  update(dt) {
+    const { ctx } = this;
+    const s = ctx.scale;
+    const up = ctx.upgrade('mask');
+    // painting and wiping
+    if (this.held && ctx.hit) {
+      const p = ctx.hit.point;
+      const moved = p.distanceTo(this.lastPos);
+      this.lastPos.copy(p);
+      if (this.mode === 'paint') {
+        if (moved > 0.0002 * s || Math.random() < dt * 6) ctx.addBlob('mask', ctx.hit, dt * 2.4 * up.speed, 0.006 * s, 0.013 * s);
+        for (const bl of ctx.blobs) if (bl.kind === 'mask' && bl.dry === undefined) bl.dry = 0;
+      } else {
+        const R = 0.009 * s;
+        for (const bl of ctx.blobs) {
+          if (bl.kind !== 'mask' || (bl.dry || 0) < 1) continue;
+          if (bl.pos.distanceTo(p) < bl.r + R) bl.amount = Math.max(0, bl.amount - dt * (0.6 + moved / (0.004 * s)) * up.speed);
+        }
+        ctx.blobs = ctx.blobs.filter((bl) => !(bl.kind === 'mask' && bl.amount <= 0.02));
+        if (moved > 0.0004 * s && Math.random() < 0.5) ctx.fx.burst(p, ctx.hit.wn, { count: 1, color: 0xc9d1bf, speed: 0.02 * s, r: 0.0005 * s, life: 0.6 });
+      }
+    }
+    // drying: clay that is not being worked dries over a couple of seconds
+    for (const bl of ctx.blobs) {
+      if (bl.kind !== 'mask') continue;
+      if (bl.dry === undefined) bl.dry = 0;
+      const working = this.held && this.mode === 'paint' && ctx.hit && bl.pos.distanceTo(ctx.hit.point) < bl.r * 1.5;
+      if (!working && bl.dry < 1) {
+        bl.dry = Math.min(1, bl.dry + (dt / 2.6) * up.speed);
+        if (bl.dry >= 1 && this.cool <= 0) {
+          this.cool = 4;
+          ctx.hint('The mask is dry. Wipe it off.', 'mask-dry');
+          ctx.sfx.play('sparkle', { volume: 0.25, gap: 300 });
+        }
+      }
+    }
+    this.cool -= dt;
+    // case progress: covered by mask (first half), then wiped clean (second half)
+    for (const b of this.cases()) {
+      const near = ctx.blobs.filter((bl) => bl.kind === 'mask' && bl.pos.distanceTo(b.pos) < bl.r + b.r * 0.6);
+      const cover = Math.min(1, near.reduce((a, bl) => a + bl.amount * (bl.r / b.r) ** 2 * 0.55, 0));
+      if (!b.masked && cover >= 0.95) { b.masked = true; b.state = 'working'; ctx.startWork(b); }
+      if (!b.masked) {
+        b.progress = Math.max(b.progress, cover * 0.45);
+        continue;
+      }
+      const dry = near.length ? near.reduce((a, bl) => a + (bl.dry || 0), 0) / near.length : 1;
+      if (dry >= 1) b.dried = true;
+      if (!b.dried) {
+        b.progress = 0.45 + 0.1 * dry;
+        continue;
+      }
+      // wiped: what is left of the mask on this case
+      const left = Math.min(1, near.reduce((a, bl) => a + bl.amount * (bl.r / b.r) ** 2 * 0.55, 0));
+      b.progress = Math.max(b.progress, 0.55 + 0.45 * (1 - left));
+      b.amount = Math.min(b.amount, Math.max(0, left * 1.2));
+      if (left <= 0.08) {
+        ctx.blobs = ctx.blobs.filter((bl) => !near.includes(bl));
+        b.amount = 0;
+        ctx.fx.sparkle(b.pos, b.normal, 12, b.r * 1.5);
+        ctx.sfx.play('scrubDone', { volume: 0.6, gap: 120 });
+        ctx.complete(b, b.quality);
+      }
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ pimple patch */
+
+export class PatchTool {
+  constructor(ctx) {
+    this.ctx = ctx;
+    this.id = 'patch';
+    this.on = new Map(); // blemish -> { sheet, t, peel }
+    this.peeling = null;
+  }
+
+  down() {
+    const { ctx } = this;
+    const b = ctx.hover;
+    // press on a patch that is already on: peel it
+    for (const [pb, st] of this.on) {
+      if (ctx.hit && ctx.hit.point.distanceTo(pb.pos) < pb.r * 2.6) {
+        if (st.t < 1) { ctx.hint('Give the patch a moment to work.', 'patch-wait'); return false; }
+        this.peeling = pb;
+        ctx.sfx.play('patchGrab', { volume: 0.5, gap: 120 });
+        return true;
+      }
+    }
+    if (!b || b.done || !b.def.tools.includes('patch')) {
+      if (b && !b.done) ctx.wrongTool(b);
+      return false;
+    }
+    const sheet = new SkinSheet(ctx, b.pos, b.normal, { w: b.r * 4.4, h: b.r * 4.4, sx: 6, sy: 6, round: true, map: patchTexture(), map2: gunkTexture(), opacity: 1 });
+    if (!sheet.ok) { sheet.dispose(); return false; }
+    sheet.mat.roughness = 0.25;
+    toolTexture(SHEET_TEXTURES.patchClean).then((t) => { if (t && !sheet.disposed) { sheet.mat.map = t; sheet.mat.needsUpdate = true; } });
+    toolTexture(SHEET_TEXTURES.patchUsed).then((t) => { if (t && !sheet.disposed && sheet.mat2) { sheet.mat2.map = t; sheet.mat2.needsUpdate = true; } });
+    this.on.set(b, { sheet, t: 0 });
+    b.state = 'working';
+    b.inspected = true;
+    ctx.startWork(b);
+    ctx.sfx.play('patchStick', { volume: 0.7, gap: 120 });
+    ctx.hint('Patch on. Wait for it to turn white, then peel it off.', 'patch-on');
+    return false; // a tap sticks it; the camera stays free
+  }
+
+  move(dx, dy) {
+    const b = this.peeling;
+    if (!b) return;
+    const st = this.on.get(b);
+    if (!st) return;
+    st.peel = Math.min(1, (st.peel || 0) + Math.hypot(dx, dy) / 140);
+    if (st.peel >= 1) this.finish(b);
+  }
+
+  up() {
+    const b = this.peeling;
+    if (b) {
+      const st = this.on.get(b);
+      if (st && st.peel < 1) st.peel = Math.max(0, (st.peel || 0) * 0.5);
+    }
+    this.peeling = null;
+  }
+
+  release() {
+    this.peeling = null;
+  }
+
+  update(dt) {
+    const { ctx } = this;
+    for (const [b, st] of this.on) {
+      if (st.t < 1) {
+        st.t = Math.min(1, st.t + (dt / 2.4) * ctx.upgrade('patch').speed * ctx.prepBonus);
+        b.progress = 0.7 * st.t;
+        b.redness = Math.max(b.def.redness * 0.45, b.def.redness * (1 - 0.55 * st.t));
+        b.swell = -0.2 * st.t;
+        if (st.t >= 1) ctx.sfx.play('sparkle', { volume: 0.25, gap: 200 });
+      }
+      st.sheet.mat2.opacity = smooth(0.2, 1, st.t);
+      st.sheet.peel = st.peel || 0;
+      st.sheet.update(dt);
+      if (st.t >= 1 && b !== ctx.hover && Math.random() < dt * 0.5) ctx.fx.sparkle(b.pos, b.normal, 1, b.r * 2);
+    }
+    if (this.peeling) {
+      const b = this.peeling;
+      ctx.cueState = { mode: 1, b, progress: 0.7 + 0.3 * (this.on.get(b)?.peel || 0), arrow: 0 };
+    }
+  }
+
+  finish(b) {
+    const { ctx } = this;
+    const st = this.on.get(b);
+    this.on.delete(b);
+    this.peeling = null;
+    st.sheet.peel = 1;
+    st.sheet.flyOff(b.normal.clone().multiplyScalar(0.1 * ctx.scale).add(new THREE.Vector3(0.02 * ctx.scale, 0.04 * ctx.scale, 0)));
+    b.amount = 0;
+    b.redness = b.def.redness * 0.35;
+    ctx.fx.sparkle(b.pos, b.normal, 10, b.r * 2);
+    ctx.sfx.play('patchPeel', { volume: 0.8, rate: 0.95 + Math.random() * 0.1, gap: 60 });
+    ctx.complete(b, b.quality);
+  }
+
+  dispose() {
+    for (const st of this.on.values()) st.sheet.dispose();
+    this.on.clear();
+  }
+}
+
+function gunkTexture() {
+  const s = 128;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = s;
+  const c = cv.getContext('2d');
+  const grd = c.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s * 0.24);
+  grd.addColorStop(0, 'rgba(250,244,214,1)');
+  grd.addColorStop(0.6, 'rgba(240,226,180,0.95)');
+  grd.addColorStop(1, 'rgba(240,226,180,0)');
+  c.fillStyle = grd;
+  c.beginPath();
+  c.arc(s / 2, s / 2, s * 0.26, 0, Math.PI * 2);
+  c.fill();
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}

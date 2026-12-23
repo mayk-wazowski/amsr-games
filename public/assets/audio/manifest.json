@@ -1,0 +1,5061 @@
+{
+ "generator": "src/game/audio/generator/generate_sounds.py",
+ "sampleRate": 48000,
+ "formats": [
+  "ogg",
+  "mp3"
+ ],
+ "sounds": {
+  "pop": {
+   "category": "asmr",
+   "loop": false,
+   "variants": 12,
+   "description": "Blemish pop: tight wet 'tsk', soft knock and a sticky tail."
+  },
+  "squelch": {
+   "category": "asmr",
+   "loop": false,
+   "variants": 8,
+   "description": "Soft wet squelch after a pop or while gunk comes out."
+  },
+  "squeeze": {
+   "category": "asmr",
+   "loop": false,
+   "variants": 6,
+   "description": "Pressure building: rubbery creak and skin stretch (0.7-1.1 s)."
+  },
+  "squeeze_loop": {
+   "category": "asmr",
+   "loop": true,
+   "variants": 1,
+   "description": "Held pressure loop while the player holds the extractor."
+  },
+  "pop_small": {
+   "category": "asmr",
+   "loop": false,
+   "variants": 8,
+   "description": "Small bright pop for little bumps, milia and pearls."
+  },
+  "pore_tick": {
+   "category": "asmr",
+   "loop": false,
+   "variants": 8,
+   "description": "Micro pop as a single pore clears (vacuum, pore strip)."
+  },
+  "hair_pull": {
+   "category": "asmr",
+   "loop": false,
+   "variants": 5,
+   "description": "Ingrown hair coming free: short zip and tiny snap."
+  },
+  "extract_complete": {
+   "category": "asmr",
+   "loop": false,
+   "variants": 5,
+   "description": "Extraction finished: slurp-release then pop."
+  },
+  "tool_pickup": {
+   "category": "tools",
+   "loop": false,
+   "variants": 4,
+   "description": "Lifting a steel tool from the tray."
+  },
+  "tool_putdown": {
+   "category": "tools",
+   "loop": false,
+   "variants": 4,
+   "description": "Setting a tool down on the steel tray."
+  },
+  "tool_select": {
+   "category": "tools",
+   "loop": false,
+   "variants": 3,
+   "description": "Small metallic ting when choosing a tool."
+  },
+  "vacuum_loop": {
+   "category": "tools",
+   "loop": true,
+   "variants": 1,
+   "description": "Pore vacuum running: smooth airflow through the nozzle, quiet motor. Volume/rate can follow suction."
+  },
+  "vacuum_start": {
+   "category": "tools",
+   "loop": false,
+   "variants": 1,
+   "description": "Vacuum spinning up (play, then start vacuum_loop)."
+  },
+  "vacuum_stop": {
+   "category": "tools",
+   "loop": false,
+   "variants": 1,
+   "description": "Vacuum winding down."
+  },
+  "vacuum_slurp": {
+   "category": "tools",
+   "loop": false,
+   "variants": 8,
+   "description": "Gunk sucked into the nozzle."
+  },
+  "brush_loop": {
+   "category": "cleaning",
+   "loop": true,
+   "variants": 1,
+   "description": "Cleansing brush scrubbing back and forth (wet bristles)."
+  },
+  "brush_stroke": {
+   "category": "cleaning",
+   "loop": false,
+   "variants": 8,
+   "description": "One brush stroke (for short drags)."
+  },
+  "pump": {
+   "category": "tools",
+   "loop": false,
+   "variants": 5,
+   "description": "Product pump bottle press and squirt."
+  },
+  "dab": {
+   "category": "tools",
+   "loop": false,
+   "variants": 10,
+   "description": "Fingertip dab of cream or serum."
+  },
+  "cream_rub": {
+   "category": "tools",
+   "loop": false,
+   "variants": 6,
+   "description": "Spreading cream or serum across the skin."
+  },
+  "foam_loop": {
+   "category": "cleaning",
+   "loop": true,
+   "variants": 1,
+   "description": "Fizzing cleanser foam (tiny bubbles)."
+  },
+  "foam_lather": {
+   "category": "cleaning",
+   "loop": false,
+   "variants": 5,
+   "description": "Working cleanser into a lather."
+  },
+  "foam_wipe": {
+   "category": "cleaning",
+   "loop": false,
+   "variants": 6,
+   "description": "Wiping foam away with a soft pad."
+  },
+  "drip": {
+   "category": "water",
+   "loop": false,
+   "variants": 6,
+   "description": "Single water drop plink."
+  },
+  "splash": {
+   "category": "water",
+   "loop": false,
+   "variants": 3,
+   "description": "Small splash in the basin."
+  },
+  "rinse_loop": {
+   "category": "water",
+   "loop": true,
+   "variants": 1,
+   "description": "Gentle running water / rinse."
+  },
+  "towel_press": {
+   "category": "water",
+   "loop": false,
+   "variants": 8,
+   "description": "Warm towel pressed onto the face."
+  },
+  "towel_lift": {
+   "category": "water",
+   "loop": false,
+   "variants": 6,
+   "description": "Lifting the warm towel away."
+  },
+  "towel_wring": {
+   "category": "water",
+   "loop": false,
+   "variants": 4,
+   "description": "Wringing out a warm towel."
+  },
+  "steam": {
+   "category": "water",
+   "loop": false,
+   "variants": 4,
+   "description": "Warm steam rising off the towel."
+  },
+  "steam_loop": {
+   "category": "water",
+   "loop": true,
+   "variants": 1,
+   "description": "Steady soft steam."
+  },
+  "gunk_ooze": {
+   "category": "asmr",
+   "loop": false,
+   "variants": 6,
+   "description": "Slow, subtle extrusion: viscous creep with fine sticky crackle (hold-to-extract)."
+  },
+  "skin_tap": {
+   "category": "asmr",
+   "loop": false,
+   "variants": 8,
+   "description": "Gentle fingertip tap on the skin (examining, tapping in serum)."
+  },
+  "skin_rub": {
+   "category": "asmr",
+   "loop": false,
+   "variants": 6,
+   "description": "Slow fingertip rub across the skin."
+  },
+  "skin_rub_loop": {
+   "category": "asmr",
+   "loop": true,
+   "variants": 1,
+   "description": "Continuous slow massage rub (hold while massaging)."
+  },
+  "glove_move": {
+   "category": "tools",
+   "loop": false,
+   "variants": 6,
+   "description": "Nitrile glove hand moving close to the mic."
+  },
+  "glove_snap": {
+   "category": "tools",
+   "loop": false,
+   "variants": 3,
+   "description": "Glove cuff snapped on (start of treatment)."
+  },
+  "tweezer_click": {
+   "category": "tools",
+   "loop": false,
+   "variants": 8,
+   "description": "Steel tweezer tips touching."
+  },
+  "tool_tap": {
+   "category": "tools",
+   "loop": false,
+   "variants": 5,
+   "description": "Metal tool tapped lightly on a glass dish / tray."
+  },
+  "cap_open": {
+   "category": "tools",
+   "loop": false,
+   "variants": 4,
+   "description": "Flip-top bottle cap opening."
+  },
+  "cap_close": {
+   "category": "tools",
+   "loop": false,
+   "variants": 4,
+   "description": "Bottle cap snapped shut."
+  },
+  "spray_mist": {
+   "category": "water",
+   "loop": false,
+   "variants": 5,
+   "description": "Facial mist spray: trigger click and a soft 'pssht'."
+  },
+  "cotton_swipe": {
+   "category": "cleaning",
+   "loop": false,
+   "variants": 8,
+   "description": "Cotton pad swiped across the skin."
+  },
+  "serum_drop": {
+   "category": "tools",
+   "loop": false,
+   "variants": 6,
+   "description": "Drop of serum from a glass dropper landing on skin."
+  },
+  "dropper_squeeze": {
+   "category": "tools",
+   "loop": false,
+   "variants": 4,
+   "description": "Squeezing the dropper's rubber bulb."
+  },
+  "towel_pat": {
+   "category": "water",
+   "loop": false,
+   "variants": 5,
+   "description": "Two or three gentle towel pats on the cheeks."
+  },
+  "tweezer_pluck": {
+   "category": "tools",
+   "loop": false,
+   "variants": 6,
+   "description": "Tweezers: grip, short pull, hair comes free with a tiny snap."
+  },
+  "hair_slip": {
+   "category": "tools",
+   "loop": false,
+   "variants": 5,
+   "description": "Tweezers slip off the hair (missed grip)."
+  },
+  "strip_press": {
+   "category": "tools",
+   "loop": false,
+   "variants": 5,
+   "description": "Pore strip pressed on: smooth fingers and soft adhesive grip."
+  },
+  "strip_peel": {
+   "category": "asmr",
+   "loop": false,
+   "variants": 6,
+   "description": "Pore strip peeled off: sticky crackle with little pore pops (1-1.6 s)."
+  },
+  "strip_peel_loop": {
+   "category": "asmr",
+   "loop": true,
+   "variants": 1,
+   "description": "Pore strip peel while dragging; tie volume/rate to drag speed."
+  },
+  "swab_press": {
+   "category": "tools",
+   "loop": false,
+   "variants": 6,
+   "description": "Cotton swab pressed on the skin: soft compress and tiny squish."
+  },
+  "swab_roll": {
+   "category": "tools",
+   "loop": false,
+   "variants": 5,
+   "description": "Cotton swab rolled across the skin."
+  },
+  "mask_brush": {
+   "category": "cleaning",
+   "loop": false,
+   "variants": 6,
+   "description": "Brushing on thick clay mask: dense, creamy, squishy stroke."
+  },
+  "mask_wipe": {
+   "category": "cleaning",
+   "loop": false,
+   "variants": 6,
+   "description": "Wiping clay off with a damp cloth (some end in a soft clean squeak)."
+  },
+  "patch_apply": {
+   "category": "tools",
+   "loop": false,
+   "variants": 4,
+   "description": "Pimple patch: off the backing, pressed on, smoothed."
+  },
+  "patch_peel": {
+   "category": "tools",
+   "loop": false,
+   "variants": 4,
+   "description": "Pimple patch peeled off."
+  },
+  "react_relief_f1": {
+   "category": "reactions",
+   "loop": false,
+   "variants": 3,
+   "description": "Relieved exhale. Voice f1."
+  },
+  "react_relief_f2": {
+   "category": "reactions",
+   "loop": false,
+   "variants": 3,
+   "description": "Relieved exhale. Voice f2."
+  },
+  "react_relief_m1": {
+   "category": "reactions",
+   "loop": false,
+   "variants": 3,
+   "description": "Relieved exhale. Voice m1."
+  },
+  "react_relief_m2": {
+   "category": "reactions",
+   "loop": false,
+   "variants": 3,
+   "description": "Relieved exhale. Voice m2."
+  },
+  "react_content_f1": {
+   "category": "reactions",
+   "loop": false,
+   "variants": 3,
+   "description": "Contented 'mmm'. Voice f1."
+  },
+  "react_content_f2": {
+   "category": "reactions",
+   "loop": false,
+   "variants": 3,
+   "description": "Contented 'mmm'. Voice f2."
+  },
+  "react_content_m1": {
+   "category": "reactions",
+   "loop": false,
+   "variants": 3,
+   "description": "Contented 'mmm'. Voice m1."
+  },
+  "react_content_m2": {
+   "category": "reactions",
+   "loop": false,
+   "variants": 3,
+   "description": "Contented 'mmm'. Voice m2."
+  },
+  "react_approve_f1": {
+   "category": "reactions",
+   "loop": false,
+   "variants": 3,
+   "description": "'Mm-hm' approval. Voice f1."
+  },
+  "react_approve_f2": {
+   "category": "reactions",
+   "loop": false,
+   "variants": 3,
+   "description": "'Mm-hm' approval. Voice f2."
+  },
+  "react_approve_m1": {
+   "category": "reactions",
+   "loop": false,
+   "variants": 3,
+   "description": "'Mm-hm' approval. Voice m1."
+  },
+  "react_approve_m2": {
+   "category": "reactions",
+   "loop": false,
+   "variants": 3,
+   "description": "'Mm-hm' approval. Voice m2."
+  },
+  "react_happy_f1": {
+   "category": "reactions",
+   "loop": false,
+   "variants": 3,
+   "description": "Soft happy chuckle. Voice f1."
+  },
+  "react_happy_f2": {
+   "category": "reactions",
+   "loop": false,
+   "variants": 3,
+   "description": "Soft happy chuckle. Voice f2."
+  },
+  "react_happy_m1": {
+   "category": "reactions",
+   "loop": false,
+   "variants": 3,
+   "description": "Soft happy chuckle. Voice m1."
+  },
+  "react_happy_m2": {
+   "category": "reactions",
+   "loop": false,
+   "variants": 3,
+   "description": "Soft happy chuckle. Voice m2."
+  },
+  "react_wince_f1": {
+   "category": "reactions",
+   "loop": false,
+   "variants": 3,
+   "description": "Sharp hiss through the teeth (a little sting). Voice f1."
+  },
+  "react_wince_f2": {
+   "category": "reactions",
+   "loop": false,
+   "variants": 3,
+   "description": "Sharp hiss through the teeth (a little sting). Voice f2."
+  },
+  "react_wince_m1": {
+   "category": "reactions",
+   "loop": false,
+   "variants": 3,
+   "description": "Sharp hiss through the teeth (a little sting). Voice m1."
+  },
+  "react_wince_m2": {
+   "category": "reactions",
+   "loop": false,
+   "variants": 3,
+   "description": "Sharp hiss through the teeth (a little sting). Voice m2."
+  },
+  "react_breath_f1": {
+   "category": "reactions",
+   "loop": false,
+   "variants": 3,
+   "description": "Calm relaxed inhale. Voice f1."
+  },
+  "react_breath_f2": {
+   "category": "reactions",
+   "loop": false,
+   "variants": 3,
+   "description": "Calm relaxed inhale. Voice f2."
+  },
+  "react_breath_m1": {
+   "category": "reactions",
+   "loop": false,
+   "variants": 3,
+   "description": "Calm relaxed inhale. Voice m1."
+  },
+  "react_breath_m2": {
+   "category": "reactions",
+   "loop": false,
+   "variants": 3,
+   "description": "Calm relaxed inhale. Voice m2."
+  },
+  "react_ouch_f1": {
+   "category": "reactions",
+   "loop": false,
+   "variants": 4,
+   "description": "Pained 'ah!', 'ow' or 'ouch' when a sensitive spot (eyes, lips) is touched. Voice f1."
+  },
+  "react_ouch_f2": {
+   "category": "reactions",
+   "loop": false,
+   "variants": 4,
+   "description": "Pained 'ah!', 'ow' or 'ouch' when a sensitive spot (eyes, lips) is touched. Voice f2."
+  },
+  "react_ouch_m1": {
+   "category": "reactions",
+   "loop": false,
+   "variants": 4,
+   "description": "Pained 'ah!', 'ow' or 'ouch' when a sensitive spot (eyes, lips) is touched. Voice m1."
+  },
+  "react_ouch_m2": {
+   "category": "reactions",
+   "loop": false,
+   "variants": 4,
+   "description": "Pained 'ah!', 'ow' or 'ouch' when a sensitive spot (eyes, lips) is touched. Voice m2."
+  },
+  "react_annoyed_f1": {
+   "category": "reactions",
+   "loop": false,
+   "variants": 4,
+   "description": "Mild protest on repeated pokes: 'hey' or a disapproving 'mm-mm'. Voice f1."
+  },
+  "react_annoyed_f2": {
+   "category": "reactions",
+   "loop": false,
+   "variants": 4,
+   "description": "Mild protest on repeated pokes: 'hey' or a disapproving 'mm-mm'. Voice f2."
+  },
+  "react_annoyed_m1": {
+   "category": "reactions",
+   "loop": false,
+   "variants": 4,
+   "description": "Mild protest on repeated pokes: 'hey' or a disapproving 'mm-mm'. Voice m1."
+  },
+  "react_annoyed_m2": {
+   "category": "reactions",
+   "loop": false,
+   "variants": 4,
+   "description": "Mild protest on repeated pokes: 'hey' or a disapproving 'mm-mm'. Voice m2."
+  },
+  "ui_click": {
+   "category": "ui",
+   "loop": false,
+   "variants": 4,
+   "description": "Button click."
+  },
+  "ui_hover": {
+   "category": "ui",
+   "loop": false,
+   "variants": 3,
+   "description": "Very soft hover tick."
+  },
+  "ui_confirm": {
+   "category": "ui",
+   "loop": false,
+   "variants": 2,
+   "description": "Confirm / start."
+  },
+  "ui_back": {
+   "category": "ui",
+   "loop": false,
+   "variants": 2,
+   "description": "Back / cancel."
+  },
+  "ui_error": {
+   "category": "ui",
+   "loop": false,
+   "variants": 2,
+   "description": "Gentle 'not allowed'."
+  },
+  "ui_toggle_on": {
+   "category": "ui",
+   "loop": false,
+   "variants": 1,
+   "description": "Toggle switched on."
+  },
+  "ui_toggle_off": {
+   "category": "ui",
+   "loop": false,
+   "variants": 1,
+   "description": "Toggle switched off."
+  },
+  "ui_open": {
+   "category": "ui",
+   "loop": false,
+   "variants": 2,
+   "description": "Panel / menu opens (soft whoosh)."
+  },
+  "ui_close": {
+   "category": "ui",
+   "loop": false,
+   "variants": 2,
+   "description": "Panel / menu closes."
+  },
+  "ui_type": {
+   "category": "ui",
+   "loop": false,
+   "variants": 4,
+   "description": "Typing tick for text fields."
+  },
+  "mistake": {
+   "category": "ui",
+   "loop": false,
+   "variants": 2,
+   "description": "Careful! An invalid treatment action."
+  },
+  "success_chime": {
+   "category": "ui",
+   "loop": false,
+   "variants": 3,
+   "description": "Blemish finished."
+  },
+  "sparkle": {
+   "category": "ui",
+   "loop": false,
+   "variants": 3,
+   "description": "Clean, fresh skin shimmer (area finished cleaning)."
+  },
+  "stage_complete": {
+   "category": "ui",
+   "loop": false,
+   "variants": 1,
+   "description": "A treatment stage is complete."
+  },
+  "treatment_complete": {
+   "category": "ui",
+   "loop": false,
+   "variants": 1,
+   "description": "Whole treatment complete."
+  },
+  "star_1": {
+   "category": "ui",
+   "loop": false,
+   "variants": 1,
+   "description": "First star on the results screen."
+  },
+  "star_2": {
+   "category": "ui",
+   "loop": false,
+   "variants": 1,
+   "description": "Second star."
+  },
+  "star_3": {
+   "category": "ui",
+   "loop": false,
+   "variants": 1,
+   "description": "Third star."
+  },
+  "coin": {
+   "category": "ui",
+   "loop": false,
+   "variants": 3,
+   "description": "Coin gained (fine to call repeatedly while counting)."
+  },
+  "xp_tick": {
+   "category": "ui",
+   "loop": false,
+   "variants": 2,
+   "description": "XP bar tick."
+  },
+  "level_up": {
+   "category": "ui",
+   "loop": false,
+   "variants": 1,
+   "description": "Level up fanfare."
+  },
+  "purchase": {
+   "category": "ui",
+   "loop": false,
+   "variants": 1,
+   "description": "Shop purchase."
+  },
+  "amb_spa": {
+   "category": "ambience",
+   "loop": true,
+   "variants": 1,
+   "description": "Spa room: fountain trickle, room tone, distant wind chimes (48 s)."
+  },
+  "amb_treatment": {
+   "category": "ambience",
+   "loop": true,
+   "variants": 1,
+   "description": "Quiet clinic tone for treatment (20 s)."
+  },
+  "music_spa": {
+   "category": "music",
+   "loop": true,
+   "variants": 1,
+   "description": "Calm spa track, 72 BPM (menus, examination).",
+   "title": "Still Water"
+  },
+  "music_lofi": {
+   "category": "music",
+   "loop": true,
+   "variants": 1,
+   "description": "Mellow lo-fi beat, 78 BPM (treatment, sandbox).",
+   "title": "Clean Slate Lo-fi"
+  },
+  "music_results": {
+   "category": "music",
+   "loop": true,
+   "variants": 1,
+   "description": "Light happy loop for the results / shop screens.",
+   "title": "Glow Up"
+  }
+ },
+ "files": [
+  {
+   "id": "amb_spa",
+   "file": "ambience/amb_spa_01",
+   "seconds": 48.0,
+   "channels": 2,
+   "lufs": -32.0,
+   "truePeakDb": -10.94,
+   "limitedDb": 0.0,
+   "seam": 0.21419769609072703
+  },
+  {
+   "id": "amb_treatment",
+   "file": "ambience/amb_treatment_01",
+   "seconds": 20.0,
+   "channels": 2,
+   "lufs": -36.0,
+   "truePeakDb": -20.53,
+   "limitedDb": 0.0,
+   "seam": 0.34570690540510934
+  },
+  {
+   "id": "extract_complete",
+   "file": "asmr/extract_complete_01",
+   "seconds": 0.52,
+   "channels": 1,
+   "lufs": -18.0,
+   "truePeakDb": -3.21,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "extract_complete",
+   "file": "asmr/extract_complete_02",
+   "seconds": 0.571,
+   "channels": 1,
+   "lufs": -18.0,
+   "truePeakDb": -2.51,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "extract_complete",
+   "file": "asmr/extract_complete_03",
+   "seconds": 0.535,
+   "channels": 1,
+   "lufs": -18.0,
+   "truePeakDb": -3.11,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "extract_complete",
+   "file": "asmr/extract_complete_04",
+   "seconds": 0.537,
+   "channels": 1,
+   "lufs": -18.1,
+   "truePeakDb": -1.49,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "extract_complete",
+   "file": "asmr/extract_complete_05",
+   "seconds": 0.53,
+   "channels": 1,
+   "lufs": -18.1,
+   "truePeakDb": -1.49,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "gunk_ooze",
+   "file": "asmr/gunk_ooze_01",
+   "seconds": 0.937,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -10.69,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "gunk_ooze",
+   "file": "asmr/gunk_ooze_02",
+   "seconds": 1.291,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -11.37,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "gunk_ooze",
+   "file": "asmr/gunk_ooze_03",
+   "seconds": 1.27,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -11.08,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "gunk_ooze",
+   "file": "asmr/gunk_ooze_04",
+   "seconds": 1.211,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -9.85,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "gunk_ooze",
+   "file": "asmr/gunk_ooze_05",
+   "seconds": 1.146,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -11.81,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "gunk_ooze",
+   "file": "asmr/gunk_ooze_06",
+   "seconds": 1.271,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -12.26,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "hair_pull",
+   "file": "asmr/hair_pull_01",
+   "seconds": 0.147,
+   "channels": 1,
+   "lufs": -28.0,
+   "truePeakDb": -1.0,
+   "limitedDb": -10.7,
+   "seam": null
+  },
+  {
+   "id": "hair_pull",
+   "file": "asmr/hair_pull_02",
+   "seconds": 0.144,
+   "channels": 1,
+   "lufs": -28.2,
+   "truePeakDb": -1.0,
+   "limitedDb": -10.6,
+   "seam": null
+  },
+  {
+   "id": "hair_pull",
+   "file": "asmr/hair_pull_03",
+   "seconds": 0.157,
+   "channels": 1,
+   "lufs": -26.7,
+   "truePeakDb": -1.0,
+   "limitedDb": -9.2,
+   "seam": null
+  },
+  {
+   "id": "hair_pull",
+   "file": "asmr/hair_pull_04",
+   "seconds": 0.165,
+   "channels": 1,
+   "lufs": -27.4,
+   "truePeakDb": -1.0,
+   "limitedDb": -9.6,
+   "seam": null
+  },
+  {
+   "id": "hair_pull",
+   "file": "asmr/hair_pull_05",
+   "seconds": 0.143,
+   "channels": 1,
+   "lufs": -28.1,
+   "truePeakDb": -1.0,
+   "limitedDb": -10.6,
+   "seam": null
+  },
+  {
+   "id": "pop",
+   "file": "asmr/pop_01",
+   "seconds": 0.198,
+   "channels": 1,
+   "lufs": -26.6,
+   "truePeakDb": -1.0,
+   "limitedDb": -11.1,
+   "seam": null
+  },
+  {
+   "id": "pop",
+   "file": "asmr/pop_02",
+   "seconds": 0.172,
+   "channels": 1,
+   "lufs": -25.9,
+   "truePeakDb": -1.0,
+   "limitedDb": -10.8,
+   "seam": null
+  },
+  {
+   "id": "pop",
+   "file": "asmr/pop_03",
+   "seconds": 0.195,
+   "channels": 1,
+   "lufs": -21.8,
+   "truePeakDb": -1.0,
+   "limitedDb": -6.4,
+   "seam": null
+  },
+  {
+   "id": "pop",
+   "file": "asmr/pop_04",
+   "seconds": 0.212,
+   "channels": 1,
+   "lufs": -21.5,
+   "truePeakDb": -1.0,
+   "limitedDb": -6.8,
+   "seam": null
+  },
+  {
+   "id": "pop",
+   "file": "asmr/pop_05",
+   "seconds": 0.183,
+   "channels": 1,
+   "lufs": -23.7,
+   "truePeakDb": -1.0,
+   "limitedDb": -8.5,
+   "seam": null
+  },
+  {
+   "id": "pop",
+   "file": "asmr/pop_06",
+   "seconds": 0.193,
+   "channels": 1,
+   "lufs": -23.8,
+   "truePeakDb": -1.0,
+   "limitedDb": -8.5,
+   "seam": null
+  },
+  {
+   "id": "pop",
+   "file": "asmr/pop_07",
+   "seconds": 0.177,
+   "channels": 1,
+   "lufs": -22.6,
+   "truePeakDb": -1.0,
+   "limitedDb": -7.9,
+   "seam": null
+  },
+  {
+   "id": "pop",
+   "file": "asmr/pop_08",
+   "seconds": 0.202,
+   "channels": 1,
+   "lufs": -20.4,
+   "truePeakDb": -1.27,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "pop",
+   "file": "asmr/pop_09",
+   "seconds": 0.189,
+   "channels": 1,
+   "lufs": -23.2,
+   "truePeakDb": -1.0,
+   "limitedDb": -8.4,
+   "seam": null
+  },
+  {
+   "id": "pop",
+   "file": "asmr/pop_10",
+   "seconds": 0.166,
+   "channels": 1,
+   "lufs": -23.6,
+   "truePeakDb": -1.0,
+   "limitedDb": -8.2,
+   "seam": null
+  },
+  {
+   "id": "pop",
+   "file": "asmr/pop_11",
+   "seconds": 0.198,
+   "channels": 1,
+   "lufs": -24.4,
+   "truePeakDb": -1.0,
+   "limitedDb": -9.1,
+   "seam": null
+  },
+  {
+   "id": "pop",
+   "file": "asmr/pop_12",
+   "seconds": 0.188,
+   "channels": 1,
+   "lufs": -21.5,
+   "truePeakDb": -1.0,
+   "limitedDb": -6.6,
+   "seam": null
+  },
+  {
+   "id": "pop_small",
+   "file": "asmr/pop_small_01",
+   "seconds": 0.151,
+   "channels": 1,
+   "lufs": -26.1,
+   "truePeakDb": -1.0,
+   "limitedDb": -7.8,
+   "seam": null
+  },
+  {
+   "id": "pop_small",
+   "file": "asmr/pop_small_02",
+   "seconds": 0.154,
+   "channels": 1,
+   "lufs": -26.7,
+   "truePeakDb": -1.0,
+   "limitedDb": -8.4,
+   "seam": null
+  },
+  {
+   "id": "pop_small",
+   "file": "asmr/pop_small_03",
+   "seconds": 0.145,
+   "channels": 1,
+   "lufs": -29.0,
+   "truePeakDb": -1.0,
+   "limitedDb": -9.3,
+   "seam": null
+  },
+  {
+   "id": "pop_small",
+   "file": "asmr/pop_small_04",
+   "seconds": 0.16,
+   "channels": 1,
+   "lufs": -26.6,
+   "truePeakDb": -1.0,
+   "limitedDb": -8.2,
+   "seam": null
+  },
+  {
+   "id": "pop_small",
+   "file": "asmr/pop_small_05",
+   "seconds": 0.146,
+   "channels": 1,
+   "lufs": -26.7,
+   "truePeakDb": -1.0,
+   "limitedDb": -8.2,
+   "seam": null
+  },
+  {
+   "id": "pop_small",
+   "file": "asmr/pop_small_06",
+   "seconds": 0.161,
+   "channels": 1,
+   "lufs": -27.8,
+   "truePeakDb": -1.0,
+   "limitedDb": -9.1,
+   "seam": null
+  },
+  {
+   "id": "pop_small",
+   "file": "asmr/pop_small_07",
+   "seconds": 0.143,
+   "channels": 1,
+   "lufs": -26.4,
+   "truePeakDb": -1.0,
+   "limitedDb": -7.6,
+   "seam": null
+  },
+  {
+   "id": "pop_small",
+   "file": "asmr/pop_small_08",
+   "seconds": 0.141,
+   "channels": 1,
+   "lufs": -29.7,
+   "truePeakDb": -1.0,
+   "limitedDb": -10.7,
+   "seam": null
+  },
+  {
+   "id": "pore_tick",
+   "file": "asmr/pore_tick_01",
+   "seconds": 0.083,
+   "channels": 1,
+   "lufs": -36.3,
+   "truePeakDb": -8.0,
+   "limitedDb": -9.2,
+   "seam": null
+  },
+  {
+   "id": "pore_tick",
+   "file": "asmr/pore_tick_02",
+   "seconds": 0.049,
+   "channels": 1,
+   "lufs": -40.8,
+   "truePeakDb": -8.0,
+   "limitedDb": -9.8,
+   "seam": null
+  },
+  {
+   "id": "pore_tick",
+   "file": "asmr/pore_tick_03",
+   "seconds": 0.055,
+   "channels": 1,
+   "lufs": -39.3,
+   "truePeakDb": -8.0,
+   "limitedDb": -9.8,
+   "seam": null
+  },
+  {
+   "id": "pore_tick",
+   "file": "asmr/pore_tick_04",
+   "seconds": 0.055,
+   "channels": 1,
+   "lufs": -39.6,
+   "truePeakDb": -8.0,
+   "limitedDb": -9.8,
+   "seam": null
+  },
+  {
+   "id": "pore_tick",
+   "file": "asmr/pore_tick_05",
+   "seconds": 0.058,
+   "channels": 1,
+   "lufs": -39.4,
+   "truePeakDb": -8.0,
+   "limitedDb": -9.8,
+   "seam": null
+  },
+  {
+   "id": "pore_tick",
+   "file": "asmr/pore_tick_06",
+   "seconds": 0.052,
+   "channels": 1,
+   "lufs": -40.6,
+   "truePeakDb": -8.0,
+   "limitedDb": -9.8,
+   "seam": null
+  },
+  {
+   "id": "pore_tick",
+   "file": "asmr/pore_tick_07",
+   "seconds": 0.07,
+   "channels": 1,
+   "lufs": -39.5,
+   "truePeakDb": -8.0,
+   "limitedDb": -9.8,
+   "seam": null
+  },
+  {
+   "id": "pore_tick",
+   "file": "asmr/pore_tick_08",
+   "seconds": 0.05,
+   "channels": 1,
+   "lufs": -39.7,
+   "truePeakDb": -8.0,
+   "limitedDb": -9.8,
+   "seam": null
+  },
+  {
+   "id": "skin_rub",
+   "file": "asmr/skin_rub_01",
+   "seconds": 0.592,
+   "channels": 1,
+   "lufs": -27.0,
+   "truePeakDb": -12.59,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "skin_rub",
+   "file": "asmr/skin_rub_02",
+   "seconds": 0.858,
+   "channels": 1,
+   "lufs": -27.0,
+   "truePeakDb": -15.39,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "skin_rub",
+   "file": "asmr/skin_rub_03",
+   "seconds": 0.61,
+   "channels": 1,
+   "lufs": -27.0,
+   "truePeakDb": -14.3,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "skin_rub",
+   "file": "asmr/skin_rub_04",
+   "seconds": 0.703,
+   "channels": 1,
+   "lufs": -27.0,
+   "truePeakDb": -13.28,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "skin_rub",
+   "file": "asmr/skin_rub_05",
+   "seconds": 0.671,
+   "channels": 1,
+   "lufs": -27.0,
+   "truePeakDb": -13.65,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "skin_rub",
+   "file": "asmr/skin_rub_06",
+   "seconds": 0.777,
+   "channels": 1,
+   "lufs": -27.0,
+   "truePeakDb": -15.32,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "skin_rub_loop",
+   "file": "asmr/skin_rub_loop_01",
+   "seconds": 4.0,
+   "channels": 1,
+   "lufs": -29.0,
+   "truePeakDb": -13.29,
+   "limitedDb": 0.0,
+   "seam": 0.010253566653418743
+  },
+  {
+   "id": "skin_tap",
+   "file": "asmr/skin_tap_01",
+   "seconds": 0.122,
+   "channels": 1,
+   "lufs": -29.3,
+   "truePeakDb": -7.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "skin_tap",
+   "file": "asmr/skin_tap_02",
+   "seconds": 0.112,
+   "channels": 1,
+   "lufs": -32.3,
+   "truePeakDb": -7.0,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "skin_tap",
+   "file": "asmr/skin_tap_03",
+   "seconds": 0.123,
+   "channels": 1,
+   "lufs": -28.4,
+   "truePeakDb": -7.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "skin_tap",
+   "file": "asmr/skin_tap_04",
+   "seconds": 0.131,
+   "channels": 1,
+   "lufs": -28.5,
+   "truePeakDb": -7.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "skin_tap",
+   "file": "asmr/skin_tap_05",
+   "seconds": 0.12,
+   "channels": 1,
+   "lufs": -31.8,
+   "truePeakDb": -7.0,
+   "limitedDb": -5.9,
+   "seam": null
+  },
+  {
+   "id": "skin_tap",
+   "file": "asmr/skin_tap_06",
+   "seconds": 0.115,
+   "channels": 1,
+   "lufs": -32.0,
+   "truePeakDb": -7.0,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "skin_tap",
+   "file": "asmr/skin_tap_07",
+   "seconds": 0.121,
+   "channels": 1,
+   "lufs": -32.0,
+   "truePeakDb": -7.0,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "skin_tap",
+   "file": "asmr/skin_tap_08",
+   "seconds": 0.122,
+   "channels": 1,
+   "lufs": -31.7,
+   "truePeakDb": -7.0,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "squeeze",
+   "file": "asmr/squeeze_01",
+   "seconds": 0.966,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -12.43,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "squeeze",
+   "file": "asmr/squeeze_02",
+   "seconds": 0.851,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -12.53,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "squeeze",
+   "file": "asmr/squeeze_03",
+   "seconds": 1.129,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -12.24,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "squeeze",
+   "file": "asmr/squeeze_04",
+   "seconds": 1.082,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -11.81,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "squeeze",
+   "file": "asmr/squeeze_05",
+   "seconds": 1.017,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -12.01,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "squeeze",
+   "file": "asmr/squeeze_06",
+   "seconds": 0.931,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -12.07,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "squeeze_loop",
+   "file": "asmr/squeeze_loop_01",
+   "seconds": 4.0,
+   "channels": 1,
+   "lufs": -27.0,
+   "truePeakDb": -12.67,
+   "limitedDb": 0.0,
+   "seam": 0.1143699764339369
+  },
+  {
+   "id": "squelch",
+   "file": "asmr/squelch_01",
+   "seconds": 0.495,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -7.94,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "squelch",
+   "file": "asmr/squelch_02",
+   "seconds": 0.481,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -6.87,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "squelch",
+   "file": "asmr/squelch_03",
+   "seconds": 0.403,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -6.61,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "squelch",
+   "file": "asmr/squelch_04",
+   "seconds": 0.471,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -5.74,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "squelch",
+   "file": "asmr/squelch_05",
+   "seconds": 0.421,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -8.21,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "squelch",
+   "file": "asmr/squelch_06",
+   "seconds": 0.451,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -7.06,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "squelch",
+   "file": "asmr/squelch_07",
+   "seconds": 0.463,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -7.93,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "squelch",
+   "file": "asmr/squelch_08",
+   "seconds": 0.43,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -6.67,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "strip_peel",
+   "file": "asmr/strip_peel_01",
+   "seconds": 1.456,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -7.47,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "strip_peel",
+   "file": "asmr/strip_peel_02",
+   "seconds": 1.332,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -8.46,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "strip_peel",
+   "file": "asmr/strip_peel_03",
+   "seconds": 1.349,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -7.56,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "strip_peel",
+   "file": "asmr/strip_peel_04",
+   "seconds": 1.132,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -8.82,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "strip_peel",
+   "file": "asmr/strip_peel_05",
+   "seconds": 1.652,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -8.84,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "strip_peel",
+   "file": "asmr/strip_peel_06",
+   "seconds": 1.332,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -7.23,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "strip_peel_loop",
+   "file": "asmr/strip_peel_loop_01",
+   "seconds": 3.0,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -9.46,
+   "limitedDb": 0.0,
+   "seam": 0.33087485118114707
+  },
+  {
+   "id": "brush_loop",
+   "file": "cleaning/brush_loop_01",
+   "seconds": 4.0,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -9.05,
+   "limitedDb": 0.0,
+   "seam": 0.023711739957057974
+  },
+  {
+   "id": "brush_stroke",
+   "file": "cleaning/brush_stroke_01",
+   "seconds": 0.456,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -9.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "brush_stroke",
+   "file": "cleaning/brush_stroke_02",
+   "seconds": 0.455,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -10.97,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "brush_stroke",
+   "file": "cleaning/brush_stroke_03",
+   "seconds": 0.416,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -11.01,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "brush_stroke",
+   "file": "cleaning/brush_stroke_04",
+   "seconds": 0.483,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -8.66,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "brush_stroke",
+   "file": "cleaning/brush_stroke_05",
+   "seconds": 0.44,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -10.62,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "brush_stroke",
+   "file": "cleaning/brush_stroke_06",
+   "seconds": 0.458,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -8.94,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "brush_stroke",
+   "file": "cleaning/brush_stroke_07",
+   "seconds": 0.477,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -10.87,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "brush_stroke",
+   "file": "cleaning/brush_stroke_08",
+   "seconds": 0.392,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -9.65,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "cotton_swipe",
+   "file": "cleaning/cotton_swipe_01",
+   "seconds": 0.477,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -10.88,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "cotton_swipe",
+   "file": "cleaning/cotton_swipe_02",
+   "seconds": 0.496,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -11.79,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "cotton_swipe",
+   "file": "cleaning/cotton_swipe_03",
+   "seconds": 0.443,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -11.26,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "cotton_swipe",
+   "file": "cleaning/cotton_swipe_04",
+   "seconds": 0.479,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -12.31,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "cotton_swipe",
+   "file": "cleaning/cotton_swipe_05",
+   "seconds": 0.528,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -11.4,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "cotton_swipe",
+   "file": "cleaning/cotton_swipe_06",
+   "seconds": 0.428,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -10.64,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "cotton_swipe",
+   "file": "cleaning/cotton_swipe_07",
+   "seconds": 0.51,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -12.04,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "cotton_swipe",
+   "file": "cleaning/cotton_swipe_08",
+   "seconds": 0.446,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -9.71,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "foam_lather",
+   "file": "cleaning/foam_lather_01",
+   "seconds": 1.113,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -9.41,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "foam_lather",
+   "file": "cleaning/foam_lather_02",
+   "seconds": 0.932,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -8.12,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "foam_lather",
+   "file": "cleaning/foam_lather_03",
+   "seconds": 0.85,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -8.01,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "foam_lather",
+   "file": "cleaning/foam_lather_04",
+   "seconds": 0.927,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -9.43,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "foam_lather",
+   "file": "cleaning/foam_lather_05",
+   "seconds": 0.9,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -7.07,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "foam_loop",
+   "file": "cleaning/foam_loop_01",
+   "seconds": 4.0,
+   "channels": 1,
+   "lufs": -30.0,
+   "truePeakDb": -10.12,
+   "limitedDb": 0.0,
+   "seam": 0.045454888916858234
+  },
+  {
+   "id": "foam_wipe",
+   "file": "cleaning/foam_wipe_01",
+   "seconds": 0.507,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -10.11,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "foam_wipe",
+   "file": "cleaning/foam_wipe_02",
+   "seconds": 0.467,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -10.47,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "foam_wipe",
+   "file": "cleaning/foam_wipe_03",
+   "seconds": 0.447,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -10.52,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "foam_wipe",
+   "file": "cleaning/foam_wipe_04",
+   "seconds": 0.492,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -9.76,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "foam_wipe",
+   "file": "cleaning/foam_wipe_05",
+   "seconds": 0.416,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -9.52,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "foam_wipe",
+   "file": "cleaning/foam_wipe_06",
+   "seconds": 0.375,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -8.42,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "mask_brush",
+   "file": "cleaning/mask_brush_01",
+   "seconds": 0.795,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -11.11,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "mask_brush",
+   "file": "cleaning/mask_brush_02",
+   "seconds": 0.623,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -9.63,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "mask_brush",
+   "file": "cleaning/mask_brush_03",
+   "seconds": 0.639,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -11.93,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "mask_brush",
+   "file": "cleaning/mask_brush_04",
+   "seconds": 0.577,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -6.7,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "mask_brush",
+   "file": "cleaning/mask_brush_05",
+   "seconds": 0.638,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -11.36,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "mask_brush",
+   "file": "cleaning/mask_brush_06",
+   "seconds": 0.717,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -9.74,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "mask_wipe",
+   "file": "cleaning/mask_wipe_01",
+   "seconds": 0.573,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -8.79,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "mask_wipe",
+   "file": "cleaning/mask_wipe_02",
+   "seconds": 0.569,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -10.73,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "mask_wipe",
+   "file": "cleaning/mask_wipe_03",
+   "seconds": 0.529,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -9.24,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "mask_wipe",
+   "file": "cleaning/mask_wipe_04",
+   "seconds": 0.612,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -9.59,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "mask_wipe",
+   "file": "cleaning/mask_wipe_05",
+   "seconds": 0.587,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -11.17,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "mask_wipe",
+   "file": "cleaning/mask_wipe_06",
+   "seconds": 0.594,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -11.18,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "music_lofi",
+   "file": "music/music_lofi_01",
+   "seconds": 49.231,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -13.25,
+   "limitedDb": 0.0,
+   "seam": 0.009739347814770203
+  },
+  {
+   "id": "music_results",
+   "file": "music/music_results_01",
+   "seconds": 21.333,
+   "channels": 2,
+   "lufs": -25.0,
+   "truePeakDb": -14.75,
+   "limitedDb": 0.0,
+   "seam": 0.009125895222854126
+  },
+  {
+   "id": "music_spa",
+   "file": "music/music_spa_01",
+   "seconds": 53.333,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -13.43,
+   "limitedDb": 0.0,
+   "seam": 0.055899560577671537
+  },
+  {
+   "id": "react_annoyed_f1",
+   "file": "reactions/react_annoyed_f1_01",
+   "seconds": 0.65,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -12.83,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_annoyed_f1",
+   "file": "reactions/react_annoyed_f1_02",
+   "seconds": 0.588,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -12.22,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_annoyed_f1",
+   "file": "reactions/react_annoyed_f1_03",
+   "seconds": 0.733,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -14.09,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_annoyed_f1",
+   "file": "reactions/react_annoyed_f1_04",
+   "seconds": 0.594,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -12.3,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_annoyed_f2",
+   "file": "reactions/react_annoyed_f2_01",
+   "seconds": 0.619,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -11.12,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_annoyed_f2",
+   "file": "reactions/react_annoyed_f2_02",
+   "seconds": 0.703,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -13.1,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_annoyed_f2",
+   "file": "reactions/react_annoyed_f2_03",
+   "seconds": 0.616,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -11.2,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_annoyed_f2",
+   "file": "reactions/react_annoyed_f2_04",
+   "seconds": 0.723,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -13.31,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_annoyed_m1",
+   "file": "reactions/react_annoyed_m1_01",
+   "seconds": 0.735,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -12.49,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_annoyed_m1",
+   "file": "reactions/react_annoyed_m1_02",
+   "seconds": 0.705,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -12.29,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_annoyed_m1",
+   "file": "reactions/react_annoyed_m1_03",
+   "seconds": 0.735,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -11.92,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_annoyed_m1",
+   "file": "reactions/react_annoyed_m1_04",
+   "seconds": 0.698,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -11.7,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_annoyed_m2",
+   "file": "reactions/react_annoyed_m2_01",
+   "seconds": 0.79,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -10.57,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_annoyed_m2",
+   "file": "reactions/react_annoyed_m2_02",
+   "seconds": 0.636,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -10.1,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_annoyed_m2",
+   "file": "reactions/react_annoyed_m2_03",
+   "seconds": 0.629,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -10.18,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_annoyed_m2",
+   "file": "reactions/react_annoyed_m2_04",
+   "seconds": 0.707,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -10.71,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_approve_f1",
+   "file": "reactions/react_approve_f1_01",
+   "seconds": 0.96,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -15.54,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_approve_f1",
+   "file": "reactions/react_approve_f1_02",
+   "seconds": 0.905,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -15.45,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_approve_f1",
+   "file": "reactions/react_approve_f1_03",
+   "seconds": 0.875,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -16.22,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_approve_f2",
+   "file": "reactions/react_approve_f2_01",
+   "seconds": 0.846,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -14.82,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_approve_f2",
+   "file": "reactions/react_approve_f2_02",
+   "seconds": 0.895,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -15.46,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_approve_f2",
+   "file": "reactions/react_approve_f2_03",
+   "seconds": 0.864,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -14.49,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_approve_m1",
+   "file": "reactions/react_approve_m1_01",
+   "seconds": 0.897,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -14.23,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_approve_m1",
+   "file": "reactions/react_approve_m1_02",
+   "seconds": 0.939,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -13.84,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_approve_m1",
+   "file": "reactions/react_approve_m1_03",
+   "seconds": 0.867,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -13.75,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_approve_m2",
+   "file": "reactions/react_approve_m2_01",
+   "seconds": 0.895,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -12.91,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_approve_m2",
+   "file": "reactions/react_approve_m2_02",
+   "seconds": 0.897,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -12.43,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_approve_m2",
+   "file": "reactions/react_approve_m2_03",
+   "seconds": 0.872,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -12.95,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_breath_f1",
+   "file": "reactions/react_breath_f1_01",
+   "seconds": 1.092,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -15.59,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_breath_f1",
+   "file": "reactions/react_breath_f1_02",
+   "seconds": 1.263,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -15.32,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_breath_f1",
+   "file": "reactions/react_breath_f1_03",
+   "seconds": 1.252,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -14.77,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_breath_f2",
+   "file": "reactions/react_breath_f2_01",
+   "seconds": 1.194,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -15.11,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_breath_f2",
+   "file": "reactions/react_breath_f2_02",
+   "seconds": 1.131,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -15.2,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_breath_f2",
+   "file": "reactions/react_breath_f2_03",
+   "seconds": 1.054,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -15.14,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_breath_m1",
+   "file": "reactions/react_breath_m1_01",
+   "seconds": 1.019,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -13.97,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_breath_m1",
+   "file": "reactions/react_breath_m1_02",
+   "seconds": 1.193,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -15.85,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_breath_m1",
+   "file": "reactions/react_breath_m1_03",
+   "seconds": 1.215,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -14.22,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_breath_m2",
+   "file": "reactions/react_breath_m2_01",
+   "seconds": 1.157,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -14.37,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_breath_m2",
+   "file": "reactions/react_breath_m2_02",
+   "seconds": 1.243,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -11.87,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_breath_m2",
+   "file": "reactions/react_breath_m2_03",
+   "seconds": 1.162,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -13.97,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_content_f1",
+   "file": "reactions/react_content_f1_01",
+   "seconds": 1.368,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -19.12,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_content_f1",
+   "file": "reactions/react_content_f1_02",
+   "seconds": 1.384,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -18.97,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_content_f1",
+   "file": "reactions/react_content_f1_03",
+   "seconds": 1.133,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -17.98,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_content_f2",
+   "file": "reactions/react_content_f2_01",
+   "seconds": 1.276,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -17.5,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_content_f2",
+   "file": "reactions/react_content_f2_02",
+   "seconds": 1.366,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -17.59,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_content_f2",
+   "file": "reactions/react_content_f2_03",
+   "seconds": 1.424,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -17.67,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_content_m1",
+   "file": "reactions/react_content_m1_01",
+   "seconds": 1.384,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -16.17,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_content_m1",
+   "file": "reactions/react_content_m1_02",
+   "seconds": 1.096,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -16.01,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_content_m1",
+   "file": "reactions/react_content_m1_03",
+   "seconds": 1.426,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -16.29,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_content_m2",
+   "file": "reactions/react_content_m2_01",
+   "seconds": 1.357,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -16.11,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_content_m2",
+   "file": "reactions/react_content_m2_02",
+   "seconds": 1.16,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -15.1,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_content_m2",
+   "file": "reactions/react_content_m2_03",
+   "seconds": 1.309,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -15.32,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_happy_f1",
+   "file": "reactions/react_happy_f1_01",
+   "seconds": 0.742,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -13.54,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_happy_f1",
+   "file": "reactions/react_happy_f1_02",
+   "seconds": 0.553,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -12.66,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_happy_f1",
+   "file": "reactions/react_happy_f1_03",
+   "seconds": 0.733,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -14.1,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_happy_f2",
+   "file": "reactions/react_happy_f2_01",
+   "seconds": 0.757,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -12.49,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_happy_f2",
+   "file": "reactions/react_happy_f2_02",
+   "seconds": 0.744,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -12.61,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_happy_f2",
+   "file": "reactions/react_happy_f2_03",
+   "seconds": 0.559,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -11.66,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_happy_m1",
+   "file": "reactions/react_happy_m1_01",
+   "seconds": 0.556,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -10.88,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_happy_m1",
+   "file": "reactions/react_happy_m1_02",
+   "seconds": 0.552,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -11.3,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_happy_m1",
+   "file": "reactions/react_happy_m1_03",
+   "seconds": 0.543,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -11.46,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_happy_m2",
+   "file": "reactions/react_happy_m2_01",
+   "seconds": 0.565,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -10.36,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_happy_m2",
+   "file": "reactions/react_happy_m2_02",
+   "seconds": 0.714,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -10.91,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_happy_m2",
+   "file": "reactions/react_happy_m2_03",
+   "seconds": 0.543,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -9.71,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_ouch_f1",
+   "file": "reactions/react_ouch_f1_01",
+   "seconds": 0.535,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -10.56,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_ouch_f1",
+   "file": "reactions/react_ouch_f1_02",
+   "seconds": 0.666,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -12.17,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_ouch_f1",
+   "file": "reactions/react_ouch_f1_03",
+   "seconds": 0.69,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -12.78,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_ouch_f1",
+   "file": "reactions/react_ouch_f1_04",
+   "seconds": 0.693,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -12.3,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_ouch_f2",
+   "file": "reactions/react_ouch_f2_01",
+   "seconds": 0.532,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -8.62,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_ouch_f2",
+   "file": "reactions/react_ouch_f2_02",
+   "seconds": 0.617,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -10.53,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_ouch_f2",
+   "file": "reactions/react_ouch_f2_03",
+   "seconds": 0.658,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -11.1,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_ouch_f2",
+   "file": "reactions/react_ouch_f2_04",
+   "seconds": 0.648,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -11.26,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_ouch_m1",
+   "file": "reactions/react_ouch_m1_01",
+   "seconds": 0.702,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -11.02,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_ouch_m1",
+   "file": "reactions/react_ouch_m1_02",
+   "seconds": 0.588,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -9.72,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_ouch_m1",
+   "file": "reactions/react_ouch_m1_03",
+   "seconds": 0.475,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -6.58,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_ouch_m1",
+   "file": "reactions/react_ouch_m1_04",
+   "seconds": 0.462,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -6.8,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_ouch_m2",
+   "file": "reactions/react_ouch_m2_01",
+   "seconds": 0.492,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -7.45,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_ouch_m2",
+   "file": "reactions/react_ouch_m2_02",
+   "seconds": 0.513,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -8.55,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_ouch_m2",
+   "file": "reactions/react_ouch_m2_03",
+   "seconds": 0.711,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -11.01,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_ouch_m2",
+   "file": "reactions/react_ouch_m2_04",
+   "seconds": 0.619,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -10.51,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_relief_f1",
+   "file": "reactions/react_relief_f1_01",
+   "seconds": 1.184,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -13.25,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_relief_f1",
+   "file": "reactions/react_relief_f1_02",
+   "seconds": 1.305,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -13.09,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_relief_f1",
+   "file": "reactions/react_relief_f1_03",
+   "seconds": 1.294,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -12.18,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_relief_f2",
+   "file": "reactions/react_relief_f2_01",
+   "seconds": 1.29,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -11.54,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_relief_f2",
+   "file": "reactions/react_relief_f2_02",
+   "seconds": 1.399,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -11.43,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_relief_f2",
+   "file": "reactions/react_relief_f2_03",
+   "seconds": 1.425,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -13.03,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_relief_m1",
+   "file": "reactions/react_relief_m1_01",
+   "seconds": 1.413,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -12.46,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_relief_m1",
+   "file": "reactions/react_relief_m1_02",
+   "seconds": 1.18,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -12.75,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_relief_m1",
+   "file": "reactions/react_relief_m1_03",
+   "seconds": 1.41,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -10.96,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_relief_m2",
+   "file": "reactions/react_relief_m2_01",
+   "seconds": 1.175,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -11.73,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_relief_m2",
+   "file": "reactions/react_relief_m2_02",
+   "seconds": 1.326,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -12.29,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_relief_m2",
+   "file": "reactions/react_relief_m2_03",
+   "seconds": 1.475,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -13.81,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_wince_f1",
+   "file": "reactions/react_wince_f1_01",
+   "seconds": 0.473,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -12.32,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_wince_f1",
+   "file": "reactions/react_wince_f1_02",
+   "seconds": 0.516,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -12.52,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_wince_f1",
+   "file": "reactions/react_wince_f1_03",
+   "seconds": 0.498,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -12.26,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_wince_f2",
+   "file": "reactions/react_wince_f2_01",
+   "seconds": 0.451,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -11.54,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_wince_f2",
+   "file": "reactions/react_wince_f2_02",
+   "seconds": 0.49,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -12.74,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_wince_f2",
+   "file": "reactions/react_wince_f2_03",
+   "seconds": 0.476,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -12.46,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_wince_m1",
+   "file": "reactions/react_wince_m1_01",
+   "seconds": 0.506,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -11.2,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_wince_m1",
+   "file": "reactions/react_wince_m1_02",
+   "seconds": 0.513,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -13.06,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_wince_m1",
+   "file": "reactions/react_wince_m1_03",
+   "seconds": 0.561,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -14.39,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_wince_m2",
+   "file": "reactions/react_wince_m2_01",
+   "seconds": 0.469,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -12.98,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_wince_m2",
+   "file": "reactions/react_wince_m2_02",
+   "seconds": 0.44,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -10.75,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "react_wince_m2",
+   "file": "reactions/react_wince_m2_03",
+   "seconds": 0.5,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -13.88,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "cap_close",
+   "file": "tools/cap_close_01",
+   "seconds": 0.099,
+   "channels": 1,
+   "lufs": -30.6,
+   "truePeakDb": -1.0,
+   "limitedDb": -13.0,
+   "seam": null
+  },
+  {
+   "id": "cap_close",
+   "file": "tools/cap_close_02",
+   "seconds": 0.109,
+   "channels": 1,
+   "lufs": -26.9,
+   "truePeakDb": -1.0,
+   "limitedDb": -10.6,
+   "seam": null
+  },
+  {
+   "id": "cap_close",
+   "file": "tools/cap_close_03",
+   "seconds": 0.103,
+   "channels": 1,
+   "lufs": -29.0,
+   "truePeakDb": -1.0,
+   "limitedDb": -12.5,
+   "seam": null
+  },
+  {
+   "id": "cap_close",
+   "file": "tools/cap_close_04",
+   "seconds": 0.108,
+   "channels": 1,
+   "lufs": -29.3,
+   "truePeakDb": -1.0,
+   "limitedDb": -11.9,
+   "seam": null
+  },
+  {
+   "id": "cap_open",
+   "file": "tools/cap_open_01",
+   "seconds": 0.13,
+   "channels": 1,
+   "lufs": -29.2,
+   "truePeakDb": -1.0,
+   "limitedDb": -7.9,
+   "seam": null
+  },
+  {
+   "id": "cap_open",
+   "file": "tools/cap_open_02",
+   "seconds": 0.141,
+   "channels": 1,
+   "lufs": -28.8,
+   "truePeakDb": -1.0,
+   "limitedDb": -7.3,
+   "seam": null
+  },
+  {
+   "id": "cap_open",
+   "file": "tools/cap_open_03",
+   "seconds": 0.128,
+   "channels": 1,
+   "lufs": -31.1,
+   "truePeakDb": -1.0,
+   "limitedDb": -9.8,
+   "seam": null
+  },
+  {
+   "id": "cap_open",
+   "file": "tools/cap_open_04",
+   "seconds": 0.12,
+   "channels": 1,
+   "lufs": -31.5,
+   "truePeakDb": -1.0,
+   "limitedDb": -10.2,
+   "seam": null
+  },
+  {
+   "id": "cream_rub",
+   "file": "tools/cream_rub_01",
+   "seconds": 0.804,
+   "channels": 1,
+   "lufs": -27.0,
+   "truePeakDb": -11.27,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "cream_rub",
+   "file": "tools/cream_rub_02",
+   "seconds": 0.898,
+   "channels": 1,
+   "lufs": -27.0,
+   "truePeakDb": -12.37,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "cream_rub",
+   "file": "tools/cream_rub_03",
+   "seconds": 0.947,
+   "channels": 1,
+   "lufs": -27.0,
+   "truePeakDb": -12.73,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "cream_rub",
+   "file": "tools/cream_rub_04",
+   "seconds": 0.671,
+   "channels": 1,
+   "lufs": -27.0,
+   "truePeakDb": -11.62,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "cream_rub",
+   "file": "tools/cream_rub_05",
+   "seconds": 0.892,
+   "channels": 1,
+   "lufs": -27.0,
+   "truePeakDb": -13.72,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "cream_rub",
+   "file": "tools/cream_rub_06",
+   "seconds": 0.755,
+   "channels": 1,
+   "lufs": -27.0,
+   "truePeakDb": -13.92,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "dab",
+   "file": "tools/dab_01",
+   "seconds": 0.14,
+   "channels": 1,
+   "lufs": -32.4,
+   "truePeakDb": -9.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "dab",
+   "file": "tools/dab_02",
+   "seconds": 0.141,
+   "channels": 1,
+   "lufs": -32.9,
+   "truePeakDb": -9.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "dab",
+   "file": "tools/dab_03",
+   "seconds": 0.144,
+   "channels": 1,
+   "lufs": -33.9,
+   "truePeakDb": -9.0,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "dab",
+   "file": "tools/dab_04",
+   "seconds": 0.152,
+   "channels": 1,
+   "lufs": -33.0,
+   "truePeakDb": -9.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "dab",
+   "file": "tools/dab_05",
+   "seconds": 0.133,
+   "channels": 1,
+   "lufs": -32.6,
+   "truePeakDb": -9.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "dab",
+   "file": "tools/dab_06",
+   "seconds": 0.147,
+   "channels": 1,
+   "lufs": -33.7,
+   "truePeakDb": -9.0,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "dab",
+   "file": "tools/dab_07",
+   "seconds": 0.133,
+   "channels": 1,
+   "lufs": -32.2,
+   "truePeakDb": -9.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "dab",
+   "file": "tools/dab_08",
+   "seconds": 0.168,
+   "channels": 1,
+   "lufs": -32.4,
+   "truePeakDb": -9.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "dab",
+   "file": "tools/dab_09",
+   "seconds": 0.149,
+   "channels": 1,
+   "lufs": -32.2,
+   "truePeakDb": -9.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "dab",
+   "file": "tools/dab_10",
+   "seconds": 0.16,
+   "channels": 1,
+   "lufs": -29.4,
+   "truePeakDb": -9.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "dropper_squeeze",
+   "file": "tools/dropper_squeeze_01",
+   "seconds": 0.306,
+   "channels": 1,
+   "lufs": -28.0,
+   "truePeakDb": -4.5,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "dropper_squeeze",
+   "file": "tools/dropper_squeeze_02",
+   "seconds": 0.276,
+   "channels": 1,
+   "lufs": -28.0,
+   "truePeakDb": -5.08,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "dropper_squeeze",
+   "file": "tools/dropper_squeeze_03",
+   "seconds": 0.245,
+   "channels": 1,
+   "lufs": -28.0,
+   "truePeakDb": -3.87,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "dropper_squeeze",
+   "file": "tools/dropper_squeeze_04",
+   "seconds": 0.267,
+   "channels": 1,
+   "lufs": -28.0,
+   "truePeakDb": -4.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "glove_move",
+   "file": "tools/glove_move_01",
+   "seconds": 0.532,
+   "channels": 1,
+   "lufs": -28.0,
+   "truePeakDb": -11.84,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "glove_move",
+   "file": "tools/glove_move_02",
+   "seconds": 0.676,
+   "channels": 1,
+   "lufs": -28.0,
+   "truePeakDb": -13.85,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "glove_move",
+   "file": "tools/glove_move_03",
+   "seconds": 0.722,
+   "channels": 1,
+   "lufs": -28.0,
+   "truePeakDb": -14.15,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "glove_move",
+   "file": "tools/glove_move_04",
+   "seconds": 0.729,
+   "channels": 1,
+   "lufs": -28.0,
+   "truePeakDb": -15.58,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "glove_move",
+   "file": "tools/glove_move_05",
+   "seconds": 0.645,
+   "channels": 1,
+   "lufs": -28.0,
+   "truePeakDb": -13.57,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "glove_move",
+   "file": "tools/glove_move_06",
+   "seconds": 0.504,
+   "channels": 1,
+   "lufs": -28.0,
+   "truePeakDb": -14.15,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "glove_snap",
+   "file": "tools/glove_snap_01",
+   "seconds": 0.242,
+   "channels": 1,
+   "lufs": -22.3,
+   "truePeakDb": -1.17,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "glove_snap",
+   "file": "tools/glove_snap_02",
+   "seconds": 0.241,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -1.33,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "glove_snap",
+   "file": "tools/glove_snap_03",
+   "seconds": 0.24,
+   "channels": 1,
+   "lufs": -27.6,
+   "truePeakDb": -1.0,
+   "limitedDb": -9.5,
+   "seam": null
+  },
+  {
+   "id": "hair_slip",
+   "file": "tools/hair_slip_01",
+   "seconds": 0.157,
+   "channels": 1,
+   "lufs": -27.0,
+   "truePeakDb": -2.01,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "hair_slip",
+   "file": "tools/hair_slip_02",
+   "seconds": 0.138,
+   "channels": 1,
+   "lufs": -27.0,
+   "truePeakDb": -1.44,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "hair_slip",
+   "file": "tools/hair_slip_03",
+   "seconds": 0.147,
+   "channels": 1,
+   "lufs": -27.0,
+   "truePeakDb": -2.19,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "hair_slip",
+   "file": "tools/hair_slip_04",
+   "seconds": 0.148,
+   "channels": 1,
+   "lufs": -27.0,
+   "truePeakDb": -1.97,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "hair_slip",
+   "file": "tools/hair_slip_05",
+   "seconds": 0.154,
+   "channels": 1,
+   "lufs": -27.0,
+   "truePeakDb": -1.95,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "patch_apply",
+   "file": "tools/patch_apply_01",
+   "seconds": 0.694,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -6.74,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "patch_apply",
+   "file": "tools/patch_apply_02",
+   "seconds": 0.547,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -2.4,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "patch_apply",
+   "file": "tools/patch_apply_03",
+   "seconds": 0.683,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -3.46,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "patch_apply",
+   "file": "tools/patch_apply_04",
+   "seconds": 0.506,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -2.22,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "patch_peel",
+   "file": "tools/patch_peel_01",
+   "seconds": 0.349,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -4.26,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "patch_peel",
+   "file": "tools/patch_peel_02",
+   "seconds": 0.42,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -6.04,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "patch_peel",
+   "file": "tools/patch_peel_03",
+   "seconds": 0.362,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -4.39,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "patch_peel",
+   "file": "tools/patch_peel_04",
+   "seconds": 0.403,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -4.76,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "pump",
+   "file": "tools/pump_01",
+   "seconds": 0.383,
+   "channels": 1,
+   "lufs": -25.5,
+   "truePeakDb": -5.0,
+   "limitedDb": -6.0,
+   "seam": null
+  },
+  {
+   "id": "pump",
+   "file": "tools/pump_02",
+   "seconds": 0.44,
+   "channels": 1,
+   "lufs": -25.4,
+   "truePeakDb": -5.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "pump",
+   "file": "tools/pump_03",
+   "seconds": 0.401,
+   "channels": 1,
+   "lufs": -24.4,
+   "truePeakDb": -5.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "pump",
+   "file": "tools/pump_04",
+   "seconds": 0.366,
+   "channels": 1,
+   "lufs": -25.6,
+   "truePeakDb": -5.0,
+   "limitedDb": -6.5,
+   "seam": null
+  },
+  {
+   "id": "pump",
+   "file": "tools/pump_05",
+   "seconds": 0.4,
+   "channels": 1,
+   "lufs": -25.2,
+   "truePeakDb": -5.0,
+   "limitedDb": -6.0,
+   "seam": null
+  },
+  {
+   "id": "serum_drop",
+   "file": "tools/serum_drop_01",
+   "seconds": 0.144,
+   "channels": 1,
+   "lufs": -32.6,
+   "truePeakDb": -8.0,
+   "limitedDb": -5.9,
+   "seam": null
+  },
+  {
+   "id": "serum_drop",
+   "file": "tools/serum_drop_02",
+   "seconds": 0.133,
+   "channels": 1,
+   "lufs": -32.4,
+   "truePeakDb": -8.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "serum_drop",
+   "file": "tools/serum_drop_03",
+   "seconds": 0.151,
+   "channels": 1,
+   "lufs": -32.4,
+   "truePeakDb": -8.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "serum_drop",
+   "file": "tools/serum_drop_04",
+   "seconds": 0.148,
+   "channels": 1,
+   "lufs": -32.5,
+   "truePeakDb": -8.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "serum_drop",
+   "file": "tools/serum_drop_05",
+   "seconds": 0.135,
+   "channels": 1,
+   "lufs": -32.3,
+   "truePeakDb": -8.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "serum_drop",
+   "file": "tools/serum_drop_06",
+   "seconds": 0.141,
+   "channels": 1,
+   "lufs": -32.4,
+   "truePeakDb": -8.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "strip_press",
+   "file": "tools/strip_press_01",
+   "seconds": 0.627,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -11.77,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "strip_press",
+   "file": "tools/strip_press_02",
+   "seconds": 0.639,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -11.98,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "strip_press",
+   "file": "tools/strip_press_03",
+   "seconds": 0.543,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -10.31,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "strip_press",
+   "file": "tools/strip_press_04",
+   "seconds": 0.575,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -11.22,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "strip_press",
+   "file": "tools/strip_press_05",
+   "seconds": 0.724,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -12.46,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "swab_press",
+   "file": "tools/swab_press_01",
+   "seconds": 0.195,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -6.58,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "swab_press",
+   "file": "tools/swab_press_02",
+   "seconds": 0.209,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -7.71,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "swab_press",
+   "file": "tools/swab_press_03",
+   "seconds": 0.253,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -9.58,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "swab_press",
+   "file": "tools/swab_press_04",
+   "seconds": 0.216,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -8.45,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "swab_press",
+   "file": "tools/swab_press_05",
+   "seconds": 0.24,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -6.79,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "swab_press",
+   "file": "tools/swab_press_06",
+   "seconds": 0.244,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -7.3,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "swab_roll",
+   "file": "tools/swab_roll_01",
+   "seconds": 0.575,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -12.55,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "swab_roll",
+   "file": "tools/swab_roll_02",
+   "seconds": 0.437,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -11.62,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "swab_roll",
+   "file": "tools/swab_roll_03",
+   "seconds": 0.555,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -12.27,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "swab_roll",
+   "file": "tools/swab_roll_04",
+   "seconds": 0.509,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -11.9,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "swab_roll",
+   "file": "tools/swab_roll_05",
+   "seconds": 0.445,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -12.02,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "tool_pickup",
+   "file": "tools/tool_pickup_01",
+   "seconds": 0.967,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -14.34,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "tool_pickup",
+   "file": "tools/tool_pickup_02",
+   "seconds": 0.925,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -13.76,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "tool_pickup",
+   "file": "tools/tool_pickup_03",
+   "seconds": 0.82,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -13.01,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "tool_pickup",
+   "file": "tools/tool_pickup_04",
+   "seconds": 0.922,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -14.8,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "tool_putdown",
+   "file": "tools/tool_putdown_01",
+   "seconds": 1.154,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -9.27,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "tool_putdown",
+   "file": "tools/tool_putdown_02",
+   "seconds": 1.154,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -11.86,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "tool_putdown",
+   "file": "tools/tool_putdown_03",
+   "seconds": 1.376,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -9.55,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "tool_putdown",
+   "file": "tools/tool_putdown_04",
+   "seconds": 1.233,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -9.44,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "tool_select",
+   "file": "tools/tool_select_01",
+   "seconds": 0.787,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -14.62,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "tool_select",
+   "file": "tools/tool_select_02",
+   "seconds": 0.827,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -15.4,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "tool_select",
+   "file": "tools/tool_select_03",
+   "seconds": 0.853,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -15.27,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "tool_tap",
+   "file": "tools/tool_tap_01",
+   "seconds": 0.123,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -3.05,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "tool_tap",
+   "file": "tools/tool_tap_02",
+   "seconds": 0.116,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -1.9,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "tool_tap",
+   "file": "tools/tool_tap_03",
+   "seconds": 0.11,
+   "channels": 1,
+   "lufs": -26.5,
+   "truePeakDb": -2.41,
+   "limitedDb": -6.5,
+   "seam": null
+  },
+  {
+   "id": "tool_tap",
+   "file": "tools/tool_tap_04",
+   "seconds": 0.119,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -2.43,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "tool_tap",
+   "file": "tools/tool_tap_05",
+   "seconds": 0.119,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -2.43,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "tweezer_click",
+   "file": "tools/tweezer_click_01",
+   "seconds": 0.07,
+   "channels": 1,
+   "lufs": -34.0,
+   "truePeakDb": -7.0,
+   "limitedDb": -7.4,
+   "seam": null
+  },
+  {
+   "id": "tweezer_click",
+   "file": "tools/tweezer_click_02",
+   "seconds": 0.067,
+   "channels": 1,
+   "lufs": -32.3,
+   "truePeakDb": -7.0,
+   "limitedDb": -6.7,
+   "seam": null
+  },
+  {
+   "id": "tweezer_click",
+   "file": "tools/tweezer_click_03",
+   "seconds": 0.071,
+   "channels": 1,
+   "lufs": -32.9,
+   "truePeakDb": -7.0,
+   "limitedDb": -7.5,
+   "seam": null
+  },
+  {
+   "id": "tweezer_click",
+   "file": "tools/tweezer_click_04",
+   "seconds": 0.069,
+   "channels": 1,
+   "lufs": -32.8,
+   "truePeakDb": -7.0,
+   "limitedDb": -7.0,
+   "seam": null
+  },
+  {
+   "id": "tweezer_click",
+   "file": "tools/tweezer_click_05",
+   "seconds": 0.067,
+   "channels": 1,
+   "lufs": -33.2,
+   "truePeakDb": -7.0,
+   "limitedDb": -7.1,
+   "seam": null
+  },
+  {
+   "id": "tweezer_click",
+   "file": "tools/tweezer_click_06",
+   "seconds": 0.071,
+   "channels": 1,
+   "lufs": -33.1,
+   "truePeakDb": -7.0,
+   "limitedDb": -6.6,
+   "seam": null
+  },
+  {
+   "id": "tweezer_click",
+   "file": "tools/tweezer_click_07",
+   "seconds": 0.074,
+   "channels": 1,
+   "lufs": -33.1,
+   "truePeakDb": -7.0,
+   "limitedDb": -6.6,
+   "seam": null
+  },
+  {
+   "id": "tweezer_click",
+   "file": "tools/tweezer_click_08",
+   "seconds": 0.07,
+   "channels": 1,
+   "lufs": -33.3,
+   "truePeakDb": -7.0,
+   "limitedDb": -7.2,
+   "seam": null
+  },
+  {
+   "id": "tweezer_pluck",
+   "file": "tools/tweezer_pluck_01",
+   "seconds": 0.287,
+   "channels": 1,
+   "lufs": -25.6,
+   "truePeakDb": -1.0,
+   "limitedDb": -6.6,
+   "seam": null
+  },
+  {
+   "id": "tweezer_pluck",
+   "file": "tools/tweezer_pluck_02",
+   "seconds": 0.311,
+   "channels": 1,
+   "lufs": -25.7,
+   "truePeakDb": -1.0,
+   "limitedDb": -6.4,
+   "seam": null
+  },
+  {
+   "id": "tweezer_pluck",
+   "file": "tools/tweezer_pluck_03",
+   "seconds": 0.246,
+   "channels": 1,
+   "lufs": -26.5,
+   "truePeakDb": -1.0,
+   "limitedDb": -6.8,
+   "seam": null
+  },
+  {
+   "id": "tweezer_pluck",
+   "file": "tools/tweezer_pluck_04",
+   "seconds": 0.253,
+   "channels": 1,
+   "lufs": -26.2,
+   "truePeakDb": -1.0,
+   "limitedDb": -6.6,
+   "seam": null
+  },
+  {
+   "id": "tweezer_pluck",
+   "file": "tools/tweezer_pluck_05",
+   "seconds": 0.288,
+   "channels": 1,
+   "lufs": -25.8,
+   "truePeakDb": -1.0,
+   "limitedDb": -6.5,
+   "seam": null
+  },
+  {
+   "id": "tweezer_pluck",
+   "file": "tools/tweezer_pluck_06",
+   "seconds": 0.268,
+   "channels": 1,
+   "lufs": -26.5,
+   "truePeakDb": -1.0,
+   "limitedDb": -7.7,
+   "seam": null
+  },
+  {
+   "id": "vacuum_loop",
+   "file": "tools/vacuum_loop_01",
+   "seconds": 4.0,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -12.84,
+   "limitedDb": 0.0,
+   "seam": 0.0715927084980418
+  },
+  {
+   "id": "vacuum_slurp",
+   "file": "tools/vacuum_slurp_01",
+   "seconds": 0.565,
+   "channels": 1,
+   "lufs": -20.0,
+   "truePeakDb": -6.51,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "vacuum_slurp",
+   "file": "tools/vacuum_slurp_02",
+   "seconds": 0.576,
+   "channels": 1,
+   "lufs": -20.0,
+   "truePeakDb": -6.77,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "vacuum_slurp",
+   "file": "tools/vacuum_slurp_03",
+   "seconds": 0.48,
+   "channels": 1,
+   "lufs": -20.0,
+   "truePeakDb": -7.02,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "vacuum_slurp",
+   "file": "tools/vacuum_slurp_04",
+   "seconds": 0.48,
+   "channels": 1,
+   "lufs": -20.0,
+   "truePeakDb": -7.17,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "vacuum_slurp",
+   "file": "tools/vacuum_slurp_05",
+   "seconds": 0.547,
+   "channels": 1,
+   "lufs": -20.0,
+   "truePeakDb": -7.3,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "vacuum_slurp",
+   "file": "tools/vacuum_slurp_06",
+   "seconds": 0.588,
+   "channels": 1,
+   "lufs": -20.0,
+   "truePeakDb": -7.61,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "vacuum_slurp",
+   "file": "tools/vacuum_slurp_07",
+   "seconds": 0.574,
+   "channels": 1,
+   "lufs": -20.0,
+   "truePeakDb": -7.7,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "vacuum_slurp",
+   "file": "tools/vacuum_slurp_08",
+   "seconds": 0.593,
+   "channels": 1,
+   "lufs": -20.0,
+   "truePeakDb": -8.03,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "vacuum_start",
+   "file": "tools/vacuum_start_01",
+   "seconds": 0.7,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -12.03,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "vacuum_stop",
+   "file": "tools/vacuum_stop_01",
+   "seconds": 0.8,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -10.08,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "coin",
+   "file": "ui/coin_01",
+   "seconds": 1.278,
+   "channels": 1,
+   "lufs": -21.0,
+   "truePeakDb": -12.7,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "coin",
+   "file": "ui/coin_02",
+   "seconds": 1.277,
+   "channels": 1,
+   "lufs": -21.0,
+   "truePeakDb": -12.9,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "coin",
+   "file": "ui/coin_03",
+   "seconds": 1.334,
+   "channels": 1,
+   "lufs": -21.0,
+   "truePeakDb": -11.01,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "level_up",
+   "file": "ui/level_up_01",
+   "seconds": 3.025,
+   "channels": 2,
+   "lufs": -17.0,
+   "truePeakDb": -10.09,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "mistake",
+   "file": "ui/mistake_01",
+   "seconds": 0.535,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -11.67,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "mistake",
+   "file": "ui/mistake_02",
+   "seconds": 0.562,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -11.25,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "purchase",
+   "file": "ui/purchase_01",
+   "seconds": 1.864,
+   "channels": 1,
+   "lufs": -20.0,
+   "truePeakDb": -11.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "sparkle",
+   "file": "ui/sparkle_01",
+   "seconds": 2.121,
+   "channels": 1,
+   "lufs": -21.0,
+   "truePeakDb": -11.42,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "sparkle",
+   "file": "ui/sparkle_02",
+   "seconds": 2.1,
+   "channels": 1,
+   "lufs": -21.0,
+   "truePeakDb": -15.67,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "sparkle",
+   "file": "ui/sparkle_03",
+   "seconds": 2.119,
+   "channels": 1,
+   "lufs": -21.0,
+   "truePeakDb": -13.57,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "stage_complete",
+   "file": "ui/stage_complete_01",
+   "seconds": 3.889,
+   "channels": 1,
+   "lufs": -19.0,
+   "truePeakDb": -8.51,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "star_1",
+   "file": "ui/star_1_01",
+   "seconds": 2.475,
+   "channels": 1,
+   "lufs": -19.0,
+   "truePeakDb": -9.42,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "star_2",
+   "file": "ui/star_2_01",
+   "seconds": 2.466,
+   "channels": 1,
+   "lufs": -18.0,
+   "truePeakDb": -9.46,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "star_3",
+   "file": "ui/star_3_01",
+   "seconds": 2.353,
+   "channels": 1,
+   "lufs": -17.0,
+   "truePeakDb": -8.83,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "success_chime",
+   "file": "ui/success_chime_01",
+   "seconds": 2.302,
+   "channels": 1,
+   "lufs": -18.0,
+   "truePeakDb": -7.39,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "success_chime",
+   "file": "ui/success_chime_02",
+   "seconds": 2.163,
+   "channels": 1,
+   "lufs": -18.0,
+   "truePeakDb": -8.07,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "success_chime",
+   "file": "ui/success_chime_03",
+   "seconds": 2.179,
+   "channels": 1,
+   "lufs": -18.0,
+   "truePeakDb": -8.58,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "treatment_complete",
+   "file": "ui/treatment_complete_01",
+   "seconds": 2.98,
+   "channels": 2,
+   "lufs": -18.0,
+   "truePeakDb": -9.63,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "ui_back",
+   "file": "ui/ui_back_01",
+   "seconds": 1.653,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -13.35,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "ui_back",
+   "file": "ui/ui_back_02",
+   "seconds": 1.699,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -13.51,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "ui_click",
+   "file": "ui/ui_click_01",
+   "seconds": 0.254,
+   "channels": 1,
+   "lufs": -28.1,
+   "truePeakDb": -8.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "ui_click",
+   "file": "ui/ui_click_02",
+   "seconds": 0.256,
+   "channels": 1,
+   "lufs": -28.2,
+   "truePeakDb": -8.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "ui_click",
+   "file": "ui/ui_click_03",
+   "seconds": 0.241,
+   "channels": 1,
+   "lufs": -28.2,
+   "truePeakDb": -8.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "ui_click",
+   "file": "ui/ui_click_04",
+   "seconds": 0.248,
+   "channels": 1,
+   "lufs": -28.2,
+   "truePeakDb": -8.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "ui_close",
+   "file": "ui/ui_close_01",
+   "seconds": 0.32,
+   "channels": 1,
+   "lufs": -28.0,
+   "truePeakDb": -13.47,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "ui_close",
+   "file": "ui/ui_close_02",
+   "seconds": 0.32,
+   "channels": 1,
+   "lufs": -28.0,
+   "truePeakDb": -12.38,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "ui_confirm",
+   "file": "ui/ui_confirm_01",
+   "seconds": 1.728,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -14.35,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "ui_confirm",
+   "file": "ui/ui_confirm_02",
+   "seconds": 1.787,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -13.83,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "ui_error",
+   "file": "ui/ui_error_01",
+   "seconds": 0.504,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -14.94,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "ui_error",
+   "file": "ui/ui_error_02",
+   "seconds": 0.544,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -14.59,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "ui_hover",
+   "file": "ui/ui_hover_01",
+   "seconds": 0.06,
+   "channels": 1,
+   "lufs": -38.9,
+   "truePeakDb": -20.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "ui_hover",
+   "file": "ui/ui_hover_02",
+   "seconds": 0.06,
+   "channels": 1,
+   "lufs": -38.9,
+   "truePeakDb": -20.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "ui_hover",
+   "file": "ui/ui_hover_03",
+   "seconds": 0.06,
+   "channels": 1,
+   "lufs": -39.0,
+   "truePeakDb": -20.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "ui_open",
+   "file": "ui/ui_open_01",
+   "seconds": 0.32,
+   "channels": 1,
+   "lufs": -28.0,
+   "truePeakDb": -13.32,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "ui_open",
+   "file": "ui/ui_open_02",
+   "seconds": 0.32,
+   "channels": 1,
+   "lufs": -28.0,
+   "truePeakDb": -12.99,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "ui_toggle_off",
+   "file": "ui/ui_toggle_off_01",
+   "seconds": 1.488,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -17.13,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "ui_toggle_on",
+   "file": "ui/ui_toggle_on_01",
+   "seconds": 1.337,
+   "channels": 1,
+   "lufs": -26.0,
+   "truePeakDb": -16.75,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "ui_type",
+   "file": "ui/ui_type_01",
+   "seconds": 0.02,
+   "channels": 1,
+   "lufs": -42.2,
+   "truePeakDb": -16.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "ui_type",
+   "file": "ui/ui_type_02",
+   "seconds": 0.02,
+   "channels": 1,
+   "lufs": -45.6,
+   "truePeakDb": -16.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "ui_type",
+   "file": "ui/ui_type_03",
+   "seconds": 0.02,
+   "channels": 1,
+   "lufs": -42.8,
+   "truePeakDb": -16.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "ui_type",
+   "file": "ui/ui_type_04",
+   "seconds": 0.02,
+   "channels": 1,
+   "lufs": -43.9,
+   "truePeakDb": -16.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "xp_tick",
+   "file": "ui/xp_tick_01",
+   "seconds": 1.179,
+   "channels": 1,
+   "lufs": -28.0,
+   "truePeakDb": -22.8,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "xp_tick",
+   "file": "ui/xp_tick_02",
+   "seconds": 1.053,
+   "channels": 1,
+   "lufs": -28.0,
+   "truePeakDb": -20.7,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "drip",
+   "file": "water/drip_01",
+   "seconds": 0.499,
+   "channels": 1,
+   "lufs": -28.2,
+   "truePeakDb": -5.0,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "drip",
+   "file": "water/drip_02",
+   "seconds": 0.491,
+   "channels": 1,
+   "lufs": -28.7,
+   "truePeakDb": -5.0,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "drip",
+   "file": "water/drip_03",
+   "seconds": 0.44,
+   "channels": 1,
+   "lufs": -29.0,
+   "truePeakDb": -5.0,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "drip",
+   "file": "water/drip_04",
+   "seconds": 0.476,
+   "channels": 1,
+   "lufs": -29.1,
+   "truePeakDb": -5.0,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "drip",
+   "file": "water/drip_05",
+   "seconds": 0.468,
+   "channels": 1,
+   "lufs": -28.8,
+   "truePeakDb": -5.0,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "drip",
+   "file": "water/drip_06",
+   "seconds": 0.472,
+   "channels": 1,
+   "lufs": -28.9,
+   "truePeakDb": -5.0,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "rinse_loop",
+   "file": "water/rinse_loop_01",
+   "seconds": 5.0,
+   "channels": 1,
+   "lufs": -27.0,
+   "truePeakDb": -9.28,
+   "limitedDb": 0.0,
+   "seam": 0.002644672831922483
+  },
+  {
+   "id": "splash",
+   "file": "water/splash_01",
+   "seconds": 0.973,
+   "channels": 1,
+   "lufs": -20.9,
+   "truePeakDb": -3.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "splash",
+   "file": "water/splash_02",
+   "seconds": 0.95,
+   "channels": 1,
+   "lufs": -20.0,
+   "truePeakDb": -4.74,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "splash",
+   "file": "water/splash_03",
+   "seconds": 0.978,
+   "channels": 1,
+   "lufs": -21.2,
+   "truePeakDb": -3.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "spray_mist",
+   "file": "water/spray_mist_01",
+   "seconds": 0.526,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -13.63,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "spray_mist",
+   "file": "water/spray_mist_02",
+   "seconds": 0.507,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -12.3,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "spray_mist",
+   "file": "water/spray_mist_03",
+   "seconds": 0.438,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -12.13,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "spray_mist",
+   "file": "water/spray_mist_04",
+   "seconds": 0.445,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -11.43,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "spray_mist",
+   "file": "water/spray_mist_05",
+   "seconds": 0.488,
+   "channels": 1,
+   "lufs": -25.0,
+   "truePeakDb": -10.5,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "steam",
+   "file": "water/steam_01",
+   "seconds": 2.238,
+   "channels": 1,
+   "lufs": -28.0,
+   "truePeakDb": -17.27,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "steam",
+   "file": "water/steam_02",
+   "seconds": 2.409,
+   "channels": 1,
+   "lufs": -28.0,
+   "truePeakDb": -15.45,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "steam",
+   "file": "water/steam_03",
+   "seconds": 2.455,
+   "channels": 1,
+   "lufs": -28.0,
+   "truePeakDb": -16.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "steam",
+   "file": "water/steam_04",
+   "seconds": 2.228,
+   "channels": 1,
+   "lufs": -28.0,
+   "truePeakDb": -14.64,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "steam_loop",
+   "file": "water/steam_loop_01",
+   "seconds": 6.0,
+   "channels": 1,
+   "lufs": -32.0,
+   "truePeakDb": -18.38,
+   "limitedDb": 0.0,
+   "seam": 0.4862121346992008
+  },
+  {
+   "id": "towel_lift",
+   "file": "water/towel_lift_01",
+   "seconds": 0.701,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -11.74,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "towel_lift",
+   "file": "water/towel_lift_02",
+   "seconds": 0.811,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -12.3,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "towel_lift",
+   "file": "water/towel_lift_03",
+   "seconds": 0.703,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -10.47,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "towel_lift",
+   "file": "water/towel_lift_04",
+   "seconds": 0.674,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -11.5,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "towel_lift",
+   "file": "water/towel_lift_05",
+   "seconds": 0.654,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -9.92,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "towel_lift",
+   "file": "water/towel_lift_06",
+   "seconds": 0.67,
+   "channels": 1,
+   "lufs": -24.0,
+   "truePeakDb": -10.76,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "towel_pat",
+   "file": "water/towel_pat_01",
+   "seconds": 0.909,
+   "channels": 1,
+   "lufs": -23.0,
+   "truePeakDb": -5.25,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "towel_pat",
+   "file": "water/towel_pat_02",
+   "seconds": 0.908,
+   "channels": 1,
+   "lufs": -23.0,
+   "truePeakDb": -3.33,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "towel_pat",
+   "file": "water/towel_pat_03",
+   "seconds": 0.641,
+   "channels": 1,
+   "lufs": -23.0,
+   "truePeakDb": -4.85,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "towel_pat",
+   "file": "water/towel_pat_04",
+   "seconds": 0.948,
+   "channels": 1,
+   "lufs": -23.0,
+   "truePeakDb": -5.07,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "towel_pat",
+   "file": "water/towel_pat_05",
+   "seconds": 0.934,
+   "channels": 1,
+   "lufs": -23.0,
+   "truePeakDb": -5.34,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "towel_press",
+   "file": "water/towel_press_01",
+   "seconds": 0.958,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -4.82,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "towel_press",
+   "file": "water/towel_press_02",
+   "seconds": 0.854,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -6.34,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "towel_press",
+   "file": "water/towel_press_03",
+   "seconds": 0.962,
+   "channels": 1,
+   "lufs": -22.1,
+   "truePeakDb": -4.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "towel_press",
+   "file": "water/towel_press_04",
+   "seconds": 0.844,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -6.72,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "towel_press",
+   "file": "water/towel_press_05",
+   "seconds": 0.841,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -4.92,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "towel_press",
+   "file": "water/towel_press_06",
+   "seconds": 0.947,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -6.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "towel_press",
+   "file": "water/towel_press_07",
+   "seconds": 0.867,
+   "channels": 1,
+   "lufs": -22.0,
+   "truePeakDb": -7.56,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "towel_press",
+   "file": "water/towel_press_08",
+   "seconds": 0.95,
+   "channels": 1,
+   "lufs": -22.9,
+   "truePeakDb": -4.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "towel_wring",
+   "file": "water/towel_wring_01",
+   "seconds": 1.836,
+   "channels": 1,
+   "lufs": -23.0,
+   "truePeakDb": -10.43,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "towel_wring",
+   "file": "water/towel_wring_02",
+   "seconds": 1.635,
+   "channels": 1,
+   "lufs": -23.0,
+   "truePeakDb": -9.88,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "towel_wring",
+   "file": "water/towel_wring_03",
+   "seconds": 1.824,
+   "channels": 1,
+   "lufs": -23.0,
+   "truePeakDb": -7.49,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "towel_wring",
+   "file": "water/towel_wring_04",
+   "seconds": 1.635,
+   "channels": 1,
+   "lufs": -23.0,
+   "truePeakDb": -8.2,
+   "limitedDb": 0.0,
+   "seam": null
+  }
+ ]
+}

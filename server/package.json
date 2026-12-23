@@ -1,0 +1,22 @@
+{
+  "name": "pore-perfect-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pore Perfect account and progress API (username + password, no email).",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": { "node": ">=22.13.0" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/index.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch src/index.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js",
+    "smoke": "node scripts/smoke.js"
+  },
+  "dependencies": {
+    "@node-rs/argon2": "^2.0.2",
+    "express": "^5.1.0"
+  },
+  "optionalDependencies": {
+    "pg": "^8.13.1"
+  }
+}

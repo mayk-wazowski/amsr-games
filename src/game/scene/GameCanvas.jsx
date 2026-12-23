@@ -1,0 +1,157 @@
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { Canvas, useThree } from '@react-three/fiber';
+import { PerformanceMonitor } from '@react-three/drei';
+import * as THREE from 'three';
+import Lighting from './Lighting.jsx';
+import ClinicEnvironment from './ClinicEnvironment.jsx';
+import RoomEnvironment, { useEnvironmentManifest } from './RoomEnvironment.jsx';
+import { assetUrl } from '../../app/assetUrl.js';
+import CameraController from './CameraController.jsx';
+import { snapshot } from './snapshot.js';
+import { themeById, DEFAULT_DECORATIONS, DEFAULT_THEME } from './clinicThemes.js';
+import CharacterModel from '../character/CharacterModel.jsx';
+import ToolWarmup from './ToolWarmup.jsx';
+import CharacterRig from '../character/CharacterRig.jsx';
+import { useGame, setCharacter } from '../../app/gameStore.js';
+import { useSettings, QUALITY, QUALITY_STEPS, guessQuality } from '../../app/settings.js';
+
+/** The quality actually in use (Auto resolves to low / medium / high). */
+export const effectiveGraphics = { current: 'medium' };
+import { useTreatment } from '../../app/treatmentStore.js';
+import { TreatmentLayer } from '../../app/modules.js';
+
+function SnapshotBridge() {
+  const { gl, scene, camera } = useThree();
+  useEffect(() => {
+    snapshot._register(({ width = 720, quality = 0.86 } = {}) => {
+      // hide on-screen helpers (target rings, the tool in hand, sparkles) so the photo shows only the face
+      const hidden = [];
+      scene.traverse((o) => {
+        if (o.visible && (o.renderOrder >= 1000 || /Tool$|^TreatmentFx$/.test(o.name) || o.userData.hideInSnapshot)) {
+          o.visible = false;
+          hidden.push(o);
+        }
+      });
+      gl.render(scene, camera);
+      hidden.forEach((o) => (o.visible = true));
+      const src = gl.domElement;
+      const scale = Math.min(1, width / src.width);
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(src.width * scale);
+      cv.height = Math.round(src.height * scale);
+      cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height);
+      return cv.toDataURL('image/jpeg', quality);
+    });
+    return () => snapshot._register(null);
+  }, [gl, scene, camera]);
+  return null;
+}
+
+function Scene({ graphics }) {
+  const reduceMotion = useSettings((s) => s.reduceMotion);
+  const q = QUALITY[graphics] || QUALITY.medium;
+  const screen = useGame((s) => s.screen);
+  const customer = useGame((s) => s.customer);
+  const profile = useGame((s) => s.profile);
+  const previewTheme = useGame((s) => s.previewTheme);
+  const previewDecorations = useGame((s) => s.previewDecorations);
+  const root = useGame((s) => s.character.root);
+  const characterId = useGame((s) => s.characterId);
+  const menuCustomerId = useGame((s) => s.menuCustomerId);
+  const { stage, activeTool, sessionKey, onEvent } = useTreatment();
+  const rootRef = useRef(null);
+  const envManifest = useEnvironmentManifest();
+
+  const theme = themeById(previewTheme || profile?.equipped?.theme || DEFAULT_THEME);
+  const decorations = previewDecorations || profile?.equipped?.decorations || DEFAULT_DECORATIONS;
+
+  const onReady = useCallback((r) => {
+    rootRef.current = r;
+    setCharacter({ root: r, ready: true, isPlaceholder: !!r.userData.isPlaceholder, error: null });
+  }, []);
+  const onStatus = useCallback((status) => setCharacter({ status }), []);
+  const onError = useCallback((e) => setCharacter({ error: String(e?.message || e) }), []);
+
+  const toolsReady = useGame((s) => s.toolsReady);
+
+  // the round starts once the face and the tools are ready (the loading card shows until then)
+  const inTreatment = screen === 'treatment' && root && toolsReady && customer && stage !== 'intro';
+
+  return (
+    <>
+      <Lighting theme={theme} quality={q} envFile={envManifest?.environmentMap?.url ? assetUrl(envManifest.environmentMap.url) : null} />
+      {envManifest?.room?.url ? (
+        <RoomEnvironment manifest={envManifest} theme={theme} decorations={decorations} quality={graphics} />
+      ) : (
+        envManifest === null && <ClinicEnvironment theme={theme} decorations={decorations} quality={graphics} />
+      )}
+      <CharacterRig targetRef={rootRef} reduceMotion={reduceMotion} still={screen === 'treatment'}>
+        <CharacterModel pick={screen === 'treatment' || screen === 'results' ? characterId : null}
+          customerId={screen === 'treatment' || screen === 'results' ? customer?.id : menuCustomerId}
+          model={customer?.modelKey || 'head'} quality={graphics} shadows={q.shadows} onReady={onReady} onStatus={onStatus} onError={onError} />
+        {inTreatment && (
+          <TreatmentLayer
+            key={`${customer.id}-${sessionKey}`}
+            target={root}
+            customer={customer}
+            activeTool={activeTool}
+            stage={stage}
+            sandbox={customer?.sandbox || false}
+            quality={graphics}
+            toolLevels={profile?.toolUpgrades}
+            free
+            onEvent={onEvent}
+          />
+        )}
+      </CharacterRig>
+      <ToolWarmup ready={!!root} quality={graphics} />
+      <CameraController />
+      <SnapshotBridge />
+    </>
+  );
+}
+
+export default function GameCanvas() {
+  const setting = useSettings((s) => s.graphics);
+  // Auto starts from a guess for this device and steps down or up with the frame rate
+  const [autoLevel, setAutoLevel] = useState(() => (guessQuality() === 'high' ? 'medium' : guessQuality()));
+  const graphics = setting === 'auto' || !QUALITY[setting] ? autoLevel : setting;
+  const q = QUALITY[graphics] || QUALITY.medium;
+  const [dprScale, setDprScale] = useState(1);
+  const dpr = [q.dpr[0], Math.max(q.dpr[0], q.dpr[1] * dprScale)];
+  const step = (d) => setAutoLevel((l) => QUALITY_STEPS[Math.max(0, Math.min(QUALITY_STEPS.length - 1, QUALITY_STEPS.indexOf(l) + d))]);
+  useEffect(() => {
+    effectiveGraphics.current = graphics;
+  }, [graphics]);
+
+  return (
+    <Canvas
+      className="game-canvas"
+      shadows={{ type: THREE.PCFShadowMap }}
+      dpr={dpr}
+      camera={{ fov: 30, near: 0.01, far: 30, position: [0, 0.03, 0.6] }}
+      gl={{ antialias: true, powerPreference: 'high-performance', alpha: false }}
+      onCreated={({ gl }) => {
+        gl.toneMapping = THREE.ACESFilmicToneMapping;
+        gl.toneMappingExposure = 1.02;
+        gl.outputColorSpace = THREE.SRGBColorSpace;
+      }}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      <PerformanceMonitor
+        bounds={(refresh) => (refresh > 90 ? [50, 90] : [45, 58])}
+        flipflops={4}
+        onDecline={() => {
+          if (setting === 'auto' && dprScale <= 0.8) { step(-1); setDprScale(1); } else setDprScale((s) => Math.max(0.6, s - 0.15));
+        }}
+        onIncline={() => {
+          if (setting === 'auto' && dprScale >= 1) step(1); else setDprScale((s) => Math.min(1, s + 0.1));
+        }}
+        onFallback={() => setting === 'auto' && setAutoLevel('low')}
+      />
+      <Suspense fallback={null}>
+        <Scene graphics={graphics} />
+      </Suspense>
+    </Canvas>
+  );
+}

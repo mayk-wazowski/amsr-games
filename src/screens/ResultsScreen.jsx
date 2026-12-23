@@ -1,0 +1,318 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import Icon from '../components/Icon.jsx';
+import { AnimatedNumber, Avatar, Stars } from '../components/common.jsx';
+import { useGame, go, startTreatment, toast } from '../app/gameStore.js';
+import { CUSTOMERS, TOOLS, sfx } from '../app/modules.js';
+
+const TOOL_OR_CUSTOMER_NAME = (id) => TOOLS.find((t) => t.id === id)?.name || CUSTOMERS.find((c) => c.id === id)?.name || id;
+import AdSlot from '../ads/AdSlot.jsx';
+import RewardedButton from '../ads/RewardedButton.jsx';
+import { ADS, h5Ready } from '../ads/config.js';
+import { showInterstitial } from '../ads/adsense.js';
+import { progress } from '../app/modules.js';
+import { refreshProfile } from '../app/gameStore.js';
+
+/** Next round, with a full-screen ad between customers every few rounds (never mid-round). */
+async function nextRound(customer) {
+  let n = 0;
+  try {
+    n = Number(sessionStorage.getItem('asmr.rounds') || 0) + 1;
+    sessionStorage.setItem('asmr.rounds', String(n));
+  } catch {
+    /* private mode */
+  }
+  const every = ADS.placements.interstitial?.everyRounds || 3;
+  if (h5Ready('interstitial') && n % every === 0) await showInterstitial('next-customer');
+  startTreatment(customer);
+}
+import { medalFor } from './scoring.js';
+import { isCustomerUnlocked } from './customerLogic.js';
+
+function BeforeAfter({ before, after }) {
+  const [x, setX] = useState(0.5);
+  const box = useRef();
+  const drag = useRef(false);
+  const move = (e) => {
+    if (!drag.current || !box.current) return;
+    const r = box.current.getBoundingClientRect();
+    setX(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)));
+  };
+  useEffect(() => {
+    // little reveal sweep on open
+    let t0;
+    let raf;
+    const run = (t) => {
+      t0 = t0 || t;
+      const k = Math.min(1, (t - t0) / 1600);
+      setX(0.5 + Math.sin(k * Math.PI * 2) * 0.32 * (1 - k));
+      if (k < 1) raf = requestAnimationFrame(run);
+    };
+    raf = requestAnimationFrame(run);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  if (!before || !after) {
+    return (
+      <div className="ba-wrap" style={{ display: 'grid', placeItems: 'center', cursor: 'default' }}>
+        {after ? <img src={after} alt="After treatment" /> : <span className="muted">No snapshot available</span>}
+      </div>
+    );
+  }
+  return (
+    <div
+      ref={box}
+      className="ba-wrap"
+      onPointerDown={(e) => {
+        drag.current = true;
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        move(e);
+      }}
+      onPointerMove={move}
+      onPointerUp={() => (drag.current = false)}
+      onPointerCancel={() => (drag.current = false)}
+    >
+      <img src={after} alt="After treatment" />
+      <img src={before} alt="Before treatment" style={{ clipPath: `inset(0 ${(1 - x) * 100}% 0 0)` }} />
+      <div className="ba-handle" style={{ left: `${x * 100}%` }} />
+      <span className="ba-label" style={{ left: 12 }}>
+        BEFORE
+      </span>
+      <span className="ba-label" style={{ right: 12 }}>
+        AFTER
+      </span>
+    </div>
+  );
+}
+
+async function makeShareCard({ before, after, result, customer }) {
+  const W = 1200;
+  const H = 675;
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  const g = cv.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, '#12221f');
+  grad.addColorStop(1, '#0b1415');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, W, H);
+  const load = (src) =>
+    new Promise((res) => {
+      if (!src) return res(null);
+      const im = new Image();
+      im.onload = () => res(im);
+      im.onerror = () => res(null);
+      im.src = src;
+    });
+  const [b, a] = await Promise.all([load(before), load(after)]);
+  const drawImg = (im, x, label) => {
+    if (!im) return;
+    const w = 520;
+    const h = 420;
+    const s = Math.max(w / im.width, h / im.height);
+    const sw = w / s;
+    const sh = h / s;
+    g.save();
+    g.beginPath();
+    g.roundRect(x, 150, w, h, 24);
+    g.clip();
+    g.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, x, 150, w, h);
+    g.restore();
+    g.fillStyle = 'rgba(0,0,0,0.55)';
+    g.beginPath();
+    g.roundRect(x + 16, 166, 110, 32, 16);
+    g.fill();
+    g.fillStyle = '#fff';
+    g.font = '700 16px system-ui, sans-serif';
+    g.fillText(label, x + 36, 188);
+  };
+  drawImg(b, 60, 'BEFORE');
+  drawImg(a, 620, 'AFTER');
+  g.fillStyle = '#f5f1ec';
+  g.font = '800 46px system-ui, sans-serif';
+  g.fillText('Pore Perfect', 60, 92);
+  g.fillStyle = '#7fe0c4';
+  g.font = '600 24px system-ui, sans-serif';
+  g.fillText(`${customer?.name || 'Customer'} · Score ${result.score} · ${'★'.repeat(result.stars)}${'☆'.repeat(3 - result.stars)}`, 60, 128);
+  g.fillStyle = '#8fa19f';
+  g.font = '500 18px system-ui, sans-serif';
+  g.fillText('A fictional cosmetic skincare game', 60, 625);
+  return cv.toDataURL('image/png');
+}
+
+export default function ResultsScreen() {
+  const result = useGame((s) => s.result);
+  const customer = useGame((s) => s.customer);
+  const snapshots = useGame((s) => s.snapshots);
+  const profile = useGame((s) => s.profile);
+  const mode = useGame((s) => s.mode);
+  const [revealed, setRevealed] = useState(false);
+
+  useEffect(() => {
+    if (!result) {
+      go('menu');
+      return;
+    }
+    const t = setTimeout(() => setRevealed(true), 250);
+    const timers = [];
+    for (let i = 0; i < (result.saved?.stars ?? result.stars); i++) timers.push(setTimeout(() => sfx([`star_${i + 1}`, 'success_chime']), 600 + i * 280));
+    if (!result.sandbox) timers.push(setTimeout(() => sfx(['coin']), 1500), setTimeout(() => sfx(['xp_tick']), 1750));
+    if (result.saved?.leveledUp || result.saved?.levelUp) timers.push(setTimeout(() => sfx(['level_up']), 2300));
+    return () => {
+      clearTimeout(t);
+      timers.forEach(clearTimeout);
+    };
+  }, [result]);
+
+  const nextCustomer = useMemo(() => {
+    if (!customer) return null;
+    const list = CUSTOMERS.filter((c) => isCustomerUnlocked(c, profile));
+    const i = list.findIndex((c) => c.id === customer.id);
+    return list[i + 1] || null;
+  }, [customer, profile]);
+
+  if (!result) return null;
+  const saved = result.saved || {};
+  const stars = saved.stars ?? result.stars;
+  const score = typeof saved.score === 'number' ? saved.score : result.score;
+  const unlocks = [...(saved.newTools || []), ...(saved.newCustomers || []), ...(saved.unlocks || [])];
+  const achievements = saved.achievements || [];
+  const coins = result.sandbox ? 0 : saved.coins ?? saved.coinsEarned ?? 0;
+  const [doubled, setDoubled] = useState(false);
+  const xp = result.sandbox ? 0 : saved.xp ?? saved.xpEarned ?? 0;
+  const medal = saved.medal || medalFor(stars);
+  const sat = revealed ? score : 0;
+  const satisfaction = sat >= 90 ? 'Delighted' : sat >= 70 ? 'Very happy' : sat >= 40 ? 'Satisfied' : 'Not impressed';
+
+  const share = async () => {
+    const url = await makeShareCard({ before: snapshots.before, after: snapshots.after, result: { ...result, score, stars }, customer });
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `pore-perfect-${customer?.id || 'result'}.png`;
+    a.click();
+    toast('Result card saved as an image.', 'good');
+  };
+
+  return (
+    <div className="screen" style={{ background: 'linear-gradient(180deg, rgba(8,14,15,0.82), rgba(8,14,15,0.95))', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)' }}>
+      <div className="results-layout">
+        <div className="col" style={{ gap: 14 }}>
+          <div className="row">
+            <Avatar customer={customer} size={44} />
+            <div className="col" style={{ gap: 2 }}>
+              <span className="tiny muted" style={{ textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 800 }}>
+                Treatment complete
+              </span>
+              <h2 style={{ fontSize: 22 }}>{customer?.name}</h2>
+            </div>
+          </div>
+          <BeforeAfter before={snapshots.before} after={snapshots.after} />
+          <p className="tiny muted">Drag across the picture to compare before and after.</p>
+        </div>
+
+        <div className="panel pad col" style={{ gap: 16 }}>
+          <div className="row" style={{ justifyContent: 'space-between' }}>
+            <div className="col" style={{ gap: 6 }}>
+              <span className="small muted">Score</span>
+              <span className="score-big">
+                <AnimatedNumber value={score} duration={1200} />
+              </span>
+            </div>
+            {medal && <div className={`medal ${medal}`}>{medal.toUpperCase()}</div>}
+          </div>
+          <Stars count={stars} size={34} animate />
+
+          <div className="col" style={{ gap: 8 }}>
+            <div className="row small" style={{ justifyContent: 'space-between' }}>
+              <span className="muted">Customer satisfaction</span>
+              <strong>{satisfaction}</strong>
+            </div>
+            <div className="satisfaction">
+              <span style={{ left: `${sat}%` }} />
+            </div>
+          </div>
+
+          <div>
+            {result.breakdown?.map((b) => (
+              <div key={b.label} className="breakdown-row">
+                <span className="muted">
+                  {b.label} <span style={{ color: 'var(--text-1)' }}>{b.value}</span>
+                </span>
+                <strong>
+                  {b.points}/{b.max}
+                </strong>
+              </div>
+            ))}
+          </div>
+
+          {result.sandbox ? (
+            <span className="chip">Sandbox sessions don't earn coins or XP</span>
+          ) : (
+            <div className="row" style={{ gap: 10 }}>
+              <span className="stat-pill" style={{ flex: 1, justifyContent: 'center' }}>
+                <span className="ico coin">●</span>
+                <AnimatedNumber value={coins} prefix="+" duration={1400} />
+              </span>
+              <span className="stat-pill" style={{ flex: 1, justifyContent: 'center' }}>
+                <span className="ico lvl">XP</span>
+                <AnimatedNumber value={xp} prefix="+" duration={1400} />
+              </span>
+            </div>
+          )}
+          {(saved.leveledUp || saved.levelUp) && <span className="chip mint">Level up! You reached level {saved.level}.</span>}
+          {unlocks.length > 0 && (
+            <span className="chip gold">New: {unlocks.map((u) => (typeof u === 'string' ? TOOL_OR_CUSTOMER_NAME(u) : u.name)).join(', ')}</span>
+          )}
+          {achievements.length > 0 && (
+            <span className="chip peach">
+              <Icon name="trophy" size={14} /> {achievements.map((a) => (typeof a === 'string' ? a : a.name)).join(', ')}
+            </span>
+          )}
+          {saved.message && <span className="small muted">{saved.message}</span>}
+          {(saved.pending || saved.offline) && <span className="tiny muted">Saved on this device. It will sync when the server is reachable.</span>}
+
+          {!result.sandbox && coins > 0 && !doubled && progress.claimAdReward && (
+            <RewardedButton
+              placement="rewardedDoubleCoins"
+              name="double-coins"
+              label={`Watch an ad to double your coins (+${coins})`}
+              onReward={async () => {
+                try {
+                  const r = await progress.claimAdReward('doubleCoins');
+                  setDoubled(true);
+                  sfx(['coin', 'success_chime']);
+                  toast(`+${r?.coins ?? coins} bonus coins!`, 'good');
+                  await refreshProfile();
+                } catch (e) {
+                  toast(e?.message || 'Could not add the bonus.', 'bad');
+                }
+              }}
+            />
+          )}
+          {doubled && <span className="chip gold">Coins doubled</span>}
+
+          <div className="col" style={{ gap: 8 }}>
+            {nextCustomer && mode !== 'sandbox' && (
+              <button className="btn btn-primary btn-lg btn-block" onClick={() => nextRound(nextCustomer)}>
+                Next customer: {nextCustomer.name.split(' ')[0]}
+              </button>
+            )}
+            <div className="row">
+              <button className="btn" style={{ flex: 1 }} onClick={() => nextRound({ ...customer })}>
+                <Icon name="reset" size={16} /> Replay
+              </button>
+              <button className="btn" style={{ flex: 1 }} onClick={share}>
+                <Icon name="download" size={16} /> Save card
+              </button>
+              <button className="btn" style={{ flex: 1 }} onClick={() => go('menu')}>
+                <Icon name="home" size={16} /> Menu
+              </button>
+            </div>
+          </div>
+          <div style={{ marginTop: 18 }}>
+            <AdSlot placement="results" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

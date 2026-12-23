@@ -1,0 +1,340 @@
+// Draws blemishes INTO the face's own skin material, so redness, pores, flakes,
+// oil, foam and serum follow the surface exactly, deform with expressions and
+// never float or z-fight.
+//
+// How: the face material is patched with onBeforeCompile (chained after any
+// patch CORE already made). The vertex shader passes the rest-pose position
+// (the raw `position` attribute) to the fragment shader, and every blemish is a
+// centre + radius in that same rest space. Height from bumps perturbs the
+// normal with screen-space derivatives, like three's bump map.
+
+import * as THREE from 'three';
+
+export const MAX_BLEMISHES = 24;
+export const MAX_BLOBS = 32;
+
+// Type codes shared with the shader.
+export const TYPE_CODE = {
+  whitehead: 1, deepBump: 2, milia: 3, ingrownHair: 4, blackhead: 5,
+  cloggedPore: 6, oilyPatch: 7, dryFlake: 8, makeupResidue: 9, dirtPatch: 10,
+  juicyPimple: 1, inflamedSpot: 2, noseCongestion: 6, congestedZone: 11,
+};
+export const BLOB_KIND = { foam: 1, sheen: 2, scrub: 3, mask: 4 };
+
+const GLSL_COMMON = /* glsl */ `
+#define PP_MAX ${MAX_BLEMISHES}
+#define PP_MAX_BLOBS ${MAX_BLOBS}
+varying vec3 vPPRest;
+uniform vec4 uPPA[PP_MAX];
+uniform vec4 uPPB[PP_MAX];
+uniform vec4 uPPC[PP_MAX];
+uniform vec4 uPPBA[PP_MAX_BLOBS];
+uniform vec4 uPPBB[PP_MAX_BLOBS];
+uniform vec4 uPPG;      // wet, flush, glow, time
+uniform vec4 uPPS;      // restToWorld, count, blobCount, enabled
+// smoothstep that is defined for reversed edges too (GLSL leaves edge0 >= edge1 undefined)
+float ppSS(float a, float b, float x){ float t = clamp((x - a) / (b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
+float ppHash(vec3 p){ p = fract(p*0.3183099+vec3(0.71,0.113,0.419)); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float ppNoise(vec3 x){
+  vec3 i=floor(x); vec3 f=fract(x); f=f*f*(3.0-2.0*f);
+  return mix(mix(mix(ppHash(i),ppHash(i+vec3(1,0,0)),f.x),mix(ppHash(i+vec3(0,1,0)),ppHash(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(ppHash(i+vec3(0,0,1)),ppHash(i+vec3(1,0,1)),f.x),mix(ppHash(i+vec3(0,1,1)),ppHash(i+vec3(1,1,1)),f.x),f.y),f.z);
+}
+float ppFbm(vec3 p){ return 0.55*ppNoise(p)+0.3*ppNoise(p*2.07+3.1)+0.15*ppNoise(p*4.13+7.7); }
+// nearest feature point (cellular). returns vec2(minDist, cellHash)
+vec2 ppCell(vec3 p){
+  vec3 i=floor(p); vec3 f=fract(p); float md=9.0; float id=0.0;
+  for(int z=-1;z<=1;z++) for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){
+    vec3 g=vec3(float(x),float(y),float(z));
+    float h=ppHash(i+g);
+    vec3 o=vec3(h, ppHash(i+g+11.3), ppHash(i+g+27.1));
+    float d=length(g+o-f);
+    if(d<md){ md=d; id=ppHash(i+g+5.7); }
+  }
+  return vec2(md,id);
+}
+vec3 ppPerturb(vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float faceDir){
+  vec3 vSigmaX = normalize(dFdx(surf_pos)); vec3 vSigmaY = normalize(dFdy(surf_pos));
+  vec3 R1 = cross(vSigmaY, surf_norm); vec3 R2 = cross(surf_norm, vSigmaX);
+  float fDet = dot(vSigmaX, R1) * faceDir;
+  vec3 vGrad = sign(fDet) * (dHdxy.x * R1 + dHdxy.y * R2);
+  return normalize(abs(fDet) * surf_norm - vGrad);
+}
+`;
+
+const GLSL_SURFACE = /* glsl */ `
+float ppRough = 0.0;
+float ppH = 0.0;
+if (uPPS.w > 0.5) {
+  vec3 ppCol = diffuseColor.rgb;
+  float ppScale = uPPS.x;
+  int ppCount = int(uPPS.y + 0.5);
+  int ppBlobs = int(uPPS.z + 0.5);
+  float ppT = uPPG.w;
+  for (int i = 0; i < PP_MAX; i++) {
+    if (i >= ppCount) break;
+    vec4 A = uPPA[i]; vec4 B = uPPB[i]; vec4 C = uPPC[i];
+    float r = max(A.w, 1e-6);
+    vec3 dv = vPPRest - A.xyz;
+    float d = length(dv) / r;
+    if (d > 4.0) continue;
+    int t = int(B.x + 0.5);
+    float amt = B.y; float red = B.z; float seed = B.w;
+    float swell = C.x; float residue = C.y; float healed = C.z; float hl = C.w;
+    float rw = r * ppScale;
+    vec3 q = vPPRest / r;
+    // inflamed halo, slightly mottled like real skin
+    float halo = red * exp(-d * d * 0.42) * (0.75 + 0.5 * ppNoise(q * 1.7 + seed * 13.0));
+    ppCol = mix(ppCol, ppCol * vec3(1.06, 0.56, 0.52) + vec3(0.035, 0.0, 0.0), clamp(halo, 0.0, 1.0) * 0.9);
+    if (t <= 4) {
+      // raised bumps: the 3D dome sits on this soft swelling so its edge melts into the skin
+      float k = t == 2 ? 0.55 : 1.25;
+      float hk = t == 2 ? 0.75 : (t == 3 ? 0.35 : 0.42);
+      ppH += rw * hk * exp(-d * d * k) * (amt * 0.85 + swell * 0.6 + 0.15 * (1.0 - healed));
+      if (t == 4 && amt > 0.01) {
+        // ingrown hair seen through the skin: a dark curl beside the bump
+        float a = seed * 6.2831;
+        vec3 ax = normalize(vec3(cos(a), sin(a), 0.35 * sin(a * 2.0)));
+        float along = dot(dv / r, ax);
+        vec3 perp = dv / r - ax * along;
+        float curl = 0.18 * sin(along * 2.2 + seed * 9.0);
+        float line = ppSS(0.16, 0.03, abs(length(perp) - abs(curl)) ) * ppSS(2.1, 1.5, abs(along + 0.3));
+        ppCol = mix(ppCol, ppCol * vec3(0.38, 0.33, 0.32), line * 0.75 * amt);
+      }
+    } else if (t == 5) {
+      float core = ppSS(1.0, 0.45, d + (ppNoise(q * 6.0 + seed) - 0.5) * 0.35) * amt;
+      ppCol = mix(ppCol, vec3(0.03, 0.022, 0.018), core * 0.92);
+      ppRough -= core * 0.25;
+      ppH += rw * 0.18 * exp(-d * d * 2.0) * amt;
+      float pit = ppSS(0.95, 0.25, d) * (1.0 - amt) * (1.0 - healed);
+      ppCol *= 1.0 - 0.32 * pit;
+      ppH -= rw * 0.1 * pit;
+    } else if (t == 6) {
+      if (d < 1.35) {
+        vec2 c = ppCell(vPPRest / (r * 0.2) + seed * 7.0);
+        float dens = ppSS(1.2, 0.35, d);
+        float exists = step(c.y, 0.82 * dens);
+        float alive = exists * step(1.0 - amt, fract(c.y * 7.31 + seed));
+        float dotm = ppSS(0.34, 0.12, c.x);
+        ppCol = mix(ppCol, vec3(0.045, 0.034, 0.028), dotm * alive * 0.88);
+        ppCol *= 1.0 - 0.22 * dotm * exists * (1.0 - alive) * (1.0 - healed);
+        ppH += rw * 0.03 * dotm * alive;
+        ppRough -= 0.12 * dens * amt;
+      }
+    } else {
+      // patches: blotchy edge, clears in patches rather than fading evenly
+      float edgeN = ppFbm(q * 0.9 + seed * 5.0);
+      float mask = ppSS(1.05, 0.55, d + (edgeN - 0.5) * 0.55);
+      float clearN = ppFbm(q * 1.6 + seed * 3.0 + 4.0);
+      float vis = mask * ppSS(1.0 - amt - 0.12, 1.0 - amt + 0.12, clearN * 0.9 + 0.05);
+      if (t == 7) {
+        ppRough -= 0.5 * vis;
+        ppCol = mix(ppCol, ppCol * vec3(1.06, 1.02, 0.86), 0.35 * vis);
+      } else if (t == 8) {
+        float fl = ppSS(0.52, 0.6, ppNoise(q * 3.2 + seed)) * vis;
+        float fine = ppSS(0.55, 0.62, ppNoise(q * 7.5 + seed * 2.0)) * vis;
+        float f = max(fl, fine * 0.7);
+        ppCol = mix(ppCol, vec3(0.86, 0.78, 0.72) * (0.92 + 0.12 * ppNoise(q * 20.0)), f * 0.8);
+        ppCol = mix(ppCol, ppCol * vec3(1.02, 0.9, 0.88), 0.25 * vis);
+        ppRough += 0.4 * f;
+        ppH += rw * 0.012 * f;
+      } else if (t == 11) {
+        // congested skin: dull shine with dark, packed pores
+        vec2 cc = ppCell(vPPRest / (r * 0.16) + seed * 5.0);
+        float dotc = ppSS(0.3, 0.1, cc.x) * step(cc.y, 0.75) * vis;
+        ppCol = mix(ppCol, ppCol * vec3(1.03, 0.98, 0.84), 0.3 * vis);
+        ppCol = mix(ppCol, vec3(0.06, 0.045, 0.035), dotc * 0.8);
+        ppRough -= 0.35 * vis;
+        ppH += rw * 0.02 * dotc;
+      } else if (t == 9) {
+        float smear = vis * (0.55 + 0.45 * ppNoise(q * 2.4 + seed));
+        ppCol = mix(ppCol, vec3(0.5, 0.2, 0.18), smear * 0.5);
+        ppRough -= 0.08 * smear;
+      } else {
+        float g = vis * (0.6 + 0.4 * ppFbm(q * 3.0 + seed));
+        float specks = ppSS(0.7, 0.78, ppNoise(q * 14.0 + seed)) * vis;
+        ppCol = mix(ppCol, vec3(0.2, 0.15, 0.1), g * 0.42 + specks * 0.5);
+        ppRough += 0.15 * g;
+      }
+    }
+    // glossy residue left after an extraction, cleared by the cleanser
+    float res = residue * ppSS(1.6, 0.3, d + (ppNoise(q * 3.0 + seed) - 0.5) * 0.4);
+    ppCol = mix(ppCol, ppCol * vec3(1.04, 1.0, 0.86), 0.3 * res);
+    ppRough -= 0.38 * res;
+    // hover cue: a faint warm lift, the ring does the rest
+    ppCol *= 1.0 + 0.06 * hl * exp(-d * d * 0.35);
+  }
+  for (int j = 0; j < PP_MAX_BLOBS; j++) {
+    if (j >= ppBlobs) break;
+    vec4 BA = uPPBA[j]; vec4 BB = uPPBB[j];
+    float r = max(BA.w, 1e-6);
+    float d = length(vPPRest - BA.xyz) / r;
+    if (d > 1.6) continue;
+    vec3 q = vPPRest / r;
+    int k = int(BB.x + 0.5); float amt = BB.y;
+    float m = ppSS(1.0, 0.55, d + (ppFbm(q * 1.4 + float(j)) - 0.5) * 0.5) * amt;
+    if (k == 1) {
+      vec2 c = ppCell(vPPRest / (r * 0.09) + float(j) * 3.1);
+      float bub = ppSS(0.45, 0.2, c.x);
+      vec3 foam = vec3(0.93, 0.94, 0.96) * (0.9 + 0.12 * bub);
+      ppCol = mix(ppCol, foam, m * (0.78 + 0.2 * bub));
+      ppRough += 0.25 * m - 0.35 * m * bub;
+      ppH += r * ppScale * 0.05 * m * (0.6 + 0.4 * bub);
+    } else if (k == 4) {
+      // clay mask: wet sage green that dries pale and chalky (BB.z = dryness)
+      float dry = clamp(BB.z, 0.0, 1.0);
+      float grain = ppNoise(q * 9.0 + float(j));
+      vec3 wet = vec3(0.50, 0.60, 0.46) * (0.9 + 0.12 * grain);
+      vec3 chalk = vec3(0.80, 0.83, 0.74) * (0.92 + 0.1 * grain);
+      float cracks = dry * ppSS(0.06, 0.0, abs(ppNoise(q * 4.0 + float(j) * 2.0) - 0.5)) * 0.5;
+      ppCol = mix(ppCol, mix(wet, chalk, dry) * (1.0 - cracks), m * 0.95);
+      ppRough += m * mix(-0.25, 0.45, dry);
+      ppH += r * ppScale * 0.03 * m;
+    } else if (k == 2) {
+      ppRough -= 0.42 * m;
+      ppCol *= 1.0 + 0.05 * m;
+    } else {
+      ppCol = mix(ppCol, vec3(0.95), 0.25 * m);
+      ppRough -= 0.3 * m;
+    }
+  }
+  // towel warmth, rinse wetness and the serum glow
+  ppCol = mix(ppCol, ppCol * vec3(1.05, 0.88, 0.85), 0.35 * uPPG.y);
+  ppRough -= 0.32 * uPPG.x;
+  ppCol *= 1.0 + 0.06 * uPPG.z;
+  ppRough -= 0.12 * uPPG.z;
+  diffuseColor.rgb = ppCol;
+}
+`;
+
+const GLSL_ROUGH = /* glsl */ `
+roughnessFactor = clamp(roughnessFactor + ppRough, 0.12, 1.0);
+`;
+
+const GLSL_NORMAL = /* glsl */ `
+if (uPPS.w > 0.5) {
+  vec3 ppPos = -vViewPosition;
+  float lx = max(length(dFdx(ppPos)), 1e-7);
+  float ly = max(length(dFdy(ppPos)), 1e-7);
+  vec2 slope = vec2(dFdx(ppH) / lx, dFdy(ppH) / ly);
+  slope = clamp(slope, vec2(-2.5), vec2(2.5));
+  if (dot(slope, slope) > 1e-8) normal = ppPerturb(ppPos, normal, slope, faceDirection);
+}
+`;
+
+function makeUniforms() {
+  const arr = (n) => Array.from({ length: n }, () => new THREE.Vector4());
+  return {
+    uPPA: { value: arr(MAX_BLEMISHES) },
+    uPPB: { value: arr(MAX_BLEMISHES) },
+    uPPC: { value: arr(MAX_BLEMISHES) },
+    uPPBA: { value: arr(MAX_BLOBS) },
+    uPPBB: { value: arr(MAX_BLOBS) },
+    uPPG: { value: new THREE.Vector4() },
+    uPPS: { value: new THREE.Vector4(1, 0, 0, 1) },
+  };
+}
+
+function injectAfter(src, anchors, code) {
+  for (const a of anchors) {
+    if (src.includes(a)) return { src: src.replace(a, `${a}\n${code}`), ok: true };
+  }
+  return { src, ok: false };
+}
+
+export class SkinOverlay {
+  constructor(mesh, root) {
+    this.mesh = mesh;
+    this.root = root;
+    this.uniforms = makeUniforms();
+    this.patched = new Set();
+    this.ok = false;
+    this.originals = null;
+    this.ensure();
+  }
+
+  materials() {
+    const m = this.mesh.material;
+    return Array.isArray(m) ? m : [m];
+  }
+
+  /** Patch the face material(s). Safe to call every frame: it only acts when the material changed. */
+  ensure() {
+    const mats = this.materials();
+    let changed = false;
+    const out = mats.map((mat) => {
+      if (!mat || mat.userData.__ppOverlay === this) return mat;
+      changed = true;
+      return this.patch(mat);
+    });
+    if (changed) {
+      this.mesh.material = Array.isArray(this.mesh.material) ? out : out[0];
+      this.ok = out.some((m) => m && m.userData.__ppOverlay === this);
+    }
+  }
+
+  patch(mat) {
+    if (!mat || mat.isShaderMaterial || !('map' in mat)) return mat; // custom shaders: domes still work, overlay skipped
+    // If other meshes share this material, give the face its own copy so blemishes
+    // never show up on the ears or neck.
+    let shared = false;
+    this.root?.traverse?.((o) => {
+      if (o !== this.mesh && o.material && (o.material === mat || (Array.isArray(o.material) && o.material.includes(mat)))) shared = true;
+    });
+    const target = shared ? mat.clone() : mat;
+    if (!this.originals) this.originals = [];
+    this.originals.push({ mat, target, prevCompile: target.onBeforeCompile, prevKey: target.customProgramCacheKey });
+    const prev = target.onBeforeCompile;
+    const prevKey = target.customProgramCacheKey;
+    const uniforms = this.uniforms;
+    target.onBeforeCompile = function onBeforeCompile(shader, renderer) {
+      if (typeof prev === 'function') prev.call(this, shader, renderer);
+      Object.assign(shader.uniforms, uniforms);
+      shader.vertexShader = `varying vec3 vPPRest;\n${shader.vertexShader}`.replace(
+        /void\s+main\s*\(\s*\)\s*\{/,
+        (m) => `${m}\n  vPPRest = position;`,
+      );
+      let fs = `${GLSL_COMMON}\n${shader.fragmentShader}`;
+      let r = injectAfter(fs, ['#include <map_fragment>', '#include <color_fragment>'], GLSL_SURFACE);
+      if (!r.ok) {
+        // unknown layout: declare the outputs so later chunks still compile
+        fs = fs.replace(/void\s+main\s*\(\s*\)\s*\{/, (m) => `${m}\n float ppRough = 0.0; float ppH = 0.0;`);
+      } else fs = r.src;
+      fs = injectAfter(fs, ['#include <roughnessmap_fragment>'], GLSL_ROUGH).src;
+      if (fs.includes('vViewPosition')) fs = injectAfter(fs, ['#include <normal_fragment_maps>'], GLSL_NORMAL).src;
+      shader.fragmentShader = fs;
+    };
+    target.customProgramCacheKey = function key() {
+      const base = typeof prevKey === 'function' ? prevKey.call(this) : '';
+      return `${base}|pp-overlay-v1`;
+    };
+    target.userData.__ppOverlay = this;
+    target.needsUpdate = true;
+    return target;
+  }
+
+  setEnabled(v) {
+    this.uniforms.uPPS.value.w = v ? 1 : 0;
+  }
+
+  /** Undo the patch (layer unmount). */
+  dispose() {
+    if (!this.originals) return;
+    const mats = this.materials();
+    const restored = mats.map((m) => {
+      const rec = this.originals.find((o) => o.target === m);
+      if (!rec) return m;
+      if (rec.target !== rec.mat) {
+        rec.target.dispose();
+        return rec.mat;
+      }
+      m.onBeforeCompile = rec.prevCompile;
+      m.customProgramCacheKey = rec.prevKey;
+      delete m.userData.__ppOverlay;
+      m.needsUpdate = true;
+      return m;
+    });
+    this.mesh.material = Array.isArray(this.mesh.material) ? restored : restored[0];
+    this.originals = null;
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "note": "Optional decal textures for blemishes (RGBA, transparent edges) with matching normal maps, for DecalGeometry or a skin overlay. Original, CC0.",
+  "blemishDecals": {
+    "whitehead": "blemishes/blemish_whitehead.png",
+    "deepBump": "blemishes/blemish_deepbump.png",
+    "milia": "blemishes/blemish_milia.png",
+    "blackhead": "blemishes/blemish_blackhead.png",
+    "cloggedPore": "blemishes/blemish_cloggedpores.png",
+    "ingrownHair": "blemishes/blemish_ingrownhair.png",
+    "oilyPatch": "blemishes/patch_oily.png",
+    "dryFlake": "blemishes/patch_dryflakes.png",
+    "makeupResidue": "blemishes/patch_makeup.png",
+    "dirtPatch": "blemishes/patch_grime.png"
+  },
+  "normals": {
+    "whitehead": "blemishes/blemish_whitehead_normal.png",
+    "deepbump": "blemishes/blemish_deepbump_normal.png",
+    "milia": "blemishes/blemish_milia_normal.png",
+    "blackhead": "blemishes/blemish_blackhead_normal.png",
+    "cloggedpores": "blemishes/blemish_cloggedpores_normal.png",
+    "ingrownhair": "blemishes/blemish_ingrownhair_normal.png",
+    "dryFlake": "blemishes/patch_dryflakes_normal.png"
+  },
+  "tiling": {
+    "skinPoreDetailNormal": "skin_pore_detail_normal.webp",
+    "terryNormal": "terry_normal.webp",
+    "leatherNormal": "leather_normal.webp",
+    "plasterNormal": "plaster_normal.webp",
+    "knurlNormal": "knurl_normal.webp",
+    "brushedMetalNormal": "brushed_metal_normal.webp"
+  },
+  "basePath": "/assets/textures/"
+}

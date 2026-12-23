@@ -1,0 +1,101 @@
+/* Game hub styles: self-contained, so the homepage loads no game CSS. */
+body.hub-body {
+  margin: 0;
+  background: #0d1715;
+  color: #eaf4f1;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.hub { min-height: 100vh; display: flex; flex-direction: column; padding-bottom: 96px; }
+.hub a { color: inherit; }
+.hub-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px clamp(16px, 4vw, 40px);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(13, 23, 21, 0.86);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.hub-logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; text-decoration: none; }
+.hub-mark { width: 28px; height: 28px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff 0 12%, #f2c6b4 13% 60%, #e48d7b 100%); box-shadow: 0 0 18px rgba(242, 198, 180, 0.5); }
+.hub-nav { display: flex; align-items: center; gap: 18px; font-size: 14px; font-weight: 600; }
+.hub-nav a { text-decoration: none; opacity: 0.85; }
+.hub-nav a:hover { opacity: 1; }
+.hub-account { padding: 7px 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.16); opacity: 1 !important; white-space: nowrap; }
+.hub-top-ad { max-width: 970px; padding: 16px 16px 0; }
+.hub-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 28px;
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 8px clamp(16px, 4vw, 40px) 24px;
+  box-sizing: border-box;
+}
+.hub-hero h1 { font-size: clamp(30px, 5vw, 46px); margin: 18px 0 6px; letter-spacing: -0.02em; }
+.hub-hero p { margin: 0 0 22px; opacity: 0.78; font-size: 17px; }
+.hub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
+.hub-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #15221f;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  text-decoration: none;
+  transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s;
+}
+a.hub-card:hover { transform: translateY(-3px); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4); border-color: rgba(127, 224, 196, 0.4); }
+.hub-card.soon { opacity: 0.86; }
+.hub-cover { position: relative; aspect-ratio: 16 / 10; display: grid; place-items: center; overflow: hidden; background: #1d2e2a; }
+.hub-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hub-cover-emoji { font-size: 64px; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.2)); }
+.hub-soon {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(13, 23, 21, 0.82);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.hub-card-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.hub-card-body h3 { margin: 0; font-size: 18px; }
+.hub-card-body p { margin: 0; opacity: 0.75; font-size: 14px; line-height: 1.45; flex: 1; }
+.hub-card-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+.hub-tags { font-size: 12px; opacity: 0.6; }
+.hub-play { padding: 8px 18px; border-radius: 12px; background: #7fe0c4; color: #0d2a23; font-weight: 800; font-size: 14px; }
+.hub-card-ad { border-radius: 20px; background: #121d1b; padding: 18px 10px 10px; box-sizing: border-box; }
+.hub-about { margin: 34px 0 8px; max-width: 720px; line-height: 1.6; opacity: 0.88; }
+.hub-about h2 { font-size: 20px; margin: 0 0 8px; }
+.hub-side { position: sticky; top: 84px; align-self: start; }
+.hub-footer {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  justify-content: center;
+  padding: 26px 16px;
+  font-size: 13px;
+  opacity: 0.7;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+.hub-page { max-width: 760px; margin: 0 auto; padding: 24px clamp(16px, 4vw, 40px) 40px; line-height: 1.65; }
+.hub-page h1 { font-size: 34px; margin: 12px 0 10px; }
+.hub-page h2 { font-size: 20px; margin: 26px 0 6px; }
+.hub-page a { color: #8fe3cf; }
+.hub-page .muted { opacity: 0.65; }
+@media (max-width: 900px) {
+  .hub-main { grid-template-columns: 1fr; }
+  .hub-side { position: static; }
+  .hub-nav a:not(.hub-account) { display: none; }
+}

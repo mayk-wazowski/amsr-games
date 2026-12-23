@@ -1,0 +1,91 @@
+/* Sound settings panel. Uses the game's CSS variables when present, with soft spa defaults. */
+.pp-sound {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: var(--text, #2d3b3a);
+  font: inherit;
+}
+
+.pp-sound__toggles {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pp-sound__toggle {
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--accent, #6fbfa8);
+  background: var(--accent, #6fbfa8);
+  color: var(--on-accent, #fff);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.pp-sound__toggle.is-off {
+  background: transparent;
+  color: var(--text-muted, #6b7a78);
+  border-color: var(--border, #c9d6d3);
+}
+
+.pp-sound__toggle:focus-visible,
+.pp-sound__row input:focus-visible,
+.pp-sound__reset:focus-visible {
+  outline: 2px solid var(--focus, #3d8f7a);
+  outline-offset: 2px;
+}
+
+.pp-sound__rows {
+  display: grid;
+  gap: 10px;
+}
+
+.pp-sound__row {
+  display: grid;
+  grid-template-columns: minmax(110px, 160px) 1fr 36px;
+  align-items: center;
+  gap: 12px;
+}
+
+.pp-sound__row label {
+  font-size: 0.95rem;
+}
+
+.pp-sound__row input[type='range'] {
+  width: 100%;
+  min-height: 32px; /* easy to grab on touch screens */
+  accent-color: var(--accent, #6fbfa8);
+}
+
+.pp-sound__row input:disabled {
+  opacity: 0.45;
+}
+
+.pp-sound__row output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted, #6b7a78);
+  font-size: 0.85rem;
+}
+
+.pp-sound__reset {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  padding: 6px 0;
+  color: var(--text-muted, #6b7a78);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (max-width: 480px) {
+  .pp-sound__row {
+    grid-template-columns: 1fr 36px;
+  }
+  .pp-sound__row label {
+    grid-column: 1 / -1;
+  }
+}

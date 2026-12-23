@@ -1,0 +1,1142 @@
+// The treatment engine behind <TreatmentLayer>. Plain imperative Three.js so
+// nothing re-renders React per frame. Owns: blemish placement and state, the
+// skin overlay, tools and their 3D ghosts, pointer input on the face, stages,
+// scoring and the events CORE listens to.
+
+import * as THREE from 'three';
+import { getBlemishType } from '../data/blemishTypes.js';
+import { TOOL_BY_ID, toolUpgrade } from '../data/tools.js';
+import { SkinOverlay, MAX_BLEMISHES, MAX_BLOBS, BLOB_KIND } from './SkinOverlay.js';
+import { findFaceMesh, castOnto, guessAreas, placeConditions, SurfaceAnchor, hitWorldNormal } from './Surface.js';
+import { Blemish } from './Blemishes.js';
+import { FxSystem } from './Fx.js';
+import { Cue } from './Cue.js';
+import { scoreTreatment } from './Scoring.js';
+import { sfx, haptic } from './sfx.js';
+import { treatmentStore } from './store.js';
+import { TOOL_MODEL_FACTORY, disposeObject, setGhostAlpha } from '../tools/ToolModels.js';
+import { ExtractorTool } from '../tools/ExtractorTool.js';
+import { VacuumTool } from '../tools/VacuumTool.js';
+import { CleansingBrush } from '../tools/CleansingBrush.js';
+import { TowelTool } from '../tools/TowelTool.js';
+import { CleanserTool } from '../tools/CleanserTool.js';
+import { SerumTool } from '../tools/SerumTool.js';
+import { TweezersTool, SwabsTool, StripTool, MaskTool, PatchTool } from '../tools/MoreTools.js';
+import { MORE_TOOL_MODELS, upgradeGhost } from '../tools/MoreToolModels.js';
+import { sensitiveZones, OUCH_LINES } from './sensitive.js';
+
+const cameraMod = Object.values(import.meta.glob('../scene/cameraApi.js', { eager: true }))[0] || null;
+const cameraApi = cameraMod?.cameraApi || null;
+
+const TREAT_STAGES = new Set(['treat']);
+const DEFAULT_CONDITIONS = [
+  { type: 'whitehead', count: 2, area: 'forehead' },
+  { type: 'deepBump', count: 1, area: 'leftCheek' },
+  { type: 'blackhead', count: 3, area: 'nose' },
+  { type: 'cloggedPore', count: 1, area: 'chin' },
+  { type: 'oilyPatch', count: 1, area: 'rightCheek' },
+  { type: 'milia', count: 1, area: 'rightCheek' },
+  { type: 'ingrownHair', count: 1, area: 'chin' },
+  { type: 'dryFlake', count: 1, area: 'forehead' },
+];
+
+const REACTIONS = {
+  wince: ['Ouch!', 'Eek, careful!', 'Ow, ow.', 'Hm, that pinched.'],
+  relief: ['Ahh, that is better.', 'Oh, that felt good.', 'Finally!', 'So satisfying.'],
+  happy: ['I love this.', 'Looking good!', 'You have magic hands.'],
+};
+
+const _v = new THREE.Vector3();
+const _v2 = new THREE.Vector3();
+const _n = new THREE.Vector3();
+const _m = new THREE.Matrix4();
+const _q = new THREE.Quaternion();
+const _x = new THREE.Vector3();
+const _y = new THREE.Vector3();
+const _z = new THREE.Vector3();
+const _camUp = new THREE.Vector3();
+const _camRight = new THREE.Vector3();
+const _ndc = new THREE.Vector2();
+
+function mulberry32(a) {
+  return function rng() {
+    let t = (a += 0x6d2b79f5);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function hashStr(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+export class TreatmentController {
+  constructor() {
+    this.group = new THREE.Group();
+    this.group.name = 'TreatmentLayer';
+    this.group.matrixAutoUpdate = false;
+    this.onEvent = null;
+    this.sfx = sfx;
+    this.stage = 'treat';
+    this.tool = null;
+    this.customer = null;
+    this.sandbox = false;
+    this.quality = 'high';
+    this.toolLevels = {};
+    this.time = 0;
+    this.blemishes = [];
+    this.blobs = [];
+    this.zones = [];
+    this.scale = 1;
+    this.prepBonus = 1;
+    this.hit = null;
+    this.hover = null;
+    this.mouth = new THREE.Vector3();
+    this.raycaster = new THREE.Raycaster();
+    this.pointer = { x: 0, y: 0, inside: false, dirty: false, down: false, id: null, type: 'mouse', sx: 0, sy: 0, lx: 0, ly: 0, moved: 0, t0: 0, speed: 0 };
+    this.pointers = new Set();
+    this.stroke = null;
+    this.locked = false;
+    this.ghosts = {};
+    this.ghostPos = new THREE.Vector3();
+    this.ghostQuat = new THREE.Quaternion();
+    this.ghostVisible = 0;
+    this.cursorHidden = false;
+    this.mainCue = null;
+    this.markers = [];
+    this.warn = 0;
+    this.lastHint = {};
+    this.lastReact = 0;
+    this.lastProgress = {};
+    this.reported = {};
+    this.treat = { start: 0, mistakes: 0, done: false };
+    this.inspectedAll = false;
+    this.hoverId = null;
+    this.storeT = 0;
+    this.ready = false;
+    this.listeners = null;
+  }
+
+  /* ------------------------------------------------------------ setup */
+
+  emit(evt) {
+    try { this.onEvent?.(evt); } catch (e) { console.error('[TreatmentLayer] onEvent handler threw', e); }
+  }
+
+  attach({ root, camera, gl, size }) {
+    // test hook: set localStorage 'pp.debug' to reach the controller from the console
+    try { if (localStorage.getItem('pp.debug')) window.__pp = this; } catch { /* no storage */ }
+    this.camera = camera;
+    this.gl = gl;
+    this.size = size;
+    if (!this.fx) {
+      this.fx = new FxSystem(this.quality);
+      this.group.add(this.fx.group);
+      this.mainCue = new Cue();
+      this.group.add(this.mainCue.mesh);
+      this.tools = {
+        extractor: new ExtractorTool(this),
+        vacuum: new VacuumTool(this),
+        brush: new CleansingBrush(this),
+        towel: new TowelTool(this),
+        cleanser: new CleanserTool(this),
+        serum: new SerumTool(this),
+        tweezers: new TweezersTool(this),
+        swabs: new SwabsTool(this),
+        strip: new StripTool(this),
+        mask: new MaskTool(this),
+        patch: new PatchTool(this),
+      };
+    }
+    if (gl && !this.listeners) this.bindInput(gl.domElement);
+    if (root !== this.root) this.setRoot(root);
+  }
+
+  setRoot(root) {
+    this.clearBlemishes();
+    this.overlay?.dispose();
+    this.overlay = null;
+    this.root = root;
+    this.faceMesh = root ? findFaceMesh(root) : null;
+    this.ready = false;
+    sfx.setVoice(root?.userData?.voice || null);
+    if (!this.faceMesh) return;
+    root.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(root);
+    // head height from CORE (busts with shoulders and clothes would inflate the box)
+    const h = root.userData?.headHeight || box.getSize(_v).y;
+    this.scale = THREE.MathUtils.clamp(h > 0 ? h / 0.24 : 1, 0.4, 4);
+    this.areas = this.readAreas();
+    this.overlay = new SkinOverlay(this.faceMesh, root);
+    this.build();
+  }
+
+  readAreas() {
+    const ua = this.root?.userData?.areas;
+    const out = {};
+    if (ua) {
+      for (const [k, a] of Object.entries(ua)) {
+        if (a?.point) out[k] = { point: a.point.clone(), normal: (a.normal || new THREE.Vector3(0, 0, 1)).clone().normalize() };
+      }
+    }
+    if (Object.keys(out).length < 3) {
+      const g = guessAreas(this.faceMesh) || {};
+      for (const [k, a] of Object.entries(g)) if (a && !out[k]) out[k] = a;
+    }
+    return out;
+  }
+
+  setCustomer(customer) {
+    if (customer === this.customer) return;
+    this.customer = customer;
+    if (this.faceMesh) this.build();
+  }
+
+  build() {
+    this.clearBlemishes();
+    const c = this.customer;
+    const conds = c?.conditions?.length ? c.conditions : DEFAULT_CONDITIONS;
+    const valid = conds.map((x) => ({ ...x, def: getBlemishType(x.type) })).filter((x) => {
+      if (!x.def) console.warn(`[TreatmentLayer] unknown blemish type "${x.type}", skipped`);
+      return !!x.def;
+    });
+    const rng = mulberry32((c?.roundSeed >>> 0 || hashStr(String(c?.id || 'demo'))) ^ 0x9e3779b9);
+    this.sensitive = sensitiveZones(this.areas, this.scale);
+    // big cases first, so clusters and patches get their area before the small spots fill it
+    valid.sort((a, b) => b.def.radius - a.def.radius);
+    const placed = placeConditions(this.faceMesh, this.areas, valid.map((x) => ({ ...x, type: x.def.id })), {
+      scale: this.scale,
+      rng,
+      avoid: this.sensitive,
+      radiusOf: (t) => getBlemishType(t).radius * (getBlemishType(t).category === 'bump' ? 2.2 : getBlemishType(t).category === 'patch' ? 0.75 : 1.5),
+    }).slice(0, MAX_BLEMISHES);
+    const difficulty = c?.difficulty || 1;
+    for (const p of placed) {
+      const b = new Blemish({ def: getBlemishType(p.typeId), mesh: this.faceMesh, hit: p.hit, scale: this.scale, areaId: p.areaId, seed: rng(), difficulty, fx: this.fx });
+      if (b.dome) this.group.add(b.dome);
+      this.blemishes.push(b);
+    }
+    this.restScale = this.blemishes.length
+      ? this.blemishes.reduce((s, b) => s + b.anchor.restToWorld, 0) / this.blemishes.length
+      : 1;
+    this.treat = { start: 0, mistakes: 0, done: false, mistakesAll: 0 };
+    this.reported = {};
+    this.inspectedAll = false;
+    this.prepBonus = 1;
+    this.ready = true;
+    if (!this.blemishes.length) console.warn('[TreatmentLayer] no blemish could be placed on the face mesh');
+    this.emit({ type: 'ready', total: this.treatTargets().length, blemishes: this.summary() });
+    this.enterStage(this.stage, true);
+    if (this.free && !this.zones.length) this.buildZones();
+  }
+
+  clearBlemishes() {
+    for (const b of this.blemishes) {
+      b.dome?.removeFromParent();
+      b.dispose();
+    }
+    this.blemishes = [];
+    this.removeBlobs();
+    this.hover = null;
+  }
+
+  summary() {
+    return this.blemishes.map((b) => ({ id: b.id, type: b.typeId, name: b.def.name, area: b.areaId, tool: b.def.tools[0], state: b.state, progress: b.progress }));
+  }
+
+  treatTargets() {
+    return this.blemishes;
+  }
+
+  setVoice(v) {
+    sfx.setVoice(v);
+  }
+
+  setOptions({ sandbox, quality, toolLevels, free }) {
+    this.sandbox = !!sandbox;
+    // free play: every tool works at any time, cases are cleared in any order
+    const wasFree = this.free;
+    this.free = !!free;
+    if (this.free && !wasFree && this.ready && !this.zones.length) this.buildZones();
+    if (quality && quality !== this.quality) this.quality = quality; // particle pools keep their first size
+    this.toolLevels = toolLevels || {};
+  }
+
+  upgrade(id) {
+    return toolUpgrade(id, this.toolLevels?.[id] || 1);
+  }
+
+  setTool(id) {
+    if (id === this.tool) return;
+    if (this.stroke) this.endStroke();
+    const prev = this.tool && this.tools?.[this.tool];
+    if (prev?.release) prev.release();
+    this.tool = id || null;
+    if (id && TOOL_BY_ID[id]) sfx.play('select', { volume: 0.5, gap: 120 });
+    this.refreshMarkers();
+  }
+
+  /* ------------------------------------------------------------ stages */
+
+  setStage(stage) {
+    if (!stage || stage === this.stage) return;
+    const prev = this.stage;
+    if (this.stroke) this.endStroke();
+    if (TREAT_STAGES.has(prev) && !TREAT_STAGES.has(stage)) this.finishTreatment(false);
+    // leaving prep early (the player skipped it): take the towel off the face
+    if (prev === 'prep' && stage !== 'prep') this.tools?.towel?.leaveStage?.();
+    this.stage = stage;
+    this.enterStage(stage, false);
+  }
+
+  enterStage(stage) {
+    if (!this.ready) return;
+    if (stage === 'examine') {
+      this.blemishes.forEach((b, i) => { b.flash = 1.2 + i * 0.12; });
+    }
+    if (stage === 'treat') {
+      if (!this.treat.start) this.treat.start = performance.now();
+      if (!this.treatTargets().length) {
+        this.finishTreatment(true);
+        this.stageDone('treat');
+      }
+    }
+    if (stage === 'clean' || stage === 'finish') this.buildZones();
+    if (stage === 'finish') this.removeBlobs('foam');
+    this.refreshMarkers();
+    this.stageProgress(stage, stage === 'treat' ? this.treatProgress() : 0, true);
+  }
+
+  stageProgress(stage, value, force = false) {
+    const v = Math.max(0, Math.min(1, value));
+    const last = this.lastProgress[stage];
+    if (!force && last !== undefined && Math.abs(v - last) < 0.01 && v !== 1) return;
+    this.lastProgress[stage] = v;
+    const evt = { type: 'progress', stage, value: v };
+    if (stage === 'treat') {
+      evt.done = this.blemishes.filter((b) => b.done).length;
+      evt.total = this.blemishes.length;
+    }
+    this.emit(evt);
+  }
+
+  stageDone(stage) {
+    if (this.reported[`stage:${stage}`]) return;
+    this.reported[`stage:${stage}`] = true;
+    this.stageProgress(stage, 1, true);
+    sfx.play('stageDone', { volume: 0.6, gap: 300 });
+    this.emit({ type: 'stageDone', stage });
+    this.refreshMarkers();
+  }
+
+  treatProgress() {
+    const t = this.blemishes;
+    if (!t.length) return 1;
+    return t.reduce((s, b) => s + (b.done ? 1 : b.progress * 0.9), 0) / t.length;
+  }
+
+  finishTreatment(allDone) {
+    if (this.treat.done) return;
+    this.treat.done = true;
+    const total = this.blemishes.length;
+    const completed = this.blemishes.filter((b) => b.done).length;
+    const done = this.blemishes.filter((b) => b.done);
+    const quality = done.length ? done.reduce((s, b) => s + b.quality, 0) / done.length : 1;
+    const timeMs = this.treat.start ? Math.round(performance.now() - this.treat.start) : 0;
+    const scored = scoreTreatment({ completed, total, mistakes: this.treat.mistakes, quality, timeMs, parTimeSec: this.parTime(), sandbox: this.sandbox });
+    const stats = {
+      completed, total, mistakes: this.treat.mistakes, accuracy: scored.breakdown.accuracy, timeMs,
+      quality: Math.round(quality * 100) / 100, score: scored.score, stars: scored.stars, breakdown: scored.breakdown,
+      allDone: !!allDone, parTimeSec: this.parTime(), sandbox: this.sandbox, customerId: this.customer?.id || null,
+      byType: done.reduce((acc, b) => ((acc[b.typeId] = (acc[b.typeId] || 0) + 1), acc), {}),
+    };
+    this.emit({ type: 'treatmentDone', stats });
+  }
+
+  parTime() {
+    if (this.customer?.parTimeSec) return this.customer.parTimeSec;
+    return Math.max(30, this.blemishes.reduce((s, b) => s + (b.def.parTimeSec || 6), 0) * 1.6);
+  }
+
+  /* ------------------------------------------------------------ zones and blobs (clean / finish) */
+
+  buildZones() {
+    const ids = [...new Set(this.blemishes.map((b) => b.areaId))];
+    for (const extra of ['nose', 'forehead', 'chin']) if (ids.length < 3 && !ids.includes(extra)) ids.push(extra);
+    this.zones = [];
+    for (const id of ids) {
+      const a = this.areas[id];
+      if (!a) continue;
+      const r = (id === 'forehead' ? 0.028 : id === 'nose' ? 0.014 : 0.02) * this.scale;
+      const n = a.normal.clone().normalize();
+      const t1 = new THREE.Vector3(0, 1, 0);
+      if (Math.abs(n.dot(t1)) > 0.9) t1.set(1, 0, 0);
+      const t2 = new THREE.Vector3().crossVectors(n, t1).normalize();
+      t1.crossVectors(t2, n).normalize();
+      const samples = [];
+      const ring = [[0, 0]].concat(Array.from({ length: 6 }, (_, i) => [Math.cos((i / 6) * Math.PI * 2) * 0.62, Math.sin((i / 6) * Math.PI * 2) * 0.62]));
+      let centre = null;
+      for (const [sx, sy] of ring) {
+        const o = a.point.clone().addScaledVector(t1, sy * r * (id === 'forehead' ? 0.7 : 1)).addScaledVector(t2, sx * r).addScaledVector(n, 0.05 * this.scale);
+        const hit = castOnto(this.faceMesh, o, n.clone().negate(), 0.12 * this.scale);
+        if (!hit) continue;
+        const s = { anchor: new SurfaceAnchor(this.faceMesh, hit), pos: hit.point.clone(), normal: hit.wn.clone(), covered: { foam: false, sheen: false } };
+        samples.push(s);
+        if (!centre) centre = s;
+      }
+      if (samples.length) this.zones.push({ id, r, pos: centre.pos.clone(), normal: centre.normal.clone(), samples, cue: null });
+    }
+  }
+
+  addBlob(kind, hit, growth, r0, rMax) {
+    if (!hit?.face || !this.overlay) return;
+    let best = null;
+    let bestD = Infinity;
+    for (const b of this.blobs) {
+      if (b.kind !== kind) continue;
+      const d = b.pos.distanceTo(hit.point);
+      if (d < bestD) { best = b; bestD = d; }
+    }
+    if (best && bestD < best.r * 0.75) {
+      best.amount = Math.min(1, best.amount + growth);
+      best.r = Math.min(rMax, best.r + growth * 0.004 * this.scale);
+      return;
+    }
+    if (this.blobs.length >= MAX_BLOBS) {
+      // out of slots: stretch the nearest blob of this kind over the new spot
+      if (best) {
+        best.amount = Math.min(1, best.amount + growth);
+        best.r = Math.min(rMax * 1.8, Math.max(best.r, bestD * 1.05));
+        return;
+      }
+      this.blobs.shift();
+    }
+    const anchor = new SurfaceAnchor(this.faceMesh, hit);
+    this.blobs.push({ kind, anchor, pos: hit.point.clone(), normal: (hit.wn || _n.set(0, 0, 1)).clone(), r: r0, amount: Math.min(1, 0.3 + growth), fade: 1 });
+  }
+
+  blobNear(kind, p, extra = 0) {
+    return this.blobs.some((b) => b.kind === kind && b.pos.distanceTo(p) < b.r + extra);
+  }
+
+  fadeBlobs(kind, k) {
+    for (const b of this.blobs) if (b.kind === kind) b.fade = k;
+  }
+
+  removeBlobs(kind) {
+    this.blobs = kind ? this.blobs.filter((b) => b.kind !== kind) : [];
+  }
+
+  coverage(kind) {
+    let total = 0;
+    let covered = 0;
+    for (const z of this.zones) {
+      let zc = 0;
+      for (const s of z.samples) {
+        if (!s.covered[kind]) s.covered[kind] = this.blobs.some((b) => b.kind === kind && b.amount > 0.5 && b.pos.distanceTo(s.pos) < b.r * 0.9);
+        if (s.covered[kind]) zc++;
+      }
+      // a zone counts as fully done at 6 of 7 samples, so a fiddly edge never blocks
+      const need = Math.max(1, z.samples.length - 1);
+      const zoneCov = Math.min(1, zc / need);
+      if (zoneCov >= 1 && !z[`done_${kind}`]) {
+        z[`done_${kind}`] = true;
+        this.fx.sparkle(z.pos, z.normal, 8, z.r * 0.8);
+        sfx.play('sparkle', { volume: 0.35, rate: 1.1, gap: 150 });
+      }
+      total += 1;
+      covered += zoneCov;
+    }
+    return total ? covered / total : 1;
+  }
+
+  /* ------------------------------------------------------------ feedback */
+
+  hint(text, key = text) {
+    const now = performance.now();
+    if (this.lastHint[key] && now - this.lastHint[key] < 4000) return;
+    this.lastHint[key] = now;
+    this.emit({ type: 'hint', text });
+    this.pushStore({ hint: text, hintAt: now });
+  }
+
+  react(mood, text) {
+    const now = performance.now();
+    if (mood !== 'wince' && now - this.lastReact < 1500) return;
+    this.lastReact = now;
+    const q = this.customer?.quotes || {};
+    const line = mood === 'wince' ? (q.ouch && Math.random() < 0.5 ? q.ouch : text) : mood === 'happy' && q.happy && Math.random() < 0.5 ? q.happy : text;
+    const pool = REACTIONS[mood];
+    const say = line || (pool ? pool[Math.floor(Math.random() * pool.length)] : undefined);
+    sfx.play(mood, { volume: 0.7, gap: 900 });
+    this.emit({ type: 'reaction', mood, text: say, soundPlayed: sfx.available });
+  }
+
+  mistake(reason, b, text) {
+    if (this.stage === 'treat' || TREAT_STAGES.has(this.stage)) this.treat.mistakes += 1;
+    if (b) b.mistakes += 1;
+    sfx.play('mistake', { volume: 0.5, gap: 250 });
+    haptic(30);
+    this.emit({ type: 'mistake', reason, text, blemishId: b?.id || null, blemishType: b?.typeId || null, expected: b?.def?.tools?.[0] || this.tool, stage: this.stage });
+    this.react('wince', REACTIONS.wince[Math.floor(Math.random() * REACTIONS.wince.length)]);
+    if (text) this.hint(text, `m-${reason}`);
+  }
+
+  flashWarn() {
+    this.warn = 1;
+  }
+
+  wrongTool(b) {
+    const right = TOOL_BY_ID[b.def.tools[0]];
+    this.invalidAt = b.pos.clone();
+    this.invalidT = 0.6;
+    sfx.play('invalid', { volume: 0.4, gap: 300 });
+    this.hint(`${b.def.name}: use the ${right?.name || b.def.tools[0]}.`, `wrong-${b.typeId}-${this.tool}`);
+  }
+
+  startWork(b) {
+    if (this.stage === 'treat' && !this.treat.start) this.treat.start = performance.now();
+    void b;
+  }
+
+  complete(b, quality = 1) {
+    if (b.done) return;
+    b.state = 'done';
+    b.popT = 0;
+    b.progress = 1;
+    b.amount = 0;
+    b.emerge = 0;
+    b.quality = Math.max(0.3, Math.min(1, quality));
+    b.lean = 0;
+    b.pressTarget = 0;
+    if (b.def.category === 'bump') {
+      b.residue = 1;
+      b.redness = Math.min(1, b.redness + 0.15);
+      // a little extra: fine droplets, a ripple across the skin and a wet afterglow
+      if (b.def.content === 'sebum') {
+        this.fx.burst(b.pos.clone().addScaledVector(b.normal, b.r * 0.5), b.normal, { count: 8, color: 0xf3e6bd, speed: 0.05 * this.scale, r: b.r * 0.09, spread: 1.1, gravity: -0.6, life: 0.7 });
+        setTimeout(() => sfx.play('squish', { volume: 0.3, rate: 1.2 + Math.random() * 0.2, gap: 30 }), 140);
+      }
+      this.ripple(b.pos, b.normal, b.r * 2);
+    }
+    if (b.def.id === 'blackhead' || b.def.id === 'cloggedPore') b.residue = 0.4;
+    haptic(14);
+    sfx.play('blemishDone', { volume: 0.35, gap: 200 });
+    this.emit({ type: 'blemishDone', id: b.id, blemishType: b.typeId, quality: b.quality, area: b.areaId });
+    if (b.def.category === 'bump' || Math.random() < 0.35) this.react('relief');
+    const left = this.blemishes.filter((x) => !x.done).length;
+    this.stageProgress('treat', this.treatProgress(), true);
+    if (!left) this.allClearT = 0.45; // let the last pop play before the stage closes
+    this.refreshMarkers();
+  }
+
+  /** A quick ring that spreads over the skin after a pop (a little 'ripple'). */
+  ripple(pos, normal, r) {
+    if (!this.ripples) this.ripples = [];
+    let c = this.ripples.find((x) => x.t >= x.life);
+    if (!c) {
+      if (this.ripples.length >= 4) return;
+      c = { cue: new Cue(), t: 0, life: 0.45 };
+      this.group.add(c.cue.mesh);
+      this.ripples.push(c);
+    }
+    c.t = 0;
+    c.pos = pos.clone();
+    c.px0 = Math.max(30, (r / Math.max(1e-6, this.worldPerPx(pos))) * 1.2);
+  }
+
+  updateRipples(dt) {
+    for (const c of this.ripples || []) {
+      if (c.t >= c.life) { c.cue.hide(); c.cue.update(dt, this.camera, this.size.height, this.time); continue; }
+      c.t += dt;
+      const k = Math.min(1, c.t / c.life);
+      c.cue.show(5, c.pos, { px: c.px0 * (1 + 2.2 * k), color: '#ffffff', progress: 1 });
+      c.cue.targetOpacity = 0.55 * (1 - k);
+      c.cue.update(dt, this.camera, this.size.height, this.time);
+    }
+  }
+
+  /* ------------------------------------------------------------ screen helpers */
+
+  screenDir(pos, dir, out) {
+    // unit vector, screen pixels, y pointing down
+    _v.copy(pos).project(this.camera);
+    _v2.copy(pos).addScaledVector(dir, 0.01 * this.scale).project(this.camera);
+    out.set((_v2.x - _v.x) * this.size.width, -(_v2.y - _v.y) * this.size.height);
+    const l = out.length();
+    if (l < 1e-6) out.set(0, 1);
+    else out.divideScalar(l);
+    return out;
+  }
+
+  facingCamera(pos, normal) {
+    _v.subVectors(this.camera.position, pos).normalize();
+    return _v.dot(normal);
+  }
+
+  showPull(b, seat) {
+    this.cueState = { mode: 1, b, progress: b.progress, arrow: seat > 0.6 || b.progress > 0 ? 1 : 0.35 };
+  }
+
+  showPressure(b, zone) {
+    this.cueState = { mode: 2, b, progress: b.progress, pressure: b.pressure, zone };
+  }
+
+  showSuction(level, onTarget) {
+    this.suction = { level, onTarget };
+  }
+
+  ghostParts(id) {
+    return this.tool === id ? this.ghosts[id]?.userData?.parts : null;
+  }
+
+  refreshMarkers() {
+    if (!this.mainCue) return;
+    const want = [];
+    if (this.stage === 'examine') for (const b of this.blemishes) if (!b.done) want.push({ pos: b, color: '#ffffff', px: 46 });
+    if (this.stage === 'treat' && this.tool && TOOL_BY_ID[this.tool]?.stage === 'treat') {
+      for (const b of this.blemishes) if (!b.done && b.def.tools.includes(this.tool)) want.push({ pos: b, color: '#7fe3d6', px: 34, faint: true });
+    }
+    if ((this.stage === 'clean' || this.stage === 'finish') && !this.reported[`stage:${this.stage}`]) {
+      for (const z of this.zones) want.push({ pos: z, color: this.stage === 'clean' ? '#bfe9ff' : '#ffd28a', px: 120, zone: true });
+    }
+    while (this.markers.length < want.length) {
+      const c = new Cue();
+      this.group.add(c.mesh);
+      this.markers.push(c);
+    }
+    this.markerWant = want;
+    this.markers.forEach((c, i) => {
+      if (!want[i]) c.hide();
+    });
+  }
+
+  /* ------------------------------------------------------------ input */
+
+  bindInput(el) {
+    const onDown = (e) => this.onPointerDown(e);
+    const onMove = (e) => this.onPointerMove(e);
+    const onUp = (e) => this.onPointerUp(e);
+    const onLeave = (e) => { if (e.pointerType === 'mouse' && !this.stroke) { this.pointer.inside = false; this.pointer.dirty = true; } };
+    const onBlur = () => { this.spaceDown = false; this.endStroke(); };
+    const onKey = (e) => { if (e.code === 'Space') this.spaceDown = e.type === 'keydown'; };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('keyup', onKey);
+    window.addEventListener('pointerdown', onDown, true);
+    window.addEventListener('pointermove', onMove, true);
+    window.addEventListener('pointerup', onUp, true);
+    window.addEventListener('pointercancel', onUp, true);
+    el.addEventListener('pointerleave', onLeave);
+    window.addEventListener('blur', onBlur);
+    this.el = el;
+    this.listeners = () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keyup', onKey);
+      window.removeEventListener('pointerdown', onDown, true);
+      window.removeEventListener('pointermove', onMove, true);
+      window.removeEventListener('pointerup', onUp, true);
+      window.removeEventListener('pointercancel', onUp, true);
+      el.removeEventListener('pointerleave', onLeave);
+      window.removeEventListener('blur', onBlur);
+    };
+  }
+
+  toNdc(e) {
+    const r = this.el.getBoundingClientRect();
+    this.pointer.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+    this.pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+    this.pointer.inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    this.pointer.dirty = true;
+  }
+
+  raycastNow() {
+    this.hit = null;
+    if (!this.faceMesh || !this.camera || !this.pointer.inside) return null;
+    _ndc.set(this.pointer.x, this.pointer.y);
+    this.raycaster.setFromCamera(_ndc, this.camera);
+    const hits = this.raycaster.intersectObject(this.faceMesh, false);
+    const h = hits[0];
+    if (h && h.face) {
+      h.wn = hitWorldNormal(this.faceMesh, h, this.raycaster.ray.direction);
+      this.hit = h;
+    }
+    this.pointer.dirty = false;
+    this.updateHover();
+    return this.hit;
+  }
+
+  worldPerPx(pos) {
+    const d = this.camera.position.distanceTo(pos);
+    return (2 * d * Math.tan(THREE.MathUtils.degToRad(this.camera.fov || 40) / 2)) / Math.max(1, this.size.height);
+  }
+
+  updateHover() {
+    let best = null;
+    if (this.hit) {
+      const touch = this.pointer.type !== 'mouse';
+      let bestScore = Infinity;
+      for (const b of this.blemishes) {
+        if (b.done) continue;
+        const pick = Math.max(b.r * 2.2, (touch ? 26 : 16) * this.worldPerPx(b.pos));
+        const d = b.pos.distanceTo(this.hit.point);
+        if (d < pick) {
+          // prefer targets the current tool can treat, then the nearest
+          const fits = this.tool && b.def.tools.includes(this.tool) ? 0 : pick;
+          const score = d + fits;
+          if (score < bestScore) { bestScore = score; best = b; }
+        }
+      }
+    }
+    // keep the working target while a stroke is on it
+    const ext = this.tools?.[this.tool];
+    if (this.stroke && (this.tool === 'extractor' || this.tool === 'tweezers' || this.tool === 'swabs') && ext?.t) best = ext.t;
+    if (best !== this.hover) {
+      this.hover = best;
+      if (best && !best.inspected) {
+        best.inspected = true;
+        if (this.stage === 'examine') sfx.play('hover', { volume: 0.4, gap: 60 });
+        this.checkInspected();
+      }
+      this.emit({ type: 'hover', blemish: best ? { id: best.id, type: best.typeId, name: best.def.name, tool: best.def.tools[0], hint: best.def.short, done: best.done } : null });
+    }
+  }
+
+  checkInspected() {
+    if (this.inspectedAll || !this.blemishes.length) return;
+    const n = this.blemishes.filter((b) => b.inspected).length;
+    if (this.stage === 'examine') this.stageProgress('examine', n / this.blemishes.length);
+    if (n === this.blemishes.length) {
+      // examine has no stageDone: CORE's "Start" button takes the before photo and moves on
+      this.inspectedAll = true;
+      this.emit({ type: 'inspected', all: true });
+    }
+  }
+
+  usableTool() {
+    const t = TOOL_BY_ID[this.tool];
+    if (!t || !this.tools[this.tool]) return null;
+    if (!this.free && t.stage !== this.stage && !(this.sandbox && t.stage === 'treat')) return null;
+    return this.tools[this.tool];
+  }
+
+  onPointerDown(e) {
+    if (!this.el || e.target !== this.el) return;
+    this.pointers.add(e.pointerId);
+    sfx.unlock();
+    if (this.pointers.size > 1) {
+      // a second finger means pinch or orbit: hand control back to the camera
+      this.endStroke();
+      return;
+    }
+    this.pointer.type = e.pointerType || 'mouse';
+    this.toNdc(e);
+    this.pointer.down = true;
+    this.pointer.id = e.pointerId;
+    this.pointer.sx = this.pointer.lx = e.clientX;
+    this.pointer.sy = this.pointer.ly = e.clientY;
+    this.pointer.moved = 0;
+    this.pointer.t0 = performance.now();
+    this.raycastNow();
+    // right button, or Space held, always moves the camera
+    if (e.button === 2 || e.button === 1 || this.spaceDown) return;
+    if (this.tool && this.checkSensitive()) return;
+    if (!this.hit) return;
+    const tool = this.usableTool();
+    if (tool && !this.shouldEngage()) return; // press on clear skin: the camera rotates instead
+    if (tool) {
+      const started = tool.down();
+      if (started) {
+        this.stroke = { tool, id: e.pointerId };
+        if (cameraApi && !this.locked) { cameraApi.lock(); this.locked = true; }
+        this.ghostVisible = 1;
+      }
+    } else if (!this.free && this.tool && TOOL_BY_ID[this.tool] && TOOL_BY_ID[this.tool].stage !== this.stage) {
+      const s = TOOL_BY_ID[this.tool].stage;
+      const names = { prep: 'prep', treat: 'treatment', clean: 'cleaning', finish: 'finishing' };
+      this.hint(`The ${TOOL_BY_ID[this.tool].name} is for the ${names[s] || s} step.`, `stage-${this.tool}-${this.stage}`);
+    }
+  }
+
+  /** Eyes, lips, nostrils: a tool there makes the customer flinch. Returns true when it did. */
+  checkSensitive() {
+    const zones = this.sensitive;
+    if (!zones?.length || !this.camera || !this.pointer.inside) return false;
+    // working a case close to the eye is fine
+    if (this.hover && !this.hover.done && this.tool && this.hover.def.tools.includes(this.tool)) return false;
+    _ndc.set(this.pointer.x, this.pointer.y);
+    this.raycaster.setFromCamera(_ndc, this.camera);
+    const ray = this.raycaster.ray;
+    for (const z of zones) {
+      if (ray.distanceToPoint(z.pos) > z.r) continue;
+      // the ray must reach the spot, not skin in front of it (a cheek seen in profile)
+      if (this.hit && this.hit.point.distanceTo(z.pos) > z.r * 1.6) continue;
+      if (this.facingCamera(z.pos, _n.set(0, 0, 1)) < 0.1) continue;
+      this.poke(z);
+      return true;
+    }
+    return false;
+  }
+
+  poke(z) {
+    const now = performance.now();
+    if (now - (this.lastPoke || 0) < 1100) return;
+    this.lastPoke = now;
+    this.pokes = this.pokes || {};
+    const k = (this.pokes[z.id] = (this.pokes[z.id] || 0) + 1);
+    const lvl = Math.min(2, k - 1);
+    const pool = OUCH_LINES[z.id]?.[lvl] || ['Ouch!'];
+    const text = pool[Math.floor(Math.random() * pool.length)];
+    if (this.stroke) this.endStroke();
+    sfx.play(lvl >= 2 ? 'annoyed' : 'ouch', { volume: 0.9, rate: 0.96 + Math.random() * 0.08, gap: 500 });
+    haptic(40);
+    this.invalidAt = z.pos.clone();
+    this.invalidT = 0.7;
+    this.lastReact = now;
+    this.emit({ type: 'reaction', mood: lvl >= 2 ? 'annoyed' : 'flinch', text, zone: z.id, soundPlayed: sfx.available });
+    if (k >= 3) {
+      // after a couple of warnings it counts as a small mistake
+      this.treat.mistakes += 1;
+      this.emit({ type: 'mistake', reason: 'sensitive', text: null, blemishId: null, blemishType: null, stage: this.stage });
+    }
+  }
+
+  /** A tool only takes the press when it starts on something it can work on. */
+  shouldEngage() {
+    const id = this.tool;
+    if (id === 'towel') return !this.tools.towel?.done;
+    if (id === 'cleanser' || id === 'serum') {
+      if (!this.zones.length) this.buildZones();
+      const kind = id === 'cleanser' ? 'foam' : 'sheen';
+      const p = this.hit.point;
+      return this.zones.some((z) => z.samples.some((sm) => !sm.covered[kind]) && z.pos.distanceTo(p) < z.r * 1.6);
+    }
+    const p = this.hit.point;
+    if (id === 'mask') {
+      return this.blemishes.some((x) => !x.done && x.def.tools.includes('mask') && x.pos.distanceTo(p) < x.r * 1.8)
+        || this.blobs.some((bl) => bl.kind === 'mask' && bl.pos.distanceTo(p) < bl.r * 1.1);
+    }
+    if (id === 'strip' && this.tools.strip.sheet) return p.distanceTo(this.tools.strip.centre) < this.tools.strip.size * 1.2;
+    if (id === 'strip' && this.blemishes.some((x) => !x.done && x.def.id === 'noseCongestion' && x.pos.distanceTo(p) < x.r * 2.2)) return true;
+    if (id === 'patch' && [...this.tools.patch.on.keys()].some((x) => x.pos.distanceTo(p) < x.r * 2.6)) return true;
+    const b = this.hover;
+    if (!b || b.done) return false;
+    if (!b.def.tools.includes(id)) {
+      this.wrongTool(b);
+      return false;
+    }
+    return true;
+  }
+
+  onPointerMove(e) {
+    if (!this.el) return;
+    if (this.stroke && e.pointerId !== this.stroke.id) return;
+    if (!this.stroke && e.target !== this.el && e.pointerType === 'mouse') {
+      if (this.pointer.inside) { this.pointer.inside = false; this.pointer.dirty = true; }
+      return;
+    }
+    this.pointer.type = e.pointerType || 'mouse';
+    this.toNdc(e);
+    if (this.pointer.down && e.pointerId === this.pointer.id) {
+      const dx = e.clientX - this.pointer.lx;
+      const dy = e.clientY - this.pointer.ly;
+      const dt = Math.max(1, e.timeStamp - (this.pointer.lt || e.timeStamp - 16)) / 1000;
+      this.pointer.lt = e.timeStamp;
+      this.pointer.lx = e.clientX;
+      this.pointer.ly = e.clientY;
+      this.pointer.moved += Math.hypot(dx, dy);
+      const speed = Math.hypot(dx, dy) / dt;
+      this.pointer.speed = this.pointer.speed * 0.6 + speed * 0.4;
+      if (this.stroke) this.stroke.tool.move(dx, dy, this.pointer.speed);
+    }
+  }
+
+  onPointerUp(e) {
+    this.pointers.delete(e.pointerId);
+    if (e.pointerId !== this.pointer.id) return;
+    const wasStroke = !!this.stroke;
+    this.pointer.down = false;
+    this.pointer.id = null;
+    this.endStroke();
+    // a quick tap on a blemish (no tool stroke) frames it
+    // (double-click or double-tap frames a spot; see CameraController)
+    void wasStroke;
+    if (e.pointerType !== 'mouse') { this.pointer.inside = false; this.pointer.dirty = true; }
+  }
+
+  endStroke() {
+    if (this.stroke) {
+      try { this.stroke.tool.up(); } catch (err) { console.error(err); }
+      this.stroke = null;
+    }
+    if (this.locked && cameraApi) { cameraApi.unlock(); this.locked = false; }
+  }
+
+  /* ------------------------------------------------------------ frame */
+
+  update(dt, state) {
+    if (!this.fx) return;
+    dt = Math.min(dt, 0.05);
+    this.time += dt;
+    this.size = state.size;
+    this.camera = state.camera;
+    const parent = this.group.parent;
+    if (parent) {
+      this.group.matrix.copy(parent.matrixWorld).invert();
+      this.group.matrixWorldNeedsUpdate = true;
+    }
+    this.fx.setViewportHeight(this.size.height, this.camera.fov || 40);
+    if (!this.ready || !this.faceMesh) {
+      this.fx.update(dt);
+      return;
+    }
+    this.overlay?.ensure();
+    if (this.pointer.dirty || this.stroke) this.raycastNow();
+    if (this.stroke && ['brush', 'vacuum', 'mask', 'cleanser', 'serum'].includes(this.tool)) this.checkSensitive();
+
+    const usable = this.usableTool();
+    for (const t of Object.values(this.tools)) t.update(dt);
+    if (this.tool === 'vacuum' && !this.stroke) this.suction = { level: 0, onTarget: false };
+
+    // blemishes
+    for (const b of this.blemishes) {
+      if (b.flash > 0) b.flash -= dt;
+      const flash = b.flash > 0 && b.flash < 1 ? Math.sin(b.flash * Math.PI) : 0;
+      const hl = (b === this.hover && !b.done ? 1 : 0) + flash;
+      b.highlight += (Math.min(1, hl) - b.highlight) * Math.min(1, dt * 10);
+      if (b.def.interaction === 'pull' || b.def.id === 'blackhead') b.updatePullDir(this.camera);
+      b.update(dt, this.time);
+    }
+    // blobs follow the skin
+    for (const bl of this.blobs) bl.anchor.world(bl.pos, bl.normal);
+    for (const z of this.zones) for (const s of z.samples) s.anchor.world(s.pos, s.normal);
+    if (this.zones.length) { const z0 = this.zones; z0.forEach((z) => { z.pos.copy(z.samples[0].pos); z.normal.copy(z.samples[0].normal); }); }
+
+    this.writeOverlay();
+    this.updateGhost(dt, usable);
+    this.updateCues(dt);
+    this.updateRipples(dt);
+    this.fx.update(dt);
+    if (this.invalidT > 0) this.invalidT -= dt;
+    this.warn = Math.max(0, this.warn - dt * 2.5);
+
+    if (this.stage === 'treat') this.stageProgress('treat', this.treatProgress());
+    if (this.allClearT > 0) {
+      this.allClearT -= dt;
+      if (this.allClearT <= 0) {
+        this.finishTreatment(true);
+        if (this.stage === 'treat' || this.sandbox || this.free) {
+          this.stageDone('treat');
+          this.react('happy', 'All clear? Amazing!');
+        }
+      }
+    }
+    this.storeT -= dt;
+    if (this.storeT <= 0) {
+      this.storeT = 0.1;
+      this.pushStore();
+    }
+  }
+
+  writeOverlay() {
+    const ov = this.overlay;
+    if (!ov) return;
+    const u = ov.uniforms;
+    const n = Math.min(this.blemishes.length, MAX_BLEMISHES);
+    for (let i = 0; i < n; i++) this.blemishes[i].writeUniforms(ov, i);
+    let j = 0;
+    for (const bl of this.blobs) {
+      if (j >= MAX_BLOBS) break;
+      const r = bl.anchor.rest;
+      u.uPPBA.value[j].set(r.x, r.y, r.z, bl.r / bl.anchor.restToWorld);
+      u.uPPBB.value[j].set(BLOB_KIND[bl.kind] || 1, bl.amount * bl.fade, bl.dry || 0, 0);
+      j++;
+    }
+    u.uPPS.value.set(this.restScale || 1, n, j, u.uPPS.value.w);
+    u.uPPG.value.w = this.time;
+  }
+
+  updateGhost(dt, usable) {
+    const id = usable ? this.tool : null;
+    for (const [k, g] of Object.entries(this.ghosts)) if (k !== id) g.visible = false;
+    if (!id) { this.setCursor(false); return; }
+    let g = this.ghosts[id];
+    if (!g) {
+      const make = TOOL_MODEL_FACTORY[id] || MORE_TOOL_MODELS[id];
+      if (!make) return;
+      g = make(this.quality);
+      setGhostAlpha(g, 0.75); // see-through from its very first frame: a solid version would need another shader
+      if (MORE_TOOL_MODELS[id]) setTimeout(() => upgradeGhost(id, g), 0);
+      g.traverse((o) => { o.frustumCulled = false; o.renderOrder = 2; });
+      this.ghosts[id] = g;
+      this.group.add(g);
+    }
+    // once the warm towel is lying on the face, the folded towel in hand is no longer shown
+    const towelOn = id === 'towel' && !!this.tools?.towel?.cloth?.visible;
+    const show = !!this.hit && !towelOn && (this.pointer.type === 'mouse' || this.stroke);
+    this.ghostVisible += ((show ? 1 : 0) - this.ghostVisible) * Math.min(1, dt * 16);
+    g.visible = this.ghostVisible > 0.02;
+    this.setCursor(show && this.pointer.type === 'mouse');
+    if (!this.hit) return;
+    // where the tip goes
+    const s = this.scale;
+    let p = this.hit.point;
+    let n = this.hit.wn;
+    const snapTool = id === 'extractor' || id === 'tweezers' || id === 'swabs' || id === 'patch';
+    const ext = this.tools[id];
+    if (snapTool && ext?.t && (this.stroke || ext.held)) { p = ext.t.pos; n = ext.t.normal; }
+    else if (snapTool && this.hover && this.hover.def.tools.includes(id)) {
+      // magnetic snap onto the bump under the pointer
+      p = _v2.copy(this.hit.point).lerp(this.hover.pos, 0.85);
+      n = this.hover.normal;
+    }
+    const pressed = !!this.stroke;
+    const lift = id === 'serum' ? 0 : id === 'towel' ? 0.004 * s : (pressed ? 0.0002 : 0.0025) * s;
+    _v.copy(p).addScaledVector(n, lift);
+    // handle leans toward the bottom of the screen
+    _camUp.set(0, 1, 0).applyQuaternion(this.camera.quaternion);
+    // the handle comes in from the lower right and lies low, so the target stays in view
+    _camRight.set(1, 0, 0).applyQuaternion(this.camera.quaternion);
+    _y.copy(n).multiplyScalar(id === 'towel' ? 1 : 0.45).addScaledVector(_camUp, id === 'towel' ? 0 : -0.75).addScaledVector(_camRight, id === 'towel' ? 0 : 0.6).normalize();
+    _z.copy(_camUp).addScaledVector(_y, -_camUp.dot(_y));
+    if (_z.lengthSq() < 1e-6) _z.set(0, 0, 1);
+    _z.normalize();
+    _x.crossVectors(_y, _z).normalize();
+    _m.makeBasis(_x, _y, _z);
+    _q.setFromRotationMatrix(_m);
+    const snap = this.ghostVisible < 0.1 || (pressed && snapTool);
+    const k = snap ? 1 : 1 - Math.exp(-dt * 28);
+    this.ghostPos.lerp(_v, k);
+    this.ghostQuat.slerp(_q, snap ? 1 : 1 - Math.exp(-dt * 14));
+    g.position.copy(this.ghostPos);
+    g.quaternion.copy(this.ghostQuat);
+    const sc = s * (0.98 + 0.02 * this.ghostVisible);
+    g.scale.setScalar(sc);
+    // see-through while working, so the case under it stays visible
+    setGhostAlpha(g, pressed ? 0.28 : 0.75);
+    g.updateMatrixWorld(true);
+    if (id === 'vacuum') this.mouth.copy(g.userData.mouth).applyMatrix4(g.matrixWorld);
+  }
+
+  setCursor(hide) {
+    if (!this.el || hide === this.cursorHidden) return;
+    this.cursorHidden = hide;
+    this.el.style.cursor = hide ? 'none' : '';
+  }
+
+  updateCues(dt) {
+    const cam = this.camera;
+    const H = this.size.height;
+    const c = this.mainCue;
+    const cs = this.cueState;
+    this.cueState = null;
+    if (cs && cs.b && !cs.b.done) {
+      const b = cs.b;
+      if (cs.mode === 1) {
+        const a = this.screenDir(b.pos, b.pullDir, new THREE.Vector2());
+        a.y = -a.y; // shader uv is y-up
+        c.show(1, b.pos, { px: 92, color: '#7fe3d6', progress: b.progress, arrow: a, arrowAmt: cs.arrow, warn: this.warn });
+      } else {
+        c.show(2, b.pos, { px: 104, color: '#7fe3d6', progress: b.progress, pressure: Math.min(1, b.pressure), zone: cs.zone, warn: this.warn });
+      }
+    } else if (this.invalidT > 0 && this.invalidAt) {
+      c.show(3, this.invalidAt, { px: 70 });
+    } else if (this.hover && !this.hover.done && this.stage !== 'clean' && this.stage !== 'finish') {
+      const fits = !this.tool || this.hover.def.tools.includes(this.tool) || this.stage === 'examine';
+      if (this.hover.progress > 0.02 && fits) c.show(1, this.hover.pos, { px: 80, color: '#7fe3d6', progress: this.hover.progress });
+      else c.show(0, this.hover.pos, { px: 70, color: fits ? '#7fe3d6' : '#ff8a7a' });
+    } else if (this.tool === 'vacuum' && this.suction?.level > 0.05 && this.hit) {
+      c.show(0, this.hit.point, { px: 64, color: this.suction.onTarget ? '#7fe3d6' : '#ffb347' });
+    } else c.hide();
+    if (c.targetOpacity > 0 && this.facingCamera(c.pos, this.hover?.normal || this.hit?.wn || _n.set(0, 0, 1)) < 0.05) c.hide();
+    c.update(dt, cam, H, this.time);
+    // markers
+    const want = this.markerWant || [];
+    this.markers.forEach((m, i) => {
+      const w = want[i];
+      if (w) {
+        const isB = !!w.pos.def;
+        const pos = w.pos.pos;
+        const normal = w.pos.normal;
+        const done = isB ? w.pos.done : !!w.pos[`done_${this.stage === 'clean' ? 'foam' : 'sheen'}`];
+        if (done || (isB && w.pos === this.hover) || this.facingCamera(pos, normal) < 0.1) m.hide();
+        else {
+          m.show(4, pos, { px: w.px, color: w.color, progress: 0 });
+          m.targetOpacity = w.faint ? 0.45 : 0.85;
+        }
+      }
+      m.update(dt, cam, H, this.time);
+    });
+  }
+
+  pushStore(extra) {
+    const s = {
+      ready: this.ready,
+      stage: this.stage,
+      tool: this.tool,
+      done: this.blemishes.filter((b) => b.done).length,
+      total: this.blemishes.length,
+      progress: this.lastProgress[this.stage] ?? 0,
+      hover: this.hover ? { id: this.hover.id, type: this.hover.typeId, name: this.hover.def.name, tool: this.hover.def.tools[0], hint: this.hover.def.short } : null,
+      mistakes: this.treat.mistakes,
+      prepBonus: this.prepBonus,
+      ...extra,
+    };
+    treatmentStore.set(s);
+  }
+
+  /** Screen position (CSS px) of each case, for tests and tutorials. */
+  screenCases() {
+    const r = this.el?.getBoundingClientRect();
+    if (!r || !this.camera) return [];
+    return this.blemishes.map((b) => {
+      _v.copy(b.pos).project(this.camera);
+      return { id: b.id, type: b.typeId, done: b.done, x: Math.round(r.left + ((_v.x + 1) / 2) * r.width), y: Math.round(r.top + ((1 - _v.y) / 2) * r.height), facing: this.facingCamera(b.pos, b.normal) };
+    });
+  }
+
+  screenZones() {
+    const r = this.el?.getBoundingClientRect();
+    if (!r || !this.camera) return [];
+    return (this.sensitive || []).map((z) => {
+      _v.copy(z.pos).project(this.camera);
+      return { id: z.id, side: z.side, x: Math.round(r.left + ((_v.x + 1) / 2) * r.width), y: Math.round(r.top + ((1 - _v.y) / 2) * r.height) };
+    });
+  }
+
+  /** Lets CORE's HUD jump the camera to the next untreated blemish. */
+  focusNext() {
+    const b = this.blemishes.find((x) => !x.done && (!this.tool || x.def.tools.includes(this.tool))) || this.blemishes.find((x) => !x.done);
+    if (b && cameraApi?.focus) cameraApi.focus(b.pos.clone(), b.normal.clone(), 0.16 * this.scale);
+    return b?.id || null;
+  }
+
+  dispose() {
+    this.endStroke();
+    this.setCursor(false);
+    this.listeners?.();
+    this.listeners = null;
+    this.clearBlemishes();
+    this.overlay?.dispose();
+    this.overlay = null;
+    this.tools?.towel?.dispose();
+    this.tools?.strip?.dispose();
+    this.tools?.patch?.dispose();
+    Object.values(this.ghosts).forEach((g) => { g.removeFromParent(); disposeObject(g); });
+    this.ghosts = {};
+    this.mainCue?.dispose();
+    this.markers.forEach((m) => m.dispose());
+    this.markers = [];
+    (this.ripples || []).forEach((c) => c.cue.dispose());
+    this.ripples = [];
+    this.fx?.dispose();
+    this.fx = null;
+    this.tools = null;
+    this.mainCue = null;
+    this.root = null;
+    this.faceMesh = null;
+    this.ready = false;
+    this.group.clear();
+  }
+}

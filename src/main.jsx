@@ -1,0 +1,42 @@
+import { StrictMode, Suspense, lazy } from 'react';
+import { createRoot } from 'react-dom/client';
+import Hub from './hub/Hub.jsx';
+import { Privacy, About, Contact } from './hub/Pages.jsx';
+import { findGameByPath } from './hub/games.js';
+import ConsentBanner from './ads/ConsentBanner.jsx';
+
+// Routes: "/" is the game hub (no 3D code), "/privacy", "/about", "/contact" are plain
+// pages, and each game lives on its own path (see src/hub/games.js), loaded only there.
+const path = window.location.pathname.replace(/\/+$/, '') || '/';
+const PAGES = { '/': Hub, '/privacy': Privacy, '/about': About, '/contact': Contact };
+
+function NotFound() {
+  return (
+    <div style={{ font: '16px system-ui', padding: 40, color: '#eaf4f1', background: '#0d1715', minHeight: '100vh' }}>
+      <h1>Page not found</h1>
+      <a href="/" style={{ color: '#8fe3cf' }}>
+        Back to all games
+      </a>
+    </div>
+  );
+}
+
+function GameLoading() {
+  return (
+    <div style={{ position: 'fixed', inset: 0, display: 'grid', placeItems: 'center', background: '#0f1a1c', color: '#cfe8e1', font: '600 15px system-ui' }}>
+      Loading…
+    </div>
+  );
+}
+
+const game = findGameByPath(path);
+const Page = game ? lazy(game.load) : PAGES[path] || NotFound;
+
+createRoot(document.getElementById('root')).render(
+  <StrictMode>
+    <Suspense fallback={<GameLoading />}>
+      <Page />
+    </Suspense>
+    <ConsentBanner />
+  </StrictMode>
+);
