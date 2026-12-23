@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import { Avatar, Modal, Slider, Toggle } from '../components/common.jsx';
 import { useGame, go, toast, showResults, refreshProfile, setSnapshot, gameStore } from '../app/gameStore.js';
+import { fixDroppedTaps } from '../components/tapFix.js';
 import { treatmentStore, useTreatment, layerRef } from '../app/treatmentStore.js';
 import { TOOLS, BLEMISH_TYPES, sfx, progress, SoundSettingsPanel } from '../app/modules.js';
 import { useSettings, updateSettings } from '../app/settings.js';
@@ -157,6 +158,7 @@ export default function TreatmentScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [customer]);
 
+  useEffect(fixDroppedTaps, []);
   useEffect(() => cameraApi.onLockChange(() => setCamLocked(cameraApi.isLocked())), []);
 
   // time on the pause or "Finish now?" screen doesn't count
