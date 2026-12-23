@@ -510,8 +510,18 @@ export default function EarGame() {
   const info = STAGE_INFO[hud.stage];
   const saved = result?.saved;
 
+  // Phones drop the click of a quick tap that follows a rub, so a tool change can get lost.
+  // When a finger lifts from a button and no click comes, press the button here.
+  const missed = useRef(0);
+  const onTapEnd = (e) => {
+    clearTimeout(missed.current);
+    const button = e.pointerType === 'touch' && screen === 'play' && e.target.closest?.('button');
+    if (!button || !button.contains(document.elementFromPoint(e.clientX, e.clientY))) return;
+    missed.current = setTimeout(() => button.isConnected && button.click(), 90);
+  };
+
   return (
-    <div className={`ear-root is-${screen}${eng.current?.earCovered ? ' ear-covered' : ''}`}>
+    <div className={`ear-root is-${screen}${eng.current?.earCovered ? ' ear-covered' : ''}`} onPointerUpCapture={onTapEnd} onClickCapture={() => clearTimeout(missed.current)}>
       <canvas ref={canvas} className="ear-canvas" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onPointerLeave={() => eng.current && (eng.current.pointer.inside = false)} onContextMenu={(e) => e.preventDefault()} />
       <div className="ear-iris" />
 
