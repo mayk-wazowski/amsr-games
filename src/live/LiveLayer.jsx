@@ -12,7 +12,7 @@ const SHOW = 2600; // ms a viewer's message stays up
 
 const FAKE_NAMES = ['Mia', 'Jun', 'Carlo', 'Bea', 'Nico', 'Trish', 'Paolo', 'Kim', 'Ella', 'Migs', 'Aya', 'Ramon'];
 const any = (list) => list[Math.floor(Math.random() * list.length)];
-const fakeName = () => `${any(FAKE_NAMES)}${Math.floor(Math.random() * 90) + 10}`;
+const fakeName = () => `${any(FAKE_NAMES)}${Math.floor(Math.random() * 900) + 100}`;
 const TESTS = [
   { label: 'Like', make: () => [{ kind: 'like' }] },
   { label: 'Subscribe', make: () => [{ kind: 'follow' }] },
@@ -22,7 +22,14 @@ const TESTS = [
   { label: 'Small gift', make: () => [{ kind: 'gift', size: 'small' }] },
   { label: 'Big gift', make: () => [{ kind: 'gift', size: 'big' }] },
   { label: 'Paid sub', make: () => [{ kind: 'member' }] },
-  { label: 'Busy chat', make: () => Array.from({ length: 14 }, (_, i) => (i % 5 === 4 ? { kind: 'gift', size: 'small' } : i % 2 ? { kind: 'like' } : { kind: 'comment', text: any(['pimple', 'blackhead']) })) },
+  // 250 comments, 120 likes, 80 subscribes and 50 gifts, all at once
+  { label: '500 viewers', make: () => Array.from({ length: 500 }, (_, i) => {
+    const k = i % 50;
+    if (k < 25) return { kind: 'comment', text: any(['pimple', 'blackhead']), name: `Fan${i}` };
+    if (k < 37) return { kind: 'like', name: `Fan${i}` };
+    if (k < 45) return { kind: 'follow', name: `Fan${i}` };
+    return { kind: 'gift', size: k === 49 ? 'big' : 'small', name: `Fan${i}` };
+  }) },
 ];
 
 // What the line at the top tells viewers, for each app that is live.
@@ -31,7 +38,6 @@ const TESTS = [
 const HOW_TO = {
   youtube: <>Like for a <b>pimple</b>. Subscribe and type <b>subbed</b> for a <b>giant</b> one!</>,
   tiktok: <>TikTok: like for a <b>pimple</b>. Follow for a <b>giant</b> one!</>,
-  all: <>Type <b>pimple</b> or <b>blackhead</b>. Every 5th one is a <b>giant</b>!</>,
 };
 
 const CHAT_STATE = { connecting: 'Connecting to chat…', on: 'Chat linked', retry: 'No chat link yet, trying again…' };
@@ -72,7 +78,7 @@ function LinkChat({ session, state, onLink, onClose }) {
 export default function LiveLayer({ running, tucked }) {
   const queue = useRef(null);
   if (!queue.current) queue.current = new LiveQueue(window.localStorage);
-  const [line, setLine] = useState({ n: 0, next: '' });
+  const [line, setLine] = useState(0); // spots waiting
   const [news, setNews] = useState([]);
   const [session, setSession] = useState(savedSession);
   const [chat, setChat] = useState('connecting');
@@ -83,14 +89,26 @@ export default function LiveLayer({ running, tucked }) {
     return WAITS.includes(saved) ? saved : 30;
   });
   queue.current.wait = wait * 1000;
-  const [regulars, setRegulars] = useState([]); // viewers waiting for their next turn
   const tags = useRef(null);
   const newsId = useRef(0);
 
-  const showLine = useCallback(() => {
-    const q = queue.current;
-    const first = q.items.find((i) => !i.free) || q.items[0];
-    setLine((l) => (l.n === q.length && l.next === (first?.by || '') ? l : { n: q.length, next: first?.by || '' }));
+  // a busy chat sends hundreds of events a second: the screen updates a few times a second at most
+  const later = useRef({ timer: 0, news: [] });
+  useEffect(() => () => clearTimeout(later.current.timer), []);
+  const refresh = useCallback(() => {
+    const l = later.current;
+    l.timer ||= setTimeout(() => {
+      l.timer = 0;
+      const fresh = l.news;
+      l.news = [];
+      setLine(queue.current.length);
+      if (!fresh.length) return;
+      setNews((list) => {
+        // one message shows at a time and few wait behind it, gifts and subscribes first
+        const [shown, ...rest] = [...list, ...fresh];
+        return [shown, ...rest.filter((x) => x.big).slice(-3), ...rest.filter((x) => !x.big).slice(-2)].slice(0, 4);
+      });
+    }, 200);
   }, []);
 
   const [apps, setApps] = useState(['youtube']); // which on-screen lines to show
@@ -104,14 +122,11 @@ export default function LiveLayer({ running, tucked }) {
     if (!said) return;
     if (said.repeat && evt.platform !== 'test') return; // quietly
     if (said.repeat) said.said = 'did that already: nothing new';
-    // the newest few wait their turn; a very busy chat skips the oldest small ones
-    setNews((list) => {
-      const next = [...list, { ...said, id: ++newsId.current }];
-      while (next.length > 5) next.splice(Math.max(1, next.findIndex((x, i) => i > 0 && !x.big)), 1);
-      return next;
-    });
-    showLine();
-  }, [showLine]);
+    const l = later.current;
+    l.news.push({ ...said, id: ++newsId.current });
+    if (l.news.length > 40) l.news.splice(Math.max(0, l.news.findIndex((x) => !x.big)), 1);
+    refresh();
+  }, [refresh]);
 
   // test: the same viewer likes and follows twice, and only the first of each counts
   const sameViewer = () => {
@@ -132,7 +147,7 @@ export default function LiveLayer({ running, tucked }) {
   const newStream = () => {
     queue.current.newStream();
     setNews([]);
-    showLine();
+    refresh();
     toast('New stream: everyone can like and follow again.', 'info', 2600);
   };
 
@@ -164,10 +179,10 @@ export default function LiveLayer({ running, tucked }) {
       if (!item) return;
       if (layer.addLiveSpot(spotFor(item), item.by)) sfx([item.type === 'giantPimple' ? 'success_chime' : 'ui_click']);
       else q.putBack(item);
-      showLine();
+      refresh();
     }, STEP);
     return () => clearInterval(id);
-  }, [running, showLine]);
+  }, [running, refresh]);
 
   // messages, one after the other (faster when many are waiting)
   useEffect(() => {
@@ -215,14 +230,11 @@ export default function LiveLayer({ running, tucked }) {
     const id = setInterval(() => setTurn((t) => t + 1), 6000);
     return () => clearInterval(id);
   }, []);
-  const lines = [...apps, 'all'];
-  useEffect(() => {
-    const id = setInterval(() => setRegulars((l) => {
-      const now = queue.current.waiting();
-      return now.length || l.length ? now : l;
-    }), 500);
-    return () => clearInterval(id);
-  }, []);
+  const lines = [
+    ...apps.map((a) => HOW_TO[a]),
+    <>Comment <b>pimple</b> or <b>blackhead</b> to add one!</>,
+    <>Stay with us: your {BONUS_TURN}th pimple is a <b>giant</b>!</>,
+  ];
 
   const now = news[0];
   return (
@@ -234,25 +246,14 @@ export default function LiveLayer({ running, tucked }) {
             <b>{now.name}</b> {now.said}
           </p>
         ) : (
-          <p className="live-how">{HOW_TO[lines[turn % lines.length]]}</p>
+          <p className="live-how">{lines[turn % lines.length]}</p>
         )}
       </div>
       {!tucked && (
         <div className="live-low">
-          {regulars.length > 0 && (
-            <ul className="live-turns" aria-label="Next comment turns">
-              {regulars.slice(0, 3).map((v) => (
-                <li key={v.id} className={v.left ? '' : 'ready'}>
-                  <b>{v.name}</b>
-                  {v.left ? `${v.left}s` : v.turn === BONUS_TURN - 1 ? 'giant next!' : 'go again!'}
-                </li>
-              ))}
-              {regulars.length > 3 && <li>+{regulars.length - 3}</li>}
-            </ul>
-          )}
-          {line.n > 0 && (
+          {line > 0 && (
             <p className="live-line">
-              <b>{line.n}</b> waiting, next: {line.next}
+              <b>+{line.toLocaleString()}</b> waiting
             </p>
           )}
           {session && chat !== 'on' && <p className="live-line">{CHAT_STATE[chat]}</p>}
@@ -262,7 +263,7 @@ export default function LiveLayer({ running, tucked }) {
           {testing && (
             <div className="live-tests" role="group" aria-label="Pretend to be a viewer">
               {TESTS.map((t) => (
-                <button key={t.label} className="btn" onClick={() => t.make().forEach((e) => send({ ...e, name: fakeName(), platform: 'test' }))}>
+                <button key={t.label} className="btn" onClick={() => t.make().forEach((e) => send({ name: fakeName(), ...e, platform: 'test' }))}>
                   {t.label}
                 </button>
               ))}

@@ -16,7 +16,6 @@ export const LIVE_RULES = {
 };
 export const WAITS = [15, 30, 60]; // seconds a viewer waits between two comment turns; the streamer picks one
 export const BONUS_TURN = 5; // every 5th comment turn is a giant pimple, for viewers who stay
-const READY_SHOWN = 5000; // how long "ready" stays up after the wait
 const COMMENT_LINE = 30; // comments waiting at most; gifts and follows are never dropped
 const LIKE_LINE = 200; // likes waiting at most
 const MAX_GIANTS = 3;
@@ -83,7 +82,7 @@ export class LiveQueue {
     this.used = new UsedOnce(store);
     this.likesCounted = new Set(); // platforms that send a like total, so typing "liked" there would count twice
     this.wait = 30000;
-    this.lastComment = new Map(); // viewer -> { at, name, turns }
+    this.lastComment = new Map(); // viewer -> { at, turns }
   }
 
   get length() {
@@ -123,11 +122,11 @@ export class LiveQueue {
       if (this.items.filter((i) => i.kind === 'comment').length >= COMMENT_LINE) return null;
       const turns = (last?.turns || 0) + 1;
       this.lastComment.delete(id); // newest last
-      this.lastComment.set(id, { at: now, name, turns });
+      this.lastComment.set(id, { at: now, turns });
       if (this.lastComment.size > 5000) this.lastComment.delete(this.lastComment.keys().next().value);
       const n = turns % BONUS_TURN;
       give = n ? LIVE_RULES.comment[want] : { giantPimple: 1 };
-      said = n ? `added a ${want} (${n}/${BONUS_TURN})` : `stayed for ${turns} turns: a giant pimple!`;
+      said = n ? `added a ${want} (${n}/${BONUS_TURN})` : `stayed with us: a giant pimple!`;
     } else if (evt.kind === 'like' || evt.kind === 'follow') {
       // a typed "subbed" and YouTube's own alert, minutes later, are the same subscribe: match the name too
       const keys = (evt.platform === 'tiktok' ? ids.slice(0, 1) : ids).map((x) => `${evt.kind}:${x}`);
@@ -146,16 +145,6 @@ export class LiveQueue {
     } else return null;
     for (const [type, n] of Object.entries(give)) for (let i = 0; i < n; i++) this.items.push({ type, by: name, kind: evt.kind, free: evt.kind === 'comment' || evt.kind === 'like' });
     return { name, said, big: !!give.giantPimple };
-  }
-
-  /** Viewers waiting for their next comment turn, soonest first, and those who just became ready. */
-  waiting(now = Date.now()) {
-    const out = [];
-    for (const [id, v] of this.lastComment) {
-      const left = v.at + this.wait - now;
-      if (left > -READY_SHOWN) out.push({ id, name: v.name, left: Math.max(0, Math.ceil(left / 1000)), turn: v.turns % BONUS_TURN });
-    }
-    return out.sort((a, b) => a.left - b.left);
   }
 
   /** Takes the next spot that can go on now. Gifts and follows go before likes and comments. */

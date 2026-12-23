@@ -319,8 +319,12 @@ export class TreatmentController {
     const w = this.el.clientWidth;
     const h = this.el.clientHeight;
     const out = [];
-    const latest = new Map(); // a viewer with many spots shows the name once
-    for (const b of this.blemishes) if (b.by && b.typeId !== 'giantPimple') latest.set(b.by, b);
+    // small spots: only the three newest viewers, once each, so a busy chat doesn't cover the face
+    const latest = new Map();
+    for (let i = this.blemishes.length - 1; i >= 0 && latest.size < 3; i--) {
+      const b = this.blemishes[i];
+      if (b.by && b.typeId !== 'giantPimple' && !latest.has(b.by)) latest.set(b.by, b);
+    }
     for (const b of this.blemishes) {
       if (!b.by || (b.done && b.popT > 1.2)) continue;
       const giant = b.typeId === 'giantPimple';

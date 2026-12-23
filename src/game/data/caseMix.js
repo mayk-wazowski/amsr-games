@@ -13,7 +13,7 @@ export { CASES_BY_DIFFICULTY };
 // Where each kind of case likes to appear (weights per face area).
 const AREA_WEIGHTS = {
   juicyPimple: { forehead: 3, chin: 3, leftCheek: 2, rightCheek: 2, nose: 0.4 },
-  giantPimple: { forehead: 3, leftCheek: 3, rightCheek: 3, chin: 1.5 },
+  giantPimple: { forehead: 3, leftCheek: 2, rightCheek: 2 },
   whitehead: { forehead: 3, chin: 3, leftCheek: 2, rightCheek: 2, nose: 0.6 },
   inflamedSpot: { forehead: 2, chin: 3, leftCheek: 2, rightCheek: 2 },
   deepBump: { leftCheek: 3, rightCheek: 3, chin: 2, forehead: 1 },
