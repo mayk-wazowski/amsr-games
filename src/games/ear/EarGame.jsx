@@ -99,6 +99,8 @@ export default function EarGame() {
   const timers = useRef({});
   const handler = useRef(() => {});
   const busy = useRef(false);
+  const back = useRef(() => {});
+  const [lost, setLost] = useState(false);
 
   const flash = useCallback((set, key, value, ms) => {
     clearTimeout(timers.current[key]);
@@ -139,6 +141,18 @@ export default function EarGame() {
       });
     const onResize = () => e.resize();
     window.addEventListener('resize', onResize);
+    // Phones can take the graphics chip away while the game is in the background.
+    const cv = canvas.current;
+    const onLost = () => {
+      if (!live) return;
+      e.stop();
+      fx.quiet();
+      setLost(true);
+    };
+    cv.addEventListener('webglcontextlost', onLost);
+    // The phone's Back button goes to the game's menu first, not off the site.
+    const onBack = () => live && back.current();
+    window.addEventListener('popstate', onBack);
     loadProfile().then((p) => live && setProfile(p)).catch(() => {});
     const off = subscribe((p) => live && setProfile(p));
     const unlock = () => {
@@ -159,6 +173,8 @@ export default function EarGame() {
       Object.values(pending).forEach(clearTimeout);
       document.body.classList.remove('ear-body');
       window.removeEventListener('resize', onResize);
+      window.removeEventListener('popstate', onBack);
+      cv.removeEventListener('webglcontextlost', onLost);
       window.removeEventListener('pointerdown', unlock, true);
       window.removeEventListener('keydown', unlock, true);
       off();
@@ -283,6 +299,16 @@ export default function EarGame() {
     setScreen('menu');
   };
 
+  const away = screen !== 'loading' && screen !== 'menu';
+  useEffect(() => {
+    if (away && !window.history.state?.ear) window.history.pushState({ ear: true }, '');
+  }, [away]);
+  back.current = () => away && leave();
+  const goMenu = () => {
+    if (window.history.state?.ear) window.history.back();
+    else leave();
+  };
+
   const nextCustomer = async () => {
     let n = 0;
     try {
@@ -370,6 +396,14 @@ export default function EarGame() {
       <canvas ref={canvas} className="ear-canvas" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onPointerLeave={() => eng.current && (eng.current.pointer.inside = false)} onContextMenu={(e) => e.preventDefault()} />
       <div className="ear-iris" />
 
+      {lost && (
+        <div className="ear-load ear-lost" role="alert">
+          <h2>The picture stopped</h2>
+          <p>Your phone or browser paused the 3D graphics. Your saved coins are safe.</p>
+          <button className="ear-btn main" onClick={() => window.location.reload()}>Reload the game</button>
+        </div>
+      )}
+
       {screen === 'loading' && (
         <div className="ear-load">
           <h1>Ear Perfect</h1>
@@ -384,7 +418,7 @@ export default function EarGame() {
           {screen === 'menu' ? (
             <a className="ear-chip" href="/"><Icon name="back" />All games</a>
           ) : (
-            <button className="ear-chip" onClick={leave}><Icon name="back" />Menu</button>
+            <button className="ear-chip" onClick={goMenu}><Icon name="back" />Menu</button>
           )}
           <span className="ear-gap" />
           {profile && screen !== 'play' && screen !== 'travel' && <span className="ear-chip gold" title="Shared with Pore Perfect">{profile.coins} coins</span>}
@@ -439,7 +473,7 @@ export default function EarGame() {
       {screen === 'play' && ear && (
         <>
           <div className="ear-status">
-            <strong>{ear.side === 'left' ? 'Left' : 'Right'} ear</strong>
+            <strong>{ear.side === 'left' ? 'Left' : 'Right'} ear<span className="ear-now">{info ? `: ${info.label}` : ''}</span></strong>
             <ol>
               {STAGES.map((s, i) => (
                 <li key={s} className={i < stageIndex || hud.stage === 'done' ? 'done' : i === stageIndex ? 'now' : ''}>

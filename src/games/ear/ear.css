@@ -18,6 +18,9 @@ body.ear-body { margin: 0; overflow: hidden; background: #120605; overscroll-beh
 
 .ear-load { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 20px; padding: 24px; text-align: center; background: #16302f; }
 .ear-load h1 { font-size: clamp(36px, 8vw, 60px); }
+.ear-lost { z-index: 20; }
+.ear-lost p { max-width: 320px; }
+.ear-now { display: none; }
 .ear-bar { width: min(260px, 70vw); height: 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
 .ear-bar i { display: block; height: 100%; background: var(--mint); transition: width 0.3s; }
 
@@ -102,11 +105,20 @@ body.ear-body { margin: 0; overflow: hidden; background: #120605; overscroll-beh
   .ear-panel { left: 12px; right: 12px; width: auto; top: 46%; bottom: 0; left: 0; right: 0; padding: 16px 12px calc(14px + var(--safe-bottom)); background: #10211f; border-radius: 26px 26px 0 0; }
   .ear-status { left: 12px; right: 12px; top: calc(66px + var(--safe-top)); transform: none; width: auto; padding: 8px 12px 11px; }
   .ear-status ol { gap: 6px; }
-  .ear-status li { font-size: 11px; }
-  .ear-bubble { top: calc(150px + var(--safe-top)); }
+  .ear-status li span { display: none; }
+  .ear-now { display: inline; }
+  .ear-bubble { top: calc(134px + var(--safe-top)); }
   .is-results .ear-card { left: 50%; transform: translate(-50%, -50%); }
-  .ear-root .ear-tools button { font-size: clamp(10px, 2.7vw, 12px); padding: 0; }
+  .ear-root .ear-tools button { font-size: clamp(11px, 3vw, 12.5px); padding: 0; }
   .ear-tools { gap: 2px; padding: 6px; }
+  .ear-people { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 700px) {
+  .is-results .ear-card { gap: 7px; padding: 14px 18px; }
+  .is-results .ear-ba { width: min(100%, 23vh); }
+  .is-results .ear-ba b { padding: 2px 7px; font-size: 11px; bottom: 6px; }
+  .ear-root.is-results .ear-card h2 { font-size: 21px; }
+  .is-results .ear-stars { font-size: 32px; }
 }
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) {
   .ear-hint { bottom: 84px; }
@@ -116,6 +128,23 @@ body.ear-body { margin: 0; overflow: hidden; background: #120605; overscroll-beh
   .ear-menu { gap: 8px; top: calc(66px + var(--safe-top)); transform: none; }
   .ear-menu h1 { font-size: 34px; }
   .ear-menu > p { font-size: 15px; }
+  .ear-big { bottom: 27%; }
+  .ear-big h2 { font-size: 34px; }
+  /* sideways phone: pictures on the left, everything else beside them */
+  .ear-card, .is-results .ear-card { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; gap: 0 18px; width: min(560px, calc(100vw - 24px)); padding: 10px 16px; }
+  .is-results .ear-card { width: min(540px, 64vw); }
+  .ear-card > * { grid-column: 2; margin-bottom: 6px !important; }
+  .ear-card > .ear-ba, .is-results .ear-card > .ear-ba { grid-column: 1; grid-row: 1 / span 20; align-self: center; width: 48vh; margin: 0 !important; }
+  .ear-card > .ear-found { display: none; }
+  .is-results .ear-card { align-content: start; }
+  .is-between .ear-card > .ear-ba { grid-row: 1 / span 2; }
+  .is-between .ear-card > h2 { align-self: end; }
+  .is-between .ear-card > button { align-self: start; }
+  .ear-pay { gap: 5px; }
+  .ear-pay .ear-chip { min-height: 30px; padding: 0 9px; font-size: 13px; }
+  .ear-stars { font-size: 24px; }
+  .ear-root .ear-card h2 { font-size: 19px; }
+  .ear-root .ear-card button.ear-btn { min-height: 44px; padding: 6px 14px; font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ear-root * { animation-duration: 0.01s !important; }

@@ -21,6 +21,7 @@ const VIEW = { drops: 2.0, loosen: 2.75, pull: 1.9, crumbs: 2.3, rinse: 2.9, dry
 const PHOTO_S = 1.9;
 const FIT = 1.2; // a stuck plug is a little wider than the tunnel
 const STRANDS = 6;
+const LIFT = 46;
 const CRUMB_TOOLS = new Set(['pick', 'tweezers', 'suction']);
 
 const v1 = new THREE.Vector3();
@@ -66,7 +67,10 @@ export class EarEngine {
     this.tip = new THREE.Vector3(0, 0, -2);
     this.last = {};
     this.dprMax = Math.min(window.devicePixelRatio || 1, 1.75);
-    this.dpr = Math.min(this.dprMax, 1.5);
+    this.phone = !!window.matchMedia?.('(pointer: coarse)').matches;
+    this.dpr = Math.min(this.dprMax, this.phone ? 1.25 : 1.5);
+    this.lift = 0; // how far above the finger the tool works, in pixels
+    this.frame = 0;
     this.frames = [];
     this.disposed = false;
   }
@@ -481,6 +485,7 @@ export class EarEngine {
     this.lean.set(0, 0);
     this._placePlug(0);
     this._placeCamera(0, true);
+    this.gl.shadowMap.autoUpdate = true;
     this.gl.render(this.canal, this.camera);
     const src = this.gl.domElement;
     const side = Math.min(src.width, src.height);
@@ -513,6 +518,8 @@ export class EarEngine {
     p.fresh = true;
     p.inside = true;
     p.touch = touch;
+    p.travel = 0;
+    this.lift = 0;
   }
 
   pointerUp() {
@@ -531,7 +538,7 @@ export class EarEngine {
   _aim() {
     const w = this.canvas.clientWidth || 1;
     const h = this.canvas.clientHeight || 1;
-    this.ray.setFromCamera({ x: (this.pointer.x / w) * 2 - 1, y: -(this.pointer.y / h) * 2 + 1 }, this.camera);
+    this.ray.setFromCamera({ x: (this.pointer.x / w) * 2 - 1, y: -((this.pointer.y - this.lift) / h) * 2 + 1 }, this.camera);
     const out = { drum: false, plug: false, point: null, uv: null, plane: null };
     this.proxy.updateMatrixWorld();
     const wallHit = this.ray.intersectObject(this.proxy, false)[0];
@@ -572,7 +579,7 @@ export class EarEngine {
       if (!this.plugGone && z < this.wax.group.position.z + 0.2) continue; // still behind the plug
       v1.copy(c.mesh.position).project(this.camera);
       if (v1.z > 1) continue;
-      const d = Math.hypot(((v1.x + 1) / 2) * w - this.pointer.x, ((1 - v1.y) / 2) * h - this.pointer.y);
+      const d = Math.hypot(((v1.x + 1) / 2) * w - this.pointer.x, ((1 - v1.y) / 2) * h - (this.pointer.y - this.lift));
       const size = (c.size / Math.max(0.5, this.camera.position.z - z)) * h * 0.9;
       if (d < Math.max(reach, size) && d < bestD) {
         best = c;
@@ -619,6 +626,11 @@ export class EarEngine {
     const moved = Math.hypot(p.dx, p.dy);
     const dy = p.dy;
     p.dx = p.dy = 0;
+    // A tap lands exactly under the finger. Once the finger drags, the tool slides up out from under it.
+    if (p.touch && p.down) {
+      p.travel += moved;
+      this.lift = this.tool === 'drops' ? 0 : LIFT * smooth(8, 90, p.travel);
+    }
     const aim = this._aim();
     this.aim = aim;
     if (!p.down || this.trophyT >= 0 || this.stage === 'done') return;
@@ -650,6 +662,7 @@ export class EarEngine {
           c.wob = 1;
           if (c.hp <= 0) {
             c.out = 0.001;
+            this.last.crumb = this.time;
             c.from = c.mesh.position.clone();
             this.fx.play(this.tool === 'suction' ? 'vacuum_slurp' : 'ear_crumb', { pan: this.pan });
             this._burst(c.mesh.position, 4, 0.5);
@@ -659,6 +672,8 @@ export class EarEngine {
       }
     }
 
+    // a finger still resting where a crumb just came off is not a mistake
+    if (this.plugGone && aim.drum && this.time - (this.last.crumb ?? -9) < 0.5) return;
     if (this.plugGone && aim.drum && CRUMB_TOOLS.has(this.tool)) return this._hurt('Ouch! That’s my eardrum!');
 
     if (this.tool === 'pick') {
@@ -725,7 +740,7 @@ export class EarEngine {
           this.fx.stop('stretch');
           return this._hurt('Too fast! Slowly, please.', 'wince');
         }
-        this.pull = clamp(this.pull + (dy / h) * 1.15 * this.kind.pullSpeed);
+        this.pull = clamp(this.pull + (dy / h) * (p.touch ? 1.6 : 1.15) * this.kind.pullSpeed);
         this.fx.loop('stretch', 'squeeze_loop', { volume: clamp(Math.abs(this.speed) * 1.6, 0.05, 0.8), rate: 0.8 + this.pull * 0.35, pan: this.pan });
         if (dy > 0 && this._every('ooze', 0.5)) this.fx.play('gunk_ooze', { volume: 0.55, pan: this.pan });
       }
@@ -1171,8 +1186,24 @@ export class EarEngine {
     if (this.frames.length < 70) return;
     const mid = this.frames.sort((a, b) => a - b)[35];
     this.frames = [];
-    const next = mid > 0.0215 ? Math.max(0.65, this.dpr * 0.85) : mid < 0.0172 ? Math.min(this.dprMax, this.dpr * 1.07) : this.dpr;
+    const was = this.lowered;
+    this.lowered = null;
+    if (was && mid > was.mid * 0.93) {
+      // Less sharp was not faster, so something else sets the pace (battery saver caps at 30, for example).
+      this.dpr = was.dpr;
+      this.dprMax = was.dpr;
+      this.paceFloor = was.dpr;
+      this.resize();
+      return;
+    }
+    const slow = mid > 0.0215;
+    this.slowShadows = slow || (this.slowShadows && mid > 0.0172);
+    const next = slow ? Math.max(this.paceFloor ?? 0.65, this.dpr * 0.85) : mid < 0.0172 ? Math.min(this.dprMax, this.dpr * 1.07) : this.dpr;
     if (Math.abs(next - this.dpr) < 0.03) return;
+    if (slow) {
+      this.lowered = { mid, dpr: this.dpr };
+      this.dprMax = Math.max(next, this.dpr * 0.95); // don't climb back to a level that was too slow
+    }
     this.dpr = next;
     this.resize();
   }
@@ -1193,6 +1224,8 @@ export class EarEngine {
   }
 
   render() {
+    // On a slow phone the shadows are redrawn every third frame; they move too little to notice.
+    this.gl.shadowMap.autoUpdate = !this.slowShadows || this.frame++ % 3 === 0;
     this.gl.render(this.mode === 'canal' ? this.canal : this.head, this.camera);
   }
 
