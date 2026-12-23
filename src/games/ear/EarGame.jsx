@@ -11,7 +11,8 @@ import RewardedButton from '../../ads/RewardedButton.jsx';
 import { ADS, h5Ready } from '../../ads/config.js';
 import { showInterstitial } from '../../ads/adsense.js';
 import { EarEngine } from './engine.js';
-import { makeVisit, TOOLS, STAGES, STAGE_INFO, KINDS, SURPRISES } from './cases.js';
+import { makeVisit, makeEar, trayFor, TOOLS, STAGES, STAGE_INFO, KINDS, SURPRISES } from './cases.js';
+import { LOOKS } from './wax.js';
 import { fx } from './sound.js';
 import '../../styles/variables.css';
 import './ear.css';
@@ -21,6 +22,18 @@ const first = (c) => (c.name.startsWith('Grandma') ? c.name : c.name.split(' ')[
 const THANKS = ['Wow, I can hear again!', 'Oh, that feels so much better.', 'It was that big?!', 'Everything sounds so clear now.'];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const DONE_KEY = 'earperfect.done.v1';
+
+const FOUND_KEY = 'earperfect.found.v1';
+const FIND_ICON = { pearl: '🫧', ladybug: '🐞', star: '⭐', brick: '🧱', cotton: '☁️', ring: '💍', heart: '❤️', duck: '🦆' };
+
+const readFound = () => {
+  try {
+    const list = JSON.parse(localStorage.getItem(FOUND_KEY));
+    return Array.isArray(list) ? list.filter((k) => SURPRISES[k]) : [];
+  } catch {
+    return [];
+  }
+};
 
 const readDone = () => {
   try {
@@ -38,6 +51,7 @@ function Icon({ name }) {
     suction: <path d="M20 4l-8 8M14 10l-5 1-2.5 6.5L13 15l1-5zM4 20l2-2M3.5 16l1.5-.5M8 20.5l.5-1.5" />,
     rinse: <path d="M20 4l-6 6M16 12l-4-4-3 3 4 4zM8 14l-3 3M10 16l-2 4M7 12l-4 1.5" />,
     swab: <path d="M19 5 10 14M10.5 13.5c1.5 1.5-1.5 6-4 6s-3.5-2.5-2-4 4.5-3.5 6-2z" />,
+    brush: <path d="M20 4l-7 7M13.5 10.5c2 2-.5 8.5-5 9.5-2.5.5-4.5-1.5-4-4 1-4.5 7-7.5 9-5.5zM8 13.5l2.5 2.5M6 16l2 2" />,
     sound: <path d="M4 10v4h4l5 4V6L8 10zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11" />,
     muted: <path d="M4 10v4h4l5 4V6L8 10zM17 10l4 4M21 10l-4 4" />,
     back: <path d="M15 5l-7 7 7 7" />,
@@ -76,10 +90,37 @@ function BeforeAfter({ before, after }) {
   );
 }
 
+/** Which wax should be in the next ear (Freeplay). */
+function WaxPicker({ value, onChange }) {
+  return (
+    <div className="ear-wax" role="group" aria-label="Wax">
+      {['any', ...Object.keys(KINDS)].map((k) => (
+        <button key={k} className={value === k ? 'on' : ''} aria-pressed={value === k} onClick={() => onChange(k)}>
+          <i style={{ background: k === 'any' ? 'conic-gradient(#e39a30, #f2dca6, #6b3a16, #ffc4dc, #e39a30)' : `radial-gradient(circle at 36% 30%, ${LOOKS[k].light}, ${LOOKS[k].mid} 48%, ${LOOKS[k].deep})` }} />
+          <span>{k === 'any' ? 'Surprise me' : KINDS[k].name}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** The little shelf of things found inside ears. */
+function Finds({ found, fresh }) {
+  const all = Object.keys(SURPRISES);
+  return (
+    <div className="ear-finds" role="img" aria-label={`${found.length} of ${all.length} hidden things found`}>
+      {all.map((k) => (
+        <span key={k} className={`${found.includes(k) ? 'got' : ''} ${fresh === k ? 'fresh' : ''}`}>{found.includes(k) ? FIND_ICON[k] : '?'}</span>
+      ))}
+      <b>{found.length} of {all.length} found</b>
+    </div>
+  );
+}
+
 export default function EarGame() {
   const canvas = useRef(null);
   const eng = useRef(null);
-  const [screen, setScreen] = useState('loading'); // loading | menu | pick | travel | play | between | results
+  const [screen, setScreen] = useState('loading'); // loading | menu | pick | relax | travel | play | between | results
   const [loaded, setLoaded] = useState(0);
   const [error, setError] = useState(null);
   const [customer, setCustomer] = useState(() => PEOPLE[Math.floor(Math.random() * 4)] || PEOPLE[0]);
@@ -95,6 +136,9 @@ export default function EarGame() {
   const [doubled, setDoubled] = useState(false);
   const [muted, setMuted] = useState(false);
   const [done, setDone] = useState(readDone);
+  const [found, setFound] = useState(readFound);
+  const [fresh, setFresh] = useState(null); // a thing found for the first time
+  const [wax, setWax] = useState('any');
   const visit = useRef(null);
   const timers = useRef({});
   const handler = useRef(() => {});
@@ -199,7 +243,7 @@ export default function EarGame() {
       await eng.current.flyToEar(def.side);
       if (!visit.current) return;
       await wait(60); // let the dark iris close before the ear is built
-      eng.current.startEar(def, who);
+      eng.current.startEar(def, who, !!visit.current.relax);
       fx.play('glove_snap', { volume: 0.5 });
       setScreen('play');
     },
@@ -218,6 +262,7 @@ export default function EarGame() {
       visit.current = { ears: makeVisit(), results: [], startedAt: Date.now(), who };
       setResult(null);
       setDoubled(false);
+      setFresh(null);
       startTreatment(who.id, 'ear').catch(() => {});
       fx.music('music_lofi');
       fx.ambience('amb_treatment');
@@ -226,6 +271,27 @@ export default function EarGame() {
     },
     [customer, travel]
   );
+
+  // Freeplay: one ear after another, no stars, no coins, nothing to get wrong
+  const beginRelax = useCallback(async () => {
+    if (busy.current) return;
+    busy.current = true;
+    fx.play('ui_confirm');
+    eng.current.happy = false;
+    visit.current = { relax: true, ears: [makeEar('left', wax)], results: [], who: customer };
+    setResult(null);
+    fx.music('music_spa');
+    fx.ambience('amb_spa');
+    busy.current = false;
+    travel(0, customer);
+  }, [customer, travel, wax]);
+
+  const anotherEar = () => {
+    const v = visit.current;
+    fx.play('ui_confirm');
+    v.ears.push(makeEar(v.ears.length % 2 ? 'right' : 'left', wax));
+    travel(v.ears.length - 1, v.who);
+  };
 
   const finishVisit = useCallback(async () => {
     const v = visit.current;
@@ -272,17 +338,30 @@ export default function EarGame() {
     }
     if (name === 'pop') {
       navigator.vibrate?.([30, 40, 70]);
-      timers.current.relief = setTimeout(() => fx.react('relief', voice), 700);
+      if (!visit.current?.relax) timers.current.relief = setTimeout(() => fx.react('relief', voice), 700);
       flash(setBig, 'big', { title: 'Got it!', sub: `${data.kindName}, ${data.lengthMm} mm` }, data.surprise ? 1500 : 2300);
     }
-    if (name === 'surprise') flash(setBig, 'big', { title: 'What’s that?', sub: `It’s ${SURPRISES[data].name}!` }, 2700);
+    if (name === 'surprise') {
+      const list = readFound();
+      if (!list.includes(data)) {
+        list.push(data);
+        setFresh(data);
+        setFound(list);
+        try {
+          localStorage.setItem(FOUND_KEY, JSON.stringify(list));
+        } catch {
+          /* private mode */
+        }
+      }
+      flash(setBig, 'big', { title: 'What’s that?', sub: `It’s ${SURPRISES[data].name}!` }, 2700);
+    }
     if (name === 'earDone' && visit.current) {
       visit.current.results.push(data);
       flash(setBubble, 'bubble', THANKS[Math.floor(Math.random() * THANKS.length)], 2600);
-      fx.react('content', voice);
+      if (!visit.current.relax) fx.react('content', voice);
       timers.current.next = setTimeout(() => {
         if (!visit.current) return;
-        if (visit.current.results.length < visit.current.ears.length) setScreen('between');
+        if (visit.current.relax || visit.current.results.length < visit.current.ears.length) setScreen('between');
         else finishVisit();
       }, 2300);
     }
@@ -290,6 +369,7 @@ export default function EarGame() {
 
   const leave = () => {
     visit.current = null;
+    setFresh(null);
     clearTimeout(timers.current.next);
     eng.current.happy = false;
     eng.current.showHead();
@@ -371,7 +451,7 @@ export default function EarGame() {
       eng.current.setZoom(eng.current.zoom - e.deltaY * 0.003);
     };
     const key = (e) => {
-      const t = TOOLS[Number(e.key) - 1];
+      const t = trayFor(eng.current.stage)[Number(e.key) - 1];
       if (t) pickTool(t.id);
       if (e.key === '+' || e.key === '=') eng.current.setZoom(eng.current.zoom + 0.4);
       if (e.key === '-') eng.current.setZoom(eng.current.zoom - 0.4);
@@ -444,6 +524,8 @@ export default function EarGame() {
           </button>
           <div className="ear-next"><img src={assetUrl(customer.portrait)} alt="" />{first(customer)} is waiting</div>
           <button className="ear-btn" onClick={() => { fx.play('ui_click'); setScreen('pick'); }}>Choose a customer</button>
+          <button className="ear-btn calm" disabled={!faceReady} onClick={() => { fx.play('ui_click'); setScreen('relax'); }}>Freeplay</button>
+          {found.length > 0 && <Finds found={found} />}
           <small>Best with headphones: you hear each ear on its own side.</small>
           <details>
             <summary>Credits</summary>
@@ -471,6 +553,15 @@ export default function EarGame() {
         </main>
       )}
 
+      {screen === 'relax' && (
+        <main className="ear-panel ear-relax">
+          <h2>Freeplay</h2>
+          <p>No stars, no ouches, no rush. Clean as many ears as you like.</p>
+          <WaxPicker value={wax} onChange={(k) => { fx.play('ui_click'); setWax(k); }} />
+          <button className="ear-btn main" disabled={!faceReady} onClick={beginRelax}>Start</button>
+        </main>
+      )}
+
       {screen === 'play' && ear && (
         <>
           <div className="ear-status">
@@ -488,7 +579,7 @@ export default function EarGame() {
             <p className="ear-hint" role="status">{hint || info?.hint}</p>
           )}
           <nav className="ear-tools" aria-label="Tools">
-            {TOOLS.map((t) => (
+            {trayFor(hud.stage).map((t) => (
               <button key={t.id} className={`${hud.tool === t.id ? 'on' : ''} ${info?.tool === t.id ? 'next' : ''}`} aria-pressed={hud.tool === t.id} onClick={() => pickTool(t.id)}>
                 <Icon name={t.icon} />
                 <span>{t.name}</span>
@@ -512,11 +603,20 @@ export default function EarGame() {
         </div>
       )}
 
-      {screen === 'between' && (
+      {screen === 'between' && visit.current && !visit.current.relax && (
         <main className="ear-card">
           <h2>Left ear is clean</h2>
           <BeforeAfter {...visit.current.results[0].photos} />
           <button className="ear-btn main" onClick={() => { fx.play('ui_confirm'); travel(1, customer); }}>Now the right ear</button>
+        </main>
+      )}
+      {screen === 'between' && visit.current?.relax && (
+        <main className="ear-card ear-again">
+          <h2>{visit.current.results.length === 1 ? 'All clear!' : `${visit.current.results.length} ears clean!`}</h2>
+          <BeforeAfter {...visit.current.results.at(-1).photos} />
+          <WaxPicker value={wax} onChange={(k) => { fx.play('ui_click'); setWax(k); }} />
+          <button className="ear-btn main" onClick={anotherEar}>Another ear</button>
+          <button className="ear-btn" onClick={goMenu}>Finish</button>
         </main>
       )}
 
@@ -538,6 +638,7 @@ export default function EarGame() {
             {saved && <span className="ear-chip">+{saved.xp} XP</span>}
             <span className="ear-chip">{result.mistakes === 0 ? 'No ouches' : `${result.mistakes} ${result.mistakes === 1 ? 'ouch' : 'ouches'}`}</span>
           </div>
+          {fresh && <Finds found={found} fresh={fresh} />}
           {result.problem && <p role="alert">{result.problem}</p>}
           {saved?.coins > 0 && !doubled && (
             <RewardedButton

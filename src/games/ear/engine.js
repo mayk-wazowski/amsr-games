@@ -17,7 +17,7 @@ const damp = THREE.MathUtils.damp;
 const lerp = THREE.MathUtils.lerp;
 const TONES = { light: '#f0c9b0', 'light-medium': '#e6b697', 'medium-light': '#e2b08e', medium: '#d9a27e', tan: '#c98f68', 'medium-deep': '#b67c57', deep: '#8a573b' };
 /** How deep the camera sits in each step (before the player zooms). */
-const VIEW = { drops: 2.0, loosen: 2.75, pull: 1.9, crumbs: 2.3, rinse: 2.9, dry: 2.9, done: 1.9 };
+const VIEW = { drops: 2.0, loosen: 2.75, pull: 1.9, crumbs: 2.3, rinse: 2.9, dry: 2.9, fluff: 2.6, done: 1.9 };
 const PHOTO_S = 1.9;
 const FIT = 1.2; // a stuck plug is a little wider than the tunnel
 const STRANDS = 6;
@@ -348,12 +348,14 @@ export class EarEngine {
 
   /** Glides from the face to the ear. Resolves when the camera reaches the ear. */
   flyToEar(side) {
+    this.gl.toneMappingExposure = 1.05;
     this.mode = 'head';
     this.fly = { t: 0, side: side === 'left' ? 1 : -1 };
     return new Promise((r) => (this.fly.done = r));
   }
 
   showHead() {
+    this.gl.toneMappingExposure = 1.05;
     this.fly = null;
     this.mode = 'head';
     this._stopLoops();
@@ -434,7 +436,9 @@ export class EarEngine {
     this.camS = 0.4;
   }
 
-  startEar(def, customer) {
+  startEar(def, customer, relax = false) {
+    this.relax = relax;
+    this.gl.toneMappingExposure = relax ? 0.86 : 1.05; // softer light to relax in
     this._prepareEar(def, TONES[customer?.look?.skinTone] || TONES.medium);
     this.mode = 'canal';
     this.stage = 'drops';
@@ -608,6 +612,7 @@ export class EarEngine {
   }
 
   _hurt(text, mood = 'ouch') {
+    if (this.relax) return; // nothing can go wrong in Freeplay
     if (!this._every('ouch', 1.3)) return;
     this.mistakes += 1;
     this.shake = 1;
@@ -740,7 +745,7 @@ export class EarEngine {
           return;
         }
         this.speed = damp(this.speed, dy / h / Math.max(dt, 0.004), 9, dt);
-        if (this.speed > 1.5 && this.pull < 0.8) {
+        if (this.speed > 1.5 && this.pull < 0.8 && !this.relax) {
           this.grabbed = false;
           p.down = false;
           this.pull = Math.max(0, this.pull - 0.14);
@@ -750,7 +755,10 @@ export class EarEngine {
         }
         this.pull = clamp(this.pull + (dy / h) * (p.touch ? 1.6 : 1.15) * this.kind.pullSpeed);
         this.fx.loop('stretch', 'squeeze_loop', { volume: clamp(Math.abs(this.speed) * 1.6, 0.05, 0.8), rate: 0.8 + this.pull * 0.35, pan: this.pan });
-        if (dy > 0 && this._every('ooze', 0.5)) this.fx.play('gunk_ooze', { volume: 0.55, pan: this.pan });
+        if (dy > 0 && this._every('ooze', 0.5)) {
+          const wet = this.def.kind === 'sticky' || this.def.kind === 'gum';
+          this.fx.play(wet && Math.random() < 0.6 ? 'gunk_ooze' : 'ear_peel', { volume: wet ? 0.55 : 0.8, pan: this.pan });
+        }
       }
       this._report(this.pull);
       if (this.pull >= 1) this._pop();
@@ -786,8 +794,25 @@ export class EarEngine {
       this._report(clamp((1 - left) / 0.84));
       if (left < 0.16) {
         this.film.fade(1, 0);
-        this._finish();
+        this.fluff = 0;
+        this.fx.play('success_chime', { volume: 0.4 });
+        this._setStage('fluff');
       }
+      return;
+    }
+
+    if (this.tool === 'brush') {
+      if (move < 0.0006) return;
+      if (this._every('brush', 0.42)) {
+        // the stroke is heard where the brush is: a little further left or right
+        const side = clamp((this.pointer.x / (this.canvas.clientWidth || 1) - 0.5) * 0.7, -0.35, 0.35);
+        this.fx.play('ear_brush', { volume: clamp(0.5 + move * 12, 0.5, 1), pan: clamp(this.pan * 0.75 + side, -1, 1) });
+      }
+      if (this._every('fluffbit', 0.16)) this._burst(aim.point, 1, 0.25);
+      if (this.stage !== 'fluff') return;
+      this.fluff = Math.min(1, this.fluff + Math.min(move, 0.03) / 5);
+      this._report(this.fluff);
+      if (this.fluff >= 1) this._finish();
     }
   }
 
@@ -833,7 +858,9 @@ export class EarEngine {
     const inFront = this.trophy.localToWorld(v1.set(0, 0, 0));
     g.position.lerpVectors(this.trophyFrom, inFront, smooth(0, 0.55, t));
     const size = lerp(radius(PLUG_S), 0.36, smooth(0, 0.6, t));
-    g.rotation.set(0.35 * Math.sin(t * 1.1), 0.85 * Math.sin(t * 1.7), 0.5 + t * 0.12);
+    // the long peel turns side-on, so all of it can be seen
+    const yaw = this.def.kind === 'peel' ? smooth(0.1, 0.9, t) * 1.2 + 0.2 * Math.sin(t * 1.7) : 0.85 * Math.sin(t * 1.7);
+    g.rotation.set(0.35 * Math.sin(t * 1.1), yaw, 0.5 + t * 0.12);
     const crack = surprise ? smooth(1.5, 1.72, t) : 0;
     g.scale.setScalar(Math.max(0.0001, size * (1 - crack)));
     if (surprise) {
@@ -846,7 +873,8 @@ export class EarEngine {
       }
       const k = smooth(1.5, 1.85, t);
       surprise.scale.setScalar(Math.max(0.001, k * (1 + Math.sin(k * Math.PI) * 0.25)) * 0.95);
-      surprise.rotation.set(0.35 + Math.sin(t * 1.4) * 0.15, t * 1.3, Math.sin(t * 2) * 0.08);
+      surprise.rotation.set(0.35 + Math.sin(t * 1.4) * 0.15, (t - 2.3) * 1.2, // faces the player first
+         Math.sin(t * 2) * 0.08);
     }
     const end = surprise ? 4.4 : 2.6;
     const leave = smooth(end - 0.4, end, t);
@@ -870,7 +898,8 @@ export class EarEngine {
     this.stage = 'done';
     this.stageAt = this.time;
     this._report(1, true);
-    this.fx.play('stage_complete', { volume: 0.8 });
+    this.fx.play('stage_complete', { volume: this.relax ? 0.35 : 0.7 });
+    this.fx.play('ear_hum', { volume: 0.7, pan: this.pan * 0.7 });
     this.onEvent('earDone', { ...this.def, photos: this.photos, mistakes: this.mistakes });
   }
 
@@ -978,15 +1007,21 @@ export class EarEngine {
     const t = this.tools[this.tool];
     if (!t?.visible || !this.aim) return;
     const target = v1.copy(this.aim.point);
+    if (this.tool === 'brush' && target.z > this.camera.position.z - 1.7) {
+      // keep the big brush a little way in, never right up against the camera
+      const s = this.camS + 1.7;
+      center(s, this.mirror, v2);
+      wall(s, Math.atan2(target.y - v2.y, target.x - v2.x), this.mirror, 0.1, target);
+    }
     // stay a little off the surface: drops hang above, water sprays from a distance
     const back = v2.copy(this.camera.position).sub(target);
     const dist = back.length();
     back.normalize();
-    const off = { drops: 1.15, rinse: 1.3, suction: 0.05, pick: 0.03, tweezers: 0.05, swab: 0.16 }[this.tool];
+    const off = { drops: 1.15, rinse: 1.3, suction: 0.05, pick: 0.03, tweezers: 0.05, swab: 0.16, brush: 0.3 }[this.tool];
     target.addScaledVector(back, Math.min(dist * 0.6, off + (this.pointer.down ? 0 : this.pointer.touch ? 0.9 : 0.22)));
     if (this.tool === 'drops') target.y += 0.22;
     if (this.tool === 'tweezers' && this.grabbed) target.copy(this.wax.group.position).add(v3.set(0, 0, 0.62 * this.wax.group.scale.z));
-    if (this.tool === 'swab' && target.z < -8.4) target.z = -8.4;
+    if ((this.tool === 'swab' || this.tool === 'brush') && target.z < -8.4) target.z = -8.4;
     this.tip.lerp(target, 1 - Math.exp(-dt * (this.pointer.down ? 26 : 13)));
     t.position.copy(this.tip);
     if (this.tool === 'pick' && this.pointer.down) t.position.addScaledVector(back, Math.sin(this.time * 30) * 0.012);
@@ -1053,7 +1088,8 @@ export class EarEngine {
         b.p.copy(local).add(v1.set((Math.random() - 0.5) * 0.5, (Math.random() - 0.7) * 0.5, Math.random() * 0.06));
       }
       if (this.stage === 'drops') {
-        this.fx.play('foam_lather', { volume: 0.35, pan: this.pan });
+        this.fx.play('foam_lather', { volume: 0.25, pan: this.pan });
+        this.fx.play('ear_fizz', { volume: 0.8, pan: this.pan });
         this._report(this.soft);
         if (this.soft > 0.99) {
           this.soft = 1;

@@ -1,5 +1,7 @@
 // The hand tools. Each one has its working tip at the origin and its handle along +Z.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { rng } from './noise.js';
 
 const steel = () => new THREE.MeshStandardMaterial({ color: '#cfd6da', metalness: 0.95, roughness: 0.24, envMapIntensity: 1.3 });
 const mesh = (geo, mat) => {
@@ -66,5 +68,23 @@ export function makeTools() {
   const cotton = new THREE.MeshStandardMaterial({ color: '#fbf8f1', roughness: 1 });
   const head = mesh(new THREE.CapsuleGeometry(0.12, 0.26, 10, 24).rotateX(Math.PI / 2).translate(0, 0, 0.2), cotton);
   add('swab', head, rod(0.04, 0.04, 0.4, 7, new THREE.MeshStandardMaterial({ color: '#e9dcc2', roughness: 0.7 })));
+
+  // brush: a fluffy round head of fine soft hairs
+  const r = rng(77);
+  const hairs = [];
+  const at = new THREE.Vector3();
+  const q = new THREE.Quaternion();
+  for (let i = 0; i < 1100; i++) {
+    const a = i * 2.39996;
+    const z = 1 - (i / 1099) * 1.75;
+    const w = Math.sqrt(Math.max(0, 1 - z * z));
+    at.set(Math.cos(a) * w + (r() - 0.5) * 0.3, Math.sin(a) * w + (r() - 0.5) * 0.3, -z).normalize();
+    const len = 0.2 + r() * 0.07;
+    q.setFromUnitVectors(new THREE.Vector3(0, 1, 0), at);
+    hairs.push(new THREE.ConeGeometry(0.013, len, 3, 1).translate(0, len / 2 + 0.03, 0).applyQuaternion(q).translate(0, 0, 0.3));
+  }
+  const fluff = mesh(mergeGeometries([...hairs, new THREE.SphereGeometry(0.13, 20, 14).translate(0, 0, 0.3)]), new THREE.MeshStandardMaterial({ color: '#ffc6d9', roughness: 1, emissive: new THREE.Color('#a34a6b'), emissiveIntensity: 0.35 }));
+  hairs.forEach((h) => h.dispose());
+  add('brush', fluff, rod(0.05, 0.05, 0.4, 0.75, new THREE.MeshStandardMaterial({ color: '#f4c95a', roughness: 0.3 })), rod(0.05, 0.075, 0.75, 7, new THREE.MeshStandardMaterial({ color: '#7fd9c0', roughness: 0.4 })));
   return tools;
 }

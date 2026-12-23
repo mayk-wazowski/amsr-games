@@ -65,7 +65,7 @@ Upload the contents of `dist/` to the site root (not a sub-folder).
 
 ## Ear Perfect
 
-The second game, at `/ear-perfect`. A visit cleans the left ear, then the right: soften the wax with drops, loosen the edge with the pick, pull it out slowly, pick up the crumbs, rinse, dry. Keys: **1** to **6** pick a tool, scroll or pinch (or **+** / **-**) moves the camera deeper.
+The second game, at `/ear-perfect`. A visit cleans the left ear, then the right: soften the wax with drops, loosen the edge with the pick, pull it out slowly, pick up the crumbs, rinse, dry, then brush. **Freeplay** on its menu is one ear after another with no stars, ouches, coins or timer, and you pick the wax. Things found inside ears are kept on a little shelf (saved in the browser). Keys: **1** to **6** pick a tool, scroll or pinch (or **+** / **-**) moves the camera deeper.
 
 - Code: `src/games/ear/`. `cases.js` has the kinds of wax, the surprises and the steps; `engine.js` is the 3D game; `EarGame.jsx` is the screens.
 - Sounds: `public/assets/audio/ear/`, made by `src/games/ear/audio/generate_ear_sounds.py`.

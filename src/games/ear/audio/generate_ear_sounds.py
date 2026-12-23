@@ -1,6 +1,6 @@
 """Renders Ear Perfect's own sounds: close, soft and a little muffled, as if heard from inside the ear.
 
-Usage (from this folder): python3 generate_ear_sounds.py
+Usage (from this folder): python3 generate_ear_sounds.py [sound ids to render, or none for all]
 Needs numpy, scipy and ffmpeg. Everything is synthesized from scratch; no samples are used.
 """
 import os
@@ -85,14 +85,60 @@ def plug_pop(g):
     return x
 
 
+def brush(g):
+    """One slow stroke of a big soft brush close to the ear: airy, no edges."""
+    d = g.u(0.75, 1.1)
+    t = g.t(d) / d
+    env = np.sin(np.pi * np.clip(t, 0, 1)) ** 1.4
+    hair = 0.6 + 0.4 * np.clip(np.abs(lp(g.noise(d), g.u(9, 16))) * 14, 0, 1)
+    low = bp(g.pink(d), 180, 900) * env
+    air = bp(g.pink(d), 900, g.u(3000, 4200)) * env * hair
+    return low * 0.8 + air + 0.12 * grains(g, d, 60, 1500, 4000, (0.0008, 0.002))[: g.n(d)] * env
+
+
+def peel(g):
+    """A long sticky peel: many tiny threads letting go one after another."""
+    d = g.u(0.55, 0.8)
+    t = g.t(d) / d
+    env = np.sin(np.pi * np.clip(t, 0, 1)) ** 0.6
+    x = grains(g, d, 260, 400, 2600, (0.0015, 0.005)) * env
+    x = x + 0.3 * bp(g.pink(d), 200, 1100) * env
+    for _ in range(7):
+        place(x, g.bubble(g.u(260, 800), g.u(0.05, 0.16)), g.n(g.u(0.05, d * 0.7)))
+    return x
+
+
+def fizz(g):
+    """Softening drops at work: tiny bubbles that thin out."""
+    d = 1.5
+    x = np.zeros(g.n(d))
+    for _ in range(120):
+        at = d * 0.8 * g.u(0, 1) ** 1.8
+        place(x, g.bubble(g.u(900, 3400), g.u(0.05, 0.4) ** 1.5, 0.03), g.n(at))
+    return x + 0.05 * bp(g.noise(d), 1500, 4500) * expdec(g.n(d), 0.45)
+
+
+def hum(g):
+    """A tuning fork held near the ear: one warm tone that slowly breathes and fades."""
+    d = 4.2
+    t = g.t(d)
+    f = g.u(212, 222)
+    x = np.sin(2 * np.pi * f * t) + 0.6 * np.sin(2 * np.pi * (f + 0.8) * t) + 0.16 * np.sin(2 * np.pi * f * 2 * t) * expdec(g.n(d), 0.9) + 0.05 * np.sin(2 * np.pi * f * 6.27 * t) * expdec(g.n(d), 0.18)
+    rise = np.clip(t / 0.06, 0, 1) ** 2
+    return x * rise * expdec(g.n(d), 1.3) * np.clip((d - t) / 0.8, 0, 1)
+
+
 # id, recipe, variants, loudness (LUFS)
-SOUNDS = [("ear_scrape", scrape, 8, -26), ("ear_crackle", crackle, 6, -23), ("ear_crumb", crumb, 6, -23), ("ear_drop", drop, 5, -23), ("ear_plug_pop", plug_pop, 4, -17)]
+SOUNDS = [("ear_scrape", scrape, 8, -26), ("ear_crackle", crackle, 6, -23), ("ear_crumb", crumb, 6, -23), ("ear_drop", drop, 5, -23), ("ear_plug_pop", plug_pop, 4, -17),
+          ("ear_brush", brush, 7, -25), ("ear_peel", peel, 6, -24), ("ear_fizz", fizz, 4, -30), ("ear_hum", hum, 2, -25)]
 
 
 def main():
     out = os.path.join(ROOT, "public/assets/audio/ear")
     os.makedirs(out, exist_ok=True)
     for si, (name, recipe, count, target) in enumerate(SOUNDS):
+        if sys.argv[1:] and name not in sys.argv[1:]:
+            continue
         for i in range(count):
             x = recipe(Gen(9000 + si * 100 + i))
             x = end_fade(fade(soft_clip(lp(hp(x / (np.max(np.abs(x)) + 1e-9), 60), 6500), 1.1), 0.002, 0.02))

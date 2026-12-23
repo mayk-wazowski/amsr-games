@@ -7,6 +7,9 @@ export const LOOKS = {
   sticky: { deep: '#6e2f05', mid: '#bb6610', light: '#e39a30', film: '#c27a1e', rough: 0.36, coat: 0.75, glow: '#6b2d00', bump: 0.6 },
   flaky: { deep: '#a87432', mid: '#d6ab60', light: '#f2dca6', film: '#cda055', rough: 0.86, coat: 0.05, glow: '#4a2c08', bump: 0.7 },
   rock: { deep: '#1c0d05', mid: '#40200d', light: '#6b3a16', film: '#6e3c14', rough: 0.6, coat: 0.15, glow: '#240d02', bump: 0.8 },
+  layered: { deep: '#4a1d06', mid: '#a8581a', light: '#f0bd62', film: '#a8641f', rough: 0.5, coat: 0.35, glow: '#4a1c02', bump: 0.5 },
+  peel: { deep: '#8e4f22', mid: '#c98847', light: '#e9bd7c', film: '#c98f52', rough: 0.5, coat: 0.4, glow: '#5a2a0a', bump: 0.45 },
+  gum: { deep: '#d9508f', mid: '#f58bb8', light: '#ffc4dc', film: '#f0a0c0', rough: 0.24, coat: 0.95, glow: '#7a1c48', bump: 0.25 },
 };
 
 function plugGeometry(kind, seed) {
@@ -31,11 +34,29 @@ function plugGeometry(kind, seed) {
     let n = fbm(v.x * 1.7 + seed, v.y * 1.7, v.z * 1.7, 4) - 0.5;
     const n2 = fbm(v.x * 5 + seed, v.y * 5, v.z * 5, 3) - 0.5;
     if (kind === 'rock') n = (Math.round((n + 0.5) * 7) / 7 - 0.5) * 0.7 + n * 0.5 - 0.22 * smooth(0.05, 0, Math.abs(noise3(v.x * 2.6 + seed, v.y * 2.6, v.z * 2.6) - 0.5));
-    const lump = 1 + n * (kind === 'rock' ? 0.42 : 0.5) + n2 * (kind === 'sticky' ? 0.08 : 0.2);
+    const lump = 1 + n * (kind === 'rock' ? 0.42 : 0.5) + n2 * (kind === 'sticky' || kind === 'gum' ? 0.08 : 0.2);
     const front = v.z > 0 ? 0.62 + n * 1.0 + n2 * 0.3 : 0.75;
-    p.setXYZ(i, nx * (0.9 + n * 0.16 + n2 * 0.05), ny * (1.0 + n * 0.16 + n2 * 0.05), v.z * front * lump);
+    let x = 1;
+    let long = 1;
+    let shade = 0;
+    if (kind === 'layered') {
+      // stacked like the pages of a wet book, seen as rings from the front
+      const ring = rr * 7 + v.z * 3.2 + n * 3.4;
+      const saw = ring - Math.floor(ring);
+      x = 1 + (saw - 0.5) * 0.09;
+      shade = (saw - 0.5) * 0.75 + (Math.floor(ring) % 2 ? 0.14 : -0.14);
+    }
+    if (kind === 'peel') {
+      // a soft cast of the tunnel: long at the back, wrinkled across
+      const back = clamp(-v.z);
+      long = 1 + back * 2.4;
+      x = (1 - back * 0.25) * (1 + Math.sin(v.z * 26 + n * 14) * 0.035);
+      shade = Math.sin(v.z * 26 + n * 14) * 0.2;
+    }
+    if (kind === 'gum') n *= 0.62;
+    p.setXYZ(i, x * nx * (0.9 + n * 0.16 + n2 * 0.05), x * ny * (1.0 + n * 0.16 + n2 * 0.05), v.z * front * lump * x * long);
     uv.setXY(i, nx * 0.42 + v.z * 0.1, ny * 0.42 + v.z * 0.13);
-    const k = clamp(0.5 + n * 2.1 + n2 * 0.9);
+    const k = clamp(0.5 + n * 2.1 + n2 * 0.9 + shade);
     if (k < 0.5) c.copy(deep).lerp(mid, k * 2);
     else c.copy(mid).lerp(light, (k - 0.5) * 2);
     c.toArray(col, i * 3);
@@ -91,7 +112,7 @@ export class WaxSet {
         roughness: look.rough,
         clearcoat: look.coat,
         clearcoatRoughness: 0.22,
-        normalMap: kind === 'sticky' ? grains.soft : grains.rough,
+        normalMap: kind === 'sticky' || kind === 'gum' || kind === 'peel' ? grains.soft : grains.rough,
         normalScale: new THREE.Vector2(look.bump, look.bump),
         emissive: new THREE.Color(look.glow),
         emissiveIntensity: 0.35,
@@ -214,6 +235,25 @@ export function makeSurprises() {
   }
   bud.computeVertexNormals();
   group('cotton', new THREE.Mesh(bud, std('#f7f3ea', { roughness: 1, clearcoat: 0, sheen: 1, sheenColor: new THREE.Color('#ffffff') })), new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.34, 16).translate(0, -0.4, 0), std('#8fc7e8')));
+
+  group(
+    'ring',
+    new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.035, 16, 60), std('#f0b93a', { metalness: 0.9, roughness: 0.2 })),
+    new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0).scale(1, 0.8, 1).translate(0, 0.32, 0), std('#7fd8ff', { roughness: 0.05, clearcoat: 1, envMapIntensity: 2, flatShading: true }))
+  );
+
+  const h = new THREE.Shape();
+  h.moveTo(0, -0.3);
+  h.bezierCurveTo(-0.5, 0.05, -0.32, 0.42, 0, 0.18);
+  h.bezierCurveTo(0.32, 0.42, 0.5, 0.05, 0, -0.3);
+  const heart = new THREE.Mesh(new THREE.ExtrudeGeometry(h, { depth: 0.1, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.07, bevelSegments: 8, curveSegments: 24 }), std('#e8354a', { roughness: 0.14, clearcoat: 1 }));
+  heart.geometry.center();
+  group('heart', heart);
+
+  const duck = [new THREE.SphereGeometry(0.25, 36, 24).scale(1, 0.78, 1.2), new THREE.SphereGeometry(0.17, 32, 24).translate(0, 0.28, 0.15), new THREE.ConeGeometry(0.1, 0.24, 20).rotateX(-0.9).translate(0, 0.1, -0.3)];
+  for (const sx of [-1, 1]) duck.push(new THREE.SphereGeometry(0.13, 20, 14).scale(0.4, 0.75, 1.25).translate(sx * 0.23, 0.03, -0.03));
+  const duckEyes = [-1, 1].map((sx) => new THREE.SphereGeometry(0.026, 12, 8).translate(sx * 0.085, 0.33, 0.29));
+  group('duck', new THREE.Mesh(mergeGeometries(duck), std('#f0ae14', { roughness: 0.22, clearcoat: 0.9 })), new THREE.Mesh(new THREE.SphereGeometry(0.075, 20, 14).scale(1.15, 0.45, 1.1).translate(0, 0.25, 0.33), std('#f2802e')), new THREE.Mesh(mergeGeometries(duckEyes), std('#17120f')));
 
   const shell = new THREE.Mesh(new THREE.SphereGeometry(0.3, 40, 24, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.85, 1.15), std('#d3261c', { roughness: 0.16, clearcoat: 1 }));
   const black = std('#17120f', { roughness: 0.3 });
