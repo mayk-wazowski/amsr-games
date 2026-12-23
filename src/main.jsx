@@ -9,7 +9,8 @@ import ConsentBanner from './ads/ConsentBanner.jsx';
 
 // Routes: "/" is the game hub (no 3D code), "/privacy", "/about", "/contact" are plain
 // pages, and each game lives on its own path (see src/hub/games.js), loaded only there.
-const path = window.location.pathname.replace(/\/+$/, '') || '/';
+// (A page that can't have its own addresses, such as a private test page, names the route itself.)
+const path = (window.__route || window.location.pathname).replace(/\/+$/, '') || '/';
 const PAGES = { '/': Hub, '/privacy': Privacy, '/about': About, '/contact': Contact };
 
 function NotFound() {
