@@ -8,7 +8,7 @@ import { rng, clamp, smooth } from '../ear/noise.js';
 import { HeadStage } from './head.js';
 import { makeTeeth, toothPoint, toothNormal, archAt, Paint, teethGeometry, teethMaterial, gumGeometry, gumMaterial, tongueGeometry, faceGeometry, drapeGeometry, makeThroat } from './mouth.js';
 import { TartarSet, LOOKS, makeFood, pickFood, makeSurprises, makeSmileTools } from './tartar.js';
-import { KINDS, STAGES, STAGE_INFO } from './cases.js';
+import { KINDS, STAGES, STAGE_INFO, FREE_MAX, pickSurprise } from './cases.js';
 
 const damp = THREE.MathUtils.damp;
 const lerp = THREE.MathUtils.lerp;
@@ -19,7 +19,9 @@ const POOL_LOW = -3.0;
 const POOL_HIGH = -1.62;
 const BUBBLES = 420;
 const DROPS = 260;
-const DUST = 80;
+const DUST = 150;
+const PUFFS = 8;
+const HIDDEN = ['gold', 'popcorn']; // these two are not inside the big piece
 
 const v1 = new THREE.Vector3();
 const v2 = new THREE.Vector3();
@@ -269,6 +271,16 @@ export class SmileEngine {
     this.water = points(DROPS, new THREE.PointsMaterial({ map: dropTexture(), size: 0.26, transparent: true, depthWrite: false, opacity: 0.85 }));
     this.waterBits = Array.from({ length: DROPS }, () => ({ life: 0, p: new THREE.Vector3(), v: new THREE.Vector3() }));
     this.waterNext = 0;
+    // a little cloud of powder where a piece breaks off
+    const cloud = dropTexture();
+    this.puffs = Array.from({ length: PUFFS }, () => {
+      const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloud, transparent: true, depthWrite: false, opacity: 0 }));
+      m.visible = false;
+      m.userData = { t: 1, size: 1 };
+      s.add(m);
+      return m;
+    });
+    this.puffNext = 0;
     const glint = glintTexture();
     this.glints = Array.from({ length: 7 }, () => {
       const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glint, transparent: true, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false }));
@@ -326,8 +338,7 @@ export class SmileEngine {
     this.teethMat.userData.stain.value.set(LOOKS[def.kind].stain);
     this.teethMat.userData.white.value = 0;
     this.white = 0;
-    this.dust.geometry = this.tartar.crumbs[def.kind];
-    this.dust.material = this.tartar.mats[def.kind];
+    this._dustLook(def.kind);
 
     this._placeTartar(r);
     this._placeFood(r);
@@ -335,6 +346,9 @@ export class SmileEngine {
     for (const b of [...this.dustBits, ...this.waterBits]) b.life = 0;
     this.bubbles.forEach((b) => (b.on = false));
     this.glints.forEach((g) => (g.visible = false));
+    this.puffs.forEach((m) => (m.visible = false));
+    this.slow = 0;
+    this.streak = 0;
     this.level = 0;
     this.pool.visible = false;
     this.trophyT = -1;
@@ -349,6 +363,12 @@ export class SmileEngine {
     this.target = null;
   }
 
+  /** In a mixed mouth the crumbs match the piece that broke last. */
+  _dustLook(kind) {
+    this.dust.geometry = this.tartar.crumbs[kind];
+    this.dust.material = this.tartar.mats[kind];
+  }
+
   _piece(kind, i, t, u, v, w, h, deep, big = false) {
     const mesh = this.tartar.make(kind, i, big);
     toothPoint(t, u, v, mesh.position);
@@ -361,56 +381,120 @@ export class SmileEngine {
     mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(v1, v2, n));
     mesh.scale.set(w, h, deep);
     this.bitsGroup.add(mesh);
-    const p = { mesh, n: n.clone(), size: Math.max(w, h), hp: 1, hard: this.kind.hard, wob: 0, out: 0, home: mesh.position.clone(), turn: mesh.quaternion.clone(), big, next: 0 };
+    const p = { mesh, kind, n: n.clone(), size: Math.max(w, h), hp: 1, hard: KINDS[kind].hard, wob: 0, out: 0, home: mesh.position.clone(), turn: mesh.quaternion.clone(), full: mesh.scale.clone(), grow: 1, big, next: 1 };
     this.pieces.push(p);
     return p;
   }
 
-  _placeTartar(r) {
-    this.pieces.forEach((p) => this.bitsGroup.remove(p.mesh));
-    this.pieces = [];
-    const kind = this.def.kind;
-    const find = (which, side, i) => this.teeth.find((t) => t.which === which && t.side === side && t.i === i);
-    // v of the gum line on a tooth, a little above it
-    const nearGum = (t, up) => 0.2 + (0.8 * (t.h * up - 0.13)) / (t.h + 0.27);
+  /** The kinds in a Freeplay list, one entry for each patch, in random order. */
+  _patches(counts, r) {
+    const list = Object.entries(counts).flatMap(([k, n]) => Array(n).fill(k));
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+  }
 
-    // the biggest piece lies across the lower front teeth, held by smaller ones round its edge
+  _placeTartar(r) {
+    this.pieces.forEach((p) => {
+      this.bitsGroup.remove(p.mesh);
+      this.tartar.drop(p.mesh, p.kind);
+    });
+    this.pieces = [];
+    this.core = null;
+    this._placeBig(r);
+    if (this.def.free) this._placePatches(this._patches(this.def.counts, r), r);
+    else this._placePatches(Array(this.kind.clusters).fill(this.def.kind), r);
+    this.total = this.pieces.length;
+  }
+
+  /** The biggest piece lies across the lower front teeth, held by smaller ones round its edge. */
+  _placeBig(r) {
+    const kind = this.def.kind;
     const big = this.kind.big;
-    const mid = find('lower', 1, 0);
+    const mid = this.teeth.find((t) => t.which === 'lower' && t.side === 1 && t.i === 0);
     const core = this._piece(kind, 0, mid, 0.42, nearGum(mid, 0.62), 0.62 * big + 0.12, 0.26 + 0.09 * big, 0.3 + 0.08 * big, true);
     core.mesh.position.x = 0.04;
     core.home.copy(core.mesh.position);
     core.hard = 2.2;
+    core.guards = [];
     const guards = big > 1.3 ? 9 : 6;
     for (let i = 0; i < guards; i++) {
       const x = lerp(-1, 1, i / (guards - 1)) * (0.62 * big + 0.16);
       const t = this.teeth.filter((q) => q.which === 'lower').reduce((a, b) => (Math.abs(b.s - x) < Math.abs(a.s - x) ? b : a));
       const u = clamp(0.5 + ((x - t.s) / t.w) * 0.34, 0.3, 0.7);
-      this._piece(kind, i, t, u, nearGum(t, i % 2 ? 0.93 : 0.35), 0.15 + r() * 0.08, 0.12 + r() * 0.05, 0.16 + r() * 0.08).guard = true;
+      const g = this._piece(kind, i, t, u, nearGum(t, i % 2 ? 0.93 : 0.35), 0.15 + r() * 0.08, 0.12 + r() * 0.05, 0.16 + r() * 0.08);
+      g.guard = true;
+      core.guards.push(g);
     }
-    core.guards = this.pieces.filter((p) => p.guard);
+  }
 
-    // the rest sits along the gums of the other teeth
-    const spots = [];
-    for (const which of ['upper', 'lower']) for (const side of [-1, 1]) for (let i = 0; i < 5; i++) if (which === 'upper' || i > (big > 1.3 ? 2 : 1)) spots.push(find(which, side, i));
-    if (this.gold) spots.sort((a, b) => (b === this.gold) - (a === this.gold));
-    for (let i = spots.length - 1; i > 1; i--) {
-      const j = 1 + Math.floor(r() * i);
+  /** Patches sit along the gums of the other teeth. Once every tooth has one, they go higher up. */
+  _placePatches(kinds, r) {
+    const wideBig = this.kind.big > 1.3;
+    const spots = this.teeth.filter((t) => t.i < 5 && (t.which === 'upper' || t.i > (wideBig ? 2 : 1)));
+    for (let i = spots.length - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
       [spots[i], spots[j]] = [spots[j], spots[i]];
     }
-    spots.slice(0, this.kind.clusters).forEach((t, c) => {
-      const [lo, hi] = this.kind.pieces;
+    if (this.gold) spots.sort((a, b) => (b === this.gold) - (a === this.gold));
+    const used = (t, low) => this.pieces.some((p) => !p.out && p.tooth === t && p.low === low);
+    for (const kind of kinds) {
+      const low = spots.find((t) => !used(t, true));
+      const t = low || spots.find((q) => !used(q, false));
+      if (!t) return;
+      const patch = (this.patch = (this.patch || 0) + 1);
+      const [lo, hi] = KINDS[kind].pieces;
       const n = lo + Math.floor(r() * (hi - lo + 1));
       const start = r();
       for (let i = 0; i < n; i++) {
         const u = 0.5 + (((i + start) / n) % 1 - 0.5) * 0.36;
         // follow the curved gum: higher in the middle of the tooth, lower at its sides
         const side = Math.abs(u - 0.5) / 0.18;
-        const v = nearGum(t, 0.88 - side * side * 0.2 - r() * 0.2);
-        this._piece(kind, i + c, t, u, v, 0.15 + r() * 0.12, 0.13 + r() * 0.09, 0.13 + r() * 0.1);
+        const v = nearGum(t, low ? 0.88 - side * side * 0.2 - r() * 0.2 : 0.3 + r() * 0.25);
+        const p = this._piece(kind, i + patch, t, u, v, 0.15 + r() * 0.12, 0.13 + r() * 0.09, 0.13 + r() * 0.1);
+        Object.assign(p, { tooth: t, low: !!low, patch });
       }
+    }
+  }
+
+  /** How many more patches fit in Freeplay right now. */
+  room() {
+    return FREE_MAX - new Set(this.pieces.filter((p) => p.patch && !p.out).map((p) => p.patch)).size;
+  }
+
+  /** Freeplay: more tartar grows on the teeth. A new big piece, with something new inside, comes when the old one is gone. */
+  addTartar(counts, found) {
+    if (!this.def?.free || this.stage !== 'scrape' || this.trophyT >= 0) return false;
+    const r = rng(Math.floor(Math.random() * 1e9));
+    const gone = this.pieces.filter((p) => p.out);
+    gone.forEach((p) => {
+      this.bitsGroup.remove(p.mesh);
+      this.tartar.drop(p.mesh, p.kind);
     });
+    const old = (this.pieces = this.pieces.filter((p) => !p.out));
+    const before = new Set(old);
+    if (!old.some((p) => p.big)) {
+      this.core = null;
+      this.def.kind = Object.keys(counts).reduce((a, k) => ((counts[k] || 0) > (counts[a] || 0) ? k : a));
+      this.kind = KINDS[this.def.kind];
+      this.def.lengthMm = Math.round((9 + r() * 6) * this.kind.big);
+      if (!this.gold) this.def.surprise = r() < 0.75 ? pickSurprise(r, found, HIDDEN) : null;
+      this._placeBig(r);
+    }
+    this._placePatches(this._patches(counts, r), r);
+    for (const p of this.pieces) if (!before.has(p)) p.grow = -r() * 0.7;
     this.total = this.pieces.length;
+    this.target = null;
+    this._report(0, true);
+    this.fx.play('foam_lather', { volume: 0.6 });
+    return true;
+  }
+
+  /** Freeplay: the scraping is done, on to the food. */
+  goOn() {
+    if (this.stage === 'scrape' && this.pieces.every((p) => p.out)) this._nextStage();
   }
 
   _placeFood(r) {
@@ -611,11 +695,48 @@ export class SmileEngine {
     this.onState({ mistakes: this.mistakes });
   }
 
-  _burst(at, n, power = 1) {
+  /** Everything that happens when a piece breaks off: cracks, shards, powder and a blink of slow motion. */
+  _break(c) {
+    const quick = this.time - (this.brokeAt ?? -9) < 2.2;
+    this.brokeAt = this.time;
+    this.streak = quick ? Math.min(8, this.streak + 1) : 0;
+    const rate = 1 + this.streak * 0.035; // pieces broken one after the other ring a little higher
+    const soft = c.kind === 'plaque';
+    if (this.dust.material !== this.tartar.mats[c.kind]) this._dustLook(c.kind);
+    this.fx.play(soft ? 'squelch' : 'smile_crack', { pan: this.pan, rate });
+    this.fx.play('smile_chip', { volume: 0.7, pan: this.pan, delay: 0.12, rate: rate * (LOOKS[c.kind].coat === 1 ? 1.25 : 1) });
+    if (c.size > 0.22 && !soft) this.fx.play('smile_chip', { volume: 0.45, pan: this.pan, delay: 0.24, rate: rate * 0.9 });
+    this._burst(c.mesh.position, 6);
+    if (!soft) this._burst(c.mesh.position, 5, 0.9, true);
+    this._puff(c.mesh.position, c.kind, c.size * 4.5);
+    this.slow = 0.09;
+    // the knock loosens its neighbours
+    for (const o of this.pieces) {
+      if (o.out || o.big || o.mesh.position.distanceTo(c.mesh.position) > 0.42) continue;
+      o.wob = 1;
+      o.hp = Math.max(0.12, o.hp - 0.18);
+      this._cracked(o);
+    }
+  }
+
+  _cracked(c) {
+    this.tartar.crack(c.mesh, c.kind, c.kind === 'plaque' ? 0 : clamp(1 - c.hp));
+  }
+
+  _puff(at, kind, size) {
+    const m = this.puffs[this.puffNext++ % PUFFS];
+    m.userData = { t: 0, size };
+    m.position.copy(at).addScaledVector(v3.copy(this.camera.position).sub(at).normalize(), 0.3);
+    m.material.color.set(LOOKS[kind].light);
+    m.material.rotation = Math.random() * 6;
+    m.visible = true;
+  }
+
+  _burst(at, n, power = 1, big = false) {
     for (let i = 0; i < n; i++) {
       const b = this.dustBits[this.dustNext++ % DUST];
       b.life = 0.7 + Math.random() * 0.5;
-      b.size = 0.015 + Math.random() * 0.04;
+      b.size = big ? 0.045 + Math.random() * 0.06 : 0.015 + Math.random() * 0.04;
       b.p.copy(at);
       b.v.set((Math.random() - 0.5) * 3, Math.random() * 2.4, 0.8 + Math.random() * 2.2).multiplyScalar(power);
     }
@@ -664,22 +785,28 @@ export class SmileEngine {
     if (move < 0.004) return;
     c.wob = Math.min(1, c.wob + move * 1.2);
     c.hp -= (move * 0.52) / c.hard;
+    this._cracked(c);
     if (this._every('scr', 0.12)) {
       this.fx.play('smile_scrape', { volume: clamp(0.4 + move * 2, 0.4, 0.95), pan: this.pan });
       this._burst(aim.point, 1, 0.45);
     }
-    if (c.big && c.hp < c.next) {
-      this.fx.play('smile_crack', { volume: 0.7, pan: this.pan });
-      this._burst(aim.point, 6, 0.8);
+    // a sharp little snap each time the cracks jump further
+    if (c.hp > 0 && c.hp < c.next - 0.001 && c.kind !== 'plaque') {
+      this.fx.play('smile_crack', { volume: c.big ? 0.7 : 0.35, pan: this.pan, rate: c.big ? 0.9 : 1.2 });
+      this._burst(aim.point, c.big ? 6 : 2, 0.8, c.big);
+      c.wob = 1;
+      if (c.big) {
+        this.shake = Math.max(this.shake, 0.12);
+        navigator.vibrate?.(8);
+      }
     }
-    c.next = Math.floor(c.hp * 4) / 4;
+    const steps = c.big ? 5 : 3;
+    c.next = Math.min(c.next, Math.floor(c.hp * steps) / steps);
     if (c.hp > 0) return;
     if (c.big) return this._pop(c);
     c.out = 0.001;
     c.from = c.mesh.position.clone();
-    this.fx.play(this.def.kind === 'plaque' ? 'squelch' : 'smile_crack', { pan: this.pan });
-    this.fx.play('smile_chip', { volume: 0.7, pan: this.pan, delay: 0.12 });
-    this._burst(c.mesh.position, 8);
+    this._break(c);
     navigator.vibrate?.(12);
     if (c.guard && bigOne(this.pieces).guards.every((g) => g.out)) this._hint('The big one is free. Rub it hard!');
     this._scraped();
@@ -688,7 +815,11 @@ export class SmileEngine {
   _scraped() {
     const left = this.pieces.filter((x) => !x.out).length;
     this._report(1 - left / this.total);
-    if (!left && this.trophyT < 0) this._nextStage();
+    if (left || this.trophyT >= 0) return;
+    if (!this.def.free) return this._nextStage();
+    this.pointer.down = false;
+    this.fx.play('success_chime', { volume: 0.5 });
+    this.onEvent('clear');
   }
 
   _pick(aim, move, dt, fresh) {
@@ -845,7 +976,11 @@ export class SmileEngine {
     this.trophyScale = core.mesh.scale.clone();
     this.fx.play('smile_big_crack', { pan: this.pan * 0.6, force: true });
     this.fx.play('extract_complete', { volume: 0.7 });
-    this._burst(core.mesh.position, 30, 1.2);
+    this._burst(core.mesh.position, 34, 1.2);
+    this._burst(core.mesh.position, 22, 1.1, true);
+    this._puff(core.mesh.position, core.kind, 2.6);
+    this.slow = this.reduceMotion ? 0 : 0.34;
+    this.shake = 0.35;
     this.tools[this.tool].visible = false;
     const hidden = this.surprises[this.def.surprise] ? this.def.surprise : null;
     this.onEvent('pop', { ...this.def, kindName: this.kind.chunk, hidden });
@@ -870,6 +1005,8 @@ export class SmileEngine {
       if (t > 1.5 && !thing.visible) {
         thing.visible = true;
         this._burst(front, 26, 0.7);
+        this._burst(front, 12, 0.7, true);
+        this._puff(front, this.core.kind, size * 0.7);
         this.fx.play('smile_crack', { force: true });
         this.fx.play('sparkle');
         this.onEvent('surprise', this.def.surprise);
@@ -877,7 +1014,7 @@ export class SmileEngine {
       const g = smooth(1.5, 1.85, t);
       thing.position.copy(front);
       thing.scale.setScalar(Math.max(0.001, g * size * 0.85));
-      thing.rotation.set(0.25, t * 1.3, 0);
+      thing.rotation.set(0.25, (t - 2.5) * 1.1, 0);
     }
     const end = thing ? 4.2 : 2.5;
     const leave = smooth(end - 0.4, end, t);
@@ -1052,6 +1189,12 @@ export class SmileEngine {
         if (c.out < 1) fly(c, 8);
         continue;
       }
+      if (c.grow < 1) {
+        // new tartar swells up out of nothing
+        c.grow = Math.min(1, c.grow + dt * 1.8);
+        const g = smooth(0, 1, c.grow);
+        c.mesh.scale.copy(c.full).multiplyScalar(Math.max(0.001, g + Math.sin(g * Math.PI) * 0.18));
+      }
       c.wob = damp(c.wob, 0, 5, dt);
       const loose = 1 - c.hp;
       if (c.wob < 0.004 && loose === 0) continue;
@@ -1110,6 +1253,13 @@ export class SmileEngine {
   }
 
   _particles(dt) {
+    for (const m of this.puffs) {
+      if (!m.visible) continue;
+      const t = (m.userData.t += dt * 2.2);
+      m.visible = t < 1;
+      m.scale.setScalar(m.userData.size * (0.35 + 0.65 * Math.sqrt(Math.min(1, t))));
+      m.material.opacity = 0.55 * (1 - t) ** 2;
+    }
     const o = (this.dummy ||= new THREE.Object3D());
     let n = 0; // only live bubbles and crumbs are sent to the graphics chip
     for (const b of this.bubbles) {
@@ -1184,6 +1334,10 @@ export class SmileEngine {
   }
 
   step(dt) {
+    if (this.slow > 0) {
+      this.slow -= dt;
+      dt *= 0.3;
+    }
     this.time += dt;
     if (this.mode === 'head') {
       this.headStage.step(dt, this.time, this.camera, this.canvas.clientWidth || 1, this.canvas.clientHeight || 1);
@@ -1245,4 +1399,6 @@ export class SmileEngine {
   }
 }
 
+/** v of the gum line on a tooth, a little above it. */
+const nearGum = (t, up) => 0.2 + (0.8 * (t.h * up - 0.13)) / (t.h + 0.27);
 const bigOne = (pieces) => pieces.find((p) => p.big);

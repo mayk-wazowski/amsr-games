@@ -8,7 +8,46 @@ export const LOOKS = {
   coffee: { deep: '#2a1408', mid: '#5e3517', light: '#94602e', stain: '#6e4119', rough: 0.6, coat: 0.3, bump: 0.9 },
   plaque: { deep: '#b39a62', mid: '#e0d0a0', light: '#f7efd2', stain: '#d8c274', rough: 0.55, coat: 0.45, bump: 0.55 },
   boulder: { deep: '#4a2f12', mid: '#957038', light: '#d6bb80', stain: '#a37b36', rough: 0.85, coat: 0.05, bump: 1.25 },
+  candy: { deep: '#a8154f', mid: '#ec5590', light: '#ffc0d6', stain: '#d98aa0', rough: 0.16, coat: 1, bump: 0.8 },
+  honey: { deep: '#9a4a06', mid: '#e8930f', light: '#ffd75a', stain: '#d3a040', rough: 0.12, coat: 1, bump: 1.05 },
+  stone: { deep: '#3c3a36', mid: '#83807a', light: '#c4c0b6', stain: '#9a9078', rough: 0.92, coat: 0, bump: 1.15 },
 };
+
+/** Cracks that spread over a piece while it is scraped. Every copy has its own amount, but they share one shader. */
+const CRACKS = `
+uniform float uCrack;
+varying vec3 vCrackAt;
+vec3 crackHash(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
+// 0 on the line between two broken faces, more inside a face
+float crackLine(vec3 x) {
+  vec3 n = floor(x), f = x - n;
+  float a = 9.0, b = 9.0;
+  for (int k = -1; k <= 1; k++) for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec3 g = vec3(float(i), float(j), float(k));
+    vec3 d = g + crackHash(n + g + 40.0) - f;
+    float s = dot(d, d);
+    if (s < a) { b = a; a = s; } else if (s < b) b = s;
+  }
+  return sqrt(b) - sqrt(a);
+}`;
+function addCracks(m) {
+  m.userData.crack = { value: 0 };
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uCrack = m.userData.crack;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCrackAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCrackAt = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${CRACKS}`).replace('#include <color_fragment>', `#include <color_fragment>
+if (uCrack > 0.01) {
+  // they start in the middle and reach the edge as the piece gives way
+  float reach = 1.0 - smoothstep(uCrack * 1.7 - 0.35, uCrack * 1.7, length(vCrackAt.xy));
+  float line = crackLine(vCrackAt * 2.1 + 5.0);
+  float wide = 0.05 + 0.09 * uCrack;
+  diffuseColor.rgb *= 1.0 - 0.88 * reach * (1.0 - smoothstep(wide * 0.45, wide, line));
+  diffuseColor.rgb += 0.16 * reach * smoothstep(wide, wide * 1.3, line) * (1.0 - smoothstep(wide * 1.3, wide * 2.4, line));
+}`);
+  };
+  m.customProgramCacheKey = () => 'smile-cracks';
+  return m;
+}
 
 /** A crusty lump that sits on a tooth: flat side towards -Z, bent round the tooth. */
 function chunkGeometry(kind, seed, detail, long = 1) {
@@ -49,16 +88,25 @@ export class TartarSet {
       this.geos[kind] = [0, 1, 2, 3].map((i) => chunkGeometry(kind, n * 13 + i * 5.3, 26));
       this.crumbs[kind] = chunkGeometry(kind, n * 13, 10);
       this.big[kind] = chunkGeometry(kind, n * 7 + 2.2, 84, 2.2);
-      this.mats[kind] = new THREE.MeshPhysicalMaterial({
+      this.mats[kind] = addCracks(new THREE.MeshPhysicalMaterial({
         vertexColors: true, roughness: look.rough, clearcoat: look.coat, clearcoatRoughness: 0.35, normalMap: grain, normalScale: new THREE.Vector2(0.8, 0.8),
-        emissive: new THREE.Color(look.deep), emissiveIntensity: 0.12, envMapIntensity: 0.45,
-      });
+        emissive: new THREE.Color(look.deep), emissiveIntensity: 0.12, envMapIntensity: look.coat === 1 ? 1.1 : 0.45,
+      }));
     });
   }
   make(kind, i, big = false) {
     const m = new THREE.Mesh(big ? this.big[kind] : this.geos[kind][i % 4], this.mats[kind]);
     m.castShadow = m.receiveShadow = true;
     return m;
+  }
+  /** How cracked one piece looks, 0 to 1. It gets its own copy of the material the first time. */
+  crack(mesh, kind, amount) {
+    if (mesh.material === this.mats[kind]) mesh.material = addCracks(this.mats[kind].clone());
+    mesh.material.userData.crack.value = amount;
+  }
+  /** Lets go of a piece's own material once it is gone. */
+  drop(mesh, kind) {
+    if (mesh.material !== this.mats[kind]) mesh.material.dispose();
   }
   dispose() {
     for (const k of Object.keys(LOOKS)) {
@@ -159,6 +207,28 @@ export function makeSurprises() {
   const pod = solid(new THREE.SphereGeometry(0.06, 20, 14).scale(1, 0.75, 1), new THREE.MeshStandardMaterial({ color: '#8a5a2c', roughness: 0.7 }));
   pod.position.y = -0.21;
   add('sprout', stem, ...leaves, pod);
+  const shiny = (color, extra) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.2, clearcoat: 1, ...extra });
+  const gold = shiny('#f3b52c', { metalness: 0.9, envMapIntensity: 2 });
+  add('pearl', solid(new THREE.SphereGeometry(0.16, 40, 28), shiny('#f3e4dc', { metalness: 0.2, iridescence: 0.8, iridescenceIOR: 1.6, envMapIntensity: 1.5 })));
+  const puffy = (shape, depth) => {
+    const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelSize: 0.025, bevelThickness: 0.03, bevelSegments: 5, curveSegments: 20 });
+    g.center();
+    return g;
+  };
+  const star = new THREE.Shape();
+  for (let i = 0; i < 10; i++) star[i ? 'lineTo' : 'moveTo'](Math.sin((i * Math.PI) / 5) * (i % 2 ? 0.085 : 0.19), Math.cos((i * Math.PI) / 5) * (i % 2 ? 0.085 : 0.19));
+  add('star', solid(puffy(star, 0.04), gold));
+  const heart = new THREE.Shape().moveTo(0, -0.17).bezierCurveTo(-0.3, 0.02, -0.17, 0.24, 0, 0.1).bezierCurveTo(0.17, 0.24, 0.3, 0.02, 0, -0.17);
+  add('heart', solid(puffy(heart, 0.06), shiny('#e5203a')));
+  const band = solid(new THREE.TorusGeometry(0.14, 0.022, 14, 48), gold);
+  const stone = solid(cut.clone().scale(0.42, 0.42, 0.42).translate(0, 0.2, 0), shiny('#ff5f8f', { flatShading: true, side: THREE.DoubleSide, envMapIntensity: 2.4 }));
+  add('ring', band, stone);
+  const yellow = shiny('#ffd21f', { roughness: 0.35 });
+  const orange = shiny('#ff7a1a', { roughness: 0.35 });
+  const black = shiny('#1b1613');
+  const ball = (r, x, y, z, mat, sx = 1, sy = 1, sz = 1) => solid(new THREE.SphereGeometry(r, 28, 20).scale(sx, sy, sz).translate(x, y, z), mat);
+  add('duck', ball(0.15, 0, -0.06, 0, yellow, 0.95, 0.75, 1.2), ball(0.1, 0, 0.1, 0.09, yellow), ball(0.05, 0, 0.085, 0.2, orange, 1.15, 0.4, 1), ball(0.06, 0, 0, -0.19, yellow, 0.8, 0.7, 1.1),
+    ...[-1, 1].flatMap((s) => [ball(0.017, s * 0.05, 0.135, 0.17, black), ball(0.075, s * 0.13, -0.04, -0.02, yellow, 0.4, 0.75, 1.2)]));
   return out;
 }
 

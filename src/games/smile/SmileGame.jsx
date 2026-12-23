@@ -12,7 +12,9 @@ import RewardedButton from '../../ads/RewardedButton.jsx';
 import { ADS, h5Ready } from '../../ads/config.js';
 import { showInterstitial } from '../../ads/adsense.js';
 import { SmileEngine } from './engine.js';
-import { makeVisit, TOOLS, STAGES, STAGE_INFO, KINDS, SURPRISES } from './cases.js';
+import CountPicker, { sumCounts } from '../../components/CountPicker.jsx';
+import { makeVisit, makeFreeplay, randomCounts, FREE_KINDS, FREE_MAX, TOOLS, STAGES, STAGE_INFO, KINDS, SURPRISES } from './cases.js';
+import { LOOKS } from './tartar.js';
 import { fx } from './sound.js';
 import '../../styles/variables.css';
 import '../ear/ear.css';
@@ -32,6 +34,76 @@ const readDone = () => {
     return {};
   }
 };
+
+const FOUND_KEY = 'smileperfect.treasures.v1';
+const FREE_KEY = 'smileperfect.freeplay.v1';
+const stored = (key, value) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* private mode */
+  }
+};
+/** Treasures found so far on this device. */
+const readFound = () => {
+  try {
+    const list = JSON.parse(localStorage.getItem(FOUND_KEY));
+    return Array.isArray(list) ? list.filter((k) => k in SURPRISES) : [];
+  } catch {
+    return [];
+  }
+};
+/** The last Freeplay setup on this device, or a medium mix the first time. */
+const readCounts = () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(FREE_KEY));
+    const clean = {};
+    for (const k of FREE_KINDS) {
+      const n = Math.max(0, Math.min(k.max, Math.floor(Number(saved?.[k.type])) || 0, FREE_MAX - sumCounts(clean)));
+      if (n) clean[k.type] = n;
+    }
+    if (sumCounts(clean)) return clean;
+  } catch {
+    /* no storage, or an old format */
+  }
+  return randomCounts(10);
+};
+
+/** Everything that can hide in a mouth. Things not found yet are only a question mark. */
+function Treasures({ found, fresh }) {
+  const all = Object.values(SURPRISES);
+  return (
+    <section className="smile-shelf" aria-label={`Treasures found: ${found.length} of ${all.length}`}>
+      <strong>{found.length === all.length ? 'You found every treasure!' : `Treasures ${found.length} of ${all.length}`}</strong>
+      <ul>
+        {all.map((s) => (
+          <li key={s.id} className={`${found.includes(s.id) ? 'have' : ''} ${fresh === s.id ? 'fresh' : ''}`} title={found.includes(s.id) ? s.name : 'Not found yet'}>
+            {found.includes(s.id) ? s.icon : '?'}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** A little lump in each kind's own colours. */
+const lump = ({ deep, mid, light }) =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30"><path d="M4 18 7 9l7-5 8 2 5 8-2 8-8 5-9-2z" fill="${mid}"/><path d="M7 9l7-5 8 2-5 6-8 1z" fill="${light}"/><path d="M27 14l-2 8-8 5-1-8 5-6z" fill="${deep}"/></svg>`)}`;
+const PICKS = FREE_KINDS.map((k) => ({ ...k, icon: lump(LOOKS[k.type]) }));
+
+function TartarPicker({ counts, onChange, max = FREE_MAX, adding }) {
+  return (
+    <CountPicker
+      kinds={PICKS} counts={counts} onChange={onChange} onClick={() => fx.play('ui_click')} max={max} random={randomCounts}
+      quick={[
+        { label: 'A few', n: () => 5 },
+        { label: 'A lot', n: () => 12 },
+        { label: adding ? 'Fill it up' : 'Full mouth', n: () => max },
+        { label: 'Surprise me', n: () => 4 + Math.floor(Math.random() * (FREE_MAX - 3)) },
+      ]}
+    />
+  );
+}
 
 function Icon({ name }) {
   const p = {
@@ -96,7 +168,7 @@ function BeforeAfter({ before, after }) {
 export default function SmileGame() {
   const canvas = useRef(null);
   const eng = useRef(null);
-  const [screen, setScreen] = useState('loading'); // loading | menu | pick | travel | play | results
+  const [screen, setScreen] = useState('loading'); // loading | menu | pick | freeplay | travel | play | results
   const [loaded, setLoaded] = useState(0);
   const [error, setError] = useState(null);
   const [lost, setLost] = useState(false); // the phone took the 3D memory back while the page was in the background
@@ -112,6 +184,12 @@ export default function SmileGame() {
   const [doubled, setDoubled] = useState(false);
   const [muted, setMuted] = useState(false);
   const [done, setDone] = useState(readDone);
+  const [found, setFound] = useState(readFound);
+  const [fresh, setFresh] = useState(null); // a treasure found for the first time in this visit
+  const [counts, setCounts] = useState(readCounts);
+  const [more, setMore] = useState({});
+  const [adding, setAdding] = useState(null); // Freeplay: null, 'add' or 'clear' (all the tartar is gone)
+  const [free, setFree] = useState(false);
   const visit = useRef(null);
   const lastKind = useRef(null);
   const timers = useRef({});
@@ -194,7 +272,7 @@ export default function SmileGame() {
 
   // ------------------------------------------------------------- visit
   const begin = useCallback(
-    async (who = customer) => {
+    async (who = customer, own = null) => {
       if (busy.current) return;
       busy.current = true;
       fx.play('ui_confirm');
@@ -202,15 +280,18 @@ export default function SmileGame() {
       const e = eng.current;
       e.showHead();
       await e.showCustomer(who);
-      const def = makeVisit(undefined, lastKind.current);
+      const def = own ? makeFreeplay(own, readFound()) : makeVisit(undefined, lastKind.current, readFound());
       lastKind.current = def.kind;
       const mine = { def, who, startedAt: Date.now() };
       visit.current = mine;
+      setFree(!!own);
+      setAdding(null);
+      setFresh(null);
       setResult(null);
       setDoubled(false);
       setBig(null);
       setBubble(null);
-      startTreatment(who.id, 'smile').catch(() => {});
+      if (!own) startTreatment(who.id, 'smile').catch(() => {});
       fx.music('music_lofi');
       fx.ambience('amb_treatment');
       busy.current = false;
@@ -231,13 +312,14 @@ export default function SmileGame() {
   const finishVisit = useCallback(async (data) => {
     const v = visit.current;
     const base = { ...data, who: v.who };
-    setResult({ ...base, saving: true });
+    setResult({ ...base, saving: !data.free });
     setScreen('results');
     eng.current.showHead(true);
     fx.music('music_results');
     fx.ambience('amb_spa');
     fx.play('treatment_complete');
     fx.react('happy', voiceFor(v.who));
+    if (data.free) return; // Freeplay has no stars, coins or XP
     let saved = null;
     let problem = null;
     try {
@@ -274,7 +356,20 @@ export default function SmileGame() {
       timers.current.relief = setTimeout(() => fx.react('relief', voice), 700);
       flash(setBig, 'big', { title: 'Got it!', sub: `${data.kindName}, ${data.lengthMm} mm` }, data.hidden ? 1500 : 2300);
     }
-    if (name === 'surprise') flash(setBig, 'big', { title: 'What’s that?', sub: `It’s ${SURPRISES[data].name}!` }, 2700);
+    if (name === 'clear') {
+      setMore(randomCounts(8));
+      setAdding('clear');
+    }
+    if (name === 'surprise') {
+      const have = readFound();
+      if (!have.includes(data)) {
+        const next = [...have, data];
+        stored(FOUND_KEY, next);
+        setFound(next);
+        setFresh(data);
+      }
+      flash(setBig, 'big', { title: 'What’s that?', sub: `It’s ${SURPRISES[data].name}!${have.includes(data) ? '' : ' New treasure!'}` }, 2700);
+    }
     if (name === 'done' && visit.current) {
       flash(setBubble, 'bubble', THANKS[Math.floor(Math.random() * THANKS.length)], 3200);
       fx.react('content', voice);
@@ -283,6 +378,7 @@ export default function SmileGame() {
   };
 
   const leave = () => {
+    setAdding(null);
     visit.current = null;
     clearTimeout(timers.current.next);
     eng.current.showHead();
@@ -302,6 +398,16 @@ export default function SmileGame() {
     }
     if (h5Ready('interstitial') && n % (ADS.placements.interstitial?.everyRounds || 3) === 0) await showInterstitial('next-customer');
     begin(PEOPLE[(PEOPLE.findIndex((c) => c.id === customer.id) + 1) % PEOPLE.length]);
+  };
+
+  const changeCounts = (next) => {
+    setCounts(next);
+    stored(FREE_KEY, next);
+  };
+  const addMore = () => {
+    if (!eng.current.addTartar(more, readFound())) return;
+    setAdding(null);
+    flash(setHint, 'hint', 'Fresh tartar. Rub it off!', 2600);
   };
 
   const pickTool = (id) => {
@@ -419,14 +525,18 @@ export default function SmileGame() {
       )}
 
       {screen === 'menu' && (
-        <main className="ear-menu">
+        <main className="ear-menu smile-menu">
           <Title />
           <p>Crack off the tartar, polish away the stains and make every tooth shine.</p>
           <button className="ear-btn main" disabled={!faceReady} onClick={() => begin()}>
             {faceReady ? 'Play' : 'Getting ready…'}
           </button>
           <div className="ear-next"><img src={assetUrl(customer.portrait)} alt="" />{first(customer)} is waiting</div>
-          <button className="ear-btn" onClick={() => { fx.play('ui_click'); setScreen('pick'); }}>Choose a customer</button>
+          <div className="smile-pair">
+            <button className="ear-btn free" onClick={() => { fx.play('ui_click'); setScreen('freeplay'); }}>Freeplay</button>
+            <button className="ear-btn" onClick={() => { fx.play('ui_click'); setScreen('pick'); }}>Customers</button>
+          </div>
+          <Treasures found={found} />
           <small>Best with headphones: sounds move with your hand, left and right.</small>
           <details>
             <summary>Credits</summary>
@@ -452,6 +562,42 @@ export default function SmileGame() {
           <button className="ear-btn main" disabled={!faceReady} onClick={() => begin()}>{faceReady ? `Start with ${first(customer)}` : 'Getting ready…'}</button>
           <AdSlot placement="picker" />
         </main>
+      )}
+
+      {screen === 'freeplay' && (
+        <main className="ear-panel smile-free">
+          <h2>Freeplay</h2>
+          <p>Choose what’s on the teeth. No timer, and no coins or XP.</p>
+          <div className="smile-faces" role="group" aria-label="Customer">
+            {PEOPLE.map((c) => (
+              <button key={c.id} className={c.id === customer.id ? 'on' : ''} aria-pressed={c.id === customer.id} aria-label={first(c)} onClick={() => { fx.play('ui_click'); setCustomer(c); }}>
+                <img src={assetUrl(c.portrait)} alt="" loading="lazy" />
+              </button>
+            ))}
+          </div>
+          <div className="smile-scroll"><TartarPicker counts={counts} onChange={changeCounts} /></div>
+          <button className="ear-btn main" disabled={!faceReady || !sumCounts(counts)} onClick={() => begin(customer, counts)}>
+            {!sumCounts(counts) ? 'Add some tartar first' : faceReady ? 'Play' : 'Getting ready…'}
+          </button>
+        </main>
+      )}
+
+      {screen === 'play' && free && hud.stage === 'scrape' && !adding && !big && (
+        <button className="ear-chip smile-add" onClick={() => { eng.current.pointerUp(); setMore({}); setAdding('add'); fx.play('ui_click'); }}>+ Add</button>
+      )}
+      {screen === 'play' && adding && (
+        <div className="smile-sheet" role="dialog" aria-label={adding === 'clear' ? 'All clear!' : 'Add more'}>
+          <div className="ear-card">
+            <h2>{adding === 'clear' ? 'All clear!' : 'Add more'}</h2>
+            <div className="smile-scroll"><TartarPicker counts={more} onChange={setMore} max={eng.current.room()} adding /></div>
+            <button className="ear-btn main" disabled={!sumCounts(more)} onClick={addMore}>{sumCounts(more) ? 'Add it' : 'Choose some tartar'}</button>
+            {adding === 'clear' ? (
+              <button className="ear-btn" onClick={() => { setAdding(null); eng.current.goOn(); }}>Finish the cleaning</button>
+            ) : (
+              <button className="ear-btn" onClick={() => setAdding(null)}>Keep scraping</button>
+            )}
+          </div>
+        </div>
       )}
 
       {screen === 'play' && mouth && (
@@ -480,7 +626,7 @@ export default function SmileGame() {
               </button>
             ))}
           </nav>
-          {hud.stage === 'scrape' && hud.progress === 0 && !hint && <p className="ear-kind">{KINDS[mouth.kind].name}. {KINDS[mouth.kind].tip}</p>}
+          {hud.stage === 'scrape' && hud.progress === 0 && !hint && <p className="ear-kind">{mouth.free ? 'Your own mix. Rub each piece until it cracks off.' : `${KINDS[mouth.kind].name}. ${KINDS[mouth.kind].tip}`}</p>}
         </>
       )}
 
@@ -505,9 +651,11 @@ export default function SmileGame() {
           <p className="ear-found">
             {KINDS[result.kind].chunk}, {result.lengthMm} mm{result.surprise ? `, and ${SURPRISES[result.surprise].name}` : ''}
           </p>
+          {result.surprise && <Treasures found={found} fresh={fresh} />}
           <div className="ear-pay">
             {saved && <span className="ear-chip gold">+{saved.coins * (doubled ? 2 : 1)} coins</span>}
             {saved && <span className="ear-chip">+{saved.xp} XP</span>}
+            {result.free && <span className="ear-chip gold">Freeplay</span>}
             <span className="ear-chip">{result.mistakes === 0 ? 'No ouches' : `${result.mistakes} ${result.mistakes === 1 ? 'ouch' : 'ouches'}`}</span>
           </div>
           {result.problem && <p role="alert">{result.problem}</p>}
@@ -524,8 +672,14 @@ export default function SmileGame() {
               }}
             />
           )}
-          <button className="ear-btn main" onClick={nextCustomer} disabled={result.saving}>Next customer</button>
-          <button className="ear-btn" onClick={() => begin(result.who)} disabled={result.saving}>Clean {first(result.who)}’s teeth again</button>
+          {result.free ? (
+            <button className="ear-btn main" onClick={() => { setScreen('freeplay'); fx.music('music_spa'); fx.play('ui_click'); }}>New Freeplay setup</button>
+          ) : (
+            <>
+              <button className="ear-btn main" onClick={nextCustomer} disabled={result.saving}>Next customer</button>
+              <button className="ear-btn" onClick={() => begin(result.who)} disabled={result.saving}>Clean {first(result.who)}’s teeth again</button>
+            </>
+          )}
           <AdSlot placement="results" />
         </main>
       )}

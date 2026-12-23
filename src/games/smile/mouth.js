@@ -255,8 +255,8 @@ export function teethGeometry(teeth, fine = true, only = null) {
   const p = new THREE.Vector3();
   const c = new THREE.Color();
   const body = new THREE.Color('#f3e9d6');
-  const neck = new THREE.Color('#e6cda4');
-  const edge = new THREE.Color('#dfe3e2');
+  const neck = new THREE.Color('#e2c290');
+  const edge = new THREE.Color('#c3d3db'); // enamel is thin and see-through at the tip
   for (const t of teeth) {
     if (only && !only(t)) continue;
     const base = pos.length / 3;
@@ -270,7 +270,7 @@ export function teethGeometry(teeth, fine = true, only = null) {
         pos.push(p.x, p.y, p.z);
         uv.push(...cellUv(t.id, u, v));
         c.copy(body).lerp(neck, smooth(0.45, 1.15, k) * 0.75);
-        if (t.shape !== 'molar') c.lerp(edge, smooth(0.28, 0.02, k) * 0.55);
+        if (t.shape !== 'molar') c.lerp(edge, smooth(0.3, 0.02, k) * 0.75);
         // darker where teeth touch
         const gap = smooth(0.13, 0.25, Math.abs(Math.abs(u - 0.5) < 0.25 ? u - 0.5 : 0.5 - Math.abs(u - 0.5)));
         c.multiplyScalar(shade * (1 - gap * 0.3));
@@ -311,6 +311,12 @@ function weld(g, nu, nv) {
     }
 }
 
+const NOISE = `
+float sHash(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float sNoise(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
+          return mix(mix(mix(sHash(i),sHash(i+vec3(1,0,0)),f.x),mix(sHash(i+vec3(0,1,0)),sHash(i+vec3(1,1,0)),f.x),f.y),
+                     mix(mix(sHash(i+vec3(0,0,1)),sHash(i+vec3(1,0,1)),f.x),mix(sHash(i+vec3(0,1,1)),sHash(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
+
 export function teethMaterial(paint) {
   const m = new THREE.MeshPhysicalMaterial({
     vertexColors: true,
@@ -335,15 +341,17 @@ export function teethMaterial(paint) {
         `#include <common>
         varying vec2 vCell; varying vec3 vAt;
         uniform sampler2D uPaint; uniform vec3 uStain; uniform float uWhite;
-        float sHash(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-        float sNoise(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
-          return mix(mix(mix(sHash(i),sHash(i+vec3(1,0,0)),f.x),mix(sHash(i+vec3(0,1,0)),sHash(i+vec3(1,1,0)),f.x),f.y),
-                     mix(mix(sHash(i+vec3(0,0,1)),sHash(i+vec3(1,0,1)),f.x),mix(sHash(i+vec3(0,1,1)),sHash(i+vec3(1,1,1)),f.x),f.y),f.z); }`
+${NOISE}`
       )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
         vec4 paint = texture2D(uPaint, vCell);
+        // hairlines and faint milky bands, like real enamel
+        vec2 cell = fract(vCell * vec2(7.0, 4.0));
+        float hair = 1.0 - smoothstep(0.0, 0.02, abs(sNoise(vec3(cell.x * 13.0, cell.y * 1.6, floor(vCell.x * 7.0) + 7.0 * floor(vCell.y * 4.0))) - 0.5));
+        diffuseColor.rgb *= 1.0 - 0.09 * hair * (1.0 - uWhite * 0.7);
+        diffuseColor.rgb *= 0.965 + 0.07 * sNoise(vec3(vAt.x * 2.0, vAt.y * 9.0, vAt.z * 2.0));
         float speck = sNoise(vAt * 13.0) * 0.6 + sNoise(vAt * 31.0) * 0.4;
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.93, 0.9) * (0.72 + 0.28 * diffuseColor.g), uWhite);
         float stainAmt = smoothstep(0.08, 0.95, paint.r * (0.72 + speck * 0.6));
@@ -399,9 +407,9 @@ export function gumGeometry(teeth, which, seed, fine = true) {
   const col = [];
   const idx = [];
   const c = new THREE.Color();
-  const pink = new THREE.Color('#d9857f');
-  const rim = new THREE.Color('#e59c92');
-  const deep = new THREE.Color('#a83a3a');
+  const pink = new THREE.Color('#cf6d6a');
+  const rim = new THREE.Color('#c95753'); // a little sore where it meets the teeth
+  const deep = new THREE.Color('#972f33');
   for (let i = 0; i <= ns; i++) {
     const s = -L + (i / ns) * L * 2;
     const at = archAt(which, s);
@@ -440,11 +448,22 @@ export function gumGeometry(teeth, which, seed, fine = true) {
 }
 
 export function gumMaterial(grain) {
-  return new THREE.MeshPhysicalMaterial({
+  const m = new THREE.MeshPhysicalMaterial({
     vertexColors: true, side: THREE.DoubleSide, roughness: 0.42, normalMap: grain, normalScale: new THREE.Vector2(0.28, 0.28),
     clearcoat: 0.75, clearcoatRoughness: 0.22, sheen: 0.4, sheenColor: new THREE.Color('#ff9a8c'),
     emissive: new THREE.Color('#6a1410'), emissiveIntensity: 0.16, envMapIntensity: 0.5,
   });
+  // tiny dimples like orange peel, and thin blood vessels
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vAt;\n${NOISE}`).replace('#include <color_fragment>', `#include <color_fragment>
+      float dimple = smoothstep(0.62, 0.8, sNoise(vAt * 24.0));
+      vec3 bend = vAt * vec3(4.2, 1.5, 4.2) + sNoise(vAt * 3.0) * 1.6;
+      float vein = 1.0 - smoothstep(0.0, 0.035, abs(sNoise(bend) - 0.5));
+      diffuseColor.rgb *= 1.0 - 0.16 * dimple;
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5, 0.06, 0.08), vein * 0.3 * smoothstep(0.35, 0.65, sNoise(vAt * 1.3 + 9.0)));`);
+  };
+  return m;
 }
 
 export function tongueGeometry() {
