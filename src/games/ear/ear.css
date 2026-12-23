@@ -114,6 +114,8 @@ body.ear-body { margin: 0; overflow: hidden; background: #120605; overscroll-beh
 /* Freeplay and the shelf of finds */
 .ear-root button.ear-btn.calm { background: var(--lilac); color: var(--ink); box-shadow: 0 var(--lip) 0 #8d76c9; margin-bottom: var(--lip); transition: transform 0.12s var(--ease), box-shadow 0.12s var(--ease); }
 .ear-root button.ear-btn.calm:active { transform: translateY(var(--lip)); box-shadow: 0 0 0 #8d76c9; }
+.ear-go { display: flex; gap: 10px; }
+.ear-root .ear-go button.ear-btn { flex: 1 1 0; min-height: 62px; padding: 6px 10px; border-radius: 24px; font-family: var(--font-display); font-weight: 400; font-size: 22px; line-height: 1.1; }
 .ear-relax p { text-align: center; text-wrap: balance; }
 .ear-wax { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; flex: 0 1 auto; min-height: 0; overflow: auto; padding: 3px; }
 .ear-root .ear-wax button { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 6px 12px 6px 8px; border-radius: 20px; background: #1d423d; font-weight: 800; font-size: 14px; line-height: 1.15; text-align: left; }
@@ -124,6 +126,9 @@ body.ear-body { margin: 0; overflow: hidden; background: #120605; overscroll-beh
 .ear-finds .got { background: #f1faf6; font-size: 18px; }
 .ear-finds .fresh { box-shadow: 0 0 0 3px var(--gold); animation: ear-star 0.6s var(--ease) both; }
 .ear-finds b { width: 100%; text-align: center; font-weight: 700; color: var(--text-1); }
+/* watching: only a small note, and it fades away */
+.ear-hint.ear-watch { bottom: calc(24px + var(--safe-bottom)); animation: ear-fade 1s 5s ease both; }
+@keyframes ear-fade { to { opacity: 0; } }
 /* in the card after a relaxed ear the wax choices are one row to swipe */
 .ear-again .ear-wax { display: flex; flex: none; overflow-x: auto; margin: 0 -22px; padding: 3px 22px; }
 .ear-root .ear-again .ear-wax button { flex: 0 0 auto; max-width: 170px; min-height: 52px; }

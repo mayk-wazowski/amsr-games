@@ -139,6 +139,7 @@ export default function EarGame() {
   const [found, setFound] = useState(readFound);
   const [fresh, setFresh] = useState(null); // a thing found for the first time
   const [wax, setWax] = useState('any');
+  const [auto, setAuto] = useState(false); // Watch mode: the ears clean themselves
   const visit = useRef(null);
   const timers = useRef({});
   const handler = useRef(() => {});
@@ -273,8 +274,10 @@ export default function EarGame() {
   );
 
   // Freeplay: one ear after another, no stars, no coins, nothing to get wrong
-  const beginRelax = useCallback(async () => {
+  const beginRelax = useCallback(async (watch) => {
     if (busy.current) return;
+    setAuto(watch);
+    eng.current.setAuto(watch);
     busy.current = true;
     fx.play('ui_confirm');
     eng.current.happy = false;
@@ -292,6 +295,34 @@ export default function EarGame() {
     v.ears.push(makeEar(v.ears.length % 2 ? 'right' : 'left', wax));
     travel(v.ears.length - 1, v.who);
   };
+
+  // Watching: the next ear comes by itself, and the phone's screen stays on.
+  const next = useRef(() => {});
+  next.current = anotherEar;
+  useEffect(() => {
+    if (!auto || screen !== 'between') return undefined;
+    const t = setTimeout(() => next.current(), 4000);
+    return () => clearTimeout(t);
+  }, [auto, screen]);
+  useEffect(() => {
+    if (!auto) return undefined;
+    let lock = null;
+    let on = true;
+    const keep = () => {
+      if (document.hidden) return;
+      navigator.wakeLock?.request('screen').then((l) => {
+        if (on) lock = l;
+        else l.release();
+      }).catch(() => {});
+    };
+    keep();
+    document.addEventListener('visibilitychange', keep);
+    return () => {
+      on = false;
+      document.removeEventListener('visibilitychange', keep);
+      lock?.release().catch(() => {});
+    };
+  }, [auto]);
 
   const finishVisit = useCallback(async () => {
     const v = visit.current;
@@ -370,6 +401,8 @@ export default function EarGame() {
   const leave = () => {
     visit.current = null;
     setFresh(null);
+    setAuto(false);
+    eng.current.setAuto(false);
     clearTimeout(timers.current.next);
     eng.current.happy = false;
     eng.current.showHead();
@@ -420,6 +453,12 @@ export default function EarGame() {
   };
   const onDown = (e) => {
     if (screen !== 'play' || e.button > 0) return;
+    if (auto) {
+      // a touch takes the tools back
+      setAuto(false);
+      eng.current.setAuto(false);
+      flash(setHint, 'hint', 'Your turn!', 1800);
+    }
     e.currentTarget.setPointerCapture?.(e.pointerId);
     touches.current.set(e.pointerId, at(e));
     if (touches.current.size === 2) {
@@ -435,10 +474,10 @@ export default function EarGame() {
       eng.current.setZoom(pinch.current.z + (spread() / pinch.current.d - 1) * 2.4);
       return;
     }
-    if (!pinch.current) eng.current?.pointerMove(...at(e));
+    if (!pinch.current && !auto) eng.current?.pointerMove(...at(e));
   };
   const onUp = (e) => {
-    touches.current.delete(e.pointerId);
+    if (!touches.current.delete(e.pointerId)) return;
     if (touches.current.size === 0) pinch.current = null;
     eng.current?.pointerUp();
   };
@@ -558,7 +597,10 @@ export default function EarGame() {
           <h2>Freeplay</h2>
           <p>No stars, no ouches, no rush. Clean as many ears as you like.</p>
           <WaxPicker value={wax} onChange={(k) => { fx.play('ui_click'); setWax(k); }} />
-          <button className="ear-btn main" disabled={!faceReady} onClick={beginRelax}>Start</button>
+          <div className="ear-go">
+            <button className="ear-btn main" disabled={!faceReady} onClick={() => beginRelax(false)}>Start</button>
+            <button className="ear-btn calm" disabled={!faceReady} onClick={() => beginRelax(true)}>Just watch</button>
+          </div>
         </main>
       )}
 
@@ -575,18 +617,19 @@ export default function EarGame() {
               ))}
             </ol>
           </div>
-          {!big && hud.stage !== 'done' && (
+          {auto && <p className="ear-hint ear-watch">Watching. Tap to take over</p>}
+          {!auto && !big && hud.stage !== 'done' && (
             <p className="ear-hint" role="status">{hint || info?.hint}</p>
           )}
-          <nav className="ear-tools" aria-label="Tools">
+          {!auto && <nav className="ear-tools" aria-label="Tools">
             {trayFor(hud.stage).map((t) => (
               <button key={t.id} className={`${hud.tool === t.id ? 'on' : ''} ${info?.tool === t.id ? 'next' : ''}`} aria-pressed={hud.tool === t.id} onClick={() => pickTool(t.id)}>
                 <Icon name={t.icon} />
                 <span>{t.name}</span>
               </button>
             ))}
-          </nav>
-          {hud.stage === 'drops' && hud.progress === 0 && !hint && <p className="ear-kind">{KINDS[ear.kind].name}. {KINDS[ear.kind].tip}</p>}
+          </nav>}
+          {!auto && hud.stage === 'drops' && hud.progress === 0 && !hint && <p className="ear-kind">{KINDS[ear.kind].name}. {KINDS[ear.kind].tip}</p>}
         </>
       )}
 

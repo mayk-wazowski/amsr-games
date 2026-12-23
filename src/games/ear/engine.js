@@ -6,7 +6,7 @@ import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { assetUrl } from '../../app/assetUrl.js';
 import { setupCharacterMaterials } from '../../game/character/skinMaterials.js';
-import { center, wall, radius, canalGeometry, canalMaterial, grainTexture, skinTexture, Film, makeDrum, makeHairs, placeHairs, DRUM_S, PLUG_S } from './canal.js';
+import { center, wall, radius, LENGTH, canalGeometry, canalMaterial, grainTexture, skinTexture, Film, makeDrum, makeHairs, placeHairs, DRUM_S, PLUG_S } from './canal.js';
 import { WaxSet, LOOKS, makeSurprises } from './wax.js';
 import { makeTools } from './tools3d.js';
 import { KINDS, STAGE_INFO } from './cases.js';
@@ -1252,10 +1252,91 @@ export class EarEngine {
     this.resize();
   }
 
+  /** Watch mode: a calm invisible hand that works through the steps by itself. */
+  _autoplay(dt) {
+    const p = this.pointer;
+    const w = this.canvas.clientWidth || 1;
+    const h = this.canvas.clientHeight || 1;
+    const a = (this.hand ||= { x: w / 2, y: h / 2, turn: 0, wait: 0, stage: '' });
+    const screen = (v) => {
+      v.project(this.camera);
+      return [((v.x + 1) / 2) * w, ((1 - v.y) / 2) * h];
+    };
+    if (a.stage !== this.stage) {
+      a.stage = this.stage;
+      a.wait = 1.1;
+      a.turn = 0;
+      a.uv = null;
+      this.zoom = 0;
+      if (p.down) this.pointerUp();
+    }
+    a.wait -= dt;
+    let to = null; // where the hand wants to be
+    let press = a.wait <= 0;
+    const g = this.wax.group;
+    if (this.stage === 'done' || this.trophyT >= 0) press = false;
+    else if (this.stage === 'drops') {
+      a.turn += dt;
+      to = screen(v1.set(Math.sin(a.turn * 0.9) * 0.3, 0.1 + Math.cos(a.turn * 0.7) * 0.2, 0.75).multiplyScalar(g.scale.x).add(g.position));
+      press &&= a.turn % 1.5 < 0.2;
+    } else if (this.stage === 'loosen') {
+      if (press) a.turn += dt * 0.62;
+      const rim = Math.sin(a.turn * 5) * 0.05;
+      to = screen(v1.set(Math.cos(a.turn) * (0.78 + rim), Math.sin(a.turn) * (0.84 + rim), 0.5).multiplyScalar(g.scale.x).add(g.position));
+    } else if (this.stage === 'pull') {
+      if (!p.down) to = screen(v1.copy(g.position));
+      else {
+        to = [a.x, a.y + h * dt * (0.085 + 0.05 * Math.sin(this.time * 1.3))];
+        if (to[1] > h * 0.8) {
+          press = false;
+          a.wait = 0.9;
+        }
+      }
+    } else if (this.stage === 'crumbs') {
+      const c = this.crumbs.find((x) => !x.out);
+      if (c) {
+        this.zoom = clamp(-c.mesh.position.z - 1.9 - VIEW.crumbs, -1.6, 1); // move so the crumb is in view
+        to = screen(v1.copy(c.mesh.position));
+        const near = Math.hypot(to[0] - a.x, to[1] - a.y) < 14;
+        press &&= near;
+        if (near) to[0] += Math.sin(this.time * 14) * 6;
+      } else press = false;
+    } else if (this.stage === 'fluff') {
+      if (press) a.turn += dt * 1.1;
+      const r = Math.min(w, h) * (0.22 + 0.3 * (0.5 + 0.5 * Math.sin(a.turn * 0.23)));
+      to = [w / 2 + Math.cos(a.turn) * r, h * 0.47 + Math.sin(a.turn) * r];
+    } else {
+      // rinse and dry: go to the dirtiest or wettest spot nearby, in small sweeps
+      a.turn += dt;
+      if (!a.uv || a.turn > 0.7) {
+        a.turn = 0;
+        a.uv = this.film.worst(this.stage === 'rinse' ? 0 : 1, a.uv?.x ?? 0);
+        this.zoom = clamp(a.uv.y * LENGTH - 1.9 - VIEW[this.stage], -1.6, 1.2);
+      }
+      wall(a.uv.y * LENGTH, a.uv.x * TAU + Math.sin(this.time * 5) * 0.3, this.mirror, 0.05, v1);
+      to = screen(v1);
+    }
+    if (to) {
+      const k = this.stage === 'pull' && p.down ? 1 : 1 - Math.exp(-dt * 5);
+      a.x = clamp(lerp(a.x, to[0], k), 4, w - 4);
+      a.y = clamp(lerp(a.y, to[1], k), 4, h - 4);
+    }
+    this.pointerMove(a.x, a.y);
+    if (press && !p.down) this.pointerDown(a.x, a.y, false);
+    else if (!press && p.down) this.pointerUp();
+  }
+
+  setAuto(on) {
+    if (this.auto && !on) this.pointerUp();
+    this.auto = on;
+    this.hand = null;
+  }
+
   step(dt) {
     this.time += dt;
     if (this.mode === 'canal') {
       this._placeCamera(dt);
+      if (this.auto) this._autoplay(dt);
       if (this.trophyT >= 0) this._stepTrophy(dt);
       else {
         this._work(dt);

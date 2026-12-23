@@ -204,6 +204,27 @@ export class Film {
     }
     this.tex.needsUpdate = true;
   }
+  /** The spot with the most left on it, preferring one close to the angle x (0..1). */
+  worst(ch, x = 0) {
+    const N = 16;
+    const cell = FILM / N;
+    let best = -1;
+    const out = { x: 0, y: 0.5 };
+    for (let j = 0; j < N; j++)
+      for (let i = 0; i < N; i++) {
+        let t = 0;
+        for (let v = 0; v < cell; v += 2) for (let u = 0; u < cell; u += 2) t += this.data[(((j * cell + v) | 0) * FILM + ((i * cell + u) | 0)) * 4 + ch];
+        const cx = (i + 0.5) / N;
+        const far = Math.abs(((cx - x + 1.5) % 1) - 0.5);
+        t *= 1 - far * 0.9;
+        if (t > best) {
+          best = t;
+          out.x = cx;
+          out.y = (j + 0.5) / N;
+        }
+      }
+    return out;
+  }
   /** Fades one channel everywhere (used to finish off the last few specks). */
   fade(ch, k) {
     for (let i = ch; i < this.data.length; i += 4) this.data[i] *= k;
