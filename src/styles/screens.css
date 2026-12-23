@@ -805,20 +805,6 @@
   word-break: break-all;
 }
 
-.select-layout.sandbox {
-  grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.5fr);
-}
-
-.select-layout.sandbox .grid {
-  grid-template-columns: 1fr !important;
-}
-
-@media (max-width: 900px) {
-  .select-layout.sandbox {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 /* ---------- phone layout for the treatment HUD ---------- */
 @media (max-width: 760px) {
   .stepper-inner .step-sep,
@@ -1093,18 +1079,6 @@
 
 /* step 3 of the guide points at the button it talks about */
 .round-guide[data-step='2'] ~ .next-case { display: inline-flex; box-shadow: 0 0 0 3px var(--mint); }
-
-/* custom sandbox: the table scrolls inside its own box and the case names stay put */
-.select-layout > * { min-width: 0; }
-.case-table { overflow-x: auto; touch-action: pan-x pan-y; }
-.case-table th:first-child,
-.case-table td:first-child { position: sticky; left: 0; background: var(--panel-solid); z-index: 1; }
-
-@media (max-width: 900px) {
-  /* beats the desktop rule for the sandbox, which kept two columns on phones */
-  .select-layout.sandbox { grid-template-columns: minmax(0, 1fr); }
-  .select-layout.sandbox .grid { grid-template-columns: minmax(0, 1fr) !important; }
-}
 
 /* ================= phones: touch targets, small screens, sideways ================= */
 .outfit-chip { min-height: 44px; padding: 0 14px; cursor: pointer; }

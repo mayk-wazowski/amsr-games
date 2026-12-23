@@ -9,15 +9,15 @@ import { progress } from '../app/modules.js';
 import { refreshProfile, toast } from '../app/gameStore.js';
 
 /** The pick lasts for this customer's session; a new customer starts with their suggested face. */
-export function chooseCharacter(id) {
-  gameStore.setState({ characterId: id });
+export function chooseCharacter(id, customerId = null) {
+  gameStore.setState({ characterId: id, characterFor: customerId });
 }
 
 /** Lets the player choose which face the customer has. Works with one face and grows as heads are added. */
 export default function CharacterPicker({ defaultId = 'head', customerId = null, compact = false }) {
   const [list, setList] = useState(null);
   const [suggested, setSuggested] = useState(null);
-  const current = useGame((s) => s.characterId) || suggested || defaultId;
+  const current = useGame((s) => (s.characterFor === customerId || s.customer?.id === customerId ? s.characterId : null)) || suggested || defaultId;
   useEffect(() => {
     loadCharacters().then(setList, () => setList([]));
   }, []);
@@ -43,7 +43,7 @@ export default function CharacterPicker({ defaultId = 'head', customerId = null,
               style={{ padding: 6, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, width: 84, flex: 'none' }}
               onClick={() => {
                 sfx(['ui_click']);
-                chooseCharacter(c.id);
+                chooseCharacter(c.id, customerId);
               }}
               title={c.look ? `${c.name} · ${c.look}` : c.name}
             >

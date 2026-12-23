@@ -101,7 +101,7 @@ The third game, at `/smile-perfect`. One visit cleans a whole mouth: scrape off 
 
 Touching the eyes, lips or nostrils with a tool makes the customer flinch and say "Ouch!"; after a couple of warnings it counts as a small mistake. Each customer has a voice that matches them.
 
-Modes: Campaign (10 customers that unlock in order), Free treatment (replay), Sandbox (random cases or your own custom setup, no timer, no coins), Daily challenge and Weekly event (with special guests). Spend coins on tool upgrades (Shop) and clinic themes and decorations (Clinic).
+Modes: Campaign (10 customers that unlock in order), Replay (customers you finished), Freeplay (choose how many of each case, add more mid-round, no timer, no coins), Daily challenge and Weekly event (with special guests). Spend coins on tool upgrades (Shop) and clinic themes and decorations (Clinic).
 
 Holiday outfits (Christmas, Halloween, New Year) switch on by themselves during those dates; players can also pick them on the customer card. Hats come off during a treatment so the face is always clear.
 

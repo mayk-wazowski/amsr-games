@@ -2,8 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import { TopBar, Avatar, Difficulty, Stars } from '../components/common.jsx';
 import { useGame, gameStore, startTreatment, go, toast, refreshProfile } from '../app/gameStore.js';
-import { CUSTOMERS, BLEMISH_TYPES, progress, sfx } from '../app/modules.js';
-import { AREA_LABELS } from '../game/character/faceAreas.js';
+import { CUSTOMERS, progress, sfx } from '../app/modules.js';
 import CharacterPicker from '../components/CharacterPicker.jsx';
 import { completedStars, isCustomerUnlocked, unlockText, rewardOf } from './customerLogic.js';
 import AdSlot from '../ads/AdSlot.jsx';
@@ -14,12 +13,9 @@ const caseCount = (c) => ({ 1: 14, 2: 16, 3: 18, 4: 20, 5: 22 })[Math.max(1, Mat
 
 const MODES = [
   { id: 'campaign', label: 'Campaign', icon: 'user' },
-  { id: 'free', label: 'Free treatment', icon: 'reset' },
-  { id: 'sandbox', label: 'Sandbox', icon: 'flask' },
+  { id: 'free', label: 'Replay', icon: 'reset' },
   { id: 'daily', label: 'Daily & events', icon: 'calendar' },
 ];
-
-const typeName = (t) => BLEMISH_TYPES?.[t]?.name || BLEMISH_TYPES?.[t]?.label || t;
 
 function CustomerCard({ c, profile, selected, onSelect }) {
   const unlocked = isCustomerUnlocked(c, profile);
@@ -54,7 +50,7 @@ function CustomerCard({ c, profile, selected, onSelect }) {
 
 function Detail({ c, profile, mode, onStart }) {
   if (!c) return <div className="panel pad muted">Pick a customer to see their details.</div>;
-  const unlocked = isCustomerUnlocked(c, profile) || mode === 'sandbox';
+  const unlocked = isCustomerUnlocked(c, profile);
   const r = rewardOf(c);
   return (
     <div className="panel pad customer-detail col" style={{ gap: 14 }}>
@@ -74,13 +70,11 @@ function Detail({ c, profile, mode, onStart }) {
         <span className="muted">New every visit</span>
       </div>
       <CharacterPicker defaultId={c.modelKey || 'head'} customerId={c.id} />
-      {mode !== 'sandbox' && (
-        <div className="row">
-          <span className="chip gold">+{r.coins} coins</span>
-          <span className="chip mint">+{r.xp} XP</span>
-          {mode === 'free' && <span className="chip">Replay rewards may be lower</span>}
-        </div>
-      )}
+      <div className="row">
+        <span className="chip gold">+{r.coins} coins</span>
+        <span className="chip mint">+{r.xp} XP</span>
+        {mode === 'free' && <span className="chip">Replay rewards may be lower</span>}
+      </div>
       {unlocked ? (
         <button className="btn btn-primary btn-lg btn-block" onClick={() => onStart(c)}>
           <Icon name="play" size={16} /> Play
@@ -90,114 +84,6 @@ function Detail({ c, profile, mode, onStart }) {
           <Icon name="lock" size={14} /> {unlockText(c)}
         </div>
       )}
-    </div>
-  );
-}
-
-const SANDBOX_TYPES = () => Object.keys(BLEMISH_TYPES || {}).slice(0, 16);
-
-function SandboxBuilder({ base, onStart }) {
-  const [custom, setCustom] = useState(false);
-  if (!custom) {
-    return (
-      <div className="panel pad col" style={{ gap: 12 }}>
-        <div className="row">
-          <h3 style={{ flex: 1 }}>Sandbox</h3>
-          <span className="chip mint">No timer, no coins</span>
-        </div>
-        <p className="small muted">A random mix of cases, nothing timed. Relax and play.</p>
-        <CharacterPicker defaultId={base?.modelKey || 'head'} customerId={base?.id} />
-        <button className="btn btn-primary btn-lg" onClick={() => onStart({ ...base, sandbox: true, objectives: ['Relax and enjoy. Nothing is timed.'] })}>
-          <Icon name="play" size={16} /> Play
-        </button>
-        <button className="btn btn-ghost" onClick={() => setCustom(true)}>
-          <Icon name="flask" size={16} /> Custom setup instead
-        </button>
-      </div>
-    );
-  }
-  return <CustomSandbox base={base} onStart={onStart} onBack={() => setCustom(false)} />;
-}
-
-function CustomSandbox({ base, onStart, onBack }) {
-  const types = SANDBOX_TYPES();
-  const [setup, setSetup] = useState(() => {
-    const m = {};
-    (base?.conditions || []).forEach((c) => {
-      m[`${c.type}|${c.area}`] = c.count || 1;
-    });
-    return m;
-  });
-  useEffect(() => {
-    const m = {};
-    (base?.conditions || []).forEach((c) => {
-      m[`${c.type}|${c.area}`] = c.count || 1;
-    });
-    setSetup(m);
-  }, [base]);
-  const bump = (k, d) => setSetup((s) => ({ ...s, [k]: Math.max(0, Math.min(8, (s[k] || 0) + d)) }));
-  const conditions = Object.entries(setup)
-    .filter(([, n]) => n > 0)
-    .map(([k, n]) => {
-      const [type, area] = k.split('|');
-      return { type, area, count: n };
-    });
-  const total = conditions.reduce((a, c) => a + c.count, 0);
-  return (
-    <div className="panel pad col" style={{ gap: 12 }}>
-      <div className="row">
-        <button className="btn btn-icon" onClick={onBack} aria-label="Back to random"><Icon name="back" size={16} /></button>
-        <h3 style={{ flex: 1 }}>Custom setup</h3>
-        <span className="chip mint">{total} spots</span>
-      </div>
-      <p className="small muted">Choose what {base?.name?.split(' ')[0] || 'the customer'} comes in with. No timer, no coins, no pressure.</p>
-      <CharacterPicker defaultId={base?.modelKey || 'head'} customerId={base?.id} />
-      <div className="case-table">
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13.5 }}>
-          <thead>
-            <tr>
-              <th style={{ textAlign: 'left', padding: 6 }} className="muted">
-                Blemish
-              </th>
-              {Object.keys(AREA_LABELS).map((a) => (
-                <th key={a} style={{ padding: 6, fontWeight: 600 }} className="muted">
-                  {AREA_LABELS[a]}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {types.map((t) => (
-              <tr key={t} style={{ borderTop: '1px solid var(--panel-border)' }}>
-                <td style={{ padding: 6, fontWeight: 600, whiteSpace: 'nowrap' }}>{typeName(t)}</td>
-                {Object.keys(AREA_LABELS).map((a) => {
-                  const k = `${t}|${a}`;
-                  return (
-                    <td key={a} style={{ padding: 3, textAlign: 'center' }}>
-                      <span className="row" style={{ gap: 2, justifyContent: 'center' }}>
-                        <button className="btn btn-icon" style={{ width: 36, height: 44, borderRadius: 10 }} onClick={() => bump(k, -1)} aria-label={`Fewer: ${typeName(t)}, ${AREA_LABELS[a]}`}>
-                          −
-                        </button>
-                        <span style={{ width: 14, textAlign: 'center', color: setup[k] ? 'var(--text-0)' : 'var(--text-2)' }}>{setup[k] || 0}</span>
-                        <button className="btn btn-icon" style={{ width: 36, height: 44, borderRadius: 10 }} onClick={() => bump(k, 1)} aria-label={`More: ${typeName(t)}, ${AREA_LABELS[a]}`}>
-                          +
-                        </button>
-                      </span>
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <button
-        className="btn btn-primary btn-lg"
-        disabled={!total}
-        onClick={() => onStart({ ...base, id: `${base.id}`, conditions, sandbox: true, customCases: true, objectives: ['Relax and enjoy. Nothing is timed.'] })}
-      >
-        <Icon name="play" size={16} /> Start sandbox session
-      </button>
     </div>
   );
 }
@@ -239,7 +125,7 @@ function GoalCard({ icon, title, desc, progress: prog = 0, target = 1, reward, c
           <Icon name="gift" size={16} /> Claim reward
         </button>
       ) : (
-        <span className="small muted">Progress counts from any campaign or free treatment.</span>
+        <span className="small muted">Progress counts from any campaign customer or replay.</span>
       )}
     </div>
   );
@@ -344,7 +230,7 @@ export default function CustomerSelection() {
   const list = useMemo(() => {
     if (mode === 'free') return CUSTOMERS.filter((c) => isCustomerUnlocked(c, profile) && completedStars(profile, c.id) > 0);
     if (mode === 'campaign') return CUSTOMERS.filter((c) => !c.sandboxOnly && !c.eventOnly).sort((a, b) => (a.campaignOrder ?? 99) - (b.campaignOrder ?? 99));
-    return CUSTOMERS;
+    return CUSTOMERS; // the daily tab shows its own cards
   }, [mode, profile]);
   const [sel, setSel] = useState(null);
   useEffect(() => {
@@ -379,7 +265,7 @@ export default function CustomerSelection() {
         {mode === 'daily' ? (
           <DailyPanel profile={profile} onPlay={(c) => startTreatment(c, 'campaign')} />
         ) : (
-          <div className={`select-layout ${mode === "sandbox" ? "sandbox" : ""}`}>
+          <div className="select-layout">
             <div className="col" style={{ gap: 10 }}>
               {mode === 'free' && list.length === 0 && <div className="panel pad muted">Finish a campaign customer to replay them here.</div>}
               <div className="grid customer-grid">
@@ -388,7 +274,7 @@ export default function CustomerSelection() {
                 ))}
               </div>
             </div>
-            {mode === 'sandbox' ? <SandboxBuilder base={sel || CUSTOMERS[0]} onStart={start} /> : <Detail c={sel} profile={profile} mode={mode} onStart={start} />}
+            <Detail c={sel} profile={profile} mode={mode} onStart={start} />
           </div>
         )}
       </div>

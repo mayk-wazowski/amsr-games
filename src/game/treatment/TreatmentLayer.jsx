@@ -51,6 +51,8 @@ export const TreatmentLayer = forwardRef(function TreatmentLayer(
   useImperativeHandle(ref, () => ({
     focusNext: () => ctl.focusNext(),
     nextCase: () => ctl.nextCase(),
+    addCases: (conditions) => ctl.addCases(conditions),
+    roomForMore: () => ctl.roomForMore(),
     shiftClock: (ms) => ctl.shiftClock(ms),
     getSummary: () => ctl.summary(),
     controller: ctl,

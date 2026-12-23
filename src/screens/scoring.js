@@ -20,7 +20,7 @@ export function computeScore({ completed = 0, total = 1, mistakes = 0, timeMs = 
     breakdown: [
       { label: 'Blemishes cleared', value: `${completed}/${t}`, points: parts.completion, max: 60 },
       { label: 'Accuracy', value: `${Math.round(accuracy * 100)}%`, points: parts.accuracy, max: 25 },
-      { label: sandbox ? 'Time (sandbox, untimed)' : 'Time', value: formatMs(timeMs), points: parts.time, max: 15 },
+      { label: sandbox ? 'Time (Freeplay, untimed)' : 'Time', value: formatMs(timeMs), points: parts.time, max: 15 },
     ],
   };
 }

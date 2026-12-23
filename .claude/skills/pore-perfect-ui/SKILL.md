@@ -61,6 +61,7 @@ The game is calm and close-up. The face is the star; the UI stays quiet, readabl
 **During a treatment**
 - No pop-ups and no ads. Hints go in the bottom bar.
 - Pausing stops the clock.
+- Freeplay (`src/screens/FreeplayScreen.jsx`): at most 24 cases on the face at once; "Add" swaps finished ones for new ones.
 - Hidden mode (H) stays clean for recording.
 
 **Motion**

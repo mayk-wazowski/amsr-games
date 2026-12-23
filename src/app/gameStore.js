@@ -3,6 +3,7 @@ import { progress, auth, sfx } from './modules.js';
 
 // the random case mix is optional: without it a round uses the customer's own conditions
 const caseMix = Object.values(import.meta.glob('../game/data/caseMix.js', { eager: true }))[0] || {};
+const spreadCounts = caseMix.spreadCounts || (() => []);
 const randomConditions = caseMix.randomConditions || ((c) => c?.conditions || []);
 const newRoundSeed = caseMix.newRoundSeed || (() => (Math.random() * 0xffffffff) >>> 0);
 
@@ -21,6 +22,7 @@ export const gameStore = createStore({
   previewTheme: null,
   previewDecorations: null,
   menuOrbit: true,
+  characterFor: null, // the customer that face was picked for
   characterId: null, // face picked for the current customer (null = their suggested face)
   menuCustomerId: null,
 });
@@ -71,9 +73,12 @@ export function setCharacter(patch) {
 }
 
 export function startTreatment(customer, mode = get().mode) {
-  const sameCustomer = get().customer?.id === customer?.id;
-  // every round: a fresh random mix of cases in random spots (custom sandbox setups keep theirs)
-  if (customer && !customer.customCases) {
+  const sameCustomer = get().customer?.id === customer?.id || get().characterFor === customer?.id;
+  // every round: a fresh random mix of cases in random spots (Freeplay keeps the player's own numbers)
+  if (customer?.freeplay) {
+    const roundSeed = newRoundSeed();
+    customer = { ...customer, roundSeed, conditions: spreadCounts(customer.freeplay, roundSeed) };
+  } else if (customer && !customer.customCases) {
     const roundSeed = newRoundSeed();
     customer = { ...customer, roundSeed, conditions: randomConditions(customer, roundSeed) };
   }

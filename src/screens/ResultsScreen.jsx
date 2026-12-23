@@ -155,7 +155,7 @@ export default function ResultsScreen() {
     }
     const t = setTimeout(() => setRevealed(true), 250);
     const timers = [];
-    for (let i = 0; i < (result.saved?.stars ?? result.stars); i++) timers.push(setTimeout(() => sfx([`star_${i + 1}`, 'success_chime']), 600 + i * 280));
+    for (let i = 0; i < (customer?.freeplay ? result.stars : result.saved?.stars ?? result.stars); i++) timers.push(setTimeout(() => sfx([`star_${i + 1}`, 'success_chime']), 600 + i * 280));
     if (!result.sandbox) timers.push(setTimeout(() => sfx(['coin']), 1500), setTimeout(() => sfx(['xp_tick']), 1750));
     if (result.saved?.leveledUp || result.saved?.levelUp) timers.push(setTimeout(() => sfx(['level_up']), 2300));
     return () => {
@@ -173,13 +173,15 @@ export default function ResultsScreen() {
 
   if (!result) return null;
   const saved = result.saved || {};
-  const stars = saved.stars ?? result.stars;
-  const score = typeof saved.score === 'number' ? saved.score : result.score;
+  // Freeplay is scored here: the saved result counts against the customer's usual number of cases
+  const own = !!customer?.freeplay;
+  const stars = own ? result.stars : saved.stars ?? result.stars;
+  const score = !own && typeof saved.score === 'number' ? saved.score : result.score;
   const unlocks = [...(saved.newTools || []), ...(saved.newCustomers || []), ...(saved.unlocks || [])];
   const achievements = saved.achievements || [];
   const coins = result.sandbox ? 0 : saved.coins ?? saved.coinsEarned ?? 0;
   const xp = result.sandbox ? 0 : saved.xp ?? saved.xpEarned ?? 0;
-  const medal = saved.medal || medalFor(stars);
+  const medal = (!own && saved.medal) || medalFor(stars);
   // a customer is only as happy as the share of the face that got treated
   const cleared = result.total ? result.completed / result.total : 1;
   const happy = Math.round(score * cleared);
@@ -209,7 +211,7 @@ export default function ResultsScreen() {
           <div className="results-head">
             <Avatar customer={customer} size={52} />
             <h2>
-              {customer?.name?.split(' ')[0]} is {satisfaction.toLowerCase()}
+              {(result.customerName || customer?.name || '').split(' ')[0]} is {satisfaction.toLowerCase()}
               {happy >= 40 ? '!' : '.'}
             </h2>
           </div>
@@ -250,7 +252,7 @@ export default function ResultsScreen() {
           </div>
 
           {result.sandbox ? (
-            <span className="chip">Sandbox sessions don't earn coins or XP</span>
+            <span className="chip">Freeplay doesn't earn coins or XP</span>
           ) : (
             <div className="row" style={{ gap: 10 }}>
               <span className="stat-pill" style={{ flex: 1, justifyContent: 'center' }}>
@@ -299,6 +301,11 @@ export default function ResultsScreen() {
             {nextCustomer && mode !== 'sandbox' && (
               <button className="btn btn-primary btn-lg btn-block" onClick={() => nextRound(nextCustomer)}>
                 Next customer: {nextCustomer.name.split(' ')[0]}
+              </button>
+            )}
+            {customer?.freeplay && (
+              <button className="btn btn-primary btn-lg btn-block" onClick={() => go('freeplay')}>
+                New Freeplay setup
               </button>
             )}
             <div className="row results-actions">

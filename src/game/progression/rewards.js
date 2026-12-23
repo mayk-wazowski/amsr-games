@@ -128,7 +128,7 @@ export function computeTreatmentRewards(customer, rawStats, { mode = 'campaign',
   let xp = 0;
 
   if (sandbox) {
-    breakdown.push({ label: 'Sandbox practice (no rewards)', coins: 0, xp: 0 });
+    breakdown.push({ label: 'Freeplay (no rewards)', coins: 0, xp: 0 });
   } else if (!scored.cleared) {
     const c = stats.total ? stats.completed / stats.total : 0;
     coins = Math.round(base.coins * 0.1 * c);

@@ -90,7 +90,7 @@ function caseList(difficulty, total, rng, flavour) {
 
 /**
  * A fresh random mix for one round. The same seed always gives the same mix.
- * `customer.customCases` keeps the customer's own conditions (sandbox custom setups).
+ * `customer.customCases` keeps the customer's own conditions (Freeplay setups).
  */
 export function randomConditions(customer, seed = Date.now()) {
   if (!customer || customer.customCases) return customer?.conditions || [];
@@ -98,6 +98,11 @@ export function randomConditions(customer, seed = Date.now()) {
   const total = Math.min(24, countTargets(customer));
   const flavour = (customer.conditions || []).map((c) => c.type);
   const types = caseList(customer.difficulty || 1, total, rng, flavour);
+  return assignAreas(types, rng);
+}
+
+/** Gives each case an area that suits it and still has room. */
+function assignAreas(types, rng) {
   const room = { ...ROOM };
   const counts = {};
   for (const type of types) {
@@ -114,6 +119,47 @@ export function randomConditions(customer, seed = Date.now()) {
     const [type, area] = k.split('|');
     return { type, area, count };
   });
+}
+
+/* ---------- Freeplay: the player chooses how many of each kind ---------- */
+
+/** The most cases the skin shader can show at once (the same number as MAX_BLEMISHES in SkinOverlay.js). */
+export const FREEPLAY_MAX = 24;
+
+/** Kinds in the order the list shows them, with the most that fit on a face and how often a random mix picks them. */
+export const FREEPLAY_KINDS = [
+  { type: 'juicyPimple', label: 'Pimples', max: 12, weight: 5 },
+  { type: 'blackhead', label: 'Blackheads', max: 12, weight: 4 },
+  { type: 'whitehead', label: 'Whiteheads', max: 12, weight: 4 },
+  { type: 'deepBump', label: 'Deep bumps', max: 8, weight: 2 },
+  { type: 'inflamedSpot', label: 'Angry spots', max: 8, weight: 1.5 },
+  { type: 'ingrownHair', label: 'Ingrown hairs', max: 8, weight: 1.5 },
+  { type: 'milia', label: 'Milia', max: 12, weight: 1.5 },
+  { type: 'cloggedPore', label: 'Clogged pores', max: 4, weight: 1.5 },
+  { type: 'noseCongestion', label: 'Blackhead clusters', max: 2, weight: 1 },
+  { type: 'congestedZone', label: 'Congested skin', max: 2, weight: 0.8 },
+  { type: 'oilyPatch', label: 'Oily patches', max: 2, weight: 0.5 },
+  { type: 'dryFlake', label: 'Dry flakes', max: 2, weight: 0.5 },
+  { type: 'makeupResidue', label: 'Leftover makeup', max: 2, weight: 0.4 },
+  { type: 'dirtPatch', label: 'Grime', max: 2, weight: 0.4 },
+];
+
+/** A random { type: count } with `total` cases. */
+export function randomCounts(total, seed = newRoundSeed()) {
+  const rng = mulberry32(seed);
+  const counts = {};
+  for (let i = 0; i < Math.min(total, FREEPLAY_MAX); i++) {
+    const type = pickWeighted(rng, FREEPLAY_KINDS.map((k) => [k.type, (counts[k.type] || 0) < k.max ? k.weight : 0]));
+    counts[type] = (counts[type] || 0) + 1;
+  }
+  return counts;
+}
+
+/** Turns { type: count } into conditions, spread over the face. */
+export function spreadCounts(counts, seed = newRoundSeed()) {
+  const types = [];
+  for (const { type } of FREEPLAY_KINDS) for (let i = 0; i < (counts[type] || 0); i++) types.push(type);
+  return assignAreas(types, mulberry32(seed));
 }
 
 /** A new seed for each round. */

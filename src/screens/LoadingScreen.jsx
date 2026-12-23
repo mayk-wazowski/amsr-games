@@ -8,7 +8,7 @@ const TIPS = [
   'Tip: pinch or scroll to zoom right into the pores.',
   'Tip: press H during a treatment to hide the interface for recording.',
   'Tip: the right tool for the right blemish means fewer winces.',
-  'Tip: sandbox mode has no timer and no pressure. Just relax.',
+  'Tip: Freeplay has no timer, and you choose what is on the face.',
 ];
 
 export function Logo({ size }) {
@@ -64,7 +64,7 @@ export default function LoadingScreen() {
       </div>
     );
   }
-  if (screen === 'results') return null;
+  if (screen === 'results' || screen === 'freeplay') return null; // Freeplay's Play button shows the loading itself
   return (
     <div className={`loading-pill ${screen === 'menu' ? 'on-menu' : ''}`} role="status">
       <span className="spinner" /> Loading the 3D clinic… {pct}%

@@ -70,10 +70,15 @@ export default function MainMenu() {
               </span>
             </div>
           )}
-          <button className="btn btn-ghost more-modes" onClick={() => openSelect('campaign')}>
-            <Icon name="user" size={20} />
-            Choose a face or mode
-          </button>
+          <div className="mode-row">
+            <button className="btn btn-warm freeplay-btn" onClick={() => go('freeplay')}>
+              <Icon name="sparkle" size={20} />
+              Freeplay
+            </button>
+            <button className="btn more-modes" onClick={() => openSelect('campaign')}>
+              Choose a face
+            </button>
+          </div>
           {daily && !daily.claimed && (
             <button className="daily-row" onClick={() => openSelect('daily')}>
               <Icon name={daily.completed ? 'gift' : 'calendar'} size={20} />

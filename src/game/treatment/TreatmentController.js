@@ -111,6 +111,7 @@ export class TreatmentController {
     this.lastReact = 0;
     this.lastProgress = {};
     this.reported = {};
+    this.cleared = 0; // finished cases taken off the face to make room for more (Freeplay)
     this.treat = { start: 0, mistakes: 0, done: false };
     this.inspectedAll = false;
     this.hoverId = null;
@@ -232,6 +233,43 @@ export class TreatmentController {
     if (this.free && !this.zones.length) this.buildZones();
   }
 
+  /** How many more cases fit on the face right now. */
+  roomForMore() {
+    return MAX_BLEMISHES - this.blemishes.filter((b) => !b.done).length;
+  }
+
+  /** Freeplay: puts more cases on the face mid-round. Finished ones are taken off to make room. */
+  addCases(conditions) {
+    if (!this.ready || !this.faceMesh) return 0;
+    this.endStroke();
+    const open = [];
+    for (const b of this.blemishes) {
+      if (!b.done) { open.push(b); continue; }
+      b.dome?.removeFromParent();
+      b.dispose();
+      this.cleared += 1;
+    }
+    this.blemishes = open;
+    this.hover = null;
+    this.allClearT = 0;
+    const size = (t) => getBlemishType(t).radius * (getBlemishType(t).category === 'bump' ? 2.2 : 1.2);
+    const valid = conditions.filter((x) => getBlemishType(x.type)).sort((a, b) => getBlemishType(b.type).radius - getBlemishType(a.type).radius);
+    const placed = placeConditions(this.faceMesh, this.areas, valid, {
+      scale: this.scale,
+      rng: Math.random,
+      avoid: [...this.sensitive, ...open.map((b) => ({ pos: b.pos, r: size(b.typeId) * this.scale }))],
+      radiusOf: size,
+    }).slice(0, MAX_BLEMISHES - open.length);
+    for (const p of placed) {
+      const b = new Blemish({ def: getBlemishType(p.typeId), mesh: this.faceMesh, hit: p.hit, scale: this.scale, areaId: p.areaId, seed: Math.random(), difficulty: this.customer?.difficulty || 1, fx: this.fx });
+      if (b.dome) this.group.add(b.dome);
+      this.blemishes.push(b);
+    }
+    this.emit({ type: 'casesAdded', added: placed.length, total: this.cleared + this.blemishes.length, blemishes: this.summary() });
+    this.refreshMarkers();
+    return placed.length;
+  }
+
   clearBlemishes() {
     for (const b of this.blemishes) {
       b.dome?.removeFromParent();
@@ -316,8 +354,8 @@ export class TreatmentController {
     this.lastProgress[stage] = v;
     const evt = { type: 'progress', stage, value: v };
     if (stage === 'treat') {
-      evt.done = this.blemishes.filter((b) => b.done).length;
-      evt.total = this.blemishes.length;
+      evt.done = this.cleared + this.blemishes.filter((b) => b.done).length;
+      evt.total = this.cleared + this.blemishes.length;
     }
     this.emit(evt);
   }
@@ -930,6 +968,11 @@ export class TreatmentController {
     if (this.allClearT > 0) {
       this.allClearT -= dt;
       if (this.allClearT <= 0) {
+        if (this.customer?.freeplay) {
+          this.emit({ type: 'allClear' }); // Freeplay goes on until the player stops
+          this.react('happy', 'All clear? Amazing!');
+          return;
+        }
         this.finishTreatment(true);
         if (this.stage === 'treat' || this.sandbox || this.free) {
           this.stageDone('treat');

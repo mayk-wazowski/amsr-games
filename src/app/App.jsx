@@ -7,6 +7,7 @@ import { applyAudioSettings } from './settings.js';
 import LoadingScreen from '../screens/LoadingScreen.jsx';
 import MainMenu from '../screens/MainMenu.jsx';
 import CustomerSelection from '../screens/CustomerSelection.jsx';
+import FreeplayScreen from '../screens/FreeplayScreen.jsx';
 import TreatmentScreen from '../screens/TreatmentScreen.jsx';
 import ResultsScreen from '../screens/ResultsScreen.jsx';
 import ProfileScreen from '../screens/ProfileScreen.jsx';
@@ -17,7 +18,7 @@ import '../styles/screens.css';
 import '../styles/look.css';
 import StickyAnchor from '../ads/StickyAnchor.jsx';
 
-const ANCHOR_SCREENS = new Set(['menu', 'select', 'profile', 'clinic', 'shop', 'settings']);
+const ANCHOR_SCREENS = new Set(['menu', 'select', 'freeplay', 'profile', 'clinic', 'shop', 'settings']);
 
 // /pore-perfect?screen=profile opens a screen directly (the hub's Sign in link uses it)
 const START_SCREEN = new URLSearchParams(window.location.search).get('screen');
@@ -25,6 +26,7 @@ const START_SCREEN = new URLSearchParams(window.location.search).get('screen');
 const SCREENS = {
   menu: MainMenu,
   select: CustomerSelection,
+  freeplay: FreeplayScreen,
   treatment: TreatmentScreen,
   results: ResultsScreen,
   profile: ProfileScreen,
@@ -33,7 +35,7 @@ const SCREENS = {
   settings: SettingsScreen,
 };
 
-const MUSIC_FOR = { menu: 'music_spa', select: 'music_spa', profile: 'music_spa', settings: 'music_spa', clinic: 'music_results', shop: 'music_results', treatment: 'music_lofi', results: 'music_results' };
+const MUSIC_FOR = { menu: 'music_spa', select: 'music_spa', freeplay: 'music_spa', profile: 'music_spa', settings: 'music_spa', clinic: 'music_results', shop: 'music_results', treatment: 'music_lofi', results: 'music_results' };
 const AMBIENCE_FOR = { treatment: 'amb_treatment' };
 
 /** Starts sound on the first tap or key press (browsers block audio before that) and follows the screen. */

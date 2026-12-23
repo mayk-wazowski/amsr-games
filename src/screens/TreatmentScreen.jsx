@@ -12,6 +12,8 @@ import { AREA_LABELS } from '../game/character/faceAreas.js';
 import { totalBlemishes, rewardOf } from './customerLogic.js';
 import { computeScore } from './scoring.js';
 import { useToolIcons } from '../app/toolIcons.js';
+import { CasePicker } from './FreeplayScreen.jsx';
+import { randomCounts, spreadCounts } from '../game/data/caseMix.js';
 import RoundGuide, { guideSeen } from './RoundGuide.jsx';
 import { loadCharacters } from '../game/character/characters.js';
 
@@ -33,6 +35,15 @@ function ToolIcon({ tool }) {
   if (icons[tool.id]) return <img src={icons[tool.id]} alt="" draggable={false} />;
   if (isImg(tool.icon)) return <img src={iconSrc(tool.icon)} alt="" />;
   return <span>{tool.icon || '✦'}</span>;
+}
+
+function AddButton({ counts, onClick }) {
+  const n = Object.values(counts).reduce((a, x) => a + x, 0);
+  return (
+    <button className="btn btn-primary btn-lg btn-block" disabled={!n} onClick={onClick}>
+      {n ? `Add ${n} to the face` : 'Pick something to add'}
+    </button>
+  );
 }
 
 export function toggleFullscreen() {
@@ -67,6 +78,8 @@ export default function TreatmentScreen() {
   const [hidden, setHidden] = useState(false);
   const [paused, setPaused] = useState(false);
   const [confirmFinish, setConfirmFinish] = useState(false);
+  const [adding, setAdding] = useState(null); // Freeplay: null, 'add' or 'clear' (the face is done)
+  const [more, setMore] = useState({});
   const [focusOpen, setFocusOpen] = useState(false);
   const [camLocked, setCamLocked] = useState(false);
   const [speech, setSpeech] = useState(null);
@@ -119,6 +132,7 @@ export default function TreatmentScreen() {
     treatmentId.current = null;
     stats.current = { mistakes: 0, completed: 0, total: plannedTotal, startedAt: performance.now(), treatStats: null, streak: 0, bestStreak: 0 };
     setStreak(0);
+    setAdding(null);
     setCounts({ done: 0, total: plannedTotal });
     setMistakes(0);
     setElapsed(0);
@@ -144,7 +158,7 @@ export default function TreatmentScreen() {
   useEffect(() => cameraApi.onLockChange(() => setCamLocked(cameraApi.isLocked())), []);
 
   // time on the pause or "Finish now?" screen doesn't count
-  const stopped = paused || confirmFinish;
+  const stopped = paused || confirmFinish || !!adding;
   useEffect(() => {
     if (!stopped) return undefined;
     const from = performance.now();
@@ -223,6 +237,7 @@ export default function TreatmentScreen() {
       switch (evt.type) {
         case 'ready':
           stats.current.total = evt.total ?? stats.current.total;
+          if (customer?.freeplay && evt.total < plannedTotal) toast(`Only ${evt.total} fit on the face. Big patches need more room.`, 'info', 2800);
           setLeftByType((evt.blemishes || []).reduce((m, b) => ((m[b.type] = (m[b.type] || 0) + (b.state === 'done' ? 0 : 1)), m), {}));
           setCounts({ done: 0, total: evt.total ?? stats.current.total });
           if (!snapTaken.current) {
@@ -230,6 +245,16 @@ export default function TreatmentScreen() {
             // the before photo, taken from the starting view once the cases are on the face
             setTimeout(() => setSnapshot('before', snapshot.capture()), 900);
           }
+          break;
+        case 'casesAdded':
+          stats.current.total = evt.total;
+          setLeftByType((evt.blemishes || []).reduce((m, b) => ((m[b.type] = (m[b.type] || 0) + 1), m), {}));
+          setCounts({ done: evt.total - evt.blemishes.length, total: evt.total });
+          break;
+        case 'allClear':
+          sfx(['treatment_complete', 'success_chime']);
+          setMore(randomCounts(8));
+          setAdding('clear');
           break;
         case 'progress':
           if (evt.stage === 'treat' && evt.total != null) setCounts({ done: evt.done ?? 0, total: evt.total });
@@ -274,7 +299,7 @@ export default function TreatmentScreen() {
           break;
       }
     },
-    [say, lines, finishTreatment]
+    [say, lines, finishTreatment, customer, plannedTotal]
   );
 
   useEffect(() => {
@@ -310,6 +335,23 @@ export default function TreatmentScreen() {
     setGuide((g) => (g === 2 ? 3 : g));
   };
 
+  /* ---------- Freeplay: more cases mid-round ---------- */
+  const openAdd = () => {
+    const room = layerRef.current?.roomForMore?.() ?? 0;
+    if (!room) return toast('The face is full. Clear a few cases first.', 'info', 2200);
+    sfx(['ui_click']);
+    setMore(randomCounts(Math.min(6, room)));
+    setAdding('add');
+  };
+  const addMore = () => {
+    const wanted = Object.values(more).reduce((a, n) => a + n, 0);
+    const added = layerRef.current?.addCases?.(spreadCounts(more)) ?? 0;
+    if (added < wanted) toast(`Only ${added} fit on the face. Big patches need more room.`, 'info', 2800);
+    sfx(['success_chime']);
+    setAdding(null);
+    if (cameraApi.reset) cameraApi.reset();
+  };
+
   /* ---------- keyboard ---------- */
   const keyRef = useRef();
   keyRef.current = (e) => {
@@ -317,7 +359,8 @@ export default function TreatmentScreen() {
     if (e.metaKey || e.ctrlKey || e.altKey) return; // leave browser shortcuts alone
     const k = e.key.toLowerCase();
     if (k === 'escape') {
-      if (confirmFinish) setConfirmFinish(false);
+      if (adding) setAdding(null);
+      else if (confirmFinish) setConfirmFinish(false);
       else setPaused((p) => !p);
       return;
     }
@@ -436,7 +479,7 @@ export default function TreatmentScreen() {
             <div className="col" style={{ gap: 1, minWidth: 0 }}>
               <strong className="who-name">{faceNames[root?.userData?.characterId] || customer.name}</strong>
               <span className="tiny muted who-sub">
-                {sandbox ? 'Sandbox · no timer' : `${fmtTime} · ${mistakes} mistake${mistakes === 1 ? '' : 's'}`}
+                {sandbox ? 'Freeplay · no timer' : `${fmtTime} · ${mistakes} mistake${mistakes === 1 ? '' : 's'}`}
               </span>
             </div>
           </div>
@@ -478,6 +521,11 @@ export default function TreatmentScreen() {
       {tray(false)}
 
       <div className="hud-right panel">
+        {customer.freeplay && (
+          <button className="btn btn-warm add-btn" onClick={openAdd} title="Put more cases on the face">
+            <Icon name="plus" size={20} /> Add
+          </button>
+        )}
         <button className="btn btn-icon" onClick={() => cameraApi.reset()} title="Reset camera (R)" aria-label="Reset camera">
           <Icon name="reset" size={18} />
         </button>
@@ -543,6 +591,28 @@ export default function TreatmentScreen() {
           </button>
         )}
       </div>
+
+      {adding && (
+        <Modal title={adding === 'clear' ? 'All clear!' : 'Add more'} onClose={() => setAdding(null)}>
+          <div className="col" style={{ gap: 12 }}>
+            <CasePicker counts={more} onChange={setMore} max={layerRef.current?.roomForMore?.() ?? 24} compact />
+            <div className="freeplay-go">
+              <AddButton counts={more} onClick={addMore} />
+              {adding === 'clear' && (
+                <button
+                  className="btn btn-block"
+                  onClick={() => {
+                    setAdding(null);
+                    finishTreatment();
+                  }}
+                >
+                  Finish and see results
+                </button>
+              )}
+            </div>
+          </div>
+        </Modal>
+      )}
 
       {confirmFinish && (
         <Modal title="Finish now?" onClose={() => setConfirmFinish(false)}>
