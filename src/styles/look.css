@@ -193,3 +193,6 @@ h1, h2, h3, h4,
   .screen-body .freeplay-go { grid-template-columns: 2fr 1fr; align-items: center; }
   .watch-btn { margin-top: 0; }
 }
+
+/* on phones, messages sit under the top bar instead of covering it */
+@media (max-width: 720px) { .toast-stack { top: calc(112px + var(--safe-top)); } }
