@@ -534,6 +534,25 @@ export class SmileEngine {
     this._setStage('scrape');
   }
 
+  /** Carries on with a visit that was cut off: everything before `stage` is already done. */
+  skipTo(stage, mistakes = 0) {
+    const at = STAGES.indexOf(stage);
+    if (at < 1) return;
+    this.mistakes = mistakes;
+    const gone = (x) => {
+      x.out = 1;
+      x.mesh.visible = false;
+    };
+    this.pieces.forEach(gone);
+    if (at > STAGES.indexOf('food')) this.bits.forEach(gone);
+    if (at > STAGES.indexOf('polish')) {
+      this.paint.fill(0, 0);
+      this.paint.fill(2, stage === 'rinse' ? 170 : 0); // foam still to wash off
+    }
+    if (stage === 'suction') this.level = this.levelStart = 0.85;
+    this._setStage(stage);
+  }
+
   _setStage(stage) {
     this.stage = stage;
     this.stageAt = this.time;

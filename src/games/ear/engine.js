@@ -9,7 +9,7 @@ import { setupCharacterMaterials } from '../../game/character/skinMaterials.js';
 import { center, wall, radius, LENGTH, canalGeometry, canalMaterial, grainTexture, skinTexture, Film, makeDrum, makeHairs, placeHairs, DRUM_S, PLUG_S } from './canal.js';
 import { WaxSet, LOOKS, makeSurprises } from './wax.js';
 import { makeTools } from './tools3d.js';
-import { KINDS, STAGE_INFO } from './cases.js';
+import { KINDS, STAGES, STAGE_INFO } from './cases.js';
 import { rng, clamp, smooth } from './noise.js';
 
 const TAU = Math.PI * 2;
@@ -118,7 +118,6 @@ export class EarEngine {
     } catch {
       this.gl.compile(this.canal, this.camera);
     }
-    const rt = new THREE.WebGLRenderTarget(64, 64);
     const cull = [];
     this.canal.traverse((o) => {
       if (o.frustumCulled) {
@@ -126,13 +125,10 @@ export class EarEngine {
         cull.push(o);
       }
     });
-    this.gl.setRenderTarget(rt);
-    this.gl.render(this.canal, this.camera);
-    this.gl.setRenderTarget(null);
+    // straight to the screen: a side picture would need a second set of shaders, all built at once (seconds)
     this.gl.render(this.canal, this.camera);
     cull.forEach((o) => (o.frustumCulled = true));
     hidden.forEach((o) => (o.visible = false));
-    rt.dispose();
   }
 
   _buildHeadScene() {
@@ -468,6 +464,30 @@ export class EarEngine {
     this.photos.before = this._photo();
     this._setStage('drops');
     this.onEvent('earStart', def);
+  }
+
+  /** Carries on with a visit that was cut off: everything before `stage` is already done. */
+  skipTo(stage, mistakes = 0) {
+    const at = STAGES.indexOf(stage);
+    if (at < 1) return;
+    this.mistakes = mistakes;
+    this.soft = this.softShown = 1;
+    if (at > STAGES.indexOf('loosen')) this.sectors.fill(1);
+    if (at > STAGES.indexOf('pull')) {
+      this.pull = this.pullShown = 1;
+      this.plugGone = true;
+      this.wax.group.visible = false;
+      this.strands.forEach((m) => (m.visible = false));
+    }
+    if (at > STAGES.indexOf('crumbs')) {
+      this.crumbs.forEach((c) => {
+        c.out = 1;
+        c.mesh.visible = false;
+      });
+    }
+    if (at > STAGES.indexOf('rinse')) this.film.fade(0, 0);
+    this.fluff = 0;
+    this._setStage(stage);
   }
 
   _setStage(stage) {

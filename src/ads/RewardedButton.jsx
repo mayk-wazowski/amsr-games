@@ -11,9 +11,12 @@ export default function RewardedButton({ placement, name, label, onReward, class
   const [busy, setBusy] = useState(false);
   const live = useRef(true);
   const [round, setRound] = useState(0);
+  const asked = useRef(false); // the player pressed the button in this round
 
   useEffect(() => {
     live.current = true;
+    asked.current = false;
+    let next = 0;
     if (!h5Ready(placement) || disabled) return undefined;
     prepareRewarded(name || placement, (fn) => live.current && setShow(() => fn)).then(async (viewed) => {
       if (!live.current) return;
@@ -22,13 +25,18 @@ export default function RewardedButton({ placement, name, label, onReward, class
         setBusy(true);
         try {
           await onReward?.();
+        } catch (e) {
+          console.warn('[ads] reward', e); // for example already claimed
         } finally {
           if (live.current) setBusy(false);
         }
       }
+      // the next ad is asked for only once this one is completely over
+      if (live.current && asked.current) next = setTimeout(() => live.current && setRound((r) => r + 1), 1500);
     });
     return () => {
       live.current = false;
+      clearTimeout(next);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [placement, name, disabled, round]);
@@ -41,8 +49,8 @@ export default function RewardedButton({ placement, name, label, onReward, class
       onClick={() => {
         const fn = show;
         setShow(null);
+        asked.current = true;
         fn();
-        setTimeout(() => live.current && setRound((r) => r + 1), 1500);
       }}
     >
       ▶ {label}

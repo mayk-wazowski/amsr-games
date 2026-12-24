@@ -149,7 +149,7 @@ export default function PopGame() {
         // a full-screen ad only fits here, between two sheets
         if (h5Ready('interstitial') && (done + 1) % (ADS.placements.interstitial?.everyRounds || 3) === 0 && performance.now() - lastAd.current > 180000) {
           lastAd.current = performance.now();
-          await showInterstitial('next-sheet');
+          await showInterstitial('next-sheet').catch(() => {}); // the next sheet comes either way
         }
         if (!live || saved.current.at !== next) return;
         lay(next, done + 1);

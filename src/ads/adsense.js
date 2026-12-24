@@ -38,8 +38,15 @@ export function loadAdScript() {
   return loading;
 }
 
+const AD_LIMIT = 180000; // an ad that never reports back is treated as over after this long
+
 /** The games go quiet while a full-screen ad plays (AudioManager and the bubble game listen). */
-const quiet = (on) => window.dispatchEvent(new CustomEvent('asmr-ad', { detail: { on } }));
+let hushed = false;
+const quiet = (on) => {
+  if (on === hushed) return;
+  hushed = on;
+  window.dispatchEvent(new CustomEvent('asmr-ad', { detail: { on } }));
+};
 
 /** A full-screen ad at a natural break. Resolves when it is over (or there was none). */
 export async function showInterstitial(name = 'next-customer') {
@@ -51,20 +58,27 @@ export async function showInterstitial(name = 'next-customer') {
       if (done) return;
       done = true;
       clearTimeout(timer);
+      quiet(false); // whatever Google did or didn't report, the sound comes back
       resolve(v);
     };
     // no answer from Google: carry on. Once an ad has started, wait for it to close.
     timer = setTimeout(() => finish(false), 4000);
-    window.adBreak({
-      type: 'next',
-      name,
-      beforeAd: () => {
-        clearTimeout(timer);
-        quiet(true);
-      },
-      afterAd: () => quiet(false),
-      adBreakDone: (info) => finish(info?.breakStatus === 'viewed'),
-    });
+    try {
+      window.adBreak({
+        type: 'next',
+        name,
+        beforeAd: () => {
+          if (done) return;
+          clearTimeout(timer);
+          timer = setTimeout(() => finish(false), AD_LIMIT);
+          quiet(true);
+        },
+        afterAd: () => quiet(false),
+        adBreakDone: (info) => finish(info?.breakStatus === 'viewed'),
+      });
+    } catch {
+      finish(false);
+    }
   });
 }
 
@@ -76,15 +90,31 @@ export async function prepareRewarded(name, onReady) {
   if (!ADS.gameAds || !(await loadAdScript()) || typeof window.adBreak !== 'function') return false;
   return new Promise((resolve) => {
     let viewed = false;
-    window.adBreak({
-      type: 'reward',
-      name,
-      beforeAd: () => quiet(true),
-      afterAd: () => quiet(false),
-      beforeReward: (showAdFn) => onReady?.(showAdFn),
-      adViewed: () => { viewed = true; },
-      adDismissed: () => { viewed = false; },
-      adBreakDone: () => resolve(viewed),
-    });
+    let done = false;
+    let timer = 0;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      quiet(false);
+      resolve(viewed);
+    };
+    try {
+      window.adBreak({
+        type: 'reward',
+        name,
+        beforeAd: () => quiet(true),
+        afterAd: () => quiet(false),
+        beforeReward: (showAdFn) => onReady?.(() => {
+          timer = setTimeout(finish, AD_LIMIT);
+          showAdFn();
+        }),
+        adViewed: () => { viewed = true; },
+        adDismissed: () => { viewed = false; },
+        adBreakDone: finish,
+      });
+    } catch {
+      finish();
+    }
   });
 }

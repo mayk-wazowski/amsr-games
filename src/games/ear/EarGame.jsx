@@ -14,6 +14,7 @@ import { EarEngine } from './engine.js';
 import { makeVisit, makeEar, trayFor, TOOLS, STAGES, STAGE_INFO, KINDS, SURPRISES } from './cases.js';
 import { LOOKS } from './wax.js';
 import { fx } from './sound.js';
+import { resumeBox } from '../resume.js';
 import '../../styles/variables.css';
 import './ear.css';
 
@@ -22,6 +23,9 @@ const first = (c) => (c.name.startsWith('Grandma') ? c.name : c.name.split(' ')[
 const THANKS = ['Wow, I can hear again!', 'Oh, that feels so much better.', 'It was that big?!', 'Everything sounds so clear now.'];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const DONE_KEY = 'earperfect.done.v1';
+
+const cut = resumeBox('earperfect.visit.v1'); // a visit the phone cut off
+const readCut = () => cut.read((v) => PEOPLE.some((c) => c.id === v.who) && v.ears?.[v.index] && v.ears.every((e) => KINDS[e.kind]) && STAGES.includes(v.stage) && Array.isArray(v.results));
 
 const FOUND_KEY = 'earperfect.found.v1';
 const FIND_ICON = { pearl: '🫧', ladybug: '🐞', star: '⭐', brick: '🧱', cotton: '☁️', ring: '💍', heart: '❤️', duck: '🦆' };
@@ -123,7 +127,8 @@ export default function EarGame() {
   const [screen, setScreen] = useState('loading'); // loading | menu | pick | relax | travel | play | between | results
   const [loaded, setLoaded] = useState(0);
   const [error, setError] = useState(null);
-  const [customer, setCustomer] = useState(() => PEOPLE[Math.floor(Math.random() * 4)] || PEOPLE[0]);
+  const [unfinished, setUnfinished] = useState(readCut);
+  const [customer, setCustomer] = useState(() => PEOPLE.find((c) => c.id === unfinished?.who) || PEOPLE[Math.floor(Math.random() * 4)] || PEOPLE[0]);
   const [faceReady, setFaceReady] = useState(false);
   const [profile, setProfile] = useState(null);
   const [hud, setHud] = useState({ stage: 'drops', progress: 0, tool: 'drops', mistakes: 0 });
@@ -236,8 +241,9 @@ export default function EarGame() {
 
   // ------------------------------------------------------------- visit
   const travel = useCallback(
-    async (index, who) => {
+    async (index, who, from = null) => {
       const def = visit.current.ears[index];
+      visit.current.index = index;
       setEar({ ...def, index });
       setHud({ stage: 'drops', progress: 0, tool: 'drops', mistakes: 0 });
       setScreen('travel');
@@ -245,6 +251,7 @@ export default function EarGame() {
       if (!visit.current) return;
       await wait(60); // let the dark iris close before the ear is built
       eng.current.startEar(def, who, !!visit.current.relax);
+      if (from) eng.current.skipTo(from.stage, from.mistakes);
       fx.play('glove_snap', { volume: 0.5 });
       setScreen('play');
     },
@@ -261,6 +268,7 @@ export default function EarGame() {
       eng.current.showHead();
       await eng.current.showCustomer(who);
       visit.current = { ears: makeVisit(), results: [], startedAt: Date.now(), who };
+      setUnfinished(null);
       setResult(null);
       setDoubled(false);
       setFresh(null);
@@ -272,6 +280,34 @@ export default function EarGame() {
     },
     [customer, travel]
   );
+
+  // carry on with the visit the phone cut off, at the step it was in
+  const carryOn = async () => {
+    const v = unfinished;
+    if (busy.current || !v) return;
+    busy.current = true;
+    fx.play('ui_confirm');
+    const who = PEOPLE.find((c) => c.id === v.who);
+    if (who.id !== customer.id) setCustomer(who);
+    eng.current.happy = false;
+    eng.current.showHead();
+    await eng.current.showCustomer(who);
+    visit.current = { ears: v.ears, results: v.results, startedAt: Date.now() - v.playedMs, who };
+    setUnfinished(null);
+    setResult(null);
+    setDoubled(false);
+    fx.music('music_lofi');
+    fx.ambience('amb_treatment');
+    busy.current = false;
+    travel(v.index, who, v);
+  };
+
+  // Every step is remembered, so nothing is lost but the step itself. Freeplay has nothing to lose.
+  useEffect(() => {
+    const v = visit.current;
+    if (screen !== 'play' || !v || v.relax || !STAGES.includes(hud.stage)) return;
+    cut.save({ who: v.who.id, ears: v.ears, index: v.index, results: v.results, stage: hud.stage, mistakes: hud.mistakes, playedMs: Date.now() - v.startedAt });
+  }, [screen, hud.stage, hud.mistakes, ear]);
 
   // Freeplay: one ear after another, no stars, no coins, nothing to get wrong
   const beginRelax = useCallback(async (watch) => {
@@ -326,6 +362,7 @@ export default function EarGame() {
 
   const finishVisit = useCallback(async () => {
     const v = visit.current;
+    cut.clear();
     const mistakes = v.results.reduce((a, r) => a + r.mistakes, 0);
     const base = { ears: v.results, mistakes, who: v.who };
     setResult({ ...base, saving: true });
@@ -389,6 +426,8 @@ export default function EarGame() {
     if (name === 'earDone' && visit.current) {
       visit.current.results.push(data);
       flash(setBubble, 'bubble', THANKS[Math.floor(Math.random() * THANKS.length)], 2600);
+      const v = visit.current;
+      if (!v.relax && v.index + 1 < v.ears.length) cut.save({ who: v.who.id, ears: v.ears, index: v.index + 1, results: v.results, stage: STAGES[0], mistakes: 0, playedMs: Date.now() - v.startedAt });
       if (!visit.current.relax) fx.react('content', voice);
       timers.current.next = setTimeout(() => {
         if (!visit.current) return;
@@ -400,6 +439,7 @@ export default function EarGame() {
 
   const leave = () => {
     visit.current = null;
+    cut.clear();
     setFresh(null);
     setAuto(false);
     eng.current.setAuto(false);
@@ -430,7 +470,7 @@ export default function EarGame() {
     } catch {
       /* private mode */
     }
-    if (h5Ready('interstitial') && n % (ADS.placements.interstitial?.everyRounds || 3) === 0) await showInterstitial('next-customer');
+    if (h5Ready('interstitial') && n % (ADS.placements.interstitial?.everyRounds || 3) === 0) await showInterstitial('next-customer').catch(() => {});
     begin(PEOPLE[(PEOPLE.findIndex((c) => c.id === customer.id) + 1) % PEOPLE.length]);
   };
 
@@ -528,7 +568,7 @@ export default function EarGame() {
       {lost && (
         <div className="ear-load ear-lost" role="alert">
           <h2>The picture stopped</h2>
-          <p>Your phone or browser paused the 3D graphics. Your saved coins are safe.</p>
+          <p>Your phone or browser paused the 3D graphics. Your saved coins are safe, and you can carry on with this customer.</p>
           <button className="ear-btn main" onClick={() => window.location.reload()}>Reload the game</button>
         </div>
       )}
@@ -567,10 +607,11 @@ export default function EarGame() {
         <main className="ear-menu">
           <h1>Ear <em>Perfect</em></h1>
           <p>Go in with a tiny camera, soften the wax and slowly pull it all out.</p>
-          <button className="ear-btn main" disabled={!faceReady} onClick={() => begin()}>
-            {faceReady ? 'Play' : 'Getting ready…'}
+          <button className="ear-btn main" disabled={!faceReady} onClick={() => (unfinished ? carryOn() : begin())}>
+            {!faceReady ? 'Getting ready…' : unfinished ? 'Carry on' : 'Play'}
           </button>
           <div className="ear-next"><img src={assetUrl(customer.portrait)} alt="" />{first(customer)} is waiting</div>
+          {unfinished && <button className="ear-btn" disabled={!faceReady} onClick={() => begin()}>Start over</button>}
           <button className="ear-btn" onClick={() => { fx.play('ui_click'); setScreen('pick'); }}>Choose a customer</button>
           <button className="ear-btn calm" disabled={!faceReady} onClick={() => { fx.play('ui_click'); setScreen('relax'); }}>Freeplay</button>
           {found.length > 0 && <Finds found={found} />}
@@ -656,7 +697,7 @@ export default function EarGame() {
       {screen === 'between' && visit.current && !visit.current.relax && (
         <main className="ear-card">
           <h2>Left ear is clean</h2>
-          <BeforeAfter {...visit.current.results[0].photos} />
+          {visit.current.results[0].photos && <BeforeAfter {...visit.current.results[0].photos} />}
           <button className="ear-btn main" onClick={() => { fx.play('ui_confirm'); travel(1, customer); }}>Now the right ear</button>
         </main>
       )}
@@ -679,7 +720,7 @@ export default function EarGame() {
               <button key={r.side} className={i === shown ? 'on' : ''} onClick={() => setShown(i)}>{r.side === 'left' ? 'Left ear' : 'Right ear'}</button>
             ))}
           </div>
-          <BeforeAfter key={shown} {...result.ears[shown].photos} />
+          {result.ears[shown].photos && <BeforeAfter key={shown} {...result.ears[shown].photos} />}
           <p className="ear-found">
             {KINDS[result.ears[shown].kind].name}, {result.ears[shown].lengthMm} mm{result.ears[shown].surprise ? `, and ${SURPRISES[result.ears[shown].surprise].name}` : ''}
           </p>

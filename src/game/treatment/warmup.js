@@ -21,9 +21,8 @@ import { sfx } from './sfx.js';
 const GIVE_UP_MS = 20000; // never hold the player back for longer than this
 const nextFrame = () => new Promise((r) => { requestAnimationFrame(() => r()); });
 
-/** One group per tool or effect family, each with every material it can show. */
-async function buildItems(holder, quality) {
-  const items = [];
+/** One group per tool or effect family, each with every material it can show. Fills `items` as it goes. */
+async function buildItems(items, holder, quality, stopped) {
   const add = (o) => { items.push(o); holder.add(o); return o; };
 
   for (const [id, make] of Object.entries({ ...TOOL_MODEL_FACTORY, ...MORE_TOOL_MODELS })) {
@@ -31,6 +30,7 @@ async function buildItems(holder, quality) {
     if (MORE_TOOL_MODELS[id]) await upgradeGhost(id, g);
     setGhostAlpha(g, 0.75);
     await nextFrame();
+    if (stopped()) return;
   }
 
   const sheetGeo = new THREE.PlaneGeometry(1, 1);
@@ -57,7 +57,6 @@ async function buildItems(holder, quality) {
   const cue = new Cue();
   cue.mesh.visible = true;
   dome.add(new THREE.Mesh(domeGeometry(), domeMaterial()), cue.mesh);
-  return items;
 }
 
 function texturesOf(root) {
@@ -80,27 +79,42 @@ export function warmTools({ gl, scene, camera, quality }) {
   const holder = new THREE.Group();
   holder.name = 'ToolWarmup';
   holder.userData.hideInSnapshot = true;
-  let stopped = false;
+  const items = [];
+  let stopped = false; // the scene is going away
+  let late = false; // the round has started without waiting: do nothing more that could slow it down
+  const over = () => stopped || late;
+  /** Every copy, wherever it is at that moment (each one leaves the holder while it waits its turn). */
+  const free = () => {
+    holder.removeFromParent();
+    for (const it of items) {
+      it.removeFromParent();
+      it.traverse((o) => {
+        o.geometry?.dispose?.();
+        (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m?.dispose?.());
+      });
+    }
+  };
 
   const run = async () => {
     performance.mark?.('pp:tools-warm-start');
     sfx.preloadTools();
-    const items = await buildItems(holder, quality);
-    if (stopped) return;
+    await buildItems(items, holder, quality, over);
+    if (over()) return;
     holder.traverse((o) => { o.frustumCulled = false; });
     // 1. start all shaders; the browser builds them in parallel without blocking the page
     const waits = [];
     for (const it of items) {
       waits.push(gl.compileAsync(it, camera, scene));
       await nextFrame();
-      if (stopped) return;
+      if (over()) return;
     }
     // the room too: furniture outside the view would otherwise build when the camera first turns
     waits.push(gl.compileAsync(scene, camera));
     await Promise.all(waits);
+    if (over()) return;
     // 2. textures, one per frame
     for (const t of texturesOf(holder)) {
-      if (stopped) return;
+      if (over()) return;
       if (t.image) { gl.initTexture(t); await nextFrame(); }
     }
     // 3. draw each one once, far too small to see
@@ -108,7 +122,7 @@ export function warmTools({ gl, scene, camera, quality }) {
     items.forEach((o) => o.removeFromParent());
     scene.add(holder);
     for (const it of items) {
-      if (stopped) return;
+      if (over()) return;
       holder.add(it);
       await nextFrame();
       await nextFrame();
@@ -122,21 +136,33 @@ export function warmTools({ gl, scene, camera, quality }) {
     await nextFrame();
     await nextFrame();
     culled.forEach((o) => { o.frustumCulled = true; });
-    items.forEach((o) => holder.add(o)); // keep them, so their shaders stay
     performance.mark?.('pp:tools-warm');
   };
 
-  const giveUp = new Promise((r) => { setTimeout(r, GIVE_UP_MS); });
-  const done = Promise.race([run().catch((e) => console.warn('[warmup] tools will load on first use', e)), giveUp]);
+  // whatever was prepared is kept, out of the scene, so its shaders stay
+  const work = run()
+    .catch((e) => console.warn('[warmup] tools will load on first use', e))
+    .then(() => {
+      if (stopped) return free();
+      holder.removeFromParent();
+      items.forEach((o) => holder.add(o));
+      return undefined;
+    });
+  let timer = 0;
+  const giveUp = new Promise((r) => {
+    timer = setTimeout(() => {
+      late = true;
+      r();
+    }, GIVE_UP_MS);
+  });
+  work.then(() => clearTimeout(timer));
+  const done = Promise.race([work, giveUp]);
   return {
     done,
     dispose() {
       stopped = true;
-      holder.removeFromParent();
-      holder.traverse((o) => {
-        o.geometry?.dispose?.();
-        (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m?.dispose?.());
-      });
+      clearTimeout(timer);
+      free(); // and once more when the work in progress has stopped, for what it was still making
     },
   };
 }

@@ -14,6 +14,7 @@ const CLIPS = {
   toy: ['ui/star_1_01'],
 };
 const MAX_VOICES = 14;
+const LATE = 350; // ms: a sound asked for before it was loaded still plays when it is ready this soon
 
 let ctx = null;
 let out = null;
@@ -21,6 +22,8 @@ let muted = readMuted();
 let voices = [];
 const buffers = {};
 const last = {};
+const waiting = {}; // id -> { at, opts }: asked for while loading, or while the browser was still starting the sound
+let inAd = false;
 
 function readMuted() {
   try {
@@ -45,22 +48,40 @@ function load() {
   out = ctx.createGain();
   out.gain.value = muted ? 0 : 1;
   out.connect(limit);
-  for (const [id, files] of Object.entries(CLIPS)) {
-    buffers[id] = [];
-    files.forEach((f) =>
-      fetch(`${BASE}${f}.mp3`)
-        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
-        .then((b) => ctx.decodeAudioData(b))
-        .then((b) => buffers[id].push(b))
-        .catch(() => {}) // sound is optional
-    );
+  const get = (id, f) =>
+    fetch(`${BASE}${f}.mp3`)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
+      .then((b) => ctx.decodeAudioData(b))
+      .then((b) => {
+        buffers[id].push(b);
+        playWaiting();
+      })
+      .catch(() => {}); // sound is optional
+  // one of each first, the pop itself before all others, then the variations
+  const order = Object.keys(CLIPS);
+  order.forEach((id) => (buffers[id] = []));
+  get('pop', CLIPS.pop[0])
+    .then(() => Promise.all(order.map((id) => (id === 'pop' ? get(id, CLIPS.pop[1]) : get(id, CLIPS[id][0])))))
+    .then(() => order.forEach((id) => CLIPS[id].slice(id === 'pop' ? 2 : 1).forEach((f) => get(id, f))));
+}
+
+function playWaiting() {
+  if (!ctx || ctx.state !== 'running') return;
+  for (const [id, w] of Object.entries(waiting)) {
+    if (!buffers[id]?.length) continue;
+    delete waiting[id];
+    if (performance.now() - w.at < LATE) play(id, w.opts);
   }
 }
 
-function play(id, { rate = 1, volume = 1, pan = 0, jitter = 0.07 } = {}) {
-  if (muted || !ctx || ctx.state !== 'running') return;
+function play(id, opts = {}) {
+  if (muted || !ctx || inAd) return;
+  const { rate = 1, volume = 1, pan = 0, jitter = 0.07 } = opts;
   const clips = buffers[id];
-  if (!clips?.length) return;
+  if (!clips?.length || ctx.state !== 'running') {
+    waiting[id] = { at: performance.now(), opts };
+    return;
+  }
   let i = Math.floor(Math.random() * clips.length);
   if (i === last[id]) i = (i + 1) % clips.length; // never the same pop twice in a row
   last[id] = i;
@@ -87,7 +108,11 @@ function play(id, { rate = 1, volume = 1, pan = 0, jitter = 0.07 } = {}) {
 }
 
 // quiet while a full-screen ad plays
-window.addEventListener('asmr-ad', (e) => (e.detail.on ? sound.pause() : sound.unlock()));
+window.addEventListener('asmr-ad', (e) => {
+  inAd = e.detail.on;
+  if (inAd) sound.pause();
+  else if (ctx) sound.unlock();
+});
 
 export const sound = {
   load,
@@ -95,7 +120,7 @@ export const sound = {
   /** Browsers only allow sound after a touch or key. */
   unlock: () => {
     load();
-    if (ctx && ctx.state !== 'running') return ctx.resume().catch(() => {});
+    if (ctx && !inAd && ctx.state !== 'running') return ctx.resume().then(playWaiting).catch(() => {});
     return Promise.resolve();
   },
   pause: () => ctx?.suspend().catch(() => {}),

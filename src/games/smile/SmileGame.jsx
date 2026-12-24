@@ -16,6 +16,7 @@ import CountPicker, { sumCounts } from '../../components/CountPicker.jsx';
 import { makeVisit, makeFreeplay, randomCounts, FREE_KINDS, FREE_MAX, TOOLS, STAGES, STAGE_INFO, KINDS, SURPRISES } from './cases.js';
 import { LOOKS } from './tartar.js';
 import { fx } from './sound.js';
+import { resumeBox } from '../resume.js';
 import '../../styles/variables.css';
 import '../ear/ear.css';
 import './smile.css';
@@ -41,6 +42,9 @@ const readDone = () => {
     return {};
   }
 };
+
+const cut = resumeBox('smileperfect.visit.v1'); // a visit the phone cut off
+const readCut = () => cut.read((v) => PEOPLE.some((c) => c.id === v.who) && KINDS[v.def?.kind] && STAGES.includes(v.stage));
 
 const FOUND_KEY = 'smileperfect.treasures.v1';
 const FREE_KEY = 'smileperfect.freeplay.v1';
@@ -228,7 +232,8 @@ export default function SmileGame() {
   const [loaded, setLoaded] = useState(0);
   const [error, setError] = useState(null);
   const [lost, setLost] = useState(false); // the phone took the 3D memory back while the page was in the background
-  const [customer, setCustomer] = useState(() => PEOPLE[Math.floor(Math.random() * 4)] || PEOPLE[0]);
+  const [unfinished, setUnfinished] = useState(readCut);
+  const [customer, setCustomer] = useState(() => PEOPLE.find((c) => c.id === unfinished?.who) || PEOPLE[Math.floor(Math.random() * 4)] || PEOPLE[0]);
   const [faceReady, setFaceReady] = useState(false);
   const [profile, setProfile] = useState(null);
   const [hud, setHud] = useState(START);
@@ -335,7 +340,7 @@ export default function SmileGame() {
 
   // ------------------------------------------------------------- visit
   const begin = useCallback(
-    async (who = customer, own = null, watch = false) => {
+    async (who = customer, own = null, watch = false, from = null) => {
       if (busy.current) return;
       busy.current = true;
       fx.play('ui_confirm');
@@ -343,10 +348,12 @@ export default function SmileGame() {
       const e = eng.current;
       e.showHead();
       await e.showCustomer(who);
-      const def = own ? makeFreeplay(own, readFound()) : makeVisit(undefined, lastKind.current, readFound());
+      const def = from ? from.def : own ? makeFreeplay(own, readFound()) : makeVisit(undefined, lastKind.current, readFound());
       lastKind.current = def.kind;
-      const mine = { def, who, startedAt: Date.now() };
+      const mine = { def, who, startedAt: Date.now() - (from?.playedMs || 0), own: !!own };
       visit.current = mine;
+      setUnfinished(null);
+      if (own) cut.clear();
       setFree(!!own);
       setAuto(watch);
       e.setAuto(watch);
@@ -356,7 +363,7 @@ export default function SmileGame() {
       setDoubled(false);
       setBig(null);
       setBubble(null);
-      if (!own) startTreatment(who.id, 'smile').catch(() => {});
+      if (!own && !from) startTreatment(who.id, 'smile').catch(() => {});
       fx.music('music_lofi');
       fx.ambience('amb_treatment');
       busy.current = false;
@@ -368,14 +375,23 @@ export default function SmileGame() {
       await wait(60); // let the dark ring close before the mouth is built
       if (visit.current !== mine) return;
       e.startMouth(def, who);
+      if (from) e.skipTo(from.stage, from.mistakes);
       fx.play('glove_snap', { volume: 0.5 });
       setScreen('play');
     },
     [customer]
   );
 
+  // Every step is remembered, so nothing is lost but the step itself. Freeplay has nothing to lose.
+  useEffect(() => {
+    const v = visit.current;
+    if (screen !== 'play' || !v || v.own || !STAGES.includes(hud.stage)) return;
+    cut.save({ who: v.who.id, def: v.def, stage: hud.stage, mistakes: hud.mistakes, playedMs: Date.now() - v.startedAt });
+  }, [screen, hud.stage, hud.mistakes]);
+
   const finishVisit = useCallback(async (data) => {
     const v = visit.current;
+    cut.clear();
     const base = { ...data, who: v.who };
     setResult({ ...base, saving: !data.free });
     setScreen('results');
@@ -453,6 +469,7 @@ export default function SmileGame() {
     setAuto(false);
     eng.current.setAuto(false);
     visit.current = null;
+    cut.clear();
     clearTimeout(timers.current.next);
     eng.current.showHead();
     fx.music('music_spa');
@@ -479,7 +496,7 @@ export default function SmileGame() {
     } catch {
       /* private mode */
     }
-    if (h5Ready('interstitial') && n % (ADS.placements.interstitial?.everyRounds || 3) === 0) await showInterstitial('next-customer');
+    if (h5Ready('interstitial') && n % (ADS.placements.interstitial?.everyRounds || 3) === 0) await showInterstitial('next-customer').catch(() => {});
     begin(PEOPLE[(PEOPLE.findIndex((c) => c.id === customer.id) + 1) % PEOPLE.length]);
   };
 
@@ -622,8 +639,8 @@ export default function SmileGame() {
       {lost && (
         <div className="ear-load smile-lost" role="alert">
           <h2>Your phone paused the game</h2>
-          <p>It needed the memory for something else. Your coins are safe.</p>
-          <button className="ear-btn main" onClick={() => window.location.reload()}>Start again</button>
+          <p>It needed the memory for something else. Your coins are safe, and you can carry on with this customer.</p>
+          <button className="ear-btn main" onClick={() => window.location.reload()}>Reload the game</button>
         </div>
       )}
 
@@ -653,10 +670,11 @@ export default function SmileGame() {
         <main className="ear-menu smile-menu">
           <Title />
           <p>Crack off the tartar, polish away the stains and make every tooth shine.</p>
-          <button className="ear-btn main" disabled={!faceReady} onClick={() => begin()}>
-            {faceReady ? 'Play' : 'Getting ready…'}
+          <button className="ear-btn main" disabled={!faceReady} onClick={() => (unfinished ? begin(PEOPLE.find((c) => c.id === unfinished.who), null, false, unfinished) : begin())}>
+            {!faceReady ? 'Getting ready…' : unfinished ? 'Carry on' : 'Play'}
           </button>
           <div className="ear-next"><img src={assetUrl(customer.portrait)} alt="" />{first(customer)} is waiting</div>
+          {unfinished && <button className="ear-btn" disabled={!faceReady} onClick={() => begin()}>Start over</button>}
           <div className="smile-pair">
             <button className="ear-btn free" onClick={() => { fx.play('ui_click'); setScreen('freeplay'); }}>Freeplay</button>
             <button className="ear-btn" onClick={() => { fx.play('ui_click'); setScreen('pick'); }}>Customers</button>

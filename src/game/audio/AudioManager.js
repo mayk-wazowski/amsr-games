@@ -184,9 +184,16 @@ class AudioManager {
   _installUnlock() {
     // quiet while a full-screen ad plays
     window.addEventListener('asmr-ad', (e) => {
+      this._inAd = !!e.detail.on;
       if (!this.ctx || !this.unlocked) return;
-      (e.detail.on ? this.ctx.suspend() : this.ctx.resume()).catch(() => {});
+      (this._inAd ? this.ctx.suspend() : this.ctx.resume()).catch(() => {});
     });
+    // Coming back to the page, a phone may refuse to start the sound again until the next touch,
+    // and a phone call can stop it at any time. So every touch checks.
+    const wake = () => {
+      if (this.ctx && this.unlocked && !this._inAd && this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+    };
+    ['pointerdown', 'touchend', 'keydown'].forEach((e) => window.addEventListener(e, wake, { capture: true, passive: true }));
     const events = ['pointerdown', 'touchend', 'keydown', 'click'];
     const handler = () => {
       this.unlock().then((ok) => {
@@ -197,7 +204,7 @@ class AudioManager {
     document.addEventListener('visibilitychange', () => {
       if (!this.ctx || !this.unlocked) return;
       if (document.hidden && this.settings.pauseWhenHidden) this.ctx.suspend().catch(() => {});
-      else if (!document.hidden) this.ctx.resume().catch(() => {});
+      else if (!document.hidden && !this._inAd) this.ctx.resume().catch(() => {});
     });
   }
 
