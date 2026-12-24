@@ -3,18 +3,34 @@ import './stage.css';
 import { CommentIcon, GiantIcon, GiftIcon, LikeIcon, LogoO, SubIcon } from './StageArt.jsx';
 import { onWall } from './chatWall.js';
 
-const EMPTY = { comments: [], thanks: [], likes: 0 };
+const EMPTY = { comments: [], subs: [], likers: [], likes: 0 };
 const ICONS = { like: LikeIcon, sub: SubIcon, gift: GiftIcon };
 
-/** Live comments, and under them the likes with the newest names. The text is already cleaned (chatWall.js). */
-export function Wall({ comments, thanks, likes }) {
+function Names({ list, empty }) {
+  if (!list.length) return <p className="stage-empty">{empty}</p>;
+  return (
+    <ul>
+      {list.map((t) => {
+        const Icon = ICONS[t.what] || LikeIcon;
+        return (
+          <li key={t.id}>
+            <Icon /> <span>{t.name}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Live comments, new subscribers, and the likes. The text is already cleaned (chatWall.js). */
+export function Wall({ comments, subs, likers, likes }) {
   return (
     <>
       <section className="stage-panel stage-comments">
         <h2>Live comments</h2>
         {comments.length ? (
           <ul>
-            {comments.map((c) => (
+            {[...comments].reverse().map((c) => (
               <li key={c.id}>
                 <b>{c.name}</b> {c.text}
               </li>
@@ -24,24 +40,18 @@ export function Wall({ comments, thanks, likes }) {
           <p className="stage-empty">Say hi! Your comment shows up here.</p>
         )}
       </section>
-      <section className="stage-panel stage-thanks">
+      {/* no total here: YouTube names only public subscribers, and never says how many there are */}
+      <section className="stage-panel stage-names stage-subs">
+        <h2>
+          <SubIcon /> New subscribers
+        </h2>
+        <Names list={subs} empty="Type “subbed” after you subscribe to see your name." />
+      </section>
+      <section className="stage-panel stage-names stage-likes">
         <h2>
           <LikeIcon /> {likes > 0 ? `${likes.toLocaleString('en-US')} ${likes === 1 ? 'like' : 'likes'}` : 'Likes'}
         </h2>
-        {thanks.length ? (
-          <ul>
-            {thanks.map((t) => {
-              const Icon = ICONS[t.what] || LikeIcon;
-              return (
-                <li key={t.id}>
-                  <Icon /> <span>{t.name}</span>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="stage-empty">{likes > 0 ? 'Thank you, everyone!' : 'Likes and new subscribers show up here.'}</p>
-        )}
+        <Names list={likers} empty={likes > 0 ? 'Thank you, everyone!' : 'Likes show up here.'} />
       </section>
     </>
   );
@@ -50,7 +60,7 @@ export function Wall({ comments, thanks, likes }) {
 /**
  * The page to stream from a computer (/stream). The Live round sits in the middle in phone shape,
  * which is the part YouTube cuts out for people watching on phones. The sides are for computer viewers,
- * and stay calm so the eyes go to the game: comments and likes on the left, what to do on the right.
+ * and stay calm so the eyes go to the game: comments, subscribers and likes on the left, what to do on the right.
  * The game holds the one link to the chat and passes on what to show here.
  */
 export default function Stage() {
@@ -59,7 +69,7 @@ export default function Stage() {
   useEffect(() => onWall(() => game.current, (w) => setWall({ ...EMPTY, ...w })), []);
   return (
     <main className="stage">
-      <aside className="stage-side" aria-label="Live comments and likes">
+      <aside className="stage-side" aria-label="Live comments, new subscribers and likes">
         <h1>
           <span className="stage-logo" role="img" aria-label="Pore Perfect">
             P<LogoO />re Perfect

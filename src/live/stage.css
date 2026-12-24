@@ -9,22 +9,24 @@
 .stage-logo svg { width: 0.62em; height: 0.62em; margin: 0 0.03em -0.06em; }
 .stage-live { padding: 0.12em 0.5em 0.16em; border-radius: 0.6em; background: #0b2e28; color: #fff; font-size: 0.62em; }
 
-.stage-panel { padding: calc(var(--u) * 4.5) calc(var(--u) * 5); border-radius: calc(var(--u) * 7); background: #f1faf6; overflow: hidden; }
+.stage-panel { padding: calc(var(--u) * 4) calc(var(--u) * 5); border-radius: calc(var(--u) * 7); background: #f1faf6; overflow: hidden; }
 .stage-panel h2 { display: flex; align-items: center; gap: 0.35em; margin: 0; font: 400 max(15px, calc(var(--u) * 6.6))/1.15 'Bagel Fat One', system-ui, sans-serif; }
 .stage-panel ul { list-style: none; margin: 0; padding: 0; }
 .stage-panel li, .stage-empty { font-size: max(13px, calc(var(--u) * 4.7)); font-weight: 650; line-height: 1.28; }
 .stage-panel .stage-empty { margin: 0.5em 0 0; color: #3d665d; }
 .stage-icon { flex: none; width: 1.05em; height: 1.05em; }
 
-.stage-comments { top: 13cqh; height: 56cqh; display: flex; flex-direction: column; }
-/* newest at the bottom; when there is no room the oldest go out at the top */
-.stage-comments ul { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: calc(var(--u) * 2.4); overflow: hidden; margin-top: calc(var(--u) * 2); }
-.stage-comments li { flex: none; overflow-wrap: anywhere; animation: stage-in 0.4s ease-out; }
+.stage-comments { top: 11.5cqh; height: 41cqh; display: flex; flex-direction: column; }
+/* the newest is first and sits at the bottom. A line without room wraps out of sight as a whole, so none is ever cut in half */
+.stage-comments ul { flex: 1; min-height: 0; display: flex; flex-flow: column-reverse wrap; align-content: flex-start; gap: calc(var(--u) * 2.4) 0; overflow: hidden; margin-top: calc(var(--u) * 2); }
+.stage-comments li { flex: none; width: 100%; overflow-wrap: anywhere; animation: stage-in 0.4s ease-out; }
 .stage-comments li b { color: #14735c; font-weight: 850; }
-.stage-thanks { top: 71.5cqh; height: 24.5cqh; }
-.stage-thanks ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--u) * 1.6) calc(var(--u) * 3); margin-top: calc(var(--u) * 2.4); }
-.stage-thanks li { display: flex; align-items: center; gap: 0.35em; min-width: 0; font-weight: 750; animation: stage-in 0.4s ease-out; }
-.stage-thanks li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stage-names { height: 20cqh; }
+.stage-subs { top: 54.5cqh; }
+.stage-likes { top: 76.5cqh; }
+.stage-names ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--u) * 1.6) calc(var(--u) * 3); margin-top: calc(var(--u) * 2.4); }
+.stage-names li { display: flex; align-items: center; gap: 0.35em; min-width: 0; font-weight: 750; animation: stage-in 0.4s ease-out; }
+.stage-names li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @keyframes stage-in { from { opacity: 0; transform: translateY(0.5em); } }
 
 .stage-how .stage-panel { top: 50cqh; transform: translateY(-50%); }
@@ -33,7 +35,7 @@
 .stage-how b { display: block; font: 400 1.25em/1.15 'Bagel Fat One', system-ui, sans-serif; }
 /* a narrow side: the words need the room */
 @container (max-width: 250px) {
-  .stage-thanks ul { grid-template-columns: minmax(0, 1fr); }
+  .stage-names ul { grid-template-columns: minmax(0, 1fr); }
   .stage-live, .stage-how p .stage-icon { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .stage-panel li { animation: none; } }

@@ -1,12 +1,12 @@
-// What the left side of the stream page shows: the newest comments, who liked, subscribed or sent a
-// gift, and how many likes there are. Strangers write all of this and it goes out live, so every word is
+// What the left side of the stream page shows: the newest comments, the newest subscribers, how many
+// likes there are, and who liked or sent a gift. Strangers write all of this and it goes out live, so every word is
 // cleaned here, only a few lines are kept, and they come in one at a time so people can read them.
 import { isRude, nameOnScreen } from './viewerNames.js';
 import { readComment } from './liveQueue.js';
 
 export const WALL_EVERY = 1100; // ms between two new lines
 const COMMENTS = 7; // shown at most
-const THANKS = 6;
+const NAMES = 4; // in each of the two lists of names
 const WAITING = 6; // the newest ones kept while others are being shown
 const LONGEST = 90; // letters in one comment
 const REMEMBER = 5000; // viewers whose like was already counted
@@ -27,6 +27,10 @@ export function commentOnScreen(text) {
   return letters.length > LONGEST ? `${letters.slice(0, LONGEST - 1).join('').trim()}…` : t;
 }
 
+const LISTS = ['comments', 'subs', 'likers'];
+/** "@mia-santos" and "Mia Santos" are one person: typing "subbed" and YouTube's own notice show one name. */
+const sameName = (name) => String(name).toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') || name;
+
 export class ChatWall {
   constructor() {
     this.id = 0;
@@ -36,8 +40,9 @@ export class ChatWall {
   /** A new stream starts empty. */
   clear() {
     this.comments = [];
-    this.thanks = [];
-    this.waiting = { comments: [], thanks: [] };
+    this.subs = []; // subscribers, followers and paid members
+    this.likers = []; // people who liked or sent a gift
+    this.waiting = { comments: [], subs: [], likers: [] };
     this.liked = new Set(); // whose like is in the number
     this.named = 0;
     this.total = {}; // platform -> its own like total
@@ -68,7 +73,7 @@ export class ChatWall {
       }
       return;
     }
-    const thank = (what) => this.wait('thanks', { what, name: evt.name, test, small: what === 'like' });
+    const thank = (what) => this.wait(what === 'sub' ? 'subs' : 'likers', { what, name: evt.name, test, small: what === 'like' });
     if (evt.kind === 'comment') {
       const wants = readComment(evt.text);
       this.wait('comments', { name: evt.name, text: evt.text, test, small: wants.length > 0 });
@@ -84,16 +89,16 @@ export class ChatWall {
       this.named += 1;
       this.changed = true;
       thank('like');
-    } else if (evt.kind === 'follow') thank('sub');
-    else if (evt.kind === 'gift' || evt.kind === 'member') thank('gift');
+    } else if (evt.kind === 'follow' || evt.kind === 'member') thank('sub');
+    else if (evt.kind === 'gift') thank('gift');
   }
 
   /** The first real viewer sweeps the pretend ones away. */
   dropTests() {
-    const real = (x) => !x.test;
-    this.comments = this.comments.filter(real);
-    this.thanks = this.thanks.filter(real);
-    this.waiting = { comments: this.waiting.comments.filter(real), thanks: this.waiting.thanks.filter(real) };
+    for (const k of LISTS) {
+      this[k] = this[k].filter((x) => !x.test);
+      this.waiting[k] = this.waiting[k].filter((x) => !x.test);
+    }
     for (const who of this.liked) {
       if (!who.startsWith('test:')) continue;
       this.liked.delete(who);
@@ -104,7 +109,7 @@ export class ChatWall {
     this.changed = true;
   }
 
-  /** Every WALL_EVERY ms: one waiting comment and one waiting name move onto the screen. Returns what to show, or null when nothing changed. */
+  /** Every WALL_EVERY ms: one waiting comment and one waiting name of each list move onto the screen. Returns what to show, or null when nothing changed. */
   tick() {
     for (let c = this.waiting.comments.shift(); c; c = this.waiting.comments.shift()) {
       const text = commentOnScreen(c.text);
@@ -115,19 +120,22 @@ export class ChatWall {
       this.changed = true;
       break;
     }
-    for (let t = this.waiting.thanks.shift(); t; t = this.waiting.thanks.shift()) {
-      const name = nameOnScreen(t.name);
-      if (name === 'A viewer' || name === 'Someone' || this.thanks.some((x) => x.name === name && x.what === t.what)) continue;
-      this.thanks = [{ id: ++this.id, name, what: t.what, test: t.test }, ...this.thanks].slice(0, THANKS);
-      this.changed = true;
-      break;
+    for (const k of ['subs', 'likers']) {
+      const line = this.waiting[k];
+      for (let t = line.shift(); t; t = line.shift()) {
+        const name = nameOnScreen(t.name);
+        if (name === 'A viewer' || name === 'Someone' || this[k].some((x) => sameName(x.name) === sameName(name) && x.what === t.what)) continue;
+        this[k] = [{ id: ++this.id, name, what: t.what, test: t.test }, ...this[k]].slice(0, NAMES);
+        this.changed = true;
+        break;
+      }
     }
     return this.changed ? this.show() : null;
   }
 
   show() {
     this.changed = false;
-    return { comments: this.comments, thanks: this.thanks, likes: this.likes };
+    return { comments: this.comments, subs: this.subs, likers: this.likers, likes: this.likes };
   }
 }
 

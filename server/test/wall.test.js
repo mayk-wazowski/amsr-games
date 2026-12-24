@@ -49,32 +49,50 @@ test('a like total is a number and never a name; named likes show once', () => {
   w.add({ kind: 'like', counted: true, count: 12, name: 'A YouTube viewer', platform: 'youtube' });
   let out = ticks(w, 5);
   assert.equal(out.likes, 120);
-  assert.deepEqual(out.thanks, []);
+  assert.deepEqual(out.likers, []);
   for (let i = 0; i < 9; i++) w.add({ kind: 'like', name: 'Jun', who: 'u1', platform: 'tiktok' });
   out = ticks(w, 5);
   assert.equal(out.likes, 121);
-  assert.deepEqual(out.thanks.map((t) => [t.name, t.what]), [['Jun', 'like']]);
+  assert.deepEqual(out.likers.map((t) => [t.name, t.what]), [['Jun', 'like']]);
   // typed on YouTube: the name shows, the number stays YouTube's
   w.add(say('liked!', 'Bea'));
   w.add(say('subbed', 'Kim'));
   w.add({ kind: 'like', name: 'fuckface', platform: 'tiktok' });
   out = ticks(w, 9);
   assert.equal(out.likes, 122);
-  assert.deepEqual(out.thanks.map((t) => t.name), ['Kim', 'Bea', 'Jun']);
+  assert.deepEqual(out.likers.map((t) => t.name), ['Bea', 'Jun']);
+  assert.deepEqual(out.subs.map((t) => t.name), ['Kim']);
+});
+
+test('subscribers have their own short list, each person once, and no total', () => {
+  const w = new ChatWall();
+  w.add(say('subbed!', '@mia-santos'));
+  w.add({ kind: 'follow', name: 'Mia Santos', platform: 'youtube' }); // YouTube's own notice, minutes later
+  w.add({ kind: 'gift', name: 'Gia', size: 'big', platform: 'youtube' });
+  w.add({ kind: 'member', name: 'Max', platform: 'youtube' });
+  let out = ticks(w, 5);
+  assert.deepEqual(out.subs.map((t) => t.name), ['Max', '@mia-santos']);
+  assert.deepEqual(out.likers.map((t) => [t.name, t.what]), [['Gia', 'gift']]);
+  for (let i = 0; i < 300; i++) w.add({ kind: 'follow', name: `Sub${i}`, platform: 'youtube' });
+  out = ticks(w, 30);
+  assert.equal(out.subs.length, 4);
+  assert.equal(out.subs[0].name, 'Sub299');
+  assert.deepEqual(Object.keys(out).sort(), ['comments', 'likers', 'likes', 'subs']);
 });
 
 test('real viewers sweep the pretend ones away, and New stream clears everything', () => {
   const w = new ChatWall();
   w.add(say('test hello', 'Fake1', { platform: 'test' }));
   w.add({ kind: 'like', name: 'Fake2', platform: 'test' });
+  w.add({ kind: 'follow', name: 'Fake3', platform: 'test' });
   w.add({ kind: 'likesCounted', platform: 'test', total: 25 });
   assert.equal(ticks(w, 3).likes, 26);
   w.add(say('a real hello', 'Real'));
   const out = ticks(w, 3);
-  assert.deepEqual([out.comments.map((c) => c.name), out.thanks, out.likes], [['Real'], [], 0]);
+  assert.deepEqual([out.comments.map((c) => c.name), out.subs, out.likers, out.likes], [['Real'], [], [], 0]);
   w.clear();
-  const { comments, thanks, likes } = w.tick();
-  assert.deepEqual([comments, thanks, likes], [[], [], 0]);
+  const { comments, subs, likers, likes } = w.tick();
+  assert.deepEqual([comments, subs, likers, likes], [[], [], [], 0]);
 });
 
 test('the feed passes on the like total the live has now', () => {
