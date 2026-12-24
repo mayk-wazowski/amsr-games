@@ -101,6 +101,7 @@ export default function TreatmentScreen() {
   const [speech, setSpeech] = useState(null);
   const [hover, setHover] = useState(null);
   const [counts, setCounts] = useState({ done: 0, total: 0 });
+  const [holes, setHoles] = useState(0); // popped spots still to be cleaned out and closed
   const [leftByType, setLeftByType] = useState({});
   const [faceNames, setFaceNames] = useState({});
   useEffect(() => {
@@ -153,6 +154,7 @@ export default function TreatmentScreen() {
     setAdding(null);
     setWatching(!!customer.watch);
     setCounts({ done: 0, total: plannedTotal });
+    setHoles(0);
     setMistakes(0);
     setElapsed(0);
     cameraApi.setUserLock(false);
@@ -185,6 +187,7 @@ export default function TreatmentScreen() {
     return () => {
       const ms = performance.now() - from;
       stats.current.startedAt += ms;
+      if (stats.current.poppedAt) stats.current.poppedAt += ms;
       layerRef.current?.shiftClock?.(ms);
     };
   }, [stopped]);
@@ -253,7 +256,7 @@ export default function TreatmentScreen() {
     const completed = t.completed ?? s.completed;
     const totalB = t.total ?? (s.total || plannedTotal);
     const mistakesN = Math.max(t.mistakes ?? 0, s.mistakes);
-    const timeMs = performance.now() - s.startedAt;
+    const timeMs = (s.poppedAt || performance.now()) - s.startedAt; // closing the holes doesn't count
     const score = computeScore({ completed, total: totalB, mistakes: mistakesN, timeMs, difficulty: customer.difficulty || 1, sandbox });
     if (typeof t.score === 'number' && completed >= totalB) {
       score.score = Math.round(t.score);
@@ -308,6 +311,7 @@ export default function TreatmentScreen() {
           }
           break;
         case 'casesAdded':
+          stats.current.poppedAt = 0;
           stats.current.total = evt.total;
           {
             const open = (evt.blemishes || []).filter((b) => b.state !== 'done');
@@ -324,6 +328,13 @@ export default function TreatmentScreen() {
           }
           setMore(randomCounts(8));
           setAdding('clear');
+          break;
+        case 'holes':
+          setHoles(evt.left);
+          break;
+        case 'allPopped':
+          stats.current.poppedAt = performance.now();
+          if (!customer?.live && !watchRef.current) toast('All popped! Press the holes to clean them out and close them.', 'info', 3200);
           break;
         case 'progress':
           if (evt.stage === 'treat' && evt.total != null) setCounts({ done: evt.done ?? 0, total: evt.total });
@@ -470,7 +481,8 @@ export default function TreatmentScreen() {
       setRefill(0);
       setMore(randomCounts(8));
       setAdding('clear');
-    } else toast('Your turn. Press on a case to treat it.', 'info', 2200);
+    } else if (!left && holes) toast('Your turn. Press a hole to clean it out and close it.', 'info', 2200);
+    else toast('Your turn. Press on a case to treat it.', 'info', 2200);
   };
 
   // the phone's Back button: close what is open, then pause, then leave
@@ -606,10 +618,10 @@ export default function TreatmentScreen() {
         )}
         <div className="stepper">
           <div className="cases-pill panel">
-            <span className="cases-num">{left}</span>
+            <span className="cases-num">{left || holes}</span>
             <span className="col" style={{ gap: 4, minWidth: 90 }}>
               <span className="tiny" style={{ fontWeight: 700 }}>
-                {left === 1 ? 'case left' : 'cases left'}
+                {left || !holes ? (left === 1 ? 'case left' : 'cases left') : holes === 1 ? 'hole to close' : 'holes to close'}
               </span>
               <span className="progress" style={{ height: 5 }}>
                 <span style={{ width: `${frac * 100}%` }} />
@@ -730,9 +742,9 @@ export default function TreatmentScreen() {
             </div>
           )
         )}
-        {left > 0 && (
-          <button className="btn next-case" onClick={nextCase} title="Go to the next case with the right tool (N)">
-            <Icon name="target" size={18} /> Next case
+        {(left > 0 || holes > 0) && (
+          <button className="btn next-case" onClick={nextCase} title={`Go to the next ${left ? 'case' : 'hole'} with the right tool (N)`}>
+            <Icon name="target" size={18} /> Next {left ? 'case' : 'hole'}
           </button>
         )}
       </div>

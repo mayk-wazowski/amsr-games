@@ -175,10 +175,39 @@ export function guessAreas(mesh) {
 }
 
 /**
+ * The face areas as spots use them. On many heads the chin's own point sits on the edge of the jaw and faces
+ * the floor, so spots around it ended up under the chin. This moves it up onto the front of the chin, and
+ * gives the test that keeps every spot off the underside of the jaw and the neck.
+ */
+export function spotAreas(mesh, areas, scale = 1) {
+  const chin = areas.chin;
+  const nose = areas.nose;
+  if (!chin || !nose) return { areas, reach: () => true };
+  const from = new THREE.Vector3();
+  const back = new THREE.Vector3(0, 0, -1);
+  const step = 0.001 * scale;
+  const top = chin.point.y + (nose.point.y - chin.point.y) * 0.3; // the lips start above this
+  let edge = null; // the lowest skin that still faces the player
+  let front = null;
+  for (let y = chin.point.y - 0.012 * scale; y <= top; y += step) {
+    const hit = castOnto(mesh, from.set(chin.point.x, y, nose.point.z + 0.1 * scale), back, 0.3 * scale);
+    if (!hit?.wn || hit.wn.y < -0.6 || nose.point.z - hit.point.z > 0.05 * scale) { edge = null; front = null; continue; }
+    if (edge === null) edge = y;
+    front = hit;
+    if (y - edge > 0.009 * scale) break;
+  }
+  const floor = edge ?? chin.point.y;
+  return {
+    areas: front ? { ...areas, chin: { point: front.point.clone(), normal: new THREE.Vector3(0, -0.1, 1).normalize() } } : areas,
+    reach: (hit, r = 0) => hit.point.y - r * 0.5 > floor && (hit.wn?.y ?? 0) > -0.6,
+  };
+}
+
+/**
  * Places blemishes for a customer's conditions. Returns [{typeId, areaId, hit}].
  * Every spot is a real raycast hit on the face, scattered inside its area.
  */
-export function placeConditions(mesh, areas, conditions, { scale = 1, rng = Math.random, radiusOf, avoid = [] }) {
+export function placeConditions(mesh, areas, conditions, { scale = 1, rng = Math.random, radiusOf, avoid = [], reach = () => true }) {
   const placed = [];
   // keep cases off the eyes, lips and nostrils
   // (seen from the front: skin at an eye's corner lies further back, which must not count as distance)
@@ -214,7 +243,7 @@ export function placeConditions(mesh, areas, conditions, { scale = 1, rng = Math
         if (!hit || !hit.face) continue;
         const hn = hit.wn ? hit.wn.clone() : n.clone();
         if (hn.dot(n) < 0.45) continue; // too steep: eye sockets, nostrils
-        if (hn.z < -0.1) continue;
+        if (hn.z < -0.1 || !reach(hit, r)) continue;
         const ok = placed.every((p) => p.hit.point.distanceTo(hit.point) > (p.r + r) * 1.35 + 0.0012 * scale);
         if (!ok || !clear(hit.point, r)) continue;
         best = hit;
@@ -237,7 +266,7 @@ export function placeConditions(mesh, areas, conditions, { scale = 1, rng = Math
             u.crossVectors(v, on).normalize();
             tmpO.copy(oa.point).addScaledVector(u, Math.cos(ang) * rad).addScaledVector(v, Math.sin(ang) * rad).addScaledVector(on, 0.05 * scale);
             const hit = castOnto(mesh, tmpO, on.clone().negate(), 0.12 * scale);
-            if (!hit || !hit.face || (hit.wn && hit.wn.dot(on) < 0.45)) continue;
+            if (!hit || !hit.face || (hit.wn && hit.wn.dot(on) < 0.45) || !reach(hit, r)) continue;
             if (placed.every((p) => p.hit.point.distanceTo(hit.point) > (p.r + r) * 1.35 + 0.0012 * scale) && clear(hit.point, r)) best = hit;
           }
           if (best) { placed.push({ typeId: cond.type, areaId: other, hit: best, r }); break; }
@@ -257,7 +286,7 @@ export function placeConditions(mesh, areas, conditions, { scale = 1, rng = Math
           const rad = Math.sqrt(rng()) * os;
           tmpO.copy(oa.point).addScaledVector(u, Math.cos(ang) * rad).addScaledVector(v, Math.sin(ang) * rad).addScaledVector(on, 0.05 * scale);
           const hit = castOnto(mesh, tmpO, on.clone().negate(), 0.12 * scale);
-          if (!hit || !hit.face || (hit.wn && hit.wn.dot(on) < 0.3)) continue;
+          if (!hit || !hit.face || (hit.wn && hit.wn.dot(on) < 0.3) || !reach(hit, r * 0.5)) continue;
           if (placed.every((p) => p.hit.point.distanceTo(hit.point) > (p.r + r) * 1.05) && clear(hit.point, r * 0.5)) {
             best = hit;
             placed.push({ typeId: cond.type, areaId: oid, hit, r });

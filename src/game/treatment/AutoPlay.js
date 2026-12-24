@@ -84,6 +84,9 @@ export class AutoPlay {
     const { ctl } = this;
     while (true) {
       yield* this.wait(0.5);
+      const holes = ctl.holes().length;
+      const spots = ctl.blemishes.some((b) => !b.done);
+      if (holes && (!spots || holes >= 9)) yield* this.care(spots ? 4 : holes);
       const next = ctl.blemishes.some((b) => !b.done) && ctl.nextCase();
       if (!next) continue;
       const b = ctl.blemishes.find((x) => x.id === next.id);
@@ -98,6 +101,26 @@ export class AutoPlay {
         this.release();
         yield* this.wait(0.35);
       }
+    }
+  }
+
+  /** Closes a few holes in a row, with the cleanser one time and the serum the next. */
+  * care(count) {
+    const { ctl } = this;
+    this.serum = !this.serum;
+    const tool = this.serum ? 'serum' : 'cleanser';
+    ctl.setTool(tool);
+    ctl.emit({ type: 'toolSwitch', tool });
+    for (let i = 0; i < count; i++) {
+      const next = ctl.nextHole();
+      if (!next) return;
+      const b = ctl.blemishes.find((x) => x.id === next.id);
+      yield* this.wait(i ? 0.8 : 1.1);
+      if (!b?.open) continue;
+      this.press(b);
+      yield* this.until(() => !b.open, 3.5, (t) => this.circle(b, t, 0.8));
+      yield* this.wait(0.15);
+      this.release();
     }
   }
 

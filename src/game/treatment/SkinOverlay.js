@@ -90,7 +90,20 @@ if (uPPS.w > 0.5) {
       // raised bumps: the 3D dome sits on this soft swelling so its edge melts into the skin
       float k = t == 2 ? 0.55 : 1.25;
       float hk = t == 2 ? 0.75 : (t == 3 ? 0.35 : 0.42);
-      ppH += rw * hk * exp(-d * d * k) * (amt * 0.85 + swell * 0.6 + 0.15 * (1.0 - healed));
+      ppH += rw * hk * exp(-d * d * k) * (amt * 0.85 + swell * 0.6 + 0.1 * (1.0 - amt) * (1.0 - healed));
+      // the hole a pop leaves: a soft pit with a raised pink edge, which narrows as it is treated
+      float open = (1.0 - amt) * ppSS(1.0, 0.7, healed);
+      if (open > 0.01 && d < 1.8) {
+        float R = (t == 2 ? 0.44 : (t == 4 ? 0.42 : 0.56)) * (1.0 - 0.75 * healed);
+        float dh = d + (ppNoise(q * 2.6 + seed * 7.0) - 0.5) * 0.3 * R;
+        float pit = ppSS(R * 1.1, R * 0.45, dh) * open;
+        float lip = (dh - R * 1.3) / (R * 0.42);
+        float rim = exp(-lip * lip) * open;
+        ppCol = mix(ppCol, ppCol * vec3(0.4, 0.23, 0.2), pit * 0.92);
+        ppCol = mix(ppCol, ppCol * vec3(1.06, 0.7, 0.66) + vec3(0.02, 0.0, 0.0), rim * 0.6);
+        ppRough -= 0.3 * pit + 0.1 * rim;
+        ppH += rw * (0.13 * rim - 0.5 * pit);
+      }
       if (t == 4 && amt > 0.01) {
         // ingrown hair seen through the skin: a dark curl beside the bump
         float a = seed * 6.2831;
@@ -107,8 +120,8 @@ if (uPPS.w > 0.5) {
       ppRough -= core * 0.25;
       ppH += rw * 0.18 * exp(-d * d * 2.0) * amt;
       float pit = ppSS(0.95, 0.25, d) * (1.0 - amt) * (1.0 - healed);
-      ppCol *= 1.0 - 0.32 * pit;
-      ppH -= rw * 0.1 * pit;
+      ppCol = mix(ppCol, ppCol * vec3(0.42, 0.27, 0.24), pit * 0.9);
+      ppH -= rw * 0.4 * pit;
     } else if (t == 6) {
       if (d < 1.35) {
         vec2 c = ppCell(vPPRest / (r * 0.2) + seed * 7.0);
@@ -117,7 +130,9 @@ if (uPPS.w > 0.5) {
         float alive = exists * step(1.0 - amt, fract(c.y * 7.31 + seed));
         float dotm = ppSS(0.34, 0.12, c.x);
         ppCol = mix(ppCol, vec3(0.045, 0.034, 0.028), dotm * alive * 0.88);
-        ppCol *= 1.0 - 0.22 * dotm * exists * (1.0 - alive) * (1.0 - healed);
+        float empty = dotm * exists * (1.0 - alive) * (1.0 - healed);
+        ppCol = mix(ppCol, ppCol * vec3(0.46, 0.31, 0.28), empty * 0.85);
+        ppH -= rw * 0.035 * empty;
         ppH += rw * 0.03 * dotm * alive;
         ppRough -= 0.12 * dens * amt;
       }
@@ -157,10 +172,20 @@ if (uPPS.w > 0.5) {
         ppRough += 0.15 * g;
       }
     }
-    // glossy residue left after an extraction, cleared by the cleanser
+    // glossy residue left after an extraction, cleared by the cleanser or serum
     float res = residue * ppSS(1.6, 0.3, d + (ppNoise(q * 3.0 + seed) - 0.5) * 0.4);
     ppCol = mix(ppCol, ppCol * vec3(1.04, 1.0, 0.86), 0.3 * res);
     ppRough -= 0.38 * res;
+    // bits of gunk lying around the hole
+    if (residue > 0.01 && t <= 5 && d < 2.6) {
+      vec2 g = ppCell(q * (t == 5 ? 1.5 : 2.3) + seed * 11.0);
+      float where = ppSS(2.5, 1.0, d) * ppSS(0.35, 0.7, d);
+      float crumb = ppSS(0.36, 0.2, g.x) * step(1.0 - 0.6 * residue * where, g.y);
+      vec3 gunk = t == 5 ? vec3(0.05, 0.036, 0.028) : (t == 3 ? vec3(0.9, 0.86, 0.76) : vec3(0.84, 0.71, 0.4));
+      ppCol = mix(ppCol, gunk * (0.85 + 0.3 * g.y), crumb * 0.95);
+      ppRough -= 0.15 * crumb;
+      ppH += rw * 0.09 * crumb;
+    }
     // hover cue: a faint warm lift, the ring does the rest
     ppCol *= 1.0 + 0.06 * hl * exp(-d * d * 0.35);
   }
@@ -306,7 +331,7 @@ export class SkinOverlay {
     };
     target.customProgramCacheKey = function key() {
       const base = typeof prevKey === 'function' ? prevKey.call(this) : '';
-      return `${base}|pp-overlay-v1`;
+      return `${base}|pp-overlay-v2`;
     };
     target.userData.__ppOverlay = this;
     target.needsUpdate = true;

@@ -121,8 +121,10 @@ class SkinSheet {
     }
   }
 
+  /** Peeled: it drops out of its tool's hands, so the controller moves it until it is gone. */
   flyOff(dir) {
     this.fly = 0;
+    this.ctx.loose.push(this);
     this.flyVel.copy(dir);
   }
 

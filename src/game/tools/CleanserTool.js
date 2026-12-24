@@ -1,4 +1,5 @@
-// Foam cleanser (clean stage). Rub the sponge over the glowing zones: foam
+// Foam cleanser. Held on the hole a pop left, it cleans the gunk out and closes it. It also
+// washes the whole face: Rub the sponge over the glowing zones: foam
 // builds up in the skin shader with real bubbles on top. Once every zone is
 // lathered the foam rinses away on its own, taking the glossy residue and some
 // of the redness with it.
@@ -23,8 +24,9 @@ export class CleanserTool {
 
   down() {
     const { ctx } = this;
-    if (this.done || this.rinsing >= 0) return false;
-    if (!ctx.hit) return false;
+    if (!ctx.hit || this.rinsing >= 0) return false;
+    this.onHole = !!ctx.holeAt(ctx.hit.point);
+    if (this.done && !this.onHole) return false;
     this.active = true;
     this.lastPos.copy(ctx.hit.point);
     ctx.sfx.play('pump', { volume: 0.5, gap: 400 });
@@ -51,7 +53,9 @@ export class CleanserTool {
       this.speed = this.speed * 0.75 + (travel / Math.max(dt, 1e-3)) * 0.25;
       this.lastPos.copy(p);
       const move = THREE.MathUtils.clamp(this.speed / (0.05 * ctx.scale), 0.15, 1);
-      ctx.addBlob('foam', ctx.hit, dt * 1.6 * move * ctx.upgrade('cleanser').speed, 0.011 * ctx.scale, 0.019 * ctx.scale);
+      if (this.onHole && ctx.holeAt(p, 1.4)) ctx.addBlob('foam', ctx.hit, dt * 1.4, 0.0055 * ctx.scale, 0.009 * ctx.scale); // a dab
+      else if (!this.done) ctx.addBlob('foam', ctx.hit, dt * 1.6 * move * ctx.upgrade('cleanser').speed, 0.011 * ctx.scale, 0.019 * ctx.scale);
+      ctx.careAt(p, dt, 'foam');
       this.trail += travel;
       while (this.trail > 0.003 * ctx.scale) {
         this.trail -= 0.003 * ctx.scale;
@@ -65,9 +69,11 @@ export class CleanserTool {
       for (const b of ctx.blemishes) {
         if (b.residue > 0 && b.pos.distanceTo(p) < 0.014 * ctx.scale) b.residue = Math.max(0, b.residue - dt * 1.2);
       }
-      const cov = ctx.coverage('foam');
-      ctx.stageProgress('clean', cov);
-      if (cov >= 1) this.rinse();
+      if (!this.done) {
+        const cov = ctx.coverage('foam');
+        ctx.stageProgress('clean', cov);
+        if (cov >= 1) this.rinse();
+      }
     }
     if (parts) {
       this.wobble += dt * (this.active ? 14 : 2);
@@ -99,6 +105,7 @@ export class CleanserTool {
           b.residue = 0;
           if (b.done) b.redness *= 0.5;
         }
+        ctx.closeAllHoles();
         ctx.sfx.play('sparkle', { volume: 0.5, gap: 200 });
         for (const z of ctx.zones) ctx.fx.sparkle(z.pos, z.normal, 6, z.r);
         ctx.react('happy', 'So fresh!');

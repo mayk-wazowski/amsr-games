@@ -104,6 +104,9 @@ export function sampleSkinColor(mesh, hit, out = new THREE.Color()) {
   return out;
 }
 
+// A pop leaves an open hole with bits of gunk around it. It stays until the cleanser or serum closes it.
+const HOLES = new Set(['whitehead', 'juicyPimple', 'giantPimple', 'deepBump', 'milia', 'ingrownHair', 'inflamedSpot', 'blackhead', 'cloggedPore', 'noseCongestion']);
+
 let _uid = 0;
 
 export class Blemish {
@@ -133,6 +136,7 @@ export class Blemish {
     this.press = 0;
     this.residue = 0;
     this.healed = 0;
+    this.selfHeal = 0; // how fast it closes with nobody treating it (per second)
     this.highlight = 0;
     this.emerge = 0;
     this.popT = -1;
@@ -171,6 +175,24 @@ export class Blemish {
     return this.state === 'done';
   }
 
+  /** Popped, and its hole is still open. */
+  get open() {
+    return this.state === 'done' && this.healed < 1 && HOLES.has(this.typeId);
+  }
+
+  /** The cleanser or serum on the hole: the gunk comes off first, then the hole closes. True when it just closed. */
+  care(dt) {
+    if (!this.open) return false;
+    this.residue = Math.max(0, this.residue - dt * 2.4);
+    if (this.residue < 0.35) this.healed = Math.min(1, this.healed + dt * 1.15);
+    return this.healed >= 1;
+  }
+
+  /** 0..1 while it is being treated. */
+  get cared() {
+    return (1 - this.residue) * 0.3 + this.healed * 0.7;
+  }
+
   /** Tangent pull direction in world space for the current pose. */
   updatePullDir(camera) {
     // tangent frame aligned with the screen so the eight angles read as up/down/left/right
@@ -183,11 +205,15 @@ export class Blemish {
   update(dt, time) {
     this.anchor.world(this.pos, this.normal);
     if (this.grow < 1) this.grow = Math.min(1, this.grow + dt * 1.6);
-    // healing after it is treated
+    // it calms down after the pop, and only fully once the hole is closed
     if (this.state === 'done') {
       this.popT += dt;
       this.redness += (this.def.redness * 0.35 * (1 - this.healed) - this.redness) * Math.min(1, dt * 0.8);
-      this.healed = Math.min(1, this.healed + dt * 0.05);
+      if (!HOLES.has(this.typeId)) this.healed = Math.min(1, this.healed + dt * 0.05);
+      else if (this.selfHeal) {
+        this.residue = Math.max(0, this.residue - dt * this.selfHeal);
+        this.healed = Math.min(1, this.healed + dt * this.selfHeal);
+      }
     }
     this.press += ((this.state === 'working' ? this.pressTarget || 0 : 0) - this.press) * Math.min(1, dt * 12);
     if (this.dome) {
@@ -196,10 +222,10 @@ export class Blemish {
       let h = this.domeH;
       let rx = 1;
       if (this.state === 'done') {
-        const k = Math.min(1, Math.max(0, this.popT) / 0.45);
-        const ease = 1 - (1 - k) ** 3;
-        h *= THREE.MathUtils.lerp(1, 0.12, ease) * (1 - this.healed * 0.6);
-        rx = THREE.MathUtils.lerp(1, 0.85, ease);
+        // it sinks away and shows the hole
+        const k = Math.min(1, Math.max(0, this.popT) / 0.28);
+        h *= (1 - k) ** 2;
+        rx = 1 - 0.45 * k;
         u.uHeadAmt.value = Math.max(0, u.uHeadAmt.value - dt * 4);
         u.uRedAmt.value = Math.min(1, this.redness * 1.2);
       } else {

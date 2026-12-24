@@ -35,7 +35,7 @@ const KIND = {
   noseCongestion: 'cluster', cloggedPore: 'cluster', congestedZone: 'patch', oilyPatch: 'patch', dryFlake: 'patch',
   makeupResidue: 'patch', dirtPatch: 'patch', blackhead: 'spot', milia: 'spot',
 };
-const ROOM = { forehead: 11, nose: 4.4, leftCheek: 9, rightCheek: 9, chin: 9 };
+const ROOM = { forehead: 11, nose: 4.4, leftCheek: 9, rightCheek: 9, chin: 5 };
 const PATCHES = ['oilyPatch', 'dryFlake', 'makeupResidue', 'dirtPatch'];
 
 function mulberry32(a) {
