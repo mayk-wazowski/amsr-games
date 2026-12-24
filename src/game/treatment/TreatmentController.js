@@ -309,7 +309,8 @@ export class TreatmentController {
 
   /** How many more cases fit on the face right now. */
   roomForMore() {
-    return MAX_BLEMISHES - this.blemishes.filter((b) => !b.done).length;
+    // Live keeps a few places free, or a busy chat would push the holes off the face at once
+    return MAX_BLEMISHES - (this.customer?.live ? 6 : 0) - this.blemishes.filter((b) => !b.done).length;
   }
 
   /** Freeplay: puts more cases on the face mid-round. Finished ones are taken off to make room. */
@@ -711,7 +712,7 @@ export class TreatmentController {
     this.stageProgress('treat', this.treatProgress(), true);
     this.holesChanged();
     if (left) {
-      if (this.holesLeft === 3) this.hint('That leaves a hole! Press it to clean it out and close it.', 'hole-tip');
+      if (this.holesLeft === 3 && !this.auto && !this.customer?.live) this.hint('That leaves a hole! Press it to clean it out and close it.', 'hole-tip');
     } else if (this.holesLeft) {
       // the round goes on until the holes are closed (or the player presses Finish)
       this.waitHoles = true;
