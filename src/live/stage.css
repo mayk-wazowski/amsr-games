@@ -29,7 +29,8 @@
 .stage-names li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @keyframes stage-in { from { opacity: 0; transform: translateY(0.5em); } }
 
-.stage-how .stage-panel { top: 50cqh; transform: translateY(-50%); }
+/* at the bottom: the plain space above it is for the streamer's camera, put over the page in OBS */
+.stage-how .stage-panel { bottom: 3.5cqh; }
 .stage-how p { display: flex; align-items: center; gap: calc(var(--u) * 3.5); margin: calc(var(--u) * 4.5) 0 0; font-size: max(13px, calc(var(--u) * 4.9)); font-weight: 650; line-height: 1.25; }
 .stage-how p .stage-icon { width: calc(var(--u) * 9); height: calc(var(--u) * 9); }
 .stage-how b { display: block; font: 400 1.25em/1.15 'Bagel Fat One', system-ui, sans-serif; }

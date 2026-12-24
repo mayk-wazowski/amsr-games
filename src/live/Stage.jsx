@@ -61,6 +61,7 @@ export function Wall({ comments, subs, likers, likes }) {
  * The page to stream from a computer (/stream). The Live round sits in the middle in phone shape,
  * which is the part YouTube cuts out for people watching on phones. The sides are for computer viewers,
  * and stay calm so the eyes go to the game: comments, subscribers and likes on the left, what to do on the right.
+ * The space above "Pop with us" stays plain, for a camera put over the page in OBS.
  * The game holds the one link to the chat and passes on what to show here.
  */
 export default function Stage() {
