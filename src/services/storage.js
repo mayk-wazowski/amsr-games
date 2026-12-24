@@ -12,33 +12,52 @@ const ls = (() => {
   }
 })();
 
+/**
+ * The same three calls as localStorage, but they never throw. When a write doesn't fit (storage full
+ * or blocked) the value is kept in memory for this visit, and reads return that newer one.
+ */
+export const safeStorage = {
+  getItem(key) {
+    if (mem.has(key)) return mem.get(key);
+    try {
+      return ls ? ls.getItem(key) : null;
+    } catch {
+      return null;
+    }
+  },
+  /** Returns false when it could only be kept in memory. */
+  setItem(key, raw) {
+    try {
+      if (!ls) throw new Error('no storage');
+      ls.setItem(key, raw);
+      mem.delete(key);
+      return true;
+    } catch {
+      mem.set(key, String(raw));
+      return false;
+    }
+  },
+  removeItem(key) {
+    mem.delete(key);
+    try {
+      ls?.removeItem(key);
+    } catch {
+      /* ignore */
+    }
+  },
+};
+
 export function readJson(key, fallback = null) {
   try {
-    const raw = ls ? ls.getItem(key) : mem.get(key);
+    const raw = safeStorage.getItem(key);
     return raw == null ? fallback : JSON.parse(raw);
   } catch {
     return fallback;
   }
 }
 
-export function writeJson(key, value) {
-  const raw = JSON.stringify(value);
-  try {
-    if (ls) ls.setItem(key, raw);
-    else mem.set(key, raw);
-  } catch {
-    mem.set(key, raw); // storage full or blocked: keep it for this visit at least
-  }
-}
-
-export function remove(key) {
-  try {
-    if (ls) ls.removeItem(key);
-  } catch {
-    /* ignore */
-  }
-  mem.delete(key);
-}
+export const writeJson = (key, value) => safeStorage.setItem(key, JSON.stringify(value));
+export const remove = (key) => safeStorage.removeItem(key);
 
 const slug = (u) => String(u || '').toLowerCase().replace(/[^a-z0-9_]/g, '');
 export const KEYS = {

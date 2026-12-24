@@ -5,3 +5,4 @@ server/data/*.db
 *.log
 .wrangler
 .needs-build
+.made-from

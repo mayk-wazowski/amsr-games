@@ -36,10 +36,12 @@ const plain = (html) => String(html || '').replace(/<[^>]*>/g, ' ').replace(/&\w
 export function readMessage(m) {
   if (!m || typeof m !== 'object' || !m.chatname) return null;
   const event = typeof m.event === 'string' ? m.event.toLowerCase() : m.event ? 'other' : '';
-  const base = { name: plain(m.chatname), platform: String(m.type || '').replace(/^youtube.*/, 'youtube'), who: String(m.userid || m.meta?.channelId || m.chatname), id: m.id ?? m.meta?.messageId ?? null };
+  const base = { name: plain(m.chatname), platform: String(m.type || '').replace(/^youtube.*/, 'youtube'), who: String(m.userid || m.meta?.channelId || ''), id: m.id ?? m.meta?.messageId ?? null };
   if (event === 'liked' || event === 'like') return { ...base, kind: 'like' };
   if (event === 'followed' || event === 'new_follower') return { ...base, kind: 'follow' };
-  if (['subscribe', 'sponsorship', 'giftpurchase'].includes(event)) return { ...base, kind: 'member' };
+  // on YouTube subscribing is free, so it counts as a follow; paid members come as "sponsorship"
+  if (event === 'subscribe') return base.platform === 'youtube' ? { ...base, kind: 'follow' } : { ...base, kind: 'member', sub: true };
+  if (['sponsorship', 'giftpurchase'].includes(event)) return { ...base, kind: 'member' };
   if (m.hasDonation || event === 'gift') {
     const usd = Number(m.donoValue);
     const dollars = Number.isFinite(usd) && m.donoValue !== '' && m.donoValue != null ? usd : guessDollars(m.hasDonation);
@@ -69,17 +71,20 @@ function guessDollars(label) {
   return /^\s*(US)?\$|usd/i.test(t) ? n : 0;
 }
 
+const QUIET = 120000; // after this long without a word the link is checked
+
 /**
- * Stays connected until the returned function is called.
+ * Stays connected until the returned function is called. Its newStream() starts the like totals over.
  * onState: 'connecting' | 'on' | 'retry'
  */
 export function listenToChat(session, onEvent, onState) {
-  let ws = null;
+  let ws = null; // the link we listen to
+  let spare = null; // a second one, being opened to check on a silent link
   let timer = 0;
   let tries = 0;
   let stopped = false;
   let heard = Date.now();
-  let quiet = false; // reconnecting a link that went silent, without telling the screen
+  let patience = QUIET;
   const gifts = new Map(); // a TikTok gift combo repeats its message with a growing count
 
   const totals = new Map(); // the most likes seen on each YouTube live
@@ -90,17 +95,16 @@ export function listenToChat(session, onEvent, onState) {
       const m = JSON.parse(raw);
       // several new YouTube subscribers can come as one message
       if (m?.event === 'new_follower' && Array.isArray(m.meta?.subscribers) && m.meta.subscribers.length > 1) {
-        for (const s of m.meta.subscribers.slice(0, 20)) {
+        for (const s of m.meta.subscribers) {
           const name = typeof s === 'string' ? s : s?.title || s?.name || s?.chatname;
           if (name) onEvent({ kind: 'follow', name: plain(name), who: s?.channelId, platform: 'youtube' });
         }
         return;
       }
-      const had = totals.size;
       const fresh = newLikes(m, totals);
-      if (totals.size > had) onEvent({ kind: 'likesCounted', platform: 'youtube' });
+      if (totals.size && m?.event === 'likes_update') onEvent({ kind: 'likesCounted', platform: 'youtube' });
       // `counted`: these come from a total that already counts each account once
-      for (let i = 0; i < Math.min(fresh, 50); i++) onEvent({ kind: 'like', name: 'A YouTube viewer', platform: 'youtube', counted: true });
+      if (fresh) onEvent({ kind: 'like', name: 'A YouTube viewer', platform: 'youtube', counted: true, count: fresh });
       evt = readMessage(m);
     } catch {
       return;
@@ -115,50 +119,84 @@ export function listenToChat(session, onEvent, onState) {
     }
     onEvent(evt);
   };
+  const connect = () => new WebSocket(`wss://io.socialstream.ninja/join/${session}/4`);
+  const drop = (link) => {
+    if (!link) return;
+    link.onopen = link.onmessage = link.onclose = null;
+    link.close();
+  };
+  const listen = (link) => {
+    ws = link;
+    heard = Date.now();
+    link.onmessage = (e) => {
+      heard = Date.now();
+      patience = QUIET;
+      take(e.data);
+    };
+    link.onclose = again;
+  };
   const open = () => {
-    if (!quiet) onState(tries ? 'retry' : 'connecting');
+    onState(tries ? 'retry' : 'connecting');
+    let link;
     try {
-      ws = new WebSocket(`wss://io.socialstream.ninja/join/${session}/4`);
+      link = connect();
     } catch {
       again();
       return;
     }
-    ws.onopen = () => {
+    listen(link);
+    link.onopen = () => {
       tries = 0;
-      quiet = false;
       heard = Date.now();
       onState('on');
     };
-    ws.onmessage = (e) => {
-      heard = Date.now();
-      take(e.data);
-    };
-    ws.onclose = again;
   };
   const again = () => {
     if (stopped) return;
+    drop(spare);
+    spare = null;
     tries += 1;
-    if (!quiet || tries > 1) {
-      quiet = false;
-      onState('retry');
-    }
+    onState('retry');
     clearTimeout(timer);
     timer = setTimeout(open, Math.min(20000, 1500 * tries));
   };
-  // A link can stall and still look open. After 2 minutes with nothing from it, open it again quietly.
+  // A link can stall and still look open, and a calm chat looks just the same. So when nothing came for a
+  // while, a second link is opened beside it and takes over once it works: a healthy link loses no message.
+  // The calmer the chat, the longer until the next check.
   const watch = setInterval(() => {
-    if (stopped || !ws || ws.readyState !== 1 || Date.now() - heard < 120000) return;
-    quiet = true;
-    ws.close();
+    if (stopped || !ws || ws.readyState !== 1 || Date.now() - heard < patience) return;
+    if (spare) {
+      // the second one didn't open in time: the connection itself is down
+      const old = ws;
+      drop(old);
+      again();
+      return;
+    }
+    try {
+      spare = connect();
+    } catch {
+      return;
+    }
+    const link = spare;
+    link.onopen = () => {
+      const old = ws;
+      spare = null;
+      listen(link);
+      drop(old);
+      patience = Math.min(600000, patience * 2);
+    };
+    link.onclose = () => {
+      if (spare === link) spare = null;
+    };
   }, 15000);
   open();
-  return () => {
+  const stop = () => {
     stopped = true;
     clearInterval(watch);
     clearTimeout(timer);
-    if (ws) {
-      ws.onclose = null;
-      ws.close();
-    }
+    drop(spare);
+    drop(ws);
   };
+  stop.newStream = () => totals.clear();
+  return stop;
 }

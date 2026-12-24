@@ -10,13 +10,20 @@ if ! command -v npm >/dev/null; then
   open "https://nodejs.org/en/download"
   stop "Node.js is missing. Install it from the page that just opened, then double-click Start Live again."
 fi
-if [ ! -d node_modules ] || [ -f .needs-build ]; then
+# A short fingerprint of files, so a changed game is always prepared again before it opens.
+mark() { find "$@" -type f ! -name .DS_Store -exec cksum {} + 2>/dev/null | sort | cksum; }
+
+LOCK=$(mark package-lock.json)
+if [ ! -d node_modules ] || [ -f .needs-build ] || [ "$(cat node_modules/.made-from 2>/dev/null)" != "$LOCK" ]; then
   echo "New version: getting the game ready. This can take a few minutes..."
   npm ci --no-audit --no-fund || stop "That didn't work. Check your internet and try again."
+  echo "$LOCK" > node_modules/.made-from
 fi
-if [ ! -d dist ] || [ -f .needs-build ]; then
+GAME=$(mark src public index.html vite.config.js package-lock.json)
+if [ ! -f dist/index.html ] || [ -f .needs-build ] || [ "$(cat .made-from 2>/dev/null)" != "$GAME" ]; then
   echo "Preparing the game..."
   npm run build >/tmp/asmr-live-build.log 2>&1 || stop "The game could not be prepared. Send a photo of /tmp/asmr-live-build.log to Claude."
+  echo "$GAME" > .made-from
   rm -f .needs-build
 fi
 

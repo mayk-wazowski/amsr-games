@@ -5,7 +5,8 @@ import { cameraApi } from '../game/scene/cameraApi.js';
 import { sfx } from '../app/modules.js';
 import { Modal } from '../components/common.jsx';
 import { cleanSession, listenToChat, savedSession, saveSession } from './chatFeed.js';
-import { BONUS_TURN, LiveQueue, WAITS, spotFor } from './liveQueue.js';
+import { BONUS_TURN, Inbox, LiveQueue, WAITS, spotFor } from './liveQueue.js';
+import { safeStorage } from '../services/storage.js';
 import './live.css';
 
 const STEP = 450; // ms between two new spots
@@ -81,7 +82,7 @@ function LinkChat({ session, state, onLink, onClose }) {
 /** Everything the Live round adds to the screen: viewers' names, the waiting line and the test buttons. */
 export default function LiveLayer({ running, tucked }) {
   const queue = useRef(null);
-  if (!queue.current) queue.current = new LiveQueue(window.localStorage);
+  if (!queue.current) queue.current = new LiveQueue(safeStorage);
   const [line, setLine] = useState(0); // spots waiting
   const [news, setNews] = useState([]);
   const [session, setSession] = useState(savedSession);
@@ -89,7 +90,7 @@ export default function LiveLayer({ running, tucked }) {
   const [linking, setLinking] = useState(false);
   const [testing, setTesting] = useState(!session);
   const [wait, setWait] = useState(() => {
-    const saved = Number(localStorage.getItem('poreperfect.live.wait'));
+    const saved = Number(safeStorage.getItem('poreperfect.live.wait'));
     return WAITS.includes(saved) ? saved : 30;
   });
   queue.current.wait = wait * 1000;
@@ -122,7 +123,7 @@ export default function LiveLayer({ running, tucked }) {
   }, []);
 
   const [apps, setApps] = useState(['youtube']); // which on-screen lines to show
-  const send = useCallback((evt) => {
+  const take = useCallback((evt) => {
     if (HOW_TO[evt.platform]) setApps((l) => (l.includes(evt.platform) ? l : [...l, evt.platform]));
     if (evt.kind === 'likesCounted') {
       queue.current.likesCounted.add(evt.platform);
@@ -137,6 +138,13 @@ export default function LiveLayer({ running, tucked }) {
     if (l.news.length > 40) l.news.splice(Math.max(0, l.news.findIndex((x) => !x.big)), 1);
     refresh();
   }, [refresh]);
+  // everything goes through here, a few at a time
+  const inbox = useRef(null);
+  inbox.current ||= new Inbox((evt) => inbox.current.take(evt));
+  inbox.current.take = take;
+  useEffect(() => () => inbox.current.clear(), []);
+  const send = useCallback((evt) => inbox.current.add(evt), []);
+  const feed = useRef(null); // the link to the real chat
 
   // test: the same viewer likes and follows twice, and only the first of each counts
   const sameViewer = () => {
@@ -151,11 +159,15 @@ export default function LiveLayer({ running, tucked }) {
   };
   const nextWait = () => {
     const w = WAITS[(WAITS.indexOf(wait) + 1) % WAITS.length];
-    localStorage.setItem('poreperfect.live.wait', w);
+    safeStorage.setItem('poreperfect.live.wait', String(w));
     setWait(w);
   };
   const newStream = () => {
+    inbox.current.clear();
+    feed.current?.newStream();
     queue.current.newStream();
+    clearTimeout(later.current.timer);
+    later.current = { timer: 0, news: [] };
     setNews([]);
     refresh();
     toast('New stream: everyone can like and follow again.', 'info', 2600);
@@ -173,7 +185,15 @@ export default function LiveLayer({ running, tucked }) {
   }, []);
 
   // the real chat
-  useEffect(() => (session ? listenToChat(session, send, setChat) : undefined), [session, send]);
+  useEffect(() => {
+    if (!session) return undefined;
+    const stop = listenToChat(session, send, setChat);
+    feed.current = stop;
+    return () => {
+      feed.current = null;
+      stop();
+    };
+  }, [session, send]);
 
   // one new spot at a time, whenever there is room
   useEffect(() => {
@@ -217,23 +237,27 @@ export default function LiveLayer({ running, tucked }) {
     const box = tags.current;
     const els = new Map();
     let raf = 0;
-    const draw = () => {
+    let last = 0;
+    const draw = (now = 0) => {
       raf = requestAnimationFrame(draw);
+      if (now - last < 30) return; // 30 times a second is plenty for a label
+      last = now;
       const seen = new Set();
       for (const t of layerRef.current?.controller?.nameTags?.() || []) {
-        let el = els.get(t.id);
-        if (!el) {
-          el = document.createElement('span');
+        if (!els.has(t.id)) {
+          const el = document.createElement('span');
           el.className = `live-tag ${t.giant ? 'giant' : ''}`;
           el.textContent = t.by;
           box.append(el);
-          els.set(t.id, el);
+          els.set(t.id, { el });
         }
         seen.add(t.id);
-        el.style.transform = `translate(${t.x}px, ${t.y}px) translate(-50%, -100%)`;
-        el.style.opacity = t.show ? 1 : 0;
+        const tag = els.get(t.id);
+        if (tag.x !== t.x || tag.y !== t.y) tag.el.style.transform = `translate(${t.x}px, ${t.y}px) translate(-50%, -100%)`;
+        if (tag.show !== t.show) tag.el.style.opacity = t.show ? 1 : 0;
+        Object.assign(tag, { x: t.x, y: t.y, show: t.show });
       }
-      for (const [id, el] of els) {
+      for (const [id, { el }] of els) {
         if (seen.has(id)) continue;
         el.remove();
         els.delete(id);
@@ -242,7 +266,7 @@ export default function LiveLayer({ running, tucked }) {
     draw();
     return () => {
       cancelAnimationFrame(raf);
-      els.forEach((el) => el.remove());
+      els.forEach(({ el }) => el.remove());
     };
   }, []);
 
