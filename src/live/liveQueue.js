@@ -16,7 +16,8 @@ export const LIVE_RULES = {
 };
 export const WAITS = [15, 30, 60]; // seconds a viewer waits between two comment turns; the streamer picks one
 export const BONUS_TURN = 5; // every 5th comment turn is a giant pimple, for viewers who stay
-const COMMENT_LINE = 30; // comments waiting at most; gifts and follows are never dropped
+const COMMENT_LINE = 30; // comments waiting at most
+const PAID_LINE = 60; // spots from gifts, follows and members waiting at most; past it the viewer is still thanked
 const LIKE_LINE = 200; // likes waiting at most
 const MAX_GIANTS = 3;
 const USED_KEY = 'poreperfect.live.used';
@@ -143,7 +144,8 @@ export class LiveQueue {
       give = LIVE_RULES.member;
       said = 'joined: a giant one and a cluster!';
     } else return null;
-    for (const [type, n] of Object.entries(give)) for (let i = 0; i < n; i++) this.items.push({ type, by: name, kind: evt.kind, free: evt.kind === 'comment' || evt.kind === 'like' });
+    let room = evt.kind === 'comment' || evt.kind === 'like' ? Infinity : PAID_LINE - this.items.filter((i) => !i.free).length;
+    for (const [type, n] of Object.entries(give)) for (let i = 0; i < n && room > 0; i++, room--) this.items.push({ type, by: name, kind: evt.kind, free: evt.kind === 'comment' || evt.kind === 'like' });
     return { name, said, big: !!give.giantPimple };
   }
 

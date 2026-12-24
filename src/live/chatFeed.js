@@ -78,6 +78,8 @@ export function listenToChat(session, onEvent, onState) {
   let timer = 0;
   let tries = 0;
   let stopped = false;
+  let heard = Date.now();
+  let quiet = false; // reconnecting a link that went silent, without telling the screen
   const gifts = new Map(); // a TikTok gift combo repeats its message with a growing count
 
   const totals = new Map(); // the most likes seen on each YouTube live
@@ -114,7 +116,7 @@ export function listenToChat(session, onEvent, onState) {
     onEvent(evt);
   };
   const open = () => {
-    onState(tries ? 'retry' : 'connecting');
+    if (!quiet) onState(tries ? 'retry' : 'connecting');
     try {
       ws = new WebSocket(`wss://io.socialstream.ninja/join/${session}/4`);
     } catch {
@@ -123,21 +125,36 @@ export function listenToChat(session, onEvent, onState) {
     }
     ws.onopen = () => {
       tries = 0;
+      quiet = false;
+      heard = Date.now();
       onState('on');
     };
-    ws.onmessage = (e) => take(e.data);
+    ws.onmessage = (e) => {
+      heard = Date.now();
+      take(e.data);
+    };
     ws.onclose = again;
   };
   const again = () => {
     if (stopped) return;
     tries += 1;
-    onState('retry');
+    if (!quiet || tries > 1) {
+      quiet = false;
+      onState('retry');
+    }
     clearTimeout(timer);
     timer = setTimeout(open, Math.min(20000, 1500 * tries));
   };
+  // A link can stall and still look open. After 2 minutes with nothing from it, open it again quietly.
+  const watch = setInterval(() => {
+    if (stopped || !ws || ws.readyState !== 1 || Date.now() - heard < 120000) return;
+    quiet = true;
+    ws.close();
+  }, 15000);
   open();
   return () => {
     stopped = true;
+    clearInterval(watch);
     clearTimeout(timer);
     if (ws) {
       ws.onclose = null;
