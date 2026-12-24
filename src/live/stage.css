@@ -1,10 +1,28 @@
-.stage { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) min(100vw, 56.25vh) minmax(0, 1fr); background: #8fe8cd; color: #0b2e28; font-family: 'Nunito Variable', system-ui, sans-serif; overflow: hidden; }
+/* Everything on the sides is sized with --u (about a hundredth of a side's width), so it looks the same in any window. */
+.stage { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) min(100vw, 56.25vh) minmax(0, 1fr); color: #0b2e28; font-family: 'Nunito Variable', system-ui, sans-serif; overflow: hidden; background-color: #8ee8cd; background-image: radial-gradient(circle, #a3efd9 26%, rgba(163, 239, 217, 0) 27%); background-size: 9vh 9vh; }
 /* named place: on a tall screen the sides are gone, and the game must not slide into their empty column */
-.stage-game { grid-area: 1 / 2; width: 100%; height: 100%; border: 0; background: #12332e; }
-.stage-side { display: flex; flex-direction: column; padding: 4vh 2vw; gap: 2.4vh; overflow: hidden; }
-.stage h1, .stage h2 { margin: 0; font: 400 clamp(20px, 3.3vw, 64px)/1.1 'Bagel Fat One', system-ui, sans-serif; }
-.stage h1 span { display: inline-block; padding: 0 0.4em 0.06em; border-radius: 0.5em; background: #ffb8a3; }
-.stage-how { justify-content: center; }
-.stage-how p { margin: 0; padding: 1.8vh 1.3vw; border-radius: 1.4vw; background: #f1faf6; font-size: clamp(13px, 1.65vw, 32px); font-weight: 700; line-height: 1.3; }
-.stage-how b { display: block; font: 400 1.25em/1.2 'Bagel Fat One', system-ui, sans-serif; }
-@media (max-aspect-ratio: 1/1) { .stage { grid-template-columns: 0 1fr 0; } .stage-side { display: none; } }
+.stage-game { grid-area: 1 / 2; position: relative; z-index: 1; box-sizing: border-box; width: 100%; height: 100%; border: 0; background: #12332e; box-shadow: 0 0 0 0.9vh #f1faf6; }
+.stage-side { container-type: size; position: relative; overflow: hidden; }
+.stage-side > * { --u: min(1cqw, 0.62cqh); position: absolute; left: 0; right: 0; margin: 0 auto; box-sizing: border-box; }
+
+.stage h1, .stage h2 { font: 400 max(20px, calc(var(--u) * 12.5))/1 'Bagel Fat One', system-ui, sans-serif; text-align: center; white-space: nowrap; }
+.stage h1 { top: 4.5cqh; }
+.stage h1 span { display: inline-block; }
+.stage-logo svg { width: 0.62em; height: 0.62em; margin: 0 0.03em -0.06em; }
+.stage h1 .stage-live { margin-top: 0.24em; padding: 0.08em 0.5em 0.14em; border-radius: 0.5em; background: #ff8f86; box-shadow: 0 0.1em 0 #d9605c; font-size: 0.82em; }
+.stage-customer { top: 27cqh; width: min(92cqw, 52cqh); height: 52cqh; }
+.stage-side > .stage-counter { bottom: 0; width: 100%; height: min(43cqw, 22cqh); overflow: visible; }
+
+.stage-how h2 { top: 5.5cqh; }
+.stage-how p { display: grid; grid-template-columns: calc(var(--u) * 17) minmax(0, 1fr); align-items: center; gap: calc(var(--u) * 3); width: min(calc(100cqw - var(--u) * 8), calc(var(--u) * 96)); height: 18cqh; padding: 0 calc(var(--u) * 4); border-radius: calc(var(--u) * 7); font-size: max(13px, calc(var(--u) * 5.3)); font-weight: 800; line-height: 1.2; }
+.stage-how p > svg { width: 100%; }
+.stage-how b { display: block; font: 400 1.45em/1.1 'Bagel Fat One', system-ui, sans-serif; }
+.stage-how .sky { top: 16cqh; background: #a9dcff; box-shadow: 0 0.9cqh 0 #6fb2e0; }
+.stage-how .peach { top: 36.5cqh; background: #ffb99f; box-shadow: 0 0.9cqh 0 #dd8468; }
+.stage-how .gold { top: 57cqh; background: #ffd76e; box-shadow: 0 0.9cqh 0 #d0a236; }
+/* a narrow side: the words need the room */
+@container (max-width: 250px) {
+  .stage-how p { grid-template-columns: minmax(0, 1fr); text-align: center; }
+  .stage-how p > svg { display: none; }
+}
+@media (max-aspect-ratio: 1/1) { .stage { grid-template-columns: 0 1fr 0; } .stage-side { display: none; } .stage-game { box-shadow: none; } }
