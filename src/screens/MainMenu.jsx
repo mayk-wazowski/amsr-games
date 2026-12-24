@@ -9,6 +9,7 @@ import { CUSTOMERS, progress } from '../app/modules.js';
 import { CASES_BY_DIFFICULTY } from '../game/data/customers.js';
 import { startLive } from '../live/startLive.js';
 import { nextCampaignCustomer } from './customerLogic.js';
+import { SITE } from '../hub/site.js';
 
 export default function MainMenu() {
   const profile = useGame((s) => s.profile);
@@ -111,7 +112,7 @@ export default function MainMenu() {
           </button>
           <button className="icon-tile" onClick={() => go('profile')} aria-label="Profile">
             <Icon name="trophy" size={22} />
-            <span>{name ? 'Profile' : 'Sign in'}</span>
+            <span>{name || !SITE.accounts ? 'Profile' : 'Sign in'}</span>
           </button>
           <button className="icon-tile" onClick={() => go('settings')} aria-label="Settings">
             <Icon name="settings" size={22} />

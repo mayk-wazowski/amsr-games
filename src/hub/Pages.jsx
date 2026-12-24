@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { HubShell } from './Hub.jsx';
 import { SITE } from './site.js';
+import { GAMES } from './games.js';
 import { CREDITS } from '../app/credits.js';
 import './hub.css';
 
@@ -88,9 +89,12 @@ export function About() {
         right in your browser with no download.
       </p>
       <h2>The games</h2>
-      <p>
-        <b>Pore Perfect</b> is a 3D skincare clinic: pop pimples, peel pore strips, paint clay masks and reveal the glow. More games are on the way.
-      </p>
+      {GAMES.filter((g) => g.status === 'live').map((g) => (
+        <p key={g.id}>
+          <b>{g.title}</b>: {g.tagline}
+        </p>
+      ))}
+      <p>More games are on the way.</p>
       <h2>A note on Pore Perfect</h2>
       <p>Pore Perfect is a fictional, cosmetic game. It is not medical advice. For real skin concerns, talk to a dermatologist.</p>
       <h2>Credits</h2>

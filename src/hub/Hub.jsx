@@ -42,7 +42,7 @@ export function HubShell({ children }) {
         <nav className="hub-nav">
           <a href="/">Games</a>
           <a href="/about">About</a>
-          <AccountChip />
+          {SITE.accounts && <AccountChip />}
         </nav>
       </header>
       {children}
@@ -132,7 +132,9 @@ export default function Hub() {
               want it to be, and everything runs in your browser on a phone, tablet or computer. Headphones make the sounds even better.
             </p>
             <p>
-              Your progress saves on this device. Create a free account to keep it across devices and show up on the weekly leaderboard.
+              {SITE.accounts
+                ? 'Your progress saves on this device. Create a free account to keep it across devices and show up on the weekly leaderboard.'
+                : 'Your progress saves on this device, so you can pick up right where you left off.'}
             </p>
           </section>
           <AdSlot placement="hubBottom" className="ad-spaced" />

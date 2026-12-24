@@ -4,6 +4,7 @@ import { TopBar, Modal, Segmented, Stars } from '../components/common.jsx';
 import { useGame, go, toast, refreshProfile, refreshSession, gameStore } from '../app/gameStore.js';
 import AdSlot from '../ads/AdSlot.jsx';
 import { auth, progress, CUSTOMERS, sfx } from '../app/modules.js';
+import { SITE } from '../hub/site.js';
 
 function Field({ label, children, error, hint }) {
   return (
@@ -383,7 +384,7 @@ function Leaderboard() {
         />
       </div>
       {data === undefined && <span className="muted small">Loading…</span>}
-      {data === null && <span className="muted small">Sign in with the account server running to see the leaderboard.</span>}
+      {data === null && <span className="muted small">{SITE.accounts ? 'Sign in with the account server running to see the leaderboard.' : 'Leaderboards are coming soon.'}</span>}
       {data?.entries?.length === 0 && <span className="muted small">No scores yet this week. Be the first!</span>}
       {data?.entries?.map((e) => (
         <div key={`${e.rank}-${e.username}`} className="breakdown-row" style={e.me ? { color: 'var(--mint)', fontWeight: 700 } : undefined}>
@@ -425,7 +426,7 @@ export default function ProfileScreen() {
         <AdSlot placement="profile" className="ad-spaced" />
         <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', alignItems: 'start' }}>
           <div className="col" style={{ gap: 14 }}>
-            {session ? <AccountPanel session={session} profile={profile} /> : <AuthForms online={online} />}
+            {session ? <AccountPanel session={session} profile={profile} /> : SITE.accounts ? <AuthForms online={online} /> : null}
             <div className="panel pad col" style={{ gap: 10 }}>
               <h3>Your clinic</h3>
               <div className="grid small" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
