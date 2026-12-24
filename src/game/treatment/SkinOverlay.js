@@ -180,8 +180,8 @@ if (uPPS.w > 0.5) {
     if (residue > 0.01 && t <= 5 && d < 2.6) {
       vec2 g = ppCell(q * (t == 5 ? 1.5 : 2.3) + seed * 11.0);
       float where = ppSS(2.4, 0.9, d) * ppSS(0.35, 0.7, d);
-      float big = 0.2 + 0.26 * fract(g.y * 17.0 + seed);
-      float crumb = ppSS(big, big * 0.5, g.x) * step(1.0 - 0.6 * residue * where, g.y);
+      float big = 0.26 + 0.28 * fract(g.y * 17.0 + seed);
+      float crumb = ppSS(big, big * 0.5, g.x) * step(1.0 - 0.7 * residue * where, g.y);
       vec3 gunk = t == 5 ? vec3(0.05, 0.036, 0.028) : (t == 3 ? vec3(0.9, 0.86, 0.76) : vec3(0.82, 0.66, 0.32));
       ppCol = mix(ppCol, gunk * (0.85 + 0.3 * g.y), crumb * 0.95);
       ppRough -= 0.15 * crumb;
