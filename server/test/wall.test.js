@@ -1,0 +1,91 @@
+// The comments and names beside the game on the stream page (src/live/chatWall.js).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ChatWall, commentOnScreen } from '../../src/live/chatWall.js';
+import { listenToChat, readMessage } from '../../src/live/chatFeed.js';
+
+const say = (text, name = 'Mia', extra = {}) => ({ kind: 'comment', name, text, platform: 'youtube', ...extra });
+const ticks = (w, n) => {
+  let last = null;
+  for (let i = 0; i < n; i++) last = w.tick() || last;
+  return last || w.show();
+};
+
+test('links, phone numbers and rude words stay off the screen, ordinary comments stay on', () => {
+  for (const t of ['go to https://x.example', 'www.free-coins.example', 'win at bit.ly/abc', 'visit mysite.com now', 'mysite dot com', 'mail me a@b.co', 'call 0917 123 4567', 'what the fuck', 'f.u.c.k this', 'sh1t', 'putangina', '', '   ', '...', '\u200b\u202e']) {
+    assert.equal(commentOnScreen(t), '', t);
+  }
+  for (const t of ['hello from Cebu!', 'pimple', '10/10 so good', 'Ang ganda!', '3.5 stars...wow', 'こんにちは', '😂😂', 'Mr. Smith is here', 'I love it. Come back soon', 'it is 2026 already']) {
+    assert.equal(commentOnScreen(t), t, t);
+  }
+});
+
+test('long and odd comments are cut to a short plain line', () => {
+  const long = commentOnScreen('so relaxing '.repeat(50));
+  assert.ok([...long].length <= 90 && long.endsWith('…'));
+  assert.equal(commentOnScreen('wooooooooooooooow'), 'wooooow');
+  assert.equal(commentOnScreen('a\n\nb\u202e c'), 'a b c');
+  // tags are gone and signs readable, and it is still only text
+  assert.equal(readMessage({ chatname: 'M', chatmessage: 'don&#39;t <img src=x onerror=1> stop &lt;3' }).text.replace(/\s+/g, ' '), "don't stop <3");
+});
+
+test('a rush keeps short lists, brings in one line at a time and prefers real sentences', () => {
+  const w = new ChatWall();
+  for (let i = 0; i < 3; i++) w.add(say(`nice pop number ${i}`, `Talker${i}`));
+  for (let i = 0; i < 5000; i++) w.add(say('pimple', `Fan${i}`));
+  assert.equal(w.waiting.comments.length, 6);
+  assert.equal(w.tick().comments.length, 1);
+  const { comments } = ticks(w, 50);
+  assert.ok(comments.length <= 7);
+  for (let i = 0; i < 3; i++) assert.ok(comments.some((c) => c.text === `nice pop number ${i}`));
+  assert.equal(w.tick(), null, 'nothing new, nothing sent');
+  for (let i = 0; i < 20; i++) { w.add(say('hello', 'Same Person')); w.tick(); }
+  assert.equal(w.comments.filter((c) => c.name === 'Same Person').length, 1);
+});
+
+test('a like total is a number and never a name; named likes show once', () => {
+  const w = new ChatWall();
+  w.add({ kind: 'likesCounted', platform: 'youtube', total: 120 });
+  w.add({ kind: 'like', counted: true, count: 12, name: 'A YouTube viewer', platform: 'youtube' });
+  let out = ticks(w, 5);
+  assert.equal(out.likes, 120);
+  assert.deepEqual(out.thanks, []);
+  for (let i = 0; i < 9; i++) w.add({ kind: 'like', name: 'Jun', who: 'u1', platform: 'tiktok' });
+  out = ticks(w, 5);
+  assert.equal(out.likes, 121);
+  assert.deepEqual(out.thanks.map((t) => [t.name, t.what]), [['Jun', 'like']]);
+  // typed on YouTube: the name shows, the number stays YouTube's
+  w.add(say('liked!', 'Bea'));
+  w.add(say('subbed', 'Kim'));
+  w.add({ kind: 'like', name: 'fuckface', platform: 'tiktok' });
+  out = ticks(w, 9);
+  assert.equal(out.likes, 122);
+  assert.deepEqual(out.thanks.map((t) => t.name), ['Kim', 'Bea', 'Jun']);
+});
+
+test('real viewers sweep the pretend ones away, and New stream clears everything', () => {
+  const w = new ChatWall();
+  w.add(say('test hello', 'Fake1', { platform: 'test' }));
+  w.add({ kind: 'like', name: 'Fake2', platform: 'test' });
+  w.add({ kind: 'likesCounted', platform: 'test', total: 25 });
+  assert.equal(ticks(w, 3).likes, 26);
+  w.add(say('a real hello', 'Real'));
+  const out = ticks(w, 3);
+  assert.deepEqual([out.comments.map((c) => c.name), out.thanks, out.likes], [['Real'], [], 0]);
+  w.clear();
+  const { comments, thanks, likes } = w.tick();
+  assert.deepEqual([comments, thanks, likes], [[], [], 0]);
+});
+
+test('the feed passes on the like total the live has now', () => {
+  let link;
+  const real = globalThis.WebSocket;
+  globalThis.WebSocket = class { constructor() { link = this; } close() {} };
+  const got = [];
+  const stop = listenToChat('abc', (e) => got.push(e), () => {});
+  for (const meta of [40, 43, 42]) link.onmessage({ data: JSON.stringify({ event: 'likes_update', type: 'youtube', videoid: 'v', chatname: '', meta }) });
+  stop();
+  globalThis.WebSocket = real;
+  assert.deepEqual(got.filter((e) => e.kind === 'likesCounted').map((e) => e.total), [40, 43, 42]);
+  assert.deepEqual(got.filter((e) => e.kind === 'like').map((e) => e.count), [3]);
+});

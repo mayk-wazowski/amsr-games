@@ -8,16 +8,24 @@ import { cleanSession, listenToChat, savedSession, saveSession } from './chatFee
 import { BONUS_TURN, Inbox, LiveQueue, WAITS, spotFor } from './liveQueue.js';
 import { safeStorage } from '../services/storage.js';
 import { ON_STAGE } from './onStage.js';
+import { ChatWall, WALL_EVERY, sendWall } from './chatWall.js';
 import './live.css';
 
 const STEP = 450; // ms between two new spots
 const SHOW = 2600; // ms a viewer's message stays up
 
+// the comments and names on the left of the streaming page; kept while the player goes in and out of a round
+const wall = new ChatWall();
+
 const FAKE_NAMES = ['Mia', 'Jun', 'Carlo', 'Bea', 'Nico', 'Trish', 'Paolo', 'Kim', 'Ella', 'Migs', 'Aya', 'Ramon'];
 const any = (list) => list[Math.floor(Math.random() * list.length)];
 const fakeName = () => `${any(FAKE_NAMES)}${Math.floor(Math.random() * 900) + 100}`;
+const HELLOS = ['hello from Cebu!', 'that one was so satisfying', 'do the nose next', 'first time here, hi!', 'the sound is so good', 'who else is watching at 2 am', 'pop the big one please', 'so relaxing'];
 const TESTS = [
+  { label: 'Say hello', make: () => [{ kind: 'comment', text: any(HELLOS) }] },
   { label: 'Like', make: () => [{ kind: 'like' }] },
+  // YouTube gives only a number, no names
+  { label: '+25 likes', make: () => [{ kind: 'likesCounted', total: (wall.total.test || 0) + 25 }] },
   { label: 'Subscribe', make: () => [{ kind: 'follow' }] },
   { label: 'Say “subbed”', make: () => [{ kind: 'comment', text: 'subbed' }] },
   { label: 'Say “pimple”', make: () => [{ kind: 'comment', text: 'pimple' }] },
@@ -125,8 +133,9 @@ export default function LiveLayer({ running, tucked }) {
   const [apps, setApps] = useState(['youtube']); // which on-screen lines to show
   const take = useCallback((evt) => {
     if (HOW_TO[evt.platform]) setApps((l) => (l.includes(evt.platform) ? l : [...l, evt.platform]));
+    if (ON_STAGE) wall.add(evt);
     if (evt.kind === 'likesCounted') {
-      queue.current.likesCounted.add(evt.platform);
+      if (evt.platform !== 'test') queue.current.likesCounted.add(evt.platform);
       return;
     }
     const said = queue.current.push(evt, evt.at);
@@ -166,6 +175,7 @@ export default function LiveLayer({ running, tucked }) {
     inbox.current.clear();
     feed.current?.newStream();
     queue.current.newStream();
+    wall.clear();
     clearTimeout(later.current.timer);
     later.current = { timer: 0, news: [] };
     setNews([]);
@@ -182,6 +192,13 @@ export default function LiveLayer({ running, tucked }) {
     const pages = [window, window.parent !== window && window.parent].filter(Boolean);
     pages.forEach((w) => w.addEventListener('keydown', key));
     return () => pages.forEach((w) => w.removeEventListener('keydown', key));
+  }, []);
+
+  useEffect(() => {
+    if (!ON_STAGE) return undefined;
+    sendWall(wall.show());
+    const id = setInterval(() => sendWall(wall.tick()), WALL_EVERY);
+    return () => clearInterval(id);
   }, []);
 
   // the real chat

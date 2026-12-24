@@ -10,7 +10,9 @@ You need [Node.js](https://nodejs.org) 22.13 or newer.
 
 ### Streaming it (Mac)
 
-Double-click `Start Live.command`. It opens `/stream`: the Live round in phone shape in the middle, with free space on the left for a camera. The first start after an update takes a few minutes, because it prepares the changed game first.
+Double-click `Start Live.command`. It opens `/stream`: the Live round in phone shape in the middle, live comments and likes on the left, and what to do on the right. The first start after an update takes a few minutes, because it prepares the changed game first.
+
+The left side shows the newest comments, the number of likes, and who liked, subscribed or sent a gift. YouTube gives only the number of likes, so there a name shows when someone types “liked”. Comments with links, phone numbers or rude words stay off the screen, but no filter catches everything, so block words in YouTube Studio too. The rules are in `src/live/chatWall.js`. The test buttons fill it with pretend viewers, and the first real one clears them.
 
 Update the copy you stream from the day before, never on the day itself, and try it once with a test chat.
 

@@ -30,7 +30,15 @@ export function saveSession(id) {
   }
 }
 
-const plain = (html) => String(html || '').replace(/<[^>]*>/g, ' ').replace(/&\w+;/g, ' ');
+const SIGNS = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+/** Text without tags. "don&#39;t" reads "don't". What comes out is only ever shown as text, never as HTML. */
+const plain = (html) =>
+  String(html || '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&(?:#(\d{1,6})|#x([\da-f]{1,5})|(\w+));/gi, (_, dec, hex, name) => {
+      const code = dec ? Number(dec) : hex ? parseInt(hex, 16) : 0;
+      return code ? (code <= 0x10ffff ? String.fromCodePoint(code) : ' ') : SIGNS[String(name).toLowerCase()] || ' ';
+    });
 
 /** One message from the app as a Live event, or null when it means nothing to the game. */
 export function readMessage(m) {
@@ -88,6 +96,7 @@ export function listenToChat(session, onEvent, onState) {
   const gifts = new Map(); // a TikTok gift combo repeats its message with a growing count
 
   const totals = new Map(); // the most likes seen on each YouTube live
+  const shown = new Map(); // the likes each one has now
 
   const take = (raw) => {
     let evt = null;
@@ -102,7 +111,11 @@ export function listenToChat(session, onEvent, onState) {
         return;
       }
       const fresh = newLikes(m, totals);
-      if (totals.size && m?.event === 'likes_update') onEvent({ kind: 'likesCounted', platform: 'youtube' });
+      if (totals.size && m?.event === 'likes_update') {
+        const video = String(m.videoid || m.sourceName || '');
+        if (totals.has(video) && Number.isInteger(Number(m.meta)) && Number(m.meta) >= 0) shown.set(video, Number(m.meta));
+        onEvent({ kind: 'likesCounted', platform: 'youtube', total: [...shown.values()].reduce((a, b) => a + b, 0) });
+      }
       // `counted`: these come from a total that already counts each account once
       if (fresh) onEvent({ kind: 'like', name: 'A YouTube viewer', platform: 'youtube', counted: true, count: fresh });
       evt = readMessage(m);
@@ -197,6 +210,9 @@ export function listenToChat(session, onEvent, onState) {
     drop(spare);
     drop(ws);
   };
-  stop.newStream = () => totals.clear();
+  stop.newStream = () => {
+    totals.clear();
+    shown.clear();
+  };
   return stop;
 }

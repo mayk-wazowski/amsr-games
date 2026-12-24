@@ -1,32 +1,81 @@
+import { useEffect, useRef, useState } from 'react';
 import './stage.css';
-import { CommentIcon, Counter, Customer, GiantIcon, LikeIcon, LogoO } from './StageArt.jsx';
+import { CommentIcon, GiantIcon, GiftIcon, LikeIcon, LogoO, SubIcon } from './StageArt.jsx';
+import { onWall } from './chatWall.js';
+
+const EMPTY = { comments: [], thanks: [], likes: 0 };
+const ICONS = { like: LikeIcon, sub: SubIcon, gift: GiftIcon };
+
+/** Live comments, and under them the likes with the newest names. The text is already cleaned (chatWall.js). */
+export function Wall({ comments, thanks, likes }) {
+  return (
+    <>
+      <section className="stage-panel stage-comments">
+        <h2>Live comments</h2>
+        {comments.length ? (
+          <ul>
+            {comments.map((c) => (
+              <li key={c.id}>
+                <b>{c.name}</b> {c.text}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="stage-empty">Say hi! Your comment shows up here.</p>
+        )}
+      </section>
+      <section className="stage-panel stage-thanks">
+        <h2>
+          <LikeIcon /> {likes > 0 ? `${likes.toLocaleString('en-US')} ${likes === 1 ? 'like' : 'likes'}` : 'Likes'}
+        </h2>
+        {thanks.length ? (
+          <ul>
+            {thanks.map((t) => {
+              const Icon = ICONS[t.what] || LikeIcon;
+              return (
+                <li key={t.id}>
+                  <Icon /> <span>{t.name}</span>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="stage-empty">{likes > 0 ? 'Thank you, everyone!' : 'Likes and new subscribers show up here.'}</p>
+        )}
+      </section>
+    </>
+  );
+}
 
 /**
  * The page to stream from a computer (/stream). The Live round sits in the middle in phone shape,
- * which is the part YouTube cuts out for people watching on phones. The sides are for computer viewers.
- * A camera can go over the drawing on the left: the name above it and the counter below stay free.
+ * which is the part YouTube cuts out for people watching on phones. The sides are for computer viewers,
+ * and stay calm so the eyes go to the game: comments and likes on the left, what to do on the right.
+ * The game holds the one link to the chat and passes on what to show here.
  */
 export default function Stage() {
+  const game = useRef(null);
+  const [wall, setWall] = useState(EMPTY);
+  useEffect(() => onWall(() => game.current, (w) => setWall({ ...EMPTY, ...w })), []);
   return (
     <main className="stage">
-      <aside className="stage-side" aria-label="Pore Perfect Live, with space for the camera">
+      <aside className="stage-side" aria-label="Live comments and likes">
         <h1>
           <span className="stage-logo" role="img" aria-label="Pore Perfect">
             P<LogoO />re Perfect
           </span>
-          <br />
           <span className="stage-live">Live</span>
         </h1>
-        <Customer />
-        <Counter side="left" />
+        <Wall {...wall} />
       </aside>
-      <iframe className="stage-game" title="Pore Perfect Live" src="/pore-perfect?screen=live&stage=1" allow="autoplay; fullscreen" />
+      <iframe ref={game} className="stage-game" title="Pore Perfect Live" src="/pore-perfect?screen=live&stage=1" allow="autoplay; fullscreen" />
       <aside className="stage-side stage-how">
-        <h2>Pop with us!</h2>
-        <p className="sky"><CommentIcon /><span><b>Comment</b> “pimple” or “blackhead”</span></p>
-        <p className="peach"><LikeIcon /><span><b>Like</b> for a pimple</span></p>
-        <p className="gold"><GiantIcon /><span><b>Subscribe</b> and type “subbed” for a giant one</span></p>
-        <Counter side="right" />
+        <section className="stage-panel">
+          <h2>Pop with us!</h2>
+          <p><CommentIcon /><span><b>Comment</b> “pimple” or “blackhead”</span></p>
+          <p><LikeIcon /><span><b>Like</b> for a pimple</span></p>
+          <p><GiantIcon /><span><b>Subscribe</b> and type “subbed” for a giant one</span></p>
+        </section>
       </aside>
     </main>
   );
