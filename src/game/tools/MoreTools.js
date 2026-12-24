@@ -198,6 +198,7 @@ export class SwabsTool {
 
   up() {
     this.held = false;
+    this.ctx.sfx.unfollow('holdLoop');
     const b = this.t;
     if (b && !b.done) { b.state = 'active'; b.pressTarget = 0; }
   }
@@ -216,6 +217,7 @@ export class SwabsTool {
     if (parts) for (const s of parts.swabs) s.position.x = s.userData.side * (0.0075 - 0.0042 * this.squeeze);
     if (!b) return;
     if (b.done) { this.t = null; return; }
+    if (this.held) ctx.sfx.follow('holdLoop', 0.25 + 0.6 * b.progress, 0.85 + 0.35 * b.progress);
     // drifting off the pimple stops the squeeze
     if (this.held && ctx.hit && ctx.hit.point.distanceTo(b.pos) > b.r * 4) this.up();
     const up = ctx.upgrade('swabs');
@@ -239,12 +241,12 @@ export class SwabsTool {
 
   pop(b) {
     const { ctx } = this;
+    ctx.sfx.unfollow('holdLoop');
     const n = b.normal;
     if (b.strand) ctx.fx.fling(b.strand, n.clone().multiplyScalar(0.1 * ctx.scale));
     ctx.fx.burst(b.pos.clone().addScaledVector(n, b.r * 0.6), n, { count: 18, color: 0xf1e3b2, speed: 0.1 * ctx.scale, r: b.r * 0.15, spread: 0.85 });
     ctx.fx.sparkle(b.pos, n, 14, b.r * 2.6);
-    ctx.sfx.play('popBig', { volume: 1, rate: 0.9 + Math.random() * 0.2, gap: 30 });
-    setTimeout(() => ctx.sfx.play('squish', { volume: 0.45, rate: 1.15, gap: 30 }), 80);
+    ctx.sfx.play(b.def.id === 'giantPimple' ? 'popGiant' : 'popJuicy', { volume: 1, rate: 0.96 + Math.random() * 0.08, gap: 30 });
     ctx.complete(b, b.quality);
     this.t = null;
     this.held = false;
@@ -263,7 +265,7 @@ export class StripTool {
     this.peel = 0;
     this.held = false;
     this.phase = 'none'; // none | setting | ready | peeling
-    this.lastTick = 0;
+    this.tug = 0; // how much the hand is peeling right now
   }
 
   near(p) {
@@ -326,11 +328,7 @@ export class StripTool {
       return;
     }
     this.peel = Math.min(1, this.peel + (d / 320) * up.speed);
-    const now = performance.now();
-    if (now - this.lastTick > 70) {
-      this.lastTick = now;
-      ctx.sfx.play('stripPeel', { volume: 0.35 + 0.4 * this.peel, rate: 0.85 + Math.random() * 0.3, gap: 60 });
-    }
+    this.tug = Math.min(1, this.tug + d * 0.05);
     if (this.peel >= 1) this.finish();
   }
 
@@ -359,6 +357,8 @@ export class StripTool {
       }
     }
     sh.peel = this.peel;
+    this.tug = Math.max(0, this.tug - dt * 3.5);
+    if (this.phase === 'peeling') ctx.sfx.follow('stripPeelLoop', this.tug, 0.88 + 0.3 * this.peel);
     if (sh.mat2) sh.mat2.opacity = smooth(0.05, 0.6, this.peel);
     for (const b of this.targets) {
       if (b.done) continue;
@@ -384,6 +384,8 @@ export class StripTool {
       ctx.complete(b, b.quality);
     }
     ctx.fx.sparkle(this.centre, sh.normal, 16, this.size);
+    this.tug = 0;
+    ctx.sfx.unfollow('stripPeelLoop');
     ctx.sfx.play('stripRip', { volume: 0.9, rate: 0.95 + Math.random() * 0.1, gap: 60 });
     ctx.react('relief');
     this.sheet = null;
@@ -395,6 +397,7 @@ export class StripTool {
   }
 
   dispose() {
+    this.ctx.sfx.unfollow('stripPeelLoop');
     this.sheet?.dispose();
     this.sheet = null;
   }

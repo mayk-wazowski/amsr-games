@@ -20,7 +20,7 @@ export class ExtractorTool {
     this.slip = 0;
     this.idle = 0;
     this.overT = 0;
-    this.lastStretch = 0;
+    this.tug = 0;
     this.inZone = false;
   }
 
@@ -51,7 +51,6 @@ export class ExtractorTool {
     b2.state = 'working';
     b2.inspected = true;
     ctx.sfx.play(this.cue?.press || 'press', { volume: 0.7, rate: 0.95 + Math.random() * 0.1, gap: 120 });
-    this.loopOn = !!ctx.sfx.loop('holdLoop', { volume: 0.35 });
     ctx.startWork(b2);
     return true;
   }
@@ -78,11 +77,7 @@ export class ExtractorTool {
     if (speedPx > 2600 * tolerance) this.slip += 0.5;
     if (this.slip > 1) this.slipped();
     b.lean = Math.min(1, b.progress * 1.3);
-    const now = performance.now();
-    if (along > 2 && now - this.lastStretch > 160) {
-      this.lastStretch = now;
-      ctx.sfx.play('stretch', { volume: 0.35 + b.progress * 0.4, rate: 0.85 + b.progress * 0.35, gap: 150 });
-    }
+    if (along > 0) this.tug = Math.min(1, this.tug + along * 0.05); // the pull is heard as long as the hand moves
     if (b.progress >= 1) this.complete();
   }
 
@@ -99,8 +94,9 @@ export class ExtractorTool {
   }
 
   stopLoop() {
-    if (this.loopOn) this.ctx.sfx.stopLoop('holdLoop');
-    this.loopOn = false;
+    this.tug = 0;
+    this.ctx.sfx.unfollow('stretchLoop');
+    this.ctx.sfx.unfollow('holdLoop');
   }
 
   up() {
@@ -135,6 +131,9 @@ export class ExtractorTool {
       if (this.held) {
         this.seat = Math.min(1, this.seat + dt / 0.28);
         b.pressTarget = 0.35 + 0.65 * this.seat - b.progress * 0.15;
+        ctx.sfx.follow('holdLoop', 0.4 * this.seat * (1 - this.tug), 0.95);
+        this.tug = Math.max(0, this.tug - dt * 3.5);
+        ctx.sfx.follow('stretchLoop', this.tug * (0.5 + 0.5 * b.progress), 0.85 + 0.4 * b.progress);
         this.idle = 0;
       } else {
         this.idle += dt;
@@ -148,6 +147,7 @@ export class ExtractorTool {
       const zone = this.zone(b, up);
       if (this.held) {
         b.pressure = Math.min(1.05, b.pressure + dt * (0.5 + 0.05 * b.difficulty));
+        ctx.sfx.follow('holdLoop', 0.3 + 0.6 * b.pressure, 0.8 + 0.4 * b.pressure);
       } else {
         b.pressure = Math.max(0, b.pressure - dt * 0.75);
         this.idle += dt;
@@ -196,9 +196,8 @@ export class ExtractorTool {
     if (c === 'sebum') ctx.fx.burst(b.pos.clone().addScaledVector(n, b.r * 0.6), n, { count: big ? 16 : 10, color: 0xefe2b6, speed: 0.08 * ctx.scale, r: b.r * 0.16, spread: 0.7 });
     if (c === 'pearl') ctx.fx.burst(b.pos, n, { count: 4, color: 0xfffaf0, speed: 0.05 * ctx.scale, r: b.r * 0.12 });
     ctx.fx.sparkle(b.pos, n, big ? 16 : 10, b.r * 2.5);
-    const cue = c === 'hair' ? this.cue?.pluck || 'hairPull' : c === 'pearl' ? 'pearl' : big ? 'popBig' : 'pop';
-    ctx.sfx.play(cue, { volume: 1, rate: 0.92 + Math.random() * 0.16, gap: 30 });
-    if (c === 'sebum') setTimeout(() => ctx.sfx.play('squish', { volume: 0.4, rate: 1.1, gap: 30 }), 90);
+    const cue = c === 'hair' ? this.cue?.pluck || 'hairPull' : c === 'pearl' ? 'pearl' : big ? 'popBig' : b.def.id === 'giantPimple' ? 'popGiant' : b.def.id === 'juicyPimple' ? 'popJuicy' : 'pop';
+    ctx.sfx.play(cue, { volume: 1, rate: 0.96 + Math.random() * 0.08, gap: 30 });
     this.stopLoop();
     ctx.complete(b, b.quality);
     this.t = null;

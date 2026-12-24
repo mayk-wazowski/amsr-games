@@ -24,20 +24,26 @@ import recipes_sfx as S  # noqa: E402
 import recipes_tonal as T  # noqa: E402
 import recipes_asmr as A  # noqa: E402
 import recipes_voice as VO  # noqa: E402
+import recipes_pop as P  # noqa: E402
 import importlib  # noqa: E402
 
 # id, category, recipe, variants, kind, target LUFS, extra playback hints, description
 # kind: 'oneshot' (target = max momentary loudness) or 'loop' (target = integrated loudness)
 REGISTRY = [
     # --- ASMR extraction ---
-    ("pop", "asmr", A.pop, 12, "oneshot", -20, dict(preload=True, maxVoices=3, rateJitter=0.07, minInterval=40), "Blemish pop: tight wet 'tsk', soft knock and a sticky tail."),
-    ("squelch", "asmr", A.squelch, 8, "oneshot", -22, dict(preload=True, maxVoices=2, rateJitter=0.06), "Soft wet squelch after a pop or while gunk comes out."),
-    ("squeeze", "asmr", A.squeeze, 6, "oneshot", -25, dict(preload=True, maxVoices=1, rateJitter=0.04), "Pressure building: rubbery creak and skin stretch (0.7-1.1 s)."),
-    ("squeeze_loop", "asmr", A.squeeze_loop, 1, "loop", -27, dict(preload=True), "Held pressure loop while the player holds the extractor."),
-    ("pop_small", "asmr", A.pop_small, 8, "oneshot", -23, dict(preload=True, maxVoices=3, rateJitter=0.08, minInterval=35), "Small bright pop for little bumps, milia and pearls."),
-    ("pore_tick", "asmr", A.pore_tick, 8, "oneshot", -27, dict(preload=True, maxVoices=4, rateJitter=0.1, minInterval=30, _peak=-8), "Micro pop as a single pore clears (vacuum, pore strip)."),
-    ("hair_pull", "asmr", A.hair_pull, 5, "oneshot", -22, dict(maxVoices=1, rateJitter=0.06), "Ingrown hair coming free: short zip and tiny snap."),
-    ("extract_complete", "asmr", A.extract_complete, 5, "oneshot", -18, dict(preload=True, maxVoices=2), "Extraction finished: slurp-release then pop."),
+    ("pop", "asmr", P.pop, 12, "oneshot", -17, dict(preload=True, maxVoices=3, rateJitter=0.07, minInterval=40), "Blemish pop: tight wet 'tsk', soft knock and a sticky tail."),
+    ("squelch", "asmr", P.squelch, 8, "oneshot", -21, dict(preload=True, maxVoices=2, rateJitter=0.06), "Soft wet squelch after a pop or while gunk comes out."),
+    ("squeeze", "asmr", P.squeeze, 6, "oneshot", -25, dict(preload=True, maxVoices=1, rateJitter=0.04), "Pressure building: rubbery creak and skin stretch (0.7-1.1 s)."),
+    ("squeeze_loop", "asmr", P.squeeze_loop, 1, "loop", -25, dict(preload=True), "Held pressure loop while the player holds the extractor."),
+    ("pop_small", "asmr", P.pop_small, 8, "oneshot", -20, dict(preload=True, maxVoices=3, rateJitter=0.08, minInterval=35), "Small bright pop for little bumps, milia and pearls."),
+    ("pore_tick", "asmr", P.pore_tick, 8, "oneshot", -25, dict(preload=True, maxVoices=4, rateJitter=0.1, minInterval=30, _peak=-8), "Micro pop as a single pore clears (vacuum, pore strip)."),
+    ("hair_pull", "asmr", P.hair_pull, 5, "oneshot", -20, dict(maxVoices=1, rateJitter=0.06), "Ingrown hair coming free: short zip and tiny snap."),
+    ("extract_complete", "asmr", P.extract_complete, 5, "oneshot", -16, dict(preload=True, maxVoices=2), "Extraction finished: slurp-release then pop."),
+    ("pop_juicy", "asmr", P.pop_juicy, 8, "oneshot", -15, dict(preload=True, maxVoices=3, rateJitter=0.06), "Juicy pimple bursting between the swabs, then the gush."),
+    ("pop_giant", "asmr", P.pop_giant, 4, "oneshot", -13, dict(preload=True, maxVoices=2, rateJitter=0.04), "Giant pimple: a big hollow pop, a splash and a long gush."),
+    ("stretch_loop", "asmr", P.stretch_loop, 1, "loop", -23, dict(preload=True), "Pulling it out: thick and sticky. Volume and rate follow the pull."),
+    ("strip_rip", "asmr", P.strip_rip, 4, "oneshot", -17, dict(maxVoices=1, rateJitter=0.04), "The pore strip comes free: a quick zip and pores popping."),
+    ("hole_close", "asmr", P.hole_close, 5, "oneshot", -20, dict(preload=True, maxVoices=2, rateJitter=0.05), "A hole closing under foam or serum: a soft 'mwop' with tiny bubbles."),
     # --- Tools ---
     ("tool_pickup", "tools", S.tool_pickup, 4, "oneshot", -24, dict(preload=True, maxVoices=2, rateJitter=0.04), "Lifting a steel tool from the tray."),
     ("tool_putdown", "tools", S.tool_putdown, 4, "oneshot", -22, dict(preload=True, maxVoices=2, rateJitter=0.04), "Setting a tool down on the steel tray."),
@@ -45,7 +51,7 @@ REGISTRY = [
     ("vacuum_loop", "tools", A.vacuum_loop, 1, "loop", -25, dict(preload=True), "Pore vacuum running: smooth airflow through the nozzle, quiet motor. Volume/rate can follow suction."),
     ("vacuum_start", "tools", A.vacuum_start, 1, "oneshot", -24, dict(preload=True, maxVoices=1), "Vacuum spinning up (play, then start vacuum_loop)."),
     ("vacuum_stop", "tools", A.vacuum_stop, 1, "oneshot", -25, dict(preload=True, maxVoices=1), "Vacuum winding down."),
-    ("vacuum_slurp", "tools", A.vacuum_slurp, 8, "oneshot", -20, dict(_peak=-5, preload=True, maxVoices=2, rateJitter=0.06, minInterval=60), "Gunk sucked into the nozzle."),
+    ("vacuum_slurp", "tools", P.vacuum_slurp, 8, "oneshot", -19, dict(_peak=-5, preload=True, maxVoices=2, rateJitter=0.06, minInterval=60), "Gunk sucked into the nozzle."),
     ("brush_loop", "cleaning", A.brush_loop, 1, "loop", -26, dict(preload=True), "Cleansing brush scrubbing back and forth (wet bristles)."),
     ("brush_stroke", "cleaning", A.brush_stroke, 8, "oneshot", -25, dict(maxVoices=2, rateJitter=0.08, minInterval=90), "One brush stroke (for short drags)."),
     ("pump", "tools", A.pump, 5, "oneshot", -22, dict(_peak=-5, maxVoices=1, rateJitter=0.04), "Product pump bottle press and squirt."),
@@ -65,7 +71,7 @@ REGISTRY = [
     ("steam", "water", A.steam, 4, "oneshot", -28, dict(maxVoices=1, rateJitter=0.04), "Warm steam rising off the towel."),
     ("steam_loop", "water", A.steam_loop, 1, "loop", -32, dict(), "Steady soft steam."),
     # --- v2 ASMR layers ---
-    ("gunk_ooze", "asmr", A.gunk_ooze, 6, "oneshot", -24, dict(maxVoices=1, rateJitter=0.05), "Slow, subtle extrusion: viscous creep with fine sticky crackle (hold-to-extract)."),
+    ("gunk_ooze", "asmr", P.gunk_ooze, 6, "oneshot", -24, dict(maxVoices=1, rateJitter=0.05), "Slow, subtle extrusion: viscous creep with fine sticky crackle (hold-to-extract)."),
     ("skin_tap", "asmr", A.skin_tap, 8, "oneshot", -26, dict(_peak=-7, maxVoices=3, rateJitter=0.08, minInterval=40), "Gentle fingertip tap on the skin (examining, tapping in serum)."),
     ("skin_rub", "asmr", A.skin_rub, 6, "oneshot", -27, dict(maxVoices=1, rateJitter=0.05, minInterval=120), "Slow fingertip rub across the skin."),
     ("skin_rub_loop", "asmr", A.skin_rub_loop, 1, "loop", -29, dict(), "Continuous slow massage rub (hold while massaging)."),
@@ -81,17 +87,17 @@ REGISTRY = [
     ("dropper_squeeze", "tools", A.dropper_squeeze, 4, "oneshot", -28, dict(maxVoices=1, rateJitter=0.05), "Squeezing the dropper's rubber bulb."),
     ("towel_pat", "water", A.towel_pat, 5, "oneshot", -23, dict(maxVoices=1, rateJitter=0.05), "Two or three gentle towel pats on the cheeks."),
     # --- v2 new tools ---
-    ("tweezer_pluck", "tools", A.tweezer_pluck, 6, "oneshot", -24, dict(maxVoices=1, rateJitter=0.06), "Tweezers: grip, short pull, hair comes free with a tiny snap."),
+    ("tweezer_pluck", "tools", P.tweezer_pluck, 6, "oneshot", -20, dict(maxVoices=1, rateJitter=0.06), "Tweezers: grip, short pull, hair comes free with a tiny snap."),
     ("hair_slip", "tools", A.hair_slip, 5, "oneshot", -27, dict(maxVoices=1, rateJitter=0.06, minInterval=120), "Tweezers slip off the hair (missed grip)."),
     ("strip_press", "tools", A.strip_press, 5, "oneshot", -25, dict(maxVoices=1, rateJitter=0.05), "Pore strip pressed on: smooth fingers and soft adhesive grip."),
-    ("strip_peel", "asmr", A.strip_peel, 6, "oneshot", -22, dict(maxVoices=1, rateJitter=0.04), "Pore strip peeled off: sticky crackle with little pore pops (1-1.6 s)."),
-    ("strip_peel_loop", "asmr", A.strip_peel_loop, 1, "loop", -24, dict(), "Pore strip peel while dragging; tie volume/rate to drag speed."),
-    ("swab_press", "tools", A.swab_press, 6, "oneshot", -26, dict(maxVoices=2, rateJitter=0.06, minInterval=80), "Cotton swab pressed on the skin: soft compress and tiny squish."),
-    ("swab_roll", "tools", A.swab_roll, 5, "oneshot", -26, dict(maxVoices=1, rateJitter=0.06, minInterval=120), "Cotton swab rolled across the skin."),
+    ("strip_peel", "asmr", P.strip_peel, 6, "oneshot", -22, dict(maxVoices=1, rateJitter=0.04), "Pore strip peeled off: sticky crackle with little pore pops (1-1.6 s)."),
+    ("strip_peel_loop", "asmr", P.strip_peel_loop, 1, "loop", -22, dict(), "Pore strip peel while dragging; tie volume/rate to drag speed."),
+    ("swab_press", "tools", P.swab_press, 6, "oneshot", -25, dict(maxVoices=2, rateJitter=0.06, minInterval=80), "Cotton swab pressed on the skin: soft compress and tiny squish."),
+    ("swab_roll", "tools", P.swab_roll, 5, "oneshot", -23, dict(maxVoices=1, rateJitter=0.06, minInterval=120), "Cotton swab rolled across the skin."),
     ("mask_brush", "cleaning", A.mask_brush, 6, "oneshot", -24, dict(maxVoices=1, rateJitter=0.05, minInterval=150), "Brushing on thick clay mask: dense, creamy, squishy stroke."),
     ("mask_wipe", "cleaning", A.mask_wipe, 6, "oneshot", -24, dict(maxVoices=1, rateJitter=0.05, minInterval=150), "Wiping clay off with a damp cloth (some end in a soft clean squeak)."),
     ("patch_apply", "tools", A.patch_apply, 4, "oneshot", -25, dict(maxVoices=1, rateJitter=0.04), "Pimple patch: off the backing, pressed on, smoothed."),
-    ("patch_peel", "tools", A.patch_peel, 4, "oneshot", -25, dict(maxVoices=1, rateJitter=0.05), "Pimple patch peeled off."),
+    ("patch_peel", "tools", P.patch_peel, 4, "oneshot", -19, dict(maxVoices=1, rateJitter=0.05), "Pimple patch peeled off."),
     # --- Reactions: 4 voice sets (f1 younger feminine, f2 older feminine, m1 younger masculine, m2 older masculine) ---
 ] + [
     (f"react_{r}_{v}", "reactions", getattr(VO, f"{r}_{v}"), 4 if r in ("ouch", "annoyed") else 3, "oneshot", -26 if r in ("breath",) else (-22 if r in ("ouch", "annoyed") else -24),

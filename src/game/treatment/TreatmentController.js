@@ -697,16 +697,16 @@ export class TreatmentController {
       // a little extra: fine droplets, a ripple across the skin and a wet afterglow
       if (b.def.content === 'sebum') {
         this.fx.burst(b.pos.clone().addScaledVector(b.normal, b.r * 0.5), b.normal, { count: 8, color: 0xf3e6bd, speed: 0.05 * this.scale, r: b.r * 0.09, spread: 1.1, gravity: -0.6, life: 0.7 });
-        setTimeout(() => sfx.play('squish', { volume: 0.3, rate: 1.2 + Math.random() * 0.2, gap: 30 }), 140);
       }
       this.ripple(b.pos, b.normal, b.r * 2);
     }
     if (b.def.id === 'blackhead' || b.def.id === 'cloggedPore') b.residue = 0.7;
     if (b.def.id === 'inflamedSpot') b.residue = 0.25; // most of it left with the patch
     haptic(14);
-    sfx.play('blemishDone', { volume: 0.35, gap: 200 });
+    sfx.makeWay();
+    setTimeout(() => sfx.play('blemishDone', { volume: 0.2, gap: 200 }), 380); // after the pop, not over it
     this.emit({ type: 'blemishDone', id: b.id, blemishType: b.typeId, quality: b.quality, area: b.areaId });
-    if (b.def.category === 'bump' || Math.random() < 0.35) this.react('relief');
+    if (Math.random() < (b.def.category === 'bump' ? 0.6 : 0.3)) setTimeout(() => this.root && this.react('relief'), 550);
     const left = this.blemishes.filter((x) => !x.done).length;
     this.stageProgress('treat', this.treatProgress(), true);
     this.holesChanged();

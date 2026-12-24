@@ -53,8 +53,9 @@ export class CleanserTool {
       this.speed = this.speed * 0.75 + (travel / Math.max(dt, 1e-3)) * 0.25;
       this.lastPos.copy(p);
       const move = THREE.MathUtils.clamp(this.speed / (0.05 * ctx.scale), 0.15, 1);
-      if (this.onHole && ctx.holeAt(p, 1.4)) ctx.addBlob('foam', ctx.hit, dt * 1.4, 0.0055 * ctx.scale, 0.009 * ctx.scale); // a dab
-      else if (!this.done) ctx.addBlob('foam', ctx.hit, dt * 1.6 * move * ctx.upgrade('cleanser').speed, 0.011 * ctx.scale, 0.019 * ctx.scale);
+      if (this.onHole) {
+        if (ctx.holeAt(p, 1.4)) ctx.addBlob('foam', ctx.hit, dt * 1.4, 0.0055 * ctx.scale, 0.009 * ctx.scale); // a dab
+      } else if (!this.done) ctx.addBlob('foam', ctx.hit, dt * 1.6 * move * ctx.upgrade('cleanser').speed, 0.011 * ctx.scale, 0.019 * ctx.scale);
       ctx.careAt(p, dt, 'foam');
       this.trail += travel;
       while (this.trail > 0.003 * ctx.scale) {

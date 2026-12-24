@@ -21,6 +21,16 @@ export const SOUNDS = {
   hair_pull: { category: "asmr", files: ["asmr/hair_pull_01", "asmr/hair_pull_02", "asmr/hair_pull_03", "asmr/hair_pull_04", "asmr/hair_pull_05"], loop: false, maxVoices: 1, rateJitter: 0.06 },
   // Extraction finished: slurp-release then pop.
   extract_complete: { category: "asmr", files: ["asmr/extract_complete_01", "asmr/extract_complete_02", "asmr/extract_complete_03", "asmr/extract_complete_04", "asmr/extract_complete_05"], loop: false, preload: true, maxVoices: 2 },
+  // Juicy pimple bursting between the swabs, then the gush.
+  pop_juicy: { category: "asmr", files: ["asmr/pop_juicy_01", "asmr/pop_juicy_02", "asmr/pop_juicy_03", "asmr/pop_juicy_04", "asmr/pop_juicy_05", "asmr/pop_juicy_06", "asmr/pop_juicy_07", "asmr/pop_juicy_08"], loop: false, preload: true, maxVoices: 3, rateJitter: 0.06 },
+  // Giant pimple: a big hollow pop, a splash and a long gush.
+  pop_giant: { category: "asmr", files: ["asmr/pop_giant_01", "asmr/pop_giant_02", "asmr/pop_giant_03", "asmr/pop_giant_04"], loop: false, preload: true, maxVoices: 2, rateJitter: 0.04 },
+  // Pulling it out: thick and sticky. Volume and rate follow the pull.
+  stretch_loop: { category: "asmr", files: ["asmr/stretch_loop_01"], loop: true, preload: true },
+  // The pore strip comes free: a quick zip and pores popping.
+  strip_rip: { category: "asmr", files: ["asmr/strip_rip_01", "asmr/strip_rip_02", "asmr/strip_rip_03", "asmr/strip_rip_04"], loop: false, maxVoices: 1, rateJitter: 0.04 },
+  // A hole closing under foam or serum: a soft 'mwop' with tiny bubbles.
+  hole_close: { category: "asmr", files: ["asmr/hole_close_01", "asmr/hole_close_02", "asmr/hole_close_03", "asmr/hole_close_04", "asmr/hole_close_05"], loop: false, preload: true, maxVoices: 2, rateJitter: 0.05 },
   // Lifting a steel tool from the tray.
   tool_pickup: { category: "tools", files: ["tools/tool_pickup_01", "tools/tool_pickup_02", "tools/tool_pickup_03", "tools/tool_pickup_04"], loop: false, preload: true, maxVoices: 2, rateJitter: 0.04 },
   // Setting a tool down on the steel tray.

@@ -24,12 +24,15 @@ const CUES = {
   mistake: ['mistake', 'ui_error'],
   press: ['squeeze', 'press', 'squelch'],
   holdLoop: ['squeeze_loop'],
-  stretch: ['squeeze', 'squelch'],
+  stretchLoop: ['stretch_loop', 'squeeze_loop'],
   squish: ['squelch', 'squeeze'],
   pop: ['pop', 'pop_small'],
+  popJuicy: ['pop_juicy', 'extract_complete', 'pop'],
+  popGiant: ['pop_giant', 'extract_complete', 'pop'],
   popBig: ['extract_complete', 'pop'],
   pearl: ['pop_small', 'pop'],
   hairPull: ['hair_pull', 'pop_small'],
+  holeClosed: ['hole_close', 'sparkle'],
   blemishDone: ['success_chime', 'chime', 'sparkle'],
   vacuumStart: ['vacuum_start'],
   vacuumLoop: ['vacuum_loop'],
@@ -61,7 +64,7 @@ const CUES = {
   swabRoll: ['swab_roll', 'squelch'],
   stripPlace: ['strip_press', 'towel_press', 'dab'],
   stripGrab: ['strip_grab', 'tool_tap', 'dab'],
-  stripPeel: ['strip_peel', 'brush_stroke'],
+  stripPeelLoop: ['strip_peel_loop'],
   stripRip: ['strip_rip', 'strip_peel', 'extract_complete'],
   maskDab: ['mask_brush', 'cream_rub', 'dab'],
   maskLoop: ['mask_loop', 'foam_loop'],
@@ -124,6 +127,7 @@ function resolve(cue) {
 }
 
 const last = {};
+const follows = {};
 let muted = false;
 let preloading = false;
 
@@ -164,6 +168,34 @@ export const sfx = {
     const id = resolve(cue);
     if (!id) return null;
     try { return audio.loop?.(id, opts) ?? true; } catch { return null; }
+  },
+  /**
+   * A sound that follows the hand (pulling, peeling): call it every frame with how hard it goes, 0..1.
+   * One smooth loop that swells and fades, where many short sounds cut each other off and stutter.
+   */
+  follow(cue, level, rate = 1) {
+    if (!audio?.setLoop) return;
+    const id = resolve(cue);
+    if (!id) return;
+    const v = Math.max(0, Math.min(1, level));
+    const f = (follows[cue] ||= { on: false, sent: 0, quiet: 0 });
+    if (muted || (!f.on && v < 0.03)) return;
+    const now = performance.now();
+    if (v >= 0.03) f.quiet = now;
+    try {
+      if (!f.on) { audio.loop(id, { volume: 0, rate, fadeIn: 0.02 }); f.on = true; }
+      if (now - f.quiet > 700) { audio.stopLoop(id, { fadeOut: 0.15 }); f.on = false; return; }
+      if (now - f.sent > 30) { f.sent = now; audio.setLoop(id, { volume: v, rate, ramp: 0.12 }); }
+    } catch { /* optional */ }
+  },
+  unfollow(cue) {
+    if (!follows[cue]?.on) return;
+    follows[cue].on = false;
+    try { audio.stopLoop(resolve(cue), { fadeOut: 0.12 }); } catch { /* optional */ }
+  },
+  /** The music steps back for a moment so a pop is always heard. */
+  makeWay(amount = 0.45, seconds = 0.5) {
+    try { audio?.duck?.('music', amount, seconds); } catch { /* optional */ }
   },
   stopLoop(cue) {
     if (!audio) return;

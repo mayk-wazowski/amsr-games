@@ -122,7 +122,8 @@ This part is about Pore Perfect.
 1. Opening the game starts a **Freeplay** round with your last setup. Pause, then **Leave this round**, to choose what is on the face, the face (11 realistic ones) and the outfit. The other modes are on the admin's menu.
 2. In the other modes every visit is a **new random mix of cases** in random spots: 12 on the first customers, up to 16 on the hardest, with harder kinds (deep cysts, ingrown hairs, milia) as you go.
 3. Treat them **in any order, with any tool**. The tool tray shows how many cases each tool has left. Using the wrong tool just shows a hint, or turn on **Auto** in the tool tray and pressing a case picks the right tool for you. **Next case** (or **N**) takes you to another case with the right tool in hand.
-4. The round ends when the face is clear (or press **Finish** any time). Results: score, stars, medal, coins and XP, and a before/after slider you can save as an image card.
+4. A pop leaves a **hole** with bits of gunk around it. Press the hole with the foam cleanser or the serum to clean it out and close it (Auto picks the cleanser). The clock stops at the last pop, and the holes don't change the score. In a Live round the oldest hole closes by itself when the face fills up.
+5. The round ends when the face is clear and the holes are closed (or press **Finish** any time). Results: score, stars, medal, coins and XP, and a before/after slider you can save as an image card.
 
 | Tool | For | How |
 |---|---|---|
@@ -134,7 +135,8 @@ This part is about Pore Perfect.
 | Cleansing brush | oily, flaky, makeup and grime patches | scrub across |
 | Clay mask | congested skin | paint it on, wait until it dries pale, then wipe it off |
 | Pimple patch | angry spots | tap to stick it on, wait until it turns white, then drag to peel |
-| Warm towel, foam, serum | optional care | for a small bonus |
+| Foam cleanser, serum | the holes pops leave | hold on a hole until it closes, or wash the whole face |
+| Warm towel | optional care | for a small bonus |
 
 Touching the eyes, lips or nostrils with a tool makes the customer flinch and say "Ouch!"; after a couple of warnings it counts as a small mistake. Each customer has a voice that matches them.
 

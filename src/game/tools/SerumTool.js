@@ -22,6 +22,7 @@ export class SerumTool {
     const { ctx } = this;
     if (!ctx.hit || (this.done && !ctx.holeAt(ctx.hit.point))) return false;
     this.active = true;
+    this.onHole = !!ctx.holeAt(ctx.hit.point);
     this.lastPos.copy(ctx.hit.point);
     // the drop falls from the dropper tip and lands a moment later
     const n = ctx.hit.wn.clone();
@@ -46,7 +47,7 @@ export class SerumTool {
       d.t -= dt;
       if (d.t <= 0) {
         this.pending.splice(i, 1);
-        ctx.addBlob('sheen', d.hit, 0.55, 0.008 * ctx.scale, 0.02 * ctx.scale);
+        ctx.addBlob('sheen', d.hit, 0.55, (this.onHole ? 0.005 : 0.008) * ctx.scale, 0.02 * ctx.scale);
         ctx.sfx.play('serumDrop', { volume: 0.7, rate: 0.9 + Math.random() * 0.2, gap: 80 });
         ctx.fx.burst(d.hit.point, d.hit.wn, { count: 4, color: 0xffd28a, speed: 0.02 * ctx.scale, r: 0.0004 * ctx.scale, gravity: -0.1, life: 0.4 });
       }
@@ -57,7 +58,7 @@ export class SerumTool {
       const travel = p.distanceTo(this.lastPos);
       this.speed = this.speed * 0.75 + (travel / Math.max(dt, 1e-3)) * 0.25;
       this.lastPos.copy(p);
-      if (travel > 0) {
+      if (travel > 0 && !this.onHole) {
         const move = THREE.MathUtils.clamp(this.speed / (0.05 * ctx.scale), 0, 1);
         // spreading only works where serum has landed
         if (ctx.blobNear('sheen', p, 0.006 * ctx.scale)) {
