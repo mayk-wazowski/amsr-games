@@ -224,8 +224,8 @@ function AccountPanel({ session, profile }) {
   const run = async (fn, ok) => {
     setBusy(true);
     try {
-      await fn();
-      toast(ok, 'good');
+      const said = await fn();
+      toast(typeof said === 'string' ? said : ok, 'good');
       setModal(null);
       setPw('');
       setPw2('');
@@ -247,6 +247,7 @@ function AccountPanel({ session, profile }) {
         <div className="col" style={{ gap: 4, flex: 1 }}>
           <h3>{session.username}</h3>
           {modeChip[1] && <span className={`chip ${modeChip[0]}`}>{modeChip[1]}</span>}
+          {profile?.pendingResults > 0 && <span className="tiny muted">{profile.pendingResults} finished {profile.pendingResults === 1 ? 'visit' : 'visits'} waiting to be sent</span>}
         </div>
       </div>
       {left != null && <span className="small muted">{left} recovery codes left</span>}
@@ -256,8 +257,10 @@ function AccountPanel({ session, profile }) {
             className="btn"
             onClick={() =>
               run(async () => {
-                await progress.syncNow();
+                const r = await progress.syncNow();
                 await refreshProfile();
+                if (r?.offline) throw new Error('The server can\u2019t be reached yet. Your results are safe on this device.');
+                return r?.waiting ? `${r.waiting} more ${r.waiting === 1 ? 'result goes' : 'results go'} out tomorrow (daily limit)` : null;
               }, 'Synced')
             }
           >
@@ -278,10 +281,11 @@ function AccountPanel({ session, profile }) {
           className="btn"
           onClick={() =>
             run(async () => {
-              await auth.logout();
+              const out = await auth.logout();
               await refreshSession();
               await progress.loadProfile?.({ refresh: true });
               await refreshProfile();
+              return out?.done === false ? 'Signed out on this device. The server gets told as soon as it answers.' : null;
             }, 'Signed out')
           }
         >

@@ -29,6 +29,7 @@ function emit(reason, payload = null) {
 function signedIn(username, payload, reason) {
   current = { username, offline: false };
   checked = true;
+  remove(KEYS.signOut);
   writeJson(KEYS.lastAccount, { username });
   emit(reason, payload);
   return current;
@@ -41,7 +42,16 @@ function signedIn(username, payload, reason) {
 export async function getSession({ refresh = false } = {}) {
   if (checked && !refresh) return current;
   try {
-    const s = await refreshSession();
+    let s = await refreshSession();
+    if (s.user && readJson(KEYS.signOut)) {
+      // they signed out while the server was out of reach: finish that first
+      if (await endServerSession()) s = { user: null };
+      else {
+        checked = true;
+        current = null;
+        return current;
+      }
+    } else remove(KEYS.signOut);
     current = s.user ? { username: s.user.username, offline: false } : null;
     if (current) writeJson(KEYS.lastAccount, { username: current.username });
     else remove(KEYS.lastAccount);
@@ -114,16 +124,33 @@ export async function login(username, password) {
   return { user: current };
 }
 
-export async function logout() {
+/** Ends the session on the server. True once the server has done it (or there is none any more). */
+async function endServerSession() {
   try {
     await api.post('/auth/logout');
   } catch (e) {
-    if (!isOfflineError(e)) console.warn('logout:', e.message);
+    if (e?.status !== 401) {
+      if (!isOfflineError(e)) console.warn('logout:', e.message);
+      return false;
+    }
   }
+  remove(KEYS.signOut);
+  return true;
+}
+
+/**
+ * Signs out on this device at once. The session cookie can only be ended by the server, so when it
+ * can't be reached that is remembered and done on the next visit, before anyone is signed in again.
+ * Returns { done }: false while the server still has to hear about it.
+ */
+export async function logout() {
+  writeJson(KEYS.signOut, true);
+  const done = await endServerSession();
   current = null;
   checked = true;
   remove(KEYS.lastAccount);
   emit('logout');
+  return { done };
 }
 
 /** Forgotten password: username + one recovery code + new password. Returns { user, remainingCodes }. */

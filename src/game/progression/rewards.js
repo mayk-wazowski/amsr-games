@@ -25,6 +25,11 @@ export const REPLAY_FACTOR = 0.5;
 export const NEW_BEST_STAR_BONUS = 15;
 export const STAGES = ['prep', 'clean', 'finish'];
 
+/** Steps in one full visit of the other games: seven per ear in both ears, five for the mouth. */
+export const VISIT_STEPS = { ear: 14, smile: 5 };
+/** What "everything done" means for this customer in this mode. */
+export const targetsFor = (customer, mode) => VISIT_STEPS[mode] || countTargets(customer);
+
 const clamp01 = (n) => Math.max(0, Math.min(1, Number.isFinite(n) ? n : 0));
 const int = (n, d = 0) => (Number.isFinite(Number(n)) ? Math.floor(Number(n)) : d);
 
@@ -33,9 +38,9 @@ const int = (n, d = 0) => (Number.isFinite(Number(n)) ? Math.floor(Number(n)) : 
  * Inputs (any of): {stats:{completed,total,mistakes,accuracy,timeMs}}, flat fields,
  * stages as {prep:true,...}, stagesDone:['prep',...] or stagesCompleted:[...].
  */
-export function normalizeStats(input = {}, customer = null) {
+export function normalizeStats(input = {}, customer = null, mode = 'campaign') {
   const s = { ...(input.stats || {}), ...input };
-  const total = customer ? countTargets(customer) : Math.max(0, int(s.total ?? s.blemishesTotal));
+  const total = customer ? targetsFor(customer, mode) : Math.max(0, int(s.total ?? s.blemishesTotal));
   const completed = Math.max(0, Math.min(total, int(s.completed ?? s.blemishesDone)));
   const mistakes = Math.max(0, Math.min(999, int(s.mistakes)));
   const timeMs = Math.max(0, Math.min(6 * 3600 * 1000, int(s.timeMs ?? s.durationMs)));
@@ -174,7 +179,7 @@ const VISIT_LABEL = { ear: 'Ear cleaning', smile: 'Teeth cleaning' };
  * Nothing is timed. About the same pay as an easy Pore Perfect customer.
  */
 export function computeVisitRewards(customer, rawStats, mode) {
-  const stats = normalizeStats(rawStats, customer);
+  const stats = normalizeStats(rawStats, customer, mode);
   const completion = stats.total > 0 ? stats.completed / stats.total : 0;
   const cleared = completion >= 1;
   const gentle = clamp01(1 - stats.mistakes / 8);

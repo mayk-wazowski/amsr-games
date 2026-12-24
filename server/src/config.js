@@ -34,6 +34,8 @@ export function readConfig(env = process.env, overrides = {}) {
     // anti-cheat: shortest believable treatment = base + per cleared target
     minTreatmentMs: int(env.MIN_TREATMENT_MS, 3000),
     minMsPerTarget: int(env.MIN_MS_PER_TARGET, 700),
+    minMsPerVisitStep: int(env.MIN_MS_PER_VISIT_STEP, 1000), // Ear and Smile Perfect
+    adRewards: bool(env.AD_REWARDS, false),
     treatmentMaxAgeMs: 3 * 3600 * 1000,
     offlineMaxAgeMs: 7 * 86400 * 1000,
     // rate limits (per window)

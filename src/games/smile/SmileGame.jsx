@@ -404,7 +404,7 @@ export default function SmileGame() {
     let saved = null;
     let problem = null;
     try {
-      saved = await saveTreatmentResult({ customerId: v.who.id, mode: 'smile', stats: { completed: 999, total: 999, mistakes: data.mistakes, timeMs: Date.now() - v.startedAt }, stagesDone: ['prep', 'clean', 'finish'] });
+      saved = await saveTreatmentResult({ customerId: v.who.id, mode: 'smile', stats: { completed: STAGES.length, mistakes: data.mistakes, timeMs: Date.now() - v.startedAt }, stagesDone: ['prep', 'clean', 'finish'] });
     } catch (e) {
       problem = e?.message || 'Your coins could not be saved.';
     }

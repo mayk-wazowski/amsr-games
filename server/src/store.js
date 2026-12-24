@@ -23,7 +23,12 @@ export function createStore(db, clock) {
     try {
       parsed = JSON.parse(row.state);
     } catch {
-      parsed = null;
+      /* handled below */
+    }
+    // never go on with an empty save here: the next change would write it over the damaged one for good
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      console.error(`Unreadable save for user ${userId}: left as it is. Fix the "state" column in "profiles" by hand.`);
+      throw new HttpError(500, 'save_unreadable', 'Your save can\u2019t be read right now. Nothing was changed.');
     }
     return { state: migrateState(parsed), version: row.version };
   }

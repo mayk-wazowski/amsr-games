@@ -20,6 +20,16 @@ export function createApp({ config, db, clock = () => Date.now() }) {
   app.disable('x-powered-by');
   app.set('trust proxy', config.trustProxy);
 
+  // Behind a proxy with TRUST_PROXY=0 every player looks like one address and shares its limits.
+  let proxyChecked = !config.production;
+  app.use((req, _res, next) => {
+    if (!proxyChecked && req.headers['x-forwarded-for']) {
+      proxyChecked = true;
+      if (!config.trustProxy) console.warn('Requests come through a proxy but TRUST_PROXY is 0, so all players share one rate limit. Set TRUST_PROXY to the number of proxies in front (usually 1).');
+    }
+    next();
+  });
+
   const hasher = createHasher(config.argon2);
   const store = createStore(db, clock);
   const limiters = Object.fromEntries(Object.entries(config.limits).map(([k, v]) => [k, new RateLimiter(v, clock)]));

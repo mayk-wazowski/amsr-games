@@ -7,6 +7,7 @@ import { startTestServer, GOOD_PASSWORD } from './helpers.js';
 
 let srv;
 let offline = false;
+let loseAnswer = null; // a path whose next answer gets lost after the server has done its work
 const jar = {};
 
 test.before(async () => {
@@ -22,6 +23,10 @@ test.before(async () => {
     void signal;
     void credentials;
     const res = await realFetch(srv.base + url, { ...rest, headers });
+    if (loseAnswer && url.includes(loseAnswer)) {
+      loseAnswer = null;
+      throw new TypeError('Failed to fetch');
+    }
     for (const sc of res.headers.getSetCookie()) {
       const [pair] = sc.split(';');
       const i = pair.indexOf('=');
@@ -114,4 +119,59 @@ test('guest -> account -> online -> offline -> sync', async () => {
   await auth.logout();
   assert.equal(progress.getMode(), 'guest');
   assert.equal(progress.getProfile().coins, guestCoins);
+});
+
+test('lost answers, the daily limit and signing out offline', async (t) => {
+  const progress = await import('../../src/services/progress.js');
+  const auth = await import('../../src/services/auth.js');
+  let skew = 0;
+  t.mock.method(Date, 'now', () => srv.now() + skew);
+  await auth.register('LostAndFound', GOOD_PASSWORD, { importGuest: false });
+
+  // 1. the server saves a visit but its answer never arrives: it is paid once
+  await progress.startTreatment('maya');
+  srv.advance(70_000);
+  loseAnswer = '/finish';
+  let r = await progress.saveTreatmentResult({ customerId: 'maya', stats });
+  assert.equal(r.pending, true);
+  await progress.syncNow();
+  let p = progress.getProfile();
+  assert.equal(p.pendingResults, 0);
+  assert.equal(p.coins, r.totals.coins); // once, not twice
+  assert.equal(p.customers.maya.completed, 1);
+
+  // 2. more offline rounds than the server takes in a day: the rest stay in line
+  offline = true;
+  for (let i = 0; i < 14; i++) {
+    await progress.startTreatment('maya');
+    srv.advance(70_000);
+    r = await progress.saveTreatmentResult({ customerId: 'maya', stats });
+    assert.equal(r.pending, true);
+  }
+  offline = false;
+  assert.deepEqual(await progress.syncNow(), { saved: 12, rejected: 0, waiting: 2 });
+  srv.advance(25 * 3600_000);
+  assert.deepEqual(await progress.syncNow(), { saved: 2, rejected: 0 });
+  p = progress.getProfile();
+  assert.equal(p.pendingResults, 0);
+  assert.equal(p.customers.maya.completed, 15);
+
+  // 3. a server error isn't a verdict: the result waits
+  const broken = globalThis.fetch;
+  await progress.startTreatment('maya');
+  srv.advance(70_000);
+  globalThis.fetch = async () => new Response('{"error":{"code":"server_error"}}', { status: 500, headers: { 'content-type': 'application/json' } });
+  r = await progress.saveTreatmentResult({ customerId: 'maya', stats });
+  globalThis.fetch = broken;
+  assert.equal(r.pending, true);
+  assert.deepEqual(await progress.syncNow(), { saved: 1, rejected: 0 });
+
+  // 4. signing out with no connection: signed out here now, on the server at the next visit
+  offline = true;
+  assert.deepEqual(await auth.logout(), { done: false });
+  assert.equal(progress.getMode(), 'guest');
+  offline = false;
+  assert.equal(await auth.getSession({ refresh: true }), null);
+  assert.equal(jar.pp_session, '');
+  skew = 0;
 });

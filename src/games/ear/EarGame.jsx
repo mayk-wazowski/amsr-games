@@ -377,7 +377,7 @@ export default function EarGame() {
     let saved = null;
     let problem = null;
     try {
-      saved = await saveTreatmentResult({ customerId: v.who.id, mode: 'ear', stats: { completed: 999, total: 999, mistakes, timeMs: Date.now() - v.startedAt }, stagesDone: ['prep', 'clean', 'finish'] });
+      saved = await saveTreatmentResult({ customerId: v.who.id, mode: 'ear', stats: { completed: v.results.length * STAGES.length, mistakes, timeMs: Date.now() - v.startedAt }, stagesDone: ['prep', 'clean', 'finish'] });
     } catch (e) {
       problem = e?.message || 'Your coins could not be saved.';
     }

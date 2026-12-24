@@ -21,6 +21,7 @@ export async function startTestServer(overrides = {}, { reset = true } = {}) {
   const config = readConfig(env, {
     sqlitePath: ':memory:',
     databaseUrl: pgUrl,
+    adRewards: true,
     // tests create many accounts from one address
     limits: { ...defaults.limits, register: { windowMs: 3600_000, max: 1000 }, ...(overrides.limits || {}) },
     ...overrides,

@@ -48,11 +48,13 @@ npm start & npm run smoke         # live check against a running server (takes ~
 | No email recovery | 10 one-time recovery codes at sign-up (Argon2id-hashed). Using one resets the password and signs out every device. Players can make a new set while signed in. |
 | Rewards | The browser never sends coin totals. The server starts each treatment, measures the real time, scores it with the shared rules and pays once. Impossibly fast results are refused. |
 | Offline play | Results played without a connection are queued and sent later; the server re-checks them and accepts up to 12 a day (`OFFLINE_DAILY_CAP`). |
+| Ad rewards | Off until `AD_REWARDS=on`. Google's web ads give the server no proof that an ad was watched, so a cheater could claim one unseen; each reward is still paid once per period. |
+| Damaged save | A save that can't be read is left alone and reported in the log, never replaced by a new one. |
 | Claims | Daily and weekly rewards are guarded by a database key, so a second claim is impossible. |
 | Privacy | Leaderboards show only username, level and points. Players can delete their account. |
 
 For production: run behind HTTPS, set `NODE_ENV=production`, set `TRUST_PROXY` to the number
-of proxies in front, and keep `.env` out of git. Rate limits are in memory; with several
+of proxies in front (usually 1; with 0 all players share one rate limit), and keep `.env` out of git. Rate limits are in memory; with several
 server processes, move them to a shared store such as Redis.
 
 ## API (all under /api, JSON)

@@ -48,10 +48,13 @@ export const safeStorage = {
 };
 
 export function readJson(key, fallback = null) {
+  const raw = safeStorage.getItem(key);
+  if (raw == null) return fallback;
   try {
-    const raw = safeStorage.getItem(key);
-    return raw == null ? fallback : JSON.parse(raw);
+    return JSON.parse(raw);
   } catch {
+    // a damaged save is about to be replaced by a fresh one: keep a copy, so it isn't gone for good
+    safeStorage.setItem(`${key}.damaged`, raw);
     return fallback;
   }
 }
@@ -63,6 +66,7 @@ const slug = (u) => String(u || '').toLowerCase().replace(/[^a-z0-9_]/g, '');
 export const KEYS = {
   guest: 'poreperfect.guest.v1',
   lastAccount: 'poreperfect.lastAccount.v1',
+  signOut: 'poreperfect.signOut.v1', // signed out here, but the server hasn't heard yet
   cache: (u) => `poreperfect.account.${slug(u)}.cache.v1`,
   queue: (u) => `poreperfect.account.${slug(u)}.queue.v1`,
 };

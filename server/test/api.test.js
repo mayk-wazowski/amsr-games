@@ -331,3 +331,70 @@ test('a Smile Perfect visit is saved online and stays off the Pore Perfect leade
   assert.equal(fin.body.profile.coins, 100 + fin.body.result.coins);
   assert.equal((await srv.db.all('SELECT * FROM weekly_scores')).length, before.length);
 });
+
+test('a live visit whose answer got lost is paid once, however it is sent again', async () => {
+  const { c } = await newPlayer('LostAnswer');
+  const send = (treatmentId, clientRef) => {
+    const now = srv.now();
+    return c.post('/api/treatments/offline', { results: [{ clientRef, treatmentId, customerId: 'maya', mode: 'campaign', startedAt: now - 70_000, finishedAt: now, ...mayaStats }] });
+  };
+  // the server saved it, but the game never heard
+  const a = (await c.post('/api/treatments/start', { customerId: 'maya', mode: 'campaign' })).body.treatmentId;
+  srv.advance(70_000);
+  const fin = await c.post(`/api/treatments/${a}/finish`, mayaStats);
+  assert.equal(fin.status, 200);
+  const again = await send(a, 'local-lost00001');
+  assert.equal(again.body.outcomes[0].status, 'duplicate');
+  assert.equal(again.body.profile.coins, fin.body.profile.coins);
+  // the server never got it: the offline way pays it, and the live way is closed after that
+  const b = (await c.post('/api/treatments/start', { customerId: 'maya', mode: 'campaign' })).body.treatmentId;
+  srv.advance(70_000);
+  const late = await send(b, 'local-lost00002');
+  assert.equal(late.body.outcomes[0].status, 'saved', JSON.stringify(late.body.outcomes));
+  assert.equal((await c.post(`/api/treatments/${b}/finish`, mayaStats)).status, 409);
+  // somebody else's visit id changes nothing for them
+  const other = await newPlayer('LostOther');
+  const theirs = (await other.c.post('/api/treatments/start', { customerId: 'maya', mode: 'campaign' })).body.treatmentId;
+  srv.advance(70_000);
+  await send(theirs, 'local-lost00003');
+  assert.equal((await other.c.post(`/api/treatments/${theirs}/finish`, mayaStats)).status, 200);
+});
+
+test('a save that can\u2019t be read is left alone, never replaced by a fresh one', async (t) => {
+  const { c } = await newPlayer('BrokenSave');
+  const { id } = await srv.db.get('SELECT id FROM users WHERE username = ?', ['BrokenSave']);
+  await srv.db.run('UPDATE profiles SET state = ? WHERE user_id = ?', ['{"coins": 900, "xp', id]);
+  t.mock.method(console, 'error', () => {});
+  assert.equal((await c.get('/api/profile')).status, 500);
+  assert.equal((await c.put('/api/settings', { settings: { quality: 'low' } })).status, 500);
+  const now = srv.now();
+  assert.equal((await c.post('/api/treatments/offline', { results: [{ clientRef: 'local-broken001', customerId: 'maya', mode: 'campaign', startedAt: now - 90_000, finishedAt: now, ...mayaStats }] })).status, 500);
+  assert.equal((await srv.db.get('SELECT state FROM profiles WHERE user_id = ?', [id])).state, '{"coins": 900, "xp');
+});
+
+test('ad rewards are refused unless they are switched on', async () => {
+  const plain = await startTestServer({ adRewards: false }, { reset: false });
+  try {
+    const c = plain.client();
+    await c.init();
+    await c.post('/api/auth/register', { username: 'NoAdsHere', password: GOOD_PASSWORD });
+    const r = await c.post('/api/ads/reward', { kind: 'dailyBonus' });
+    assert.equal(r.status, 403);
+    assert.equal(r.body.error.code, 'ads_off');
+  } finally {
+    await plain.stop();
+  }
+});
+
+test('an ear or teeth visit counts its own steps, and half of one is not a full one', async () => {
+  const { c } = await newPlayer('StepCounter');
+  const visit = async (mode, completed, wait = 60_000) => {
+    const start = await c.post('/api/treatments/start', { customerId: 'maya', mode });
+    srv.advance(wait);
+    return c.post(`/api/treatments/${start.body.treatmentId}/finish`, { completed, mistakes: 0, timeMs: 50_000, stagesDone: ['prep', 'clean', 'finish'] });
+  };
+  assert.equal((await visit('ear', 14)).body.result.cleared, true);
+  assert.equal((await visit('ear', 7)).body.result.cleared, false);
+  assert.equal((await visit('smile', 5)).body.result.cleared, true);
+  assert.equal((await visit('ear', 14, 5000)).status, 422); // no one cleans two ears in five seconds
+});

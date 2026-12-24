@@ -34,7 +34,7 @@ let username = null;
 let state = null; // what the screens show
 let loaded = false;
 let lastSync = null; // { saved, rejected, at }
-const active = new Map(); // customerId -> { id, local, startedAt, mode }
+const active = new Map(); // customerId -> { ref, id, local, startedAt, mode }
 const listeners = new Set();
 
 // ---------------------------------------------------------------- helpers
@@ -55,6 +55,26 @@ function notify() {
 
 const queue = () => (username ? readJson(KEYS.queue(username), []) : []);
 const setQueue = (q) => username && writeJson(KEYS.queue(username), q);
+const QUEUE_MAX = 200; // weeks of offline play; the server takes 12 a day and nothing older than 7 days
+
+/** The server didn't judge the result, it just couldn't take it now. Keep it and try again later. */
+const TRY_LATER = new Set(['offline_cap', 'busy', 'rate_limited', 'error']);
+const serverTrouble = (e) => isOfflineError(e) || (e instanceof ApiError && (e.status >= 500 || e.status === 429 || e.status === 401 || e.code === 'busy'));
+
+/** One finished treatment as the server's offline route wants it. Its id stays the same however often it is sent. */
+function queueItem(entry, customerId, m, body) {
+  const finishedAt = now(); // the server's clock, so a wrong clock on the device doesn't matter
+  const played = entry ? Date.now() - entry.startedAt : (Number(body.timeMs) || 60000) + 2000;
+  return {
+    clientRef: entry?.ref || newClientRef(),
+    ...(entry && !entry.local ? { treatmentId: entry.id } : {}),
+    customerId,
+    mode: m,
+    startedAt: finishedAt - Math.max(1000, played),
+    finishedAt,
+    ...body,
+  };
+}
 
 function persistLocal() {
   if (mode === 'guest') writeJson(KEYS.guest, state);
@@ -131,7 +151,7 @@ export async function loadProfile({ refresh = false } = {}) {
         adoptServer(await api.get('/profile'));
         await flushQueue();
       } catch (e) {
-        if (!isOfflineError(e)) {
+        if (!isOfflineError(e) && !(e.status >= 500)) {
           if (e instanceof ApiError && e.status === 401) return loadProfile({ refresh: true });
           throw e;
         }
@@ -179,14 +199,17 @@ export async function startTreatment(customerId, gameMode = 'campaign') {
   if (mode === 'online' && m !== 'sandbox') {
     try {
       const r = await api.post('/treatments/start', { customerId, mode: m });
-      entry = { id: r.treatmentId, local: false, startedAt: Date.now(), mode: m };
+      entry = { ref: newClientRef(), id: r.treatmentId, local: false, startedAt: Date.now(), mode: m };
     } catch (e) {
       if (!isOfflineError(e)) throw e;
       goOffline();
       notify();
     }
   }
-  if (!entry) entry = { id: newClientRef(), local: true, startedAt: Date.now(), mode: m };
+  if (!entry) {
+    const ref = newClientRef();
+    entry = { ref, id: ref, local: true, startedAt: Date.now(), mode: m };
+  }
   active.set(customerId, entry);
   return { treatmentId: entry.id, startedAt: entry.startedAt, local: entry.local };
 }
@@ -248,18 +271,19 @@ export async function saveTreatmentResult(input = {}) {
         try {
           res = await api.post(`/treatments/${encodeURIComponent(tid)}/finish`, body);
         } catch (e) {
-          if (!(e instanceof ApiError) || !['expired', 'unknown_treatment'].includes(e.code)) throw e;
-          res = null; // server lost track of it: send it the offline way instead
+          if (!(e instanceof ApiError) || !['expired', 'unknown_treatment', 'already_finished'].includes(e.code)) throw e;
+          res = null; // server lost track of it, or an earlier try did arrive: the offline way sorts out which
         }
       }
       if (!res) {
-        const finishedAt = Date.now();
-        const startedAt = entry?.startedAt || finishedAt - Math.max(5000, Number(body.timeMs) || 60000) - 2000;
-        const out = await api.post('/treatments/offline', { results: [{ clientRef: newClientRef(), customerId, mode: m, startedAt, finishedAt, ...body }] });
+        const item = queueItem(entry, customerId, m, body);
+        const out = await api.post('/treatments/offline', { results: [item] });
         const o = out.outcomes[0];
+        if (o.status === 'rejected' && TRY_LATER.has(o.reason)) return keepForLater(item, full);
         adoptServer(out);
         active.delete(customerId);
         notify();
+        if (o.status === 'duplicate') return { ...localScore(full), pending: false, profile: view() }; // paid before: just show the score
         if (o.status !== 'saved') throw new ApiError(422, o.reason, o.message || 'That result couldn\u2019t be saved.');
         return { ...o.result, pending: false, profile: view() };
       }
@@ -268,47 +292,79 @@ export async function saveTreatmentResult(input = {}) {
       notify();
       return { ...res.result, pending: false, profile: view() };
     } catch (e) {
-      if (!isOfflineError(e)) throw e;
+      // the result is worth keeping whenever the server never looked at it
+      if (!serverTrouble(e)) throw e;
       goOffline();
     }
   }
 
   // guest or offline: apply here
+  if (mode === 'offline') return keepForLater(queueItem(entry, customerId, m, body), full);
   const { state: next, result } = localApply(full);
   state = next;
-  if (mode === 'offline') {
-    const q = queue();
-    q.push({ clientRef: newClientRef(), customerId, mode: m, startedAt: entry?.startedAt || Date.now() - (Number(body.timeMs) || 60000), finishedAt: Date.now(), ...body });
-    setQueue(q.slice(-50));
-  }
   persistLocal();
   active.delete(customerId);
   notify();
-  return { ...result, pending: mode === 'offline', profile: view() };
+  return { ...result, pending: false, profile: view() };
+}
+
+/** The score a result earns, without paying it. */
+function localScore(full) {
+  const { result } = localApply(full);
+  return { ...result, coins: 0, xp: 0 };
+}
+
+/** Shows the result now and puts it in line for the server. */
+function keepForLater(item, full) {
+  const { state: next, result } = localApply(full);
+  const q = queue().filter((x) => x.clientRef !== item.clientRef);
+  if (q.length >= QUEUE_MAX) throw new ApiError(507, 'queue_full', 'Too many results are waiting for the server. Connect to the internet to save them first.');
+  setQueue([...q, item]);
+  state = next;
+  persistLocal();
+  active.delete(full.customerId);
+  notify();
+  return { ...result, pending: true, profile: view() };
 }
 
 /**
- * Sends treatments played offline. The server re-checks each one and may refuse
- * some (too fast, too old, or over the daily offline limit); its answer replaces the local copy.
+ * Sends treatments played offline. The server re-checks each one and may refuse some (too fast or
+ * too old); its answer replaces the local copy. Results over the daily offline limit stay in line
+ * for the next day. Returns { saved, rejected } plus waiting when some stayed.
  */
-export async function flushQueue() {
+let flushing = null;
+export function flushQueue() {
+  flushing ||= sendQueue().finally(() => {
+    flushing = null;
+  });
+  return flushing;
+}
+
+async function sendQueue() {
   if (mode === 'guest' || !username) return { saved: 0, rejected: 0 };
+  const who = username;
   const q = queue();
   const cache = readJson(KEYS.cache(username), {});
   if (!q.length && !cache.pendingSettings) return { saved: 0, rejected: 0 };
   let saved = 0;
   let rejected = 0;
+  let waiting = 0;
   try {
-    let rest = q;
-    while (rest.length) {
-      const batch = rest.slice(0, 25);
-      const out = await api.post('/treatments/offline', { results: batch });
+    for (let i = 0; i < q.length && !waiting; i += 25) {
+      const out = await api.post('/treatments/offline', { results: q.slice(i, i + 25) });
+      if (username !== who) return { saved, rejected }; // signed out meanwhile
+      const settled = new Set();
       for (const o of out.outcomes) {
+        if (o.status === 'rejected' && TRY_LATER.has(o.reason)) {
+          waiting++;
+          continue;
+        }
+        settled.add(o.clientRef);
         if (o.status === 'saved') saved++;
         else if (o.status === 'rejected') rejected++;
       }
-      rest = rest.slice(25);
-      setQueue(rest);
+      // take out only what was answered: a result may have been added while this was on its way
+      setQueue(queue().filter((x) => !settled.has(x.clientRef)));
       adoptServer(out);
     }
     if (cache.pendingSettings && cache.localState?.settings) {
@@ -317,11 +373,13 @@ export async function flushQueue() {
     if (q.length) lastSync = { saved, rejected, at: Date.now() };
     notify();
   } catch (e) {
-    if (!isOfflineError(e)) throw e;
+    if (!serverTrouble(e)) throw e;
     goOffline();
+    notify();
   }
-  return { saved, rejected };
+  return waiting ? { saved, rejected, waiting: queue().length } : { saved, rejected };
 }
+
 /** Tries to reconnect (if offline) and send waiting results. Returns { saved, rejected, offline? }. */
 export async function syncNow() {
   if (mode === 'offline') {

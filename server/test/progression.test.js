@@ -85,7 +85,7 @@ test('an Ear Perfect visit pays coins but leaves Pore Perfect progress alone', (
   const maya = CUSTOMERS.find((c) => c.id === 'maya');
   const locked = CUSTOMERS.find((c) => c.id === 'sofia');
   const s0 = P.createInitialState();
-  const { state, result } = P.applyTreatment(s0, full(maya, { mode: 'ear' }), NOW);
+  const { state, result } = P.applyTreatment(s0, full(maya, { mode: 'ear', completed: P.VISIT_STEPS.ear }), NOW);
   assert.equal(result.stars, 3);
   assert.equal(state.coins, s0.coins + result.coins);
   assert.ok(result.coins > 0 && result.coins <= 70);
@@ -102,7 +102,7 @@ test('a Smile Perfect visit pays coins but leaves Pore Perfect progress alone', 
   const maya = CUSTOMERS.find((c) => c.id === 'maya');
   const locked = CUSTOMERS.find((c) => c.id === 'sofia');
   const s0 = P.createInitialState();
-  const { state, result } = P.applyTreatment(s0, full(maya, { mode: 'smile' }), NOW);
+  const { state, result } = P.applyTreatment(s0, full(maya, { mode: 'smile', completed: P.VISIT_STEPS.smile }), NOW);
   assert.equal(result.stars, 3);
   assert.equal(state.coins, s0.coins + result.coins);
   assert.ok(result.coins > 0 && result.coins <= 70);
