@@ -62,7 +62,7 @@ export function createApp({ config, db, clock = () => Date.now() }) {
       if (!token || token.length > 100) return null;
       const now = clock();
       const row = await db.get(
-        'SELECT s.token_hash, s.expires_at, s.last_seen_at, u.id, u.username FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?',
+        'SELECT s.token_hash, s.expires_at, s.last_seen_at, u.id, u.username, a.user_id AS admin_id FROM sessions s JOIN users u ON u.id = s.user_id LEFT JOIN admins a ON a.user_id = u.id WHERE s.token_hash = ?',
         [sha256(token)],
       );
       if (!row || row.expires_at <= now) {
@@ -75,7 +75,7 @@ export function createApp({ config, db, clock = () => Date.now() }) {
         await db.run('UPDATE sessions SET last_seen_at = ?, expires_at = ? WHERE token_hash = ?', [now, now + sessionMaxAge, row.token_hash]);
         setCookie(res, SESSION_COOKIE, token, { ...cookieOpts, maxAgeMs: sessionMaxAge, httpOnly: true });
       }
-      return { id: row.id, username: row.username };
+      return { id: row.id, username: row.username, admin: !!row.admin_id };
     },
   };
 
@@ -181,7 +181,7 @@ export function createApp({ config, db, clock = () => Date.now() }) {
   app.get('/api/csrf', (req, res) => res.json({ csrfToken: ensureCsrf(req, res) }));
   app.get('/api/session', (req, res) => {
     const csrfToken = ensureCsrf(req, res);
-    res.json({ user: req.user ? { username: req.user.username } : null, csrfToken, serverTime: clock() });
+    res.json({ user: req.user ? { username: req.user.username, admin: req.user.admin } : null, csrfToken, serverTime: clock() });
   });
 
   const requireUser = (req, res, next) => (req.user ? next() : next(new HttpError(401, 'signed_out', 'Please log in again.')));

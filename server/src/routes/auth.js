@@ -8,6 +8,7 @@ import {
   createInitialState, importGuestState, USERNAME_MAX, PASSWORD_MAX,
 } from '../shared.js';
 import { fullProfile } from '../store.js';
+import { isAdmin } from '../admin.js';
 
 const WRONG_LOGIN = 'Wrong username or password.';
 const WRONG_RECOVERY = 'That username and recovery code don\u2019t match.';
@@ -96,7 +97,7 @@ export function authRoutes({ db, clock, hasher, store, limiters, sessions, requi
       }
       await sessions.create(res, userId, req.headers['user-agent']);
       res.status(201).json({
-        user: { username },
+        user: { username, admin: false }, // nobody signs up as admin (see src/admin.js)
         recoveryCodes: recovery.codes,
         recoveryNote:
           'Save these recovery codes somewhere safe. There is no email on this account, so a recovery code is the only way back in if you forget your password. Each code works once.',
@@ -128,7 +129,7 @@ export function authRoutes({ db, clock, hasher, store, limiters, sessions, requi
       }
       await sessions.destroy(req, res); // fresh token on every login
       await sessions.create(res, user.id, req.headers['user-agent']);
-      res.json({ user: { username: user.username }, ...(await profilePayload(user.id, user.username)) });
+      res.json({ user: { username: user.username, admin: await isAdmin(db, user.id) }, ...(await profilePayload(user.id, user.username)) });
     }),
   );
 
@@ -180,7 +181,7 @@ export function authRoutes({ db, clock, hasher, store, limiters, sessions, requi
       limiters.loginUser.reset(userKey);
       await sessions.create(res, user.id, req.headers['user-agent']);
       const left = await db.get('SELECT COUNT(*) AS n FROM recovery_codes WHERE user_id = ? AND used_at IS NULL', [user.id]);
-      res.json({ user: { username: user.username }, remainingCodes: Number(left.n), ...(await profilePayload(user.id, user.username)) });
+      res.json({ user: { username: user.username, admin: await isAdmin(db, user.id) }, remainingCodes: Number(left.n), ...(await profilePayload(user.id, user.username)) });
     }),
   );
 

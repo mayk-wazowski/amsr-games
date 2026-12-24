@@ -3,7 +3,7 @@ import { readConfig } from '../src/config.js';
 import { openDatabase } from '../src/db/index.js';
 import { createApp } from '../src/app.js';
 
-const TABLES = ['weekly_scores', 'coin_ledger', 'reward_claims', 'treatments', 'profiles', 'sessions', 'recovery_codes', 'users'];
+const TABLES = ['weekly_scores', 'coin_ledger', 'reward_claims', 'treatments', 'profiles', 'sessions', 'recovery_codes', 'admins', 'users'];
 
 // Set TEST_DATABASE_URL=postgres://... to run the same tests against PostgreSQL.
 export async function startTestServer(overrides = {}, { reset = true } = {}) {

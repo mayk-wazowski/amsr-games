@@ -25,7 +25,7 @@ Without the server the game still works: it saves on the device as a guest.
 ## Test it
 
 ```bash
-npm test                          # 26 tests: API, security rules, the game's own save code, the rules
+npm test                          # API, the admin role, security rules, the game's own save code, the rules
 TEST_DATABASE_URL=postgres://user:pass@127.0.0.1:5432/pp_test npm test   # same tests on PostgreSQL
 npm start & npm run smoke         # live check against a running server (takes ~7 s)
 ```
@@ -45,6 +45,7 @@ npm start & npm run smoke         # live check against a running server (takes ~
 | Sessions | Random 256-bit token in an `HttpOnly`, `SameSite=Lax` cookie (`Secure` in production). Only its SHA-256 is stored. 30 days, renewed while used. New token on every login. |
 | Login | 8 failed tries per username and 30 per network per 15 minutes. A wrong password and an unknown username get the same message and take the same time. |
 | CSRF | State-changing requests must be JSON, come from an allowed origin, and send the `pp_csrf` cookie value back in `X-CSRF-Token`. |
+| Admin role | A row in the `admins` table. Only `npm run make-admin`, run on the server's own computer, writes it; no request can. Using an existing name sets a new password and signs that account out everywhere. |
 | No email recovery | 10 one-time recovery codes at sign-up (Argon2id-hashed). Using one resets the password and signs out every device. Players can make a new set while signed in. |
 | Rewards | The browser never sends coin totals. The server starts each treatment, measures the real time, scores it with the shared rules and pays once. Impossibly fast results are refused. |
 | Offline play | Results played without a connection are queued and sent later; the server re-checks them and accepts up to 12 a day (`OFFLINE_DAILY_CAP`). |
@@ -62,7 +63,7 @@ server processes, move them to a shared store such as Redis.
 | Method | Path | |
 |---|---|---|
 | GET | /health, /time | status and server clock |
-| GET | /session | `{ user, csrfToken }` |
+| GET | /session | `{ user: { username, admin }, csrfToken }` |
 | GET | /auth/username-available?username= | |
 | POST | /auth/register | `{ username, password, guestState? }` → recovery codes + profile |
 | POST | /auth/login, /auth/logout | |

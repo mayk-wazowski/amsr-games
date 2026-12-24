@@ -12,6 +12,13 @@ CREATE TABLE IF NOT EXISTS users (
   password_changed_at BIGINT NOT NULL
 );
 
+-- The owner's admin login. No address of the API writes here: only scripts/make-admin.js, run on the
+-- computer that holds the database (see src/admin.js).
+CREATE TABLE IF NOT EXISTS admins (
+  user_id    TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  created_at BIGINT NOT NULL
+);
+
 -- One-time recovery codes (there is no email). Stored only as Argon2id hashes.
 CREATE TABLE IF NOT EXISTS recovery_codes (
   id         TEXT PRIMARY KEY,

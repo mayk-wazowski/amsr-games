@@ -27,11 +27,18 @@ if [ ! -f dist/index.html ] || [ -f .needs-build ] || [ "$(cat .made-from 2>/dev
   rm -f .needs-build
 fi
 
-npx vite preview --port 4173 --strictPort --host 127.0.0.1 >/tmp/asmr-live.log 2>&1 &
+node node_modules/vite/bin/vite.js preview --port 4173 --strictPort --host 127.0.0.1 >/tmp/asmr-live.log 2>&1 &
 SERVER=$!
 trap 'kill $SERVER 2>/dev/null' EXIT
 for _ in $(seq 40); do curl -s -o /dev/null "http://127.0.0.1:4173/" && break; sleep 0.25; done
 kill -0 $SERVER 2>/dev/null || stop "The game is already open in another window. Close that one first."
+
+# The admin login runs beside the game. It starts by itself in the background, and the stream works without it.
+(
+  . server/scripts/on-mac.sh && prepare_accounts && cd server && exec node --disable-warning=ExperimentalWarning src/index.js
+) >/tmp/asmr-live-accounts.log 2>&1 &
+ACCOUNTS=$!
+trap 'kill $SERVER $ACCOUNTS 2>/dev/null' EXIT
 
 CHROME="/Applications/Google Chrome.app"
 if [ -d "$CHROME" ]; then
@@ -43,6 +50,7 @@ else
 fi
 echo
 echo "The Live screen is open. Keep this window open while you stream."
+echo "Your admin page: http://localhost:4173/admin"
 echo "To stop, close the game and then this window."
 # keeps the Mac awake for as long as the game runs
 caffeinate -dims -w $SERVER 2>/dev/null &

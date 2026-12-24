@@ -10,6 +10,7 @@
     "start": "node --disable-warning=ExperimentalWarning src/index.js",
     "dev": "node --disable-warning=ExperimentalWarning --watch src/index.js",
     "test": "node --test --test-concurrency=1 test/*.test.js",
+    "make-admin": "node --disable-warning=ExperimentalWarning scripts/make-admin.js",
     "smoke": "node scripts/smoke.js"
   },
   "dependencies": {
