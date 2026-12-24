@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import GameCanvas from '../game/scene/GameCanvas.jsx';
 import { Modal, Toasts } from '../components/common.jsx';
-import { useGame, refreshProfile, refreshSession, gameStore, go, startTreatment } from './gameStore.js';
+import { useGame, refreshProfile, refreshSession, gameStore, go } from './gameStore.js';
 import { audio, loopSfx, progress, CUSTOMERS } from './modules.js';
+import { rememberFace, startFreeplay } from './freeplay.js';
+import { canStream, checkAdmin, homeScreen, screenAllowed, useAdmin } from '../services/admin.js';
 import { applyAudioSettings } from './settings.js';
 import { startLive } from '../live/startLive.js';
 import { nextCampaignCustomer } from '../screens/customerLogic.js';
@@ -77,15 +79,15 @@ function useAudioBoot(screen) {
   }, [unlocked, screen]);
 }
 
-/** The phone's Back button goes to the menu (or pauses a round) before it leaves the game. */
+/** The phone's Back button goes to the first screen (Freeplay's setup, or the admin's menu), or pauses a round, before it leaves the game. */
 function useBackButton(screen) {
   useEffect(() => {
-    if (screen !== 'menu' && screen !== 'loading' && !window.history.state?.pp) window.history.pushState({ pp: true }, '');
+    if (screen !== homeScreen() && screen !== 'loading' && !window.history.state?.pp) window.history.pushState({ pp: true }, '');
   }, [screen]);
   useEffect(() => {
     const onBack = () => {
       const now = gameStore.getState().screen;
-      if (now === 'menu' || now === 'loading') window.history.back(); // the step we added is used up: leave as asked
+      if (now === homeScreen() || now === 'loading') window.history.back(); // the step we added is used up: leave as asked
       else if (now === 'treatment') {
         window.history.pushState({ pp: true }, '');
         window.dispatchEvent(new Event('pp:back'));
@@ -100,21 +102,27 @@ export default function App() {
   const screen = useGame((s) => s.screen);
   const graphicsLost = useGame((s) => s.graphicsLost);
   useBackButton(screen);
+  const who = useAdmin();
+  useEffect(() => {
+    if (who.known && !screenAllowed(screen)) go('freeplay'); // signed out while in one of the admin's modes
+  }, [who, screen]);
   const Screen = SCREENS[screen];
   useAudioBoot(screen);
 
   useEffect(() => {
-    if (START_SCREEN && SCREENS[START_SCREEN] && !['treatment', 'results'].includes(START_SCREEN)) gameStore.setState({ screen: START_SCREEN });
     document.title = 'Pore Perfect · ASMR Games';
     applyAudioSettings();
     refreshSession();
-    // straight into popping: opening the game starts a round, and the menu is behind Pause
-    refreshProfile().then((profile) => {
+    rememberFace();
+    // Straight into popping: opening the game starts a Freeplay round, and its setup is behind Pause.
+    // Another first screen (?screen=menu) waits until we know who is signed in. Live on this computer never waits for that.
+    const goLive = START_SCREEN === 'live';
+    const asked = goLive ? !canStream() : START_SCREEN && SCREENS[START_SCREEN] && !['treatment', 'results'].includes(START_SCREEN);
+    Promise.all([refreshProfile(), asked && checkAdmin()]).then(([profile]) => {
       if (gameStore.getState().screen !== 'loading') return;
-      const next = nextCampaignCustomer(CUSTOMERS, profile);
-      if (next && START_SCREEN === 'live') startLive(next);
-      else if (next) startTreatment(next, 'campaign');
-      else gameStore.setState({ screen: 'menu' });
+      if (goLive && canStream()) startLive(nextCampaignCustomer(CUSTOMERS, profile));
+      else if (asked && !goLive && screenAllowed(START_SCREEN)) gameStore.setState({ screen: START_SCREEN });
+      else startFreeplay();
     });
     // keep the profile in sync if the progression service pushes changes
     if (progress.subscribe) {

@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { h5Ready } from './config.js';
 import { prepareRewarded } from './adsense.js';
+import { useAdmin } from '../services/admin.js';
 
 /**
  * "Watch an ad to ..." button. Shows only when Google has an ad ready. onReward runs
  * only after the ad was watched to the end (the server then checks it wasn't claimed twice).
  */
 export default function RewardedButton({ placement, name, label, onReward, className = 'btn btn-warm', disabled = false }) {
+  const who = useAdmin();
   const [show, setShow] = useState(null);
   const [busy, setBusy] = useState(false);
   const live = useRef(true);
@@ -39,9 +41,9 @@ export default function RewardedButton({ placement, name, label, onReward, class
       clearTimeout(next);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [placement, name, disabled, round]);
+  }, [placement, name, disabled, round, who]);
 
-  if (!show || disabled) return null;
+  if (!show || disabled || who.admin) return null;
   return (
     <button
       className={className}

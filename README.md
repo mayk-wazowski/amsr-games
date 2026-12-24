@@ -14,6 +14,25 @@ Double-click `Start Live.command`. It opens `/stream`: the Live round in phone s
 
 Update the copy you stream from the day before, never on the day itself, and try it once with a test chat.
 
+### Your admin login (Mac, one-time setup)
+
+1. Double-click `Set Up Admin.command`, then choose a username and a password.
+2. Double-click `Start Live.command`.
+3. Open http://localhost:4173/admin in Chrome and sign in. You stay signed in for 30 days, counted again each time you use it.
+
+Forgot the password? Do step 1 again. The login is kept in `~/.asmr-live`, so a new version of the game keeps it.
+
+| | Visitors | Admin login |
+|---|---|---|
+| Pore Perfect | Freeplay | Freeplay, Campaign, Replay, Daily, Weekly, Shop, Clinic, Profile, Live |
+| `/stream`, chat link, test buttons | not on a public site | yes |
+| Ads | yes, once they are turned on | none, on any page |
+
+- `/stream` on the computer that runs the game never asks for a sign-in, so OBS and the stream work even if the account server doesn't start.
+- The server decides who is admin (`server/src/admin.js`). Only the setup script can give the role. The site has no address for it, and there is no password in the code.
+- What each person sees is decided in `src/services/admin.js`. The hiding is in the browser: the code is public, so someone could open Live in their own browser, but it touches nothing of yours.
+- A public site without an account server has no `/admin` page. Once a server is hosted, run `npm run make-admin` on it.
+
 ### Option A: play without accounts (quickest)
 
 ```bash
@@ -98,8 +117,8 @@ The fourth game, at `/pop-perfect`: bubble wrap and pop-it sheets. Tap or slide 
 
 This part is about Pore Perfect.
 
-1. Press **Play** on the menu: you go straight into a treatment with the next customer. Or press **Choose a face or mode** to pick the customer, their face (11 realistic faces) and outfit, or a mode.
-2. Every visit is a **new random mix of cases** in random spots: 12 on the first customers, up to 16 on the hardest, with harder kinds (deep cysts, ingrown hairs, milia) as you go.
+1. Opening the game starts a **Freeplay** round with your last setup. Pause, then **Leave this round**, to choose what is on the face, the face (11 realistic ones) and the outfit. The other modes are on the admin's menu.
+2. In the other modes every visit is a **new random mix of cases** in random spots: 12 on the first customers, up to 16 on the hardest, with harder kinds (deep cysts, ingrown hairs, milia) as you go.
 3. Treat them **in any order, with any tool**. The tool tray shows how many cases each tool has left. Using the wrong tool just shows a hint, or turn on **Auto** in the tool tray and pressing a case picks the right tool for you. **Next case** (or **N**) takes you to another case with the right tool in hand.
 4. The round ends when the face is clear (or press **Finish** any time). Results: score, stars, medal, coins and XP, and a before/after slider you can save as an image card.
 
@@ -117,7 +136,7 @@ This part is about Pore Perfect.
 
 Touching the eyes, lips or nostrils with a tool makes the customer flinch and say "Ouch!"; after a couple of warnings it counts as a small mistake. Each customer has a voice that matches them.
 
-Modes: Campaign (10 customers that unlock in order), Replay (customers you finished), Freeplay (choose how many of each case, add more mid-round, no timer, no coins), Daily challenge and Weekly event (with special guests). Spend coins on tool upgrades (Shop) and clinic themes and decorations (Clinic).
+Modes: visitors get Freeplay, and the admin login gets all of them. Campaign (10 customers that unlock in order), Replay (customers you finished), Freeplay (choose how many of each case, add more mid-round, no timer, no coins), Daily challenge and Weekly event (with special guests). Spend coins on tool upgrades (Shop) and clinic themes and decorations (Clinic).
 
 Holiday outfits (Christmas, Halloween, New Year) switch on by themselves during those dates; players can also pick them on the customer card. Hats come off during a treatment so the face is always clear.
 

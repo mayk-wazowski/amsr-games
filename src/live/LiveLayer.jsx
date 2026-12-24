@@ -7,6 +7,7 @@ import { Modal } from '../components/common.jsx';
 import { cleanSession, listenToChat, savedSession, saveSession } from './chatFeed.js';
 import { BONUS_TURN, Inbox, LiveQueue, WAITS, spotFor } from './liveQueue.js';
 import { safeStorage } from '../services/storage.js';
+import { ON_STAGE } from './onStage.js';
 import './live.css';
 
 const STEP = 450; // ms between two new spots
@@ -43,7 +44,6 @@ const HOW_TO = {
 };
 
 // on the streaming page viewers see everything, so the test buttons hide once chat is linked (T shows them)
-const ON_STAGE = new URLSearchParams(window.location.search).has('stage');
 
 const CHAT_STATE = { connecting: 'Connecting to chat…', on: 'Chat linked', retry: 'No chat link yet, trying again…' };
 

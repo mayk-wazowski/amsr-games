@@ -61,6 +61,12 @@ function Scene({ graphics }) {
   const root = useGame((s) => s.character.root);
   const characterId = useGame((s) => s.characterId);
   const menuCustomerId = useGame((s) => s.menuCustomerId);
+  const characterFor = useGame((s) => s.characterFor);
+  // whose face to show. The Freeplay setup and Settings keep the one that is there, so nothing reloads behind them
+  const face = useRef({ pick: null, id: null });
+  if (screen === 'treatment' || screen === 'results') face.current = { pick: characterId, id: customer?.id };
+  else if (screen === 'loading') face.current = { pick: characterFor === menuCustomerId ? characterId : null, id: menuCustomerId };
+  else if ((screen !== 'freeplay' && screen !== 'settings') || !face.current.id) face.current = { pick: null, id: menuCustomerId };
   const { stage, activeTool, sessionKey, onEvent, watch } = useTreatment();
   const autoTool = useSettings((s) => s.autoTool);
   const rootRef = useRef(null);
@@ -90,8 +96,7 @@ function Scene({ graphics }) {
         envManifest === null && <ClinicEnvironment theme={theme} decorations={decorations} quality={graphics} />
       )}
       <CharacterRig targetRef={rootRef} reduceMotion={reduceMotion} still={screen === 'treatment'}>
-        <CharacterModel pick={screen === 'treatment' || screen === 'results' ? characterId : null}
-          customerId={screen === 'treatment' || screen === 'results' ? customer?.id : menuCustomerId}
+        <CharacterModel pick={face.current.pick} customerId={face.current.id}
           model={customer?.modelKey || 'head'} quality={graphics} shadows={q.shadows} onReady={onReady} onStatus={onStatus} onError={onError} />
         {inTreatment && (
           <TreatmentLayer

@@ -7,8 +7,12 @@
 //
 // Until `client` is set, every spot stays hidden (it takes no space) and no ad script loads.
 // Nothing here ever shows a fake ad. Ads never show while someone is popping or cleaning.
+// The admin login never gets ads, on any page (src/services/admin.js). Use useAdmin() in a component that
+// asks slotReady or h5Ready, so it draws again once we know who is signed in.
 // Auto ads are switched on in AdSense, not here. Exclude every game's address there, or
 // Google may put an ad over a treatment (see README, "Turning on ads").
+
+import { adsAllowed } from '../services/admin.js';
 
 export const ADS = {
   enabled: true,
@@ -56,7 +60,7 @@ export const ADS = {
   },
 };
 
-const hasClient = () => !!(ADS.enabled && /^ca-pub-\d{10,20}$/.test(ADS.client));
+const hasClient = () => !!(adsAllowed() && ADS.enabled && /^ca-pub-\d{10,20}$/.test(ADS.client));
 
 /** The AdSense ad unit number a banner uses. */
 export const slotId = (name) => ADS.units[ADS.placements[name]?.unit] || '';

@@ -12,6 +12,7 @@ import { ADS, h5Ready } from '../ads/config.js';
 import { showInterstitial } from '../ads/adsense.js';
 import { progress } from '../app/modules.js';
 import { refreshProfile } from '../app/gameStore.js';
+import { useAdmin } from '../services/admin.js';
 
 /** Next round, with a full-screen ad between customers every few rounds (never mid-round). */
 async function nextRound(customer) {
@@ -146,6 +147,7 @@ export default function ResultsScreen() {
   const snapshots = useGame((s) => s.snapshots);
   const profile = useGame((s) => s.profile);
   const mode = useGame((s) => s.mode);
+  const { admin } = useAdmin();
   const [revealed, setRevealed] = useState(false);
   const [doubled, setDoubled] = useState(false);
 
@@ -255,7 +257,7 @@ export default function ResultsScreen() {
           </div>
 
           {result.sandbox ? (
-            <span className="chip">Freeplay doesn't earn coins or XP</span>
+            admin && <span className="chip">Freeplay doesn't earn coins or XP</span>
           ) : (
             <div className="row" style={{ gap: 10 }}>
               <span className="stat-pill" style={{ flex: 1, justifyContent: 'center' }}>
@@ -318,9 +320,15 @@ export default function ResultsScreen() {
               <button className="btn" style={{ flex: 1 }} onClick={share}>
                 <Icon name="download" size={16} /> Save card
               </button>
-              <button className="btn" style={{ flex: 1 }} onClick={() => go('menu')}>
-                <Icon name="home" size={16} /> Menu
-              </button>
+              {admin ? (
+                <button className="btn" style={{ flex: 1 }} onClick={() => go('menu')}>
+                  <Icon name="home" size={16} /> Menu
+                </button>
+              ) : (
+                <a className="btn" style={{ flex: 1 }} href={import.meta.env.BASE_URL || '/'}>
+                  <Icon name="home" size={16} /> All games
+                </a>
+              )}
             </div>
           </div>
           <ResultsAds game="pore-perfect" />

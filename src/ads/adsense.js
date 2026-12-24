@@ -3,10 +3,11 @@
 // messaging) comes with this script and asks players where the law needs it.
 
 import { ADS } from './config.js';
+import { adsAllowed } from '../services/admin.js';
 
 let loading = null;
 
-export const adsConfigured = () => ADS.enabled && /^ca-pub-\d{10,20}$/.test(ADS.client);
+export const adsConfigured = () => adsAllowed() && ADS.enabled && /^ca-pub-\d{10,20}$/.test(ADS.client);
 
 /** Inserts adsbygoogle.js once. */
 export function loadAdScript() {

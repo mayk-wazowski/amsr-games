@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { ADS, slotId, slotReady } from './config.js';
 import { loadAdScript } from './adsense.js';
+import { useAdmin } from '../services/admin.js';
 import './ads.css';
 
 /**
@@ -9,6 +10,7 @@ import './ads.css';
  * placement's ad unit are set in src/ads/config.js.
  */
 export default function AdSlot({ placement, variant = 'banner', className = '' }) {
+  useAdmin();
   const ready = slotReady(placement);
   const ins = useRef(null);
   const pushed = useRef(false);

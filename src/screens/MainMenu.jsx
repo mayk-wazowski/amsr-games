@@ -1,16 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Logo } from './LoadingScreen.jsx';
 import Icon from '../components/Icon.jsx';
-import { CoinPill, LevelPill, Avatar } from '../components/common.jsx';
+import { CoinPill, LevelPill } from '../components/common.jsx';
 
 const HUB_HREF = (import.meta.env.BASE_URL || '/').replace(/\/?$/, '/');
-import { useGame, go, gameStore, startTreatment } from '../app/gameStore.js';
+import { startFreeplay } from '../app/freeplay.js';
+import { useGame, go, gameStore } from '../app/gameStore.js';
 import { CUSTOMERS, progress } from '../app/modules.js';
-import { CASES_BY_DIFFICULTY } from '../game/data/customers.js';
 import { startLive } from '../live/startLive.js';
 import { nextCampaignCustomer } from './customerLogic.js';
 import { SITE } from '../hub/site.js';
 
+/** Only the admin login gets here: every mode, the shop and Live. Visitors have Freeplay (see services/admin.js). */
 export default function MainMenu() {
   const profile = useGame((s) => s.profile);
   const session = useGame((s) => s.session);
@@ -39,13 +40,6 @@ export default function MainMenu() {
     go('select');
   };
 
-  const caseCount = CASES_BY_DIFFICULTY[Math.max(1, Math.min(5, Math.round(next?.difficulty || 1)))];
-  const play = () => {
-    if (!next) return openSelect('campaign');
-    gameStore.setState({ mode: 'campaign' });
-    startTreatment(next, 'campaign');
-  };
-
   return (
     <div className="screen see-through">
       <div className="menu-wrap menu-simple">
@@ -61,25 +55,17 @@ export default function MainMenu() {
         </div>
 
         <div className="play-block">
-          <button className="btn btn-primary play-btn" onClick={play}>
-            <Icon name="play" size={26} /> Play
+          <button className="btn btn-primary play-btn" onClick={() => startFreeplay()}>
+            <Icon name="play" size={26} /> Freeplay
           </button>
-          {next && (
-            <div className="play-next">
-              <Avatar customer={next} size={34} />
-              <span>
-                <strong>{next.name}</strong>
-                <span className="muted"> · {caseCount} cases{!charReady ? ' · loading…' : ''}</span>
-              </span>
-            </div>
-          )}
+          <p className="play-next muted">Straight into popping, with your last setup.</p>
           <div className="mode-row">
-            <button className="btn btn-warm freeplay-btn" onClick={() => go('freeplay')}>
+            <button className="btn btn-warm" onClick={() => go('freeplay')}>
               <Icon name="sparkle" size={20} />
-              Freeplay
+              Choose the spots
             </button>
             <button className="btn more-modes" onClick={() => openSelect('campaign')}>
-              Choose a face
+              Campaign and more
             </button>
             {next && (
               <button className="btn live-btn" onClick={() => startLive(next)}>
@@ -123,9 +109,14 @@ export default function MainMenu() {
         <div className="menu-footer">
           {isPlaceholder && charReady && <span className="placeholder-tag">Placeholder head model</span>}
           <span>Fictional cosmetic game. Not medical advice.</span>
-          <a className="btn btn-ghost" href={HUB_HREF}>
-            All games
-          </a>
+          <span className="row" style={{ justifyContent: 'center', gap: 4 }}>
+            <a className="btn btn-ghost" href="/admin">
+              Admin page
+            </a>
+            <a className="btn btn-ghost" href={HUB_HREF}>
+              All games
+            </a>
+          </span>
         </div>
       </div>
     </div>

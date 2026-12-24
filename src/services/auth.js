@@ -6,7 +6,7 @@ import { validateUsername, checkPassword, normalizeRecoveryCode } from '../game/
 
 export { validateUsername, checkPassword };
 
-let current = null; // { username, offline: bool } | null
+let current = null; // { username, offline: bool, admin: bool } | null (the server says who is admin)
 let checked = false;
 const listeners = new Set();
 
@@ -26,8 +26,9 @@ function emit(reason, payload = null) {
   }
 }
 
-function signedIn(username, payload, reason) {
-  current = { username, offline: false };
+function signedIn(user, payload, reason) {
+  const { username } = user;
+  current = { username, offline: false, admin: user.admin === true };
   checked = true;
   remove(KEYS.signOut);
   writeJson(KEYS.lastAccount, { username });
@@ -52,7 +53,7 @@ export async function getSession({ refresh = false } = {}) {
         return current;
       }
     } else remove(KEYS.signOut);
-    current = s.user ? { username: s.user.username, offline: false } : null;
+    current = s.user ? { username: s.user.username, offline: false, admin: s.user.admin === true } : null;
     if (current) writeJson(KEYS.lastAccount, { username: current.username });
     else remove(KEYS.lastAccount);
   } catch (e) {
@@ -108,7 +109,7 @@ export async function register(username, password, { importGuest = true } = {}) 
   } catch (e) {
     throw friendly(e);
   }
-  signedIn(res.user.username, res, 'register');
+  signedIn(res.user, res, 'register');
   return { user: current, recoveryCodes: res.recoveryCodes, recoveryNote: res.recoveryNote, importedGuest: res.importedGuest };
 }
 
@@ -120,7 +121,7 @@ export async function login(username, password) {
   } catch (e) {
     throw friendly(e);
   }
-  signedIn(res.user.username, res, 'login');
+  signedIn(res.user, res, 'login');
   return { user: current };
 }
 
@@ -164,7 +165,7 @@ export async function recover(username, code, newPassword) {
   } catch (e) {
     throw friendly(e);
   }
-  signedIn(res.user.username, res, 'recover');
+  signedIn(res.user, res, 'recover');
   return { user: current, remainingCodes: res.remainingCodes };
 }
 export const recoverWithCode = recover;

@@ -61,6 +61,7 @@ The game is calm and close-up. The face is the star; the UI stays quiet, readabl
 **During a treatment**
 - No pop-ups and no ads. Hints go in the bottom bar.
 - Pausing stops the clock.
+- Visitors have only Freeplay; the admin login has every mode and no ads. Ask `src/services/admin.js` (`useAdmin`, `screenAllowed`, `canStream`), and never show visitors a button that leads nowhere.
 - Freeplay (`src/screens/FreeplayScreen.jsx`): at most 24 cases on the face at once; "Add" swaps finished ones for new ones.
 - Hidden mode (H) stays clean for recording.
 

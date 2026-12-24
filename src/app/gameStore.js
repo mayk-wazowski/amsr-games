@@ -1,5 +1,6 @@
 import { createStore } from './createStore.js';
-import { progress, auth, sfx } from './modules.js';
+import { progress, auth, sfx, CUSTOMERS } from './modules.js';
+import { screenAllowed } from '../services/admin.js';
 
 // the random case mix is optional: without it a round uses the customer's own conditions
 const caseMix = Object.values(import.meta.glob('../game/data/caseMix.js', { eager: true }))[0] || {};
@@ -25,7 +26,7 @@ export const gameStore = createStore({
   graphicsLost: false, // the browser dropped the 3D picture
   characterFor: null, // the customer that face was picked for
   characterId: null, // face picked for the current customer (null = their suggested face)
-  menuCustomerId: null,
+  menuCustomerId: CUSTOMERS[0]?.id || null, // whose face the 3D room shows outside a round
 });
 
 export const useGame = gameStore.useStore;
@@ -40,6 +41,7 @@ export function toast(text, kind = 'info', ms = 2600) {
 }
 
 export function go(screen) {
+  if (!screenAllowed(screen)) screen = 'freeplay'; // visitors have only Freeplay
   if (screen === get().screen) return;
   sfx(['ui_open', 'ui_click']);
   set((s) => ({ prevScreen: s.screen, screen, previewTheme: null, previewDecorations: null }));
@@ -74,6 +76,7 @@ export function setCharacter(patch) {
 }
 
 export function startTreatment(customer, mode = get().mode) {
+  if (mode !== 'sandbox' && !screenAllowed('select')) return go('freeplay'); // the other modes are the admin's
   const sameCustomer = get().customer?.id === customer?.id || get().characterFor === customer?.id;
   // every round: a fresh random mix of cases in random spots (Freeplay keeps the player's own numbers)
   if (customer?.freeplay) {
@@ -84,6 +87,7 @@ export function startTreatment(customer, mode = get().mode) {
     customer = { ...customer, roundSeed, conditions: randomConditions(customer, roundSeed) };
   }
   set({ customer, characterId: sameCustomer ? get().characterId : null, mode, result: null, snapshots: { before: null, after: null }, prevScreen: get().screen, screen: 'treatment' });
+  return undefined;
 }
 
 export function setSnapshot(which, dataUrl) {

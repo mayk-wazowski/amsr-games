@@ -5,6 +5,7 @@ import PopBubbles from './PopBubbles.jsx';
 import AdSlot from '../ads/AdSlot.jsx';
 import { slotReady } from '../ads/config.js';
 import { getSession } from '../services/auth.js';
+import { useAdmin } from '../services/admin.js';
 import './hub.css';
 
 const asset = (u) => (u ? (import.meta.env.BASE_URL || '/') + u.replace(/^\//, '') : u);
@@ -28,6 +29,7 @@ function AccountChip() {
 }
 
 export function HubShell({ children }) {
+  const { admin } = useAdmin();
   useEffect(() => {
     document.body.classList.add('hub-body');
     return () => document.body.classList.remove('hub-body');
@@ -42,6 +44,7 @@ export function HubShell({ children }) {
         <nav className="hub-nav">
           <a href="/">Games</a>
           <a href="/about">About</a>
+          {admin && <a href="/admin">Admin</a>}
           {SITE.accounts && <AccountChip />}
         </nav>
       </header>
@@ -99,6 +102,7 @@ export default function Hub() {
     const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1500));
     idle(() => GAMES.find((g) => g.status === 'live')?.load?.());
   }, []);
+  useAdmin();
   const sidebar = slotReady('hubSidebar'); // no ad, no empty column
   const last = lastGame();
   const soon = GAMES.filter((g) => g.status !== 'live');

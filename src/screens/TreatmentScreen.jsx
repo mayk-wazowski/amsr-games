@@ -18,6 +18,7 @@ import { randomCounts, spreadCounts } from '../game/data/caseMix.js';
 import RoundGuide, { guideWanted } from './RoundGuide.jsx';
 import LiveLayer from '../live/LiveLayer.jsx';
 import { loadCharacters } from '../game/character/characters.js';
+import { isAdmin } from '../services/admin.js';
 
 const DEFAULT_LINES = {
   greeting: ['Hi! I have heard great things about this clinic.', 'Hello. Please be gentle with me today.'],
@@ -842,7 +843,7 @@ export default function TreatmentScreen() {
               </button>
             )}
             <button className="btn btn-danger btn-block" onClick={() => go('menu')}>
-              <Icon name="home" size={16} /> Quit to menu
+              <Icon name="home" size={16} /> {isAdmin() ? 'Quit to menu' : 'Leave this round'}
             </button>
           </div>
         </Modal>
