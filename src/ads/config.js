@@ -26,15 +26,16 @@ export const ADS = {
   },
 
   placements: {
-    // homepage: three banners, plus a tall one at the side on computers
-    hubTop: { on: true, unit: 'home', label: 'Homepage, above the games' },
+    // homepage: one banner, plus a tall one at the side on computers. Start light: a page with more
+    // ads than games is refused by Google and scares players off. Switch the others on later, one by one.
+    hubTop: { on: false, unit: 'home', label: 'Homepage, above the games' },
     hubMiddle: { on: true, unit: 'home', label: 'Homepage, under "Coming soon"' },
-    hubBottom: { on: true, unit: 'home', label: 'Homepage, at the end' },
+    hubBottom: { on: false, unit: 'home', label: 'Homepage, at the end' },
     hubSidebar: { on: true, unit: 'homeSide', label: 'Homepage side column, computers only' },
-    // results screen of Pore, Ear and Smile Perfect: three banners
-    resultsMiddle: { on: true, unit: 'results', label: 'Results, between the score and the details' },
+    // results screen of Pore, Ear and Smile Perfect: one banner, well away from the buttons
+    resultsMiddle: { on: false, unit: 'results', label: 'Results, between the score and the details' },
     results: { on: true, unit: 'results', label: 'Results, well below the buttons' },
-    resultsBottom: { on: true, unit: 'results', label: 'Results, under "More games"' },
+    resultsBottom: { on: false, unit: 'results', label: 'Results, under "More games"' },
     // Pore Perfect's long screens: three banners each
     shop: { on: true, unit: 'menus', label: 'Shop, top' },
     shopMiddle: { on: true, unit: 'menus', label: 'Shop, halfway down the tools' },

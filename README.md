@@ -1,6 +1,6 @@
-# ASMR Games · Pore Perfect, Ear Perfect and Smile Perfect
+# ASMR Games · Pore Perfect, Ear Perfect, Smile Perfect and Pop Perfect
 
-A small game site. The homepage (`/`) is a fast game hub called **ASMR Games** that lists the games; **Pore Perfect**, a relaxing, realistic 3D skincare clinic, lives at `/pore-perfect` and only loads when someone opens it. Pick a face and play: pop, squeeze, peel and clean a random mix of cases in any order, then compare before and after.
+A small game site. The homepage (`/`) is a fast game hub called **ASMR Games** that lists the four games; each one only loads when someone opens it. The biggest is **Pore Perfect** (`/pore-perfect`), a relaxing, realistic 3D skincare clinic. Pick a face and play: pop, squeeze, peel and clean a random mix of cases in any order, then compare before and after.
 
 This is a fictional cosmetic game, not medical advice.
 
@@ -10,7 +10,9 @@ You need [Node.js](https://nodejs.org) 22.13 or newer.
 
 ### Streaming it (Mac)
 
-Double-click `Start Live.command`. It opens `/stream`: the Live round in phone shape in the middle, with free space on the left for a camera.
+Double-click `Start Live.command`. It opens `/stream`: the Live round in phone shape in the middle, with free space on the left for a camera. The first start after an update takes a few minutes, because it prepares the changed game first.
+
+Update the copy you stream from the day before, never on the day itself, and try it once with a test chat.
 
 ### Option A: play without accounts (quickest)
 
@@ -85,10 +87,19 @@ The third game, at `/smile-perfect`. One visit cleans a whole mouth: scrape off 
 - Sounds: `public/assets/audio/smile/`, made by `src/games/smile/audio/generate_smile_sounds.py`.
 - Coins and XP are shared (mode `smile`), with the same rules as Ear Perfect. Restart the account server after updating.
 
+## Pop Perfect
+
+The fourth game, at `/pop-perfect`: bubble wrap and pop-it sheets. Tap or slide to pop. It is light and needs no 3D.
+
+- Code: `src/games/pop/`. `PopGame.jsx` is the game and its screens; `sound.js` plays the pops.
+- No coins, XP or account.
+
 ## How to play
 
+This part is about Pore Perfect.
+
 1. Press **Play** on the menu: you go straight into a treatment with the next customer. Or press **Choose a face or mode** to pick the customer, their face (11 realistic faces) and outfit, or a mode.
-2. Every visit is a **new random mix of cases** in random spots: 14 on the first customers, up to 22 on the hardest, with harder kinds (deep cysts, ingrown hairs, milia) as you go.
+2. Every visit is a **new random mix of cases** in random spots: 12 on the first customers, up to 16 on the hardest, with harder kinds (deep cysts, ingrown hairs, milia) as you go.
 3. Treat them **in any order, with any tool**. The tool tray shows how many cases each tool has left. Using the wrong tool just shows a hint, or turn on **Auto** in the tool tray and pressing a case picks the right tool for you. **Next case** (or **N**) takes you to another case with the right tool in hand.
 4. The round ends when the face is clear (or press **Finish** any time). Results: score, stars, medal, coins and XP, and a before/after slider you can save as an image card.
 
@@ -136,6 +147,8 @@ Graphics Auto / Low / Medium / High. **Auto** (the default) starts from a guess 
 src/main.jsx        routes: / hub, /privacy, /about, /contact, each game's path
 src/hub/            the game hub: site.js (site name, contact email), games.js (the game list), pages
 src/ads/            Google AdSense: config.js (all switches), slots, rewarded ads, cookie banner
+src/games/          Ear Perfect, Smile Perfect and Pop Perfect, one folder each
+src/live/           the Live screen: chat feed, viewer line, name checks
 src/app/            Pore Perfect app shell, stores, module joins (CORE); GameRoute.jsx is its entry
 src/screens/        all screens: loading, menu, customers, treatment, results, profile, clinic, shop, settings
 src/components/     shared UI, icons, character picker
@@ -171,21 +184,23 @@ Everything is ready; nothing shows until you add your AdSense details. Until the
 3. Once approved, paste your publisher id into `client` in `src/ads/config.js`.
 4. Make four display ad units in AdSense and paste their `data-ad-slot` numbers into `units`: `home`, `homeSide`, `results`, `menus`. Several places share a unit.
 5. In AdSense › Privacy & messaging, publish Google's consent message for the EEA, UK and Switzerland. The site has no cookie box of its own.
-6. If you turn on Auto ads in AdSense, use only Anchor and Vignette, and exclude `/pore-perfect`, `/ear-perfect`, `/smile-perfect` and `/pop-perfect`, so no ad can land on a treatment.
-7. Set `gameAds: true` only after Google approves the site for H5 Games Ads. That turns on the full-screen and reward ads.
+6. If you turn on Auto ads in AdSense, use only Anchor and Vignette, and exclude `/pore-perfect`, `/ear-perfect`, `/smile-perfect`, `/pop-perfect` and `/stream`, so no ad can land on a treatment or on your stream.
+7. Set `gameAds: true` only after Google approves the site for H5 Games Ads. That turns on the full-screen and reward ads. With online accounts, also set `AD_REWARDS=on` for the account server; until then it refuses to pay ad rewards.
 
 ### Where the ads are (each has its own `on` switch in `config.js`)
 
+The homepage and the results start with few ads on purpose. Switch more on once AdSense is running well.
+
 | Page | Banners |
 |---|---|
-| Homepage | 3 (top, under "Coming soon", end), plus a side one on computers |
-| Results in Pore, Ear and Smile Perfect | 3 (under the score, 150px below the buttons, under "More games") |
+| Homepage | 1 (under "Coming soon"), plus a side one on computers. Off: top, end |
+| Results in Pore, Ear and Smile Perfect | 1 (150px below the buttons). Off: under the score, under "More games" |
 | Shop | 3 (top, halfway, end) |
 | Profile | 3 (top, above the leaderboard, end) |
 | Pore Perfect's customer picker and clinic decorating, Pop Perfect's sheet picker | 1, at the end |
 | Treatments, popping, loading, menus, Freeplay setup, settings, info pages | none |
 
-With `gameAds` on: a skippable full-screen ad every 3 rounds, and reward ads (double coins, daily bonus, outfit trial, tool upgrade). Rewards are given only when Google reports the ad was watched to the end, and the server pays each reward once per period.
+With `gameAds` on: a skippable full-screen ad every 3 rounds, and reward ads (double coins, daily bonus, outfit trial, tool upgrade). Rewards are given only when Google reports the ad was watched to the end, and each reward is paid once per period. Google gives the server no proof of that, so a cheater could claim one unseen.
 
 ### Rules to keep
 
@@ -193,7 +208,7 @@ With `gameAds` on: a skippable full-screen ad every 3 rounds, and reward ads (do
 - Never more ads than content on a screen, and none on loading or menu screens. See [publisher policies](https://support.google.com/adsense/answer/10502938).
 - No home-made sticky banner on phones. Google allows [those on computers only](https://support.google.com/adsense/answer/10734935).
 
-If AdSense flags "more ads than content", turn off in this order: `picker`, `clinic`, the shop and profile banners, `resultsMiddle`, `hubTop`. If it flags accidental clicks, turn off `resultsMiddle` and raise `interstitial.everyRounds`.
+If AdSense flags "more ads than content", turn off in this order: `picker`, `clinic`, the shop and profile banners. If it flags accidental clicks, raise `interstitial.everyRounds`.
 
 ### AdSense approval tips
 
