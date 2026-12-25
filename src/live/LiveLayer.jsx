@@ -17,7 +17,7 @@ const SHOW = 2600; // ms a viewer's message stays up
 
 // the comments and names on the left of the streaming page; kept while the player goes in and out of a round
 const wall = new ChatWall();
-// who waits for a spot, kept the same way: a restarted round never loses anyone's pimple
+// who waits for a spot, kept the same way: a restarted round goes on with the same line
 let line = null;
 const theLine = () => (line ||= new LiveQueue(safeStorage));
 

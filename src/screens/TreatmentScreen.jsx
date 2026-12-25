@@ -651,7 +651,7 @@ export default function TreatmentScreen() {
                 <span style={{ width: `${(pores ? pores.out / pores.total : frac) * 100}%` }} />
               </span>
             </span>
-            {streak >= 3 && (
+            {streak >= 3 && !live && (
               <span className="streak" key={streak}>
                 {streak} in a row
               </span>

@@ -1514,6 +1514,9 @@ export class TreatmentController {
     if (!pool.length) { seen.clear(); pool = open.length > 1 ? open.filter((x) => x !== last) : open; }
     const same = this.tool ? pool.filter((x) => x.def.tools[0] === this.tool) : [];
     if (same.length) pool = same;
+    // Live: nobody's pimple stays forgotten in a corner while new ones keep landing next to the camera
+    const waited = this.customer?.live ? open.filter((x) => x.by && !seen.has(x.id) && this.time - x.born > 45) : [];
+    if (waited.length) pool = [waited.reduce((m, x) => (x.born < m.born ? x : m))];
     const b = last ? pool.reduce((m, x) => (x.pos.distanceTo(last.pos) < m.pos.distanceTo(last.pos) ? x : m)) : pool[0];
     seen.add(b.id);
     this.lastNext = b.id;
