@@ -64,6 +64,7 @@ The game is calm and close-up. The face is the star; the UI stays quiet, readabl
 - Visitors have only Freeplay; the admin login has every mode and no ads. Ask `src/services/admin.js` (`useAdmin`, `screenAllowed`, `canStream`), and never show visitors a button that leads nowhere.
 - Freeplay (`src/screens/FreeplayScreen.jsx`): at most 24 cases on the face at once; "Add" swaps finished ones for new ones.
 - Hidden mode (H) stays clean for recording.
+- On a stream (`ON_STAGE`) viewers see everything: no errors, menus, settings or chat link state there. Those go to `/control`.
 
 **Motion**
 - Short and soft (0.15 to 0.45 s, `var(--ease)`). Respect reduced motion.

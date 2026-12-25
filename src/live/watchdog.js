@@ -73,7 +73,7 @@ export class Watchdog {
   look(b) {
     if (!b) return this.silent > NO_START ? 'start' : '';
     if (b.lost) return 'graphics';
-    if (this.silent > SILENT) return 'stopped';
+    if (b.died || this.silent > SILENT) return 'stopped';
     this.bad = b.errors >= ERRORS ? this.bad + 1 : 0;
     if (this.bad > 4) return 'stuck';
     // a missing face is tried twice more, then the stand-in has to do for this stream

@@ -172,7 +172,9 @@ export default function LiveLayer({ running, tucked }) {
     lastHeard.current = 0;
     setChat('connecting');
     setSession(id);
+    setTry((n) => n + 1); // the same ID again links again too
   }, []);
+  const [linkTry, setTry] = useState(0);
 
   useEffect(() => {
     if (!ON_STAGE) return undefined;
@@ -205,7 +207,7 @@ export default function LiveLayer({ running, tucked }) {
       feed.current = null;
       stop();
     };
-  }, [session, send]);
+  }, [session, send, linkTry]);
 
   // the line and the spots on the face are saved together, so a reload loses neither
   useEffect(() => {

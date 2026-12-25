@@ -10,9 +10,22 @@ You need [Node.js](https://nodejs.org) 22.13 or newer.
 
 ### Streaming it (Mac)
 
-Double-click `Start Live.command`. It opens `/stream`: the Live round in phone shape in the middle, live comments and likes on the left, and what to do on the right. The plain space above “Pop with us!” is for a camera, added in OBS: with the page filling a 1920 x 1080 canvas, position 1294, 124 and size 596 x 335. The first start after an update takes a few minutes, because it prepares the changed game first.
+Double-click `Start Live.command`. It opens two windows:
 
-The left side shows the newest comments, the newest subscribers, the number of likes, and who liked or sent a gift. YouTube names only public subscribers, up to 5 minutes late, so typing “subbed” shows a name at once. YouTube gives only the number of likes, so there a name shows when someone types “liked”. Comments with links, phone numbers or rude words stay off the screen, but no filter catches everything, so block words in YouTube Studio too. The rules are in `src/live/chatWall.js`. The test buttons fill it with pretend viewers, and the first real one clears them.
+- **The stream page**, `/stream`. Only this one goes in OBS.
+- **The stream controls**, `/control`, only for you. One line on top says what is wrong and what to do. Under it: a short checklist, a break, the chat link, pretend viewers and gifts, sound, blood, face, and a restart.
+
+For a stream that is only for phones, double-click `Start Live Tall.command` instead: it opens `/stream/tall`, the game filling a 9:16 picture with a strip for comments under it. Use one of the two at a time. YouTube can also cut a tall picture out of the wide page by itself, if you turn that on before you go live.
+
+The stream page looks after itself. When the game stops or loses its picture, viewers see “Back in a moment” and it starts again; the waiting line, the unpopped spots on the face and the names are kept. A gift sent in the few seconds the game is restarting can be missed. Start Live also starts its own server again if that stops, and keeps the last version that worked if an update can't be prepared.
+
+`/stream` shows the Live round in phone shape in the middle, live comments and likes on the left, and what to do on the right. The plain space above “Pop with us!” is for a camera, added in OBS: with the page filling a 1920 x 1080 canvas, position 1294, 124 and size 596 x 335. The first start after an update takes a few minutes, because it prepares the changed game first.
+
+The left side shows the newest comments, the newest subscribers, the number of likes, and who liked or sent a gift. YouTube names only public subscribers, up to 5 minutes late, so typing “subbed” shows a name at once. YouTube gives only the number of likes, so there a name shows when someone types “liked”. Comments with links, phone numbers or rude words stay off the screen, but no filter catches everything, so block words in YouTube Studio too. The rules are in `src/live/chatWall.js`. The pretend viewers on `/control` fill it, and the first real one clears them.
+
+**To link your chat:** open the stream controls and paste the session ID from Social Stream Ninja there, never in the stream window. The link also opens with a wrong ID, so type hello in your own chat: the controls say “Everything is running” once it arrives.
+
+**How the two pages talk:** `server/live/relay.js`, a small relay inside the server that Start Live starts. It answers only pages opened from this computer. What the controls page says is decided in `src/live/checks.js`, when the game is started again in `src/live/watchdog.js`, and the pretend viewers are in `src/live/tests.js`.
 
 Update the copy you stream from the day before, never on the day itself, and try it once with a test chat.
 
@@ -27,10 +40,10 @@ Forgot the password? Do step 1 again. The login is kept in `~/.asmr-live`, so a 
 | | Visitors | Admin login |
 |---|---|---|
 | Pore Perfect | Freeplay | Freeplay, Campaign, Replay, Daily, Weekly, Shop, Clinic, Profile, Live |
-| `/stream`, chat link, test buttons | not on a public site | yes |
+| `/stream`, `/control`, pretend viewers | not on a public site | yes |
 | Ads | yes, once they are turned on | none, on any page |
 
-- `/stream` on the computer that runs the game never asks for a sign-in, so OBS and the stream work even if the account server doesn't start.
+- `/stream` and `/control` on the computer that runs the game never ask for a sign-in, so OBS and the stream work even if the account server doesn't start.
 - The server decides who is admin (`server/src/admin.js`). Only the setup script can give the role. The site has no address for it, and there is no password in the code.
 - What each person sees is decided in `src/services/admin.js`. The hiding is in the browser: the code is public, so someone could open Live in their own browser, but it touches nothing of yours.
 - A public site without an account server has no `/admin` page. Once a server is hosted, run `npm run make-admin` on it.

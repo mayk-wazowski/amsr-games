@@ -140,6 +140,7 @@ export class LiveQueue {
   save() {
     clearTimeout(this.saving);
     this.saving = undefined;
+    this.used.save(); // the two belong together: a saved spot whose subscribe isn't marked could be asked for twice
     try {
       this.store?.setItem(LINE_KEY, JSON.stringify({ at: Date.now(), items: [...(this.onFace?.() || []).map((i) => ({ ...i, due: 0 })), ...this.items].filter((i) => !i.test), owed: this.owed }));
     } catch {

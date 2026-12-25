@@ -73,6 +73,7 @@ export default function StageLink() {
       clearInterval(id);
       window.removeEventListener('error', onError);
       stop();
+      sendBeat({ up: false, died: true }); // the game broke and left the page: cover it at once
     };
   }, []);
 

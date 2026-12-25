@@ -100,12 +100,14 @@ const Logo = () => (
 const remembered = () => {
   try {
     const before = JSON.parse(sessionStorage.getItem(KEEP) || 'null');
+    sessionStorage.removeItem(KEEP);
     return before && Date.now() - before.at < 5 * 60e3 ? before : null;
   } catch {
     return null;
   }
 };
-const serverIsUp = () => fetch('/', { method: 'HEAD', cache: 'no-store' }).then((r) => r.ok, () => false);
+const before = remembered(); // once for each time the page opens
+const serverIsUp = () => fetch('/', { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout?.(3000) }).then((r) => r.ok, () => false);
 
 /**
  * Watches the game, starts it again when it stops or loses its picture, and links the page to the streamer's own
@@ -115,7 +117,6 @@ function useKeepGoing(game) {
   const [attempt, setAttempt] = useState(0);
   const [covered, setCovered] = useState(false);
   useEffect(() => {
-    const before = remembered();
     const dog = new Watchdog(before);
     let wasOnBreak = !!before?.onBreak;
     let at = before?.at || null; // when it was last started again
@@ -183,7 +184,8 @@ function useKeepGoing(game) {
     });
     let n = 0;
     const id = setInterval(() => {
-      const go = dog.tick();
+      // while nobody can see it, the browser draws nothing: that is no reason to start it again
+      const go = document.hidden || starting ? null : dog.tick();
       cover();
       if (go) {
         wasUp = false;

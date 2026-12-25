@@ -154,6 +154,7 @@ test('a lost picture, silence, a storm of errors, a game that never opens and a 
     return null;
   };
   assert.deepEqual(after({ up: false, lost: true }), { why: 'graphics', s: 1, state: 'down' });
+  assert.deepEqual(after({ up: false, died: true }), { why: 'stopped', s: 1, state: 'down' });
   assert.deepEqual(after(null), { why: 'stopped', s: 5, state: 'down' });
   assert.deepEqual(after({ up: true, errors: 60 }), { why: 'stuck', s: 5, state: 'down' });
   assert.equal(after({ up: true, errors: 3 }), null, 'a few errors are no reason');
@@ -324,6 +325,26 @@ test('the headline names the most important thing first', () => {
   // the link opens with a wrong session ID too: only a real message proves it
   assert.match(says({ heard: null }).title, /test your chat/);
   assert.equal(says({ heard: null }).tone, 'wait');
+});
+
+test('a stream page that hangs is not called fine, and one that is still linking is not called closed', () => {
+  const stages = [{ id: 'a', status: running, seen: 1000 }];
+  assert.equal(headline({ relay: 'on', stages, now: 8000 }).tone, 'ok');
+  assert.match(headline({ relay: 'on', stages, now: 12000 }).title, /hangs/);
+  assert.equal(checklist({ relay: 'on', stages, now: 12000 })[1].state, 'bad');
+  assert.match(headline({ relay: 'on', stages: [], now: 4000, linkedAt: 1000 }).title, /One moment/);
+  assert.match(headline({ relay: 'on', stages: [], now: 9000, linkedAt: 1000 }).title, /isn’t open/);
+});
+
+test('a subscribe right before a reload can’t be asked for twice', () => {
+  const store = box();
+  const q = new LiveQueue(store);
+  const sub = { kind: 'follow', name: 'Mia', platform: 'youtube' };
+  q.push(sub);
+  q.save();
+  const after = new LiveQueue(store);
+  assert.equal(after.push(sub).repeat, true);
+  clearTimeout(after.saving);
 });
 
 test('the checklist has the same four lines in every situation', () => {

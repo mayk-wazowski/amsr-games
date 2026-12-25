@@ -43,15 +43,18 @@ if [ ! -f dist/index.html ] || [ -f .needs-build ] || [ "$(cat .made-from 2>/dev
 fi
 
 # Runs a program for as long as this window is open: if it ever stops, it starts again two seconds later.
+# keep_running calm ... waits longer each time (up to a minute), for the one the stream doesn't need.
 keep_running() {
-  local pid=""
+  local pid="" rest=2 calm=""
+  [ "$1" = calm ] && { calm=1; shift; }
   trap 'kill $pid 2>/dev/null; exit 0' TERM INT HUP
   while :; do
     "$@" &
     pid=$!
     wait $pid
     echo "$(date '+%H:%M:%S') stopped, starting it again"
-    sleep 2 & wait $!
+    sleep $rest & wait $!
+    [ -n "$calm" ] && [ $rest -lt 60 ] && rest=$((rest * 3))
   done
 }
 game() { exec node node_modules/vite/bin/vite.js preview --port 4173 --strictPort --host 127.0.0.1 --bypass-lock; }
@@ -60,7 +63,7 @@ accounts() { . server/scripts/on-mac.sh && prepare_accounts && cd server && exec
 
 keep_running game >/tmp/asmr-live.log 2>&1 &
 SERVER=$!
-keep_running accounts >/tmp/asmr-live-accounts.log 2>&1 &
+keep_running calm accounts >/tmp/asmr-live-accounts.log 2>&1 &
 ACCOUNTS=$!
 trap 'kill $SERVER $ACCOUNTS 2>/dev/null' EXIT
 trap 'exit 0' INT TERM HUP
@@ -69,6 +72,8 @@ answers || stop "The game didn't start. Send a photo of /tmp/asmr-live.log to Cl
 
 CHROME="/Applications/Google Chrome.app"
 if [ -d "$CHROME" ]; then
+  # one still open from last time would keep its old settings (this is only the stream's own Chrome, not yours)
+  if pkill -f "user-data-dir=$HOME/.asmr-live-chrome" 2>/dev/null; then sleep 3; fi
   # Its own clean Chrome: no tabs or bookmarks on stream, it keeps drawing when another window covers it, the sound
   # may start without a click, and a hiccup of the graphics chip doesn't switch the 3D off.
   window() {
@@ -78,7 +83,7 @@ if [ -d "$CHROME" ]; then
   }
   window "$PAGE" "$SIZE" "0,25"
   sleep 3 # the first window has to be there, or the two start at the same moment
-  window "$SITE/control" "440,800" "980,25"
+  window "$SITE/control?window" "460,860" "980,25"
 else
   open "$PAGE"
   open "$SITE/control"

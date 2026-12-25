@@ -22,6 +22,12 @@ export function ago(seconds) {
   return h === 1 ? '1 hour ago' : `${h} hours ago`;
 }
 
+const FROZEN = 10; // seconds without a sign from an open stream page (it tells how it is every 2)
+const LINKING = 5; // seconds after linking in which the stream page may still be on its way
+
+/** Open, but it stopped talking: the whole page hangs, so it can't start itself again. */
+export const frozen = (stage, now) => !!stage?.status && now - stage.seen > FROZEN * 1000;
+
 /** The stream page to show: the one that runs, or the newest. */
 export const mainStage = (stages) => stages.find((s) => s.status?.state === 'ok') || stages[stages.length - 1] || null;
 
@@ -32,13 +38,15 @@ export function sessionLooksRight(text) {
   return /^[\w-]{5,80}$/.test(t);
 }
 
-/** { tone: 'ok' | 'wait' | 'bad', title, help, open?: true } */
-export function headline({ relay, stages }) {
+/** { tone: 'ok' | 'wait' | 'bad', title, help, open?: true }. `linkedAt`: when this page found Start Live. */
+export function headline({ relay, stages, now = 0, linkedAt = -Infinity }) {
   if (relay === 'none') return { tone: 'bad', title: 'This page works with Start Live', help: 'Double-click Start Live in the game’s folder, then open this page at localhost:4173/control.' };
   if (relay === 'off') return { tone: 'bad', title: 'Start Live isn’t answering', help: 'Keep the stream page as it is, it goes on by itself. Look at the Start Live window: if it closed, double-click Start Live again.' };
   if (relay !== 'on') return { tone: 'wait', title: 'One moment…', help: '' };
   const stage = mainStage(stages);
+  if (!stage && now - linkedAt < LINKING * 1000) return { tone: 'wait', title: 'One moment…', help: '' };
   if (!stage) return { tone: 'bad', title: 'The stream page isn’t open', help: 'Viewers who were waiting keep their place for 15 minutes.', open: true };
+  if (frozen(stage, now)) return { tone: 'bad', title: 'The stream page hangs', help: 'If the picture stands still too, close that window and open it again here. The waiting line is saved.', open: true };
   const s = stage.status;
   if (!s) return { tone: 'wait', title: 'The stream page is opening', help: '' };
   if (s.state === 'down') return { tone: 'bad', title: 'The game is starting again', help: `${WHY[s.why] || 'It stopped'}. Viewers see “Back in a moment”, and the waiting line is safe.` };
@@ -55,17 +63,19 @@ export function headline({ relay, stages }) {
 }
 
 /** The list for before going live: { id, label, state: 'ok' | 'wait' | 'bad', text } */
-export function checklist({ relay, stages }) {
+export function checklist({ relay, stages, now = 0 }) {
   const stage = relay === 'on' ? mainStage(stages) : null;
   const s = stage?.status;
-  const up = s?.state === 'ok';
+  const hangs = frozen(stage, now);
+  const up = s?.state === 'ok' && !hangs;
   const row = (id, label, state, text) => ({ id, label, state, text });
   const out = [];
   if (!stage) out.push(row('page', 'Stream page', 'bad', 'Not open'));
   else if (stages.length > 1) out.push(row('page', 'Stream page', 'bad', `Open ${stages.length} times`));
   else out.push(row('page', 'Stream page', 'ok', s?.tall ? 'Open, tall' : 'Open, wide'));
 
-  if (!s) out.push(row('game', 'Game', 'wait', '–'));
+  if (hangs) out.push(row('game', 'Game', 'bad', 'No sign of life'));
+  else if (!s) out.push(row('game', 'Game', 'wait', '–'));
   else if (!up) out.push(row('game', 'Game', s.state === 'down' ? 'bad' : 'wait', s.state === 'down' ? 'Starting again' : 'Getting ready'));
   else if (s.fps == null) out.push(row('game', 'Game', 'ok', 'Running'));
   else if (s.fps === 0) out.push(row('game', 'Game', 'bad', 'Standing still'));

@@ -34,7 +34,7 @@ export function createRelay({ every = 15000 } = {}) {
       /* it is closing */
     }
   };
-  const list = () => ({ stages: [...stages].map(([id, s]) => ({ id, since: s.since, status: s.status })) });
+  const list = () => ({ stages: [...stages].map(([id, s]) => ({ id, since: s.since, seen: s.seen, status: s.status })) });
   const tellControls = () => {
     const now = list();
     for (const c of controls.values()) send(c.res, now);
@@ -64,7 +64,7 @@ export function createRelay({ every = 15000 } = {}) {
     res.setHeader('X-Accel-Buffering', 'no');
     res.write('retry: 2000\n\n');
     const old = group.get(id);
-    const mine = { res, status: old?.status || null, since: old?.since || Date.now() };
+    const mine = { res, status: old?.status || null, since: old?.since || Date.now(), seen: Date.now() };
     group.set(id, mine);
     if (old) old.res.end(); // the same page linked again
     const gone = () => {
@@ -102,7 +102,7 @@ export function createRelay({ every = 15000 } = {}) {
         m = null;
       }
       if (m?.as === 'stage' && stages.has(m.id) && m.status && typeof m.status === 'object') {
-        stages.get(m.id).status = m.status;
+        Object.assign(stages.get(m.id), { status: m.status, seen: Date.now() });
         tellControls();
         json(res, 200, { ok: true });
       } else if (m?.as === 'stage') json(res, 409, { error: 'not linked' });

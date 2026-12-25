@@ -66,6 +66,14 @@ function useAudioBoot(screen) {
     };
   }, []);
 
+  // on the stream page the sound may start without a press (src/live/StageLink.jsx)
+  useEffect(() => {
+    if (!ON_STAGE || unlocked || !audio.subscribe) return undefined;
+    const look = () => audio.isUnlocked && setUnlocked(true);
+    look();
+    return audio.subscribe(look);
+  }, [unlocked]);
+
   useEffect(() => {
     if (!unlocked || screen === 'loading') return;
     try {

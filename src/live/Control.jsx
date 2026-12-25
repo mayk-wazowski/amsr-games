@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import './control.css';
 import { joinRelay } from './link.js';
-import { checklist, headline, lastTrouble, mainStage, sessionLooksRight } from './checks.js';
+import { checklist, frozen, headline, lastTrouble, mainStage, sessionLooksRight } from './checks.js';
 import { TESTS } from './tests.js';
 import { SITE } from '../hub/site.js';
 
@@ -12,6 +12,7 @@ const MARK = { ok: '✓', wait: '…', bad: '!' };
 function useStream() {
   const [relay, setRelay] = useState('');
   const [stages, setStages] = useState([]);
+  const [linkedAt, setLinkedAt] = useState(0);
   const [said, setSaid] = useState(''); // the answer to the last press, when there is something to say
   const link = useRef(null);
   const notes = useRef(new Map());
@@ -20,6 +21,7 @@ function useStream() {
       as: 'control',
       onState: (s) => {
         setRelay(s);
+        if (s === 'on') setLinkedAt(Date.now());
         if (s !== 'on') setStages([]);
       },
       onEvent: (d) => {
@@ -45,7 +47,13 @@ function useStream() {
     if (!answer) setSaid('That didn’t reach the game. Try it once more.');
     else if (!answer.heard) setSaid('The stream page isn’t open.');
   }, []);
-  return { relay, stages, said, press };
+  // a page that hangs sends nothing, so the time has to be looked at here
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return { relay, stages, linkedAt, now: Math.max(now, linkedAt), said, press };
 }
 
 /** A button that asks once more before it does something that can't be taken back. */
@@ -140,7 +148,17 @@ const openStage = (path) => window.open(path, '_blank', path.endsWith('/tall') ?
  * It talks to the stream page through Start Live, so the two can be in different browsers.
  */
 export default function Control() {
-  const { relay, stages, said, press } = useStream();
+  const { relay, stages, linkedAt, now, said, press } = useStream();
+  useEffect(() => {
+    // Start Live opens this page in a window of its own: narrow, at the right edge, off the stream page
+    if (!new URLSearchParams(window.location.search).has('window')) return;
+    try {
+      window.resizeTo(460, Math.min(860, window.screen.availHeight));
+      window.moveTo(window.screen.availWidth - 460, 0);
+    } catch {
+      /* the browser doesn't let it: it can be moved by hand */
+    }
+  }, []);
   useEffect(() => {
     document.title = `Stream controls · ${SITE.name}`;
     document.body.classList.add('ctl-body');
@@ -148,8 +166,8 @@ export default function Control() {
   }, []);
   const stage = mainStage(stages);
   const s = stage?.status || null;
-  const ready = s?.state === 'ok';
-  const head = headline({ relay, stages });
+  const ready = s?.state === 'ok' && !frozen(stage, now);
+  const head = headline({ relay, stages, now, linkedAt });
   const trouble = lastTrouble(stage);
   const gifts = TESTS.filter((t) => t.group === 'gifts');
   const chat = TESTS.filter((t) => t.group === 'chat');
@@ -174,7 +192,7 @@ export default function Control() {
       </section>
 
       <ul className="ctl-checks" aria-label="Before you go live">
-        {checklist({ relay, stages }).map((c) => (
+        {checklist({ relay, stages, now }).map((c) => (
           <li key={c.id} className={c.state}>
             <span className="ctl-mark" aria-hidden="true">{MARK[c.state]}</span>
             <b>{c.label}</b>
