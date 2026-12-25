@@ -26,6 +26,7 @@ body.ctl-body { margin: 0; background: #8ee8cd; color: #0b2e28; font: 600 16px/1
 .ctl-said:empty { display: none; }
 .ctl-said { position: sticky; bottom: 12px; z-index: 2; order: 9; padding: 12px 16px; border-radius: 18px; background: #0b2e28; color: #fff; }
 
+.ctl-col { min-width: 0; display: grid; gap: 12px; }
 .ctl-card { display: grid; gap: 10px; padding: 16px; border-radius: 26px; background: #f1faf6; }
 .ctl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ctl-row > p { flex: 1; }
@@ -41,9 +42,17 @@ body.ctl-body { margin: 0; background: #8ee8cd; color: #0b2e28; font: 600 16px/1
 .ctl-btn.quiet { background: #cfeee3; color: #0b2e28; }
 .ctl-btn.sure { background: #c3372a; color: #fff; }
 .ctl-btn:disabled { background: #dfe8e4; color: #6b817a; cursor: default; }
-.ctl input[type='password'], .ctl select { box-sizing: border-box; min-width: 0; min-height: 44px; padding: 6px 12px; border: 2px solid #6fd3b6; border-radius: 14px; background: #fff; color: #0b2e28; font: inherit; }
+.ctl input:not([type='range']), .ctl select { box-sizing: border-box; min-width: 0; min-height: 44px; padding: 6px 12px; border: 2px solid #6fd3b6; border-radius: 14px; background: #fff; color: #0b2e28; font: inherit; }
 .ctl-field { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 44px; }
 .ctl-field input[type='range'] { flex: 1; max-width: 200px; accent-color: #14735c; }
+.ctl input[type='number'] { max-width: 110px; }
+.ctl-missed { display: grid; gap: 6px; padding: 12px 14px; border-radius: 18px; background: #ffe39a; color: #3d2c00; }
+.ctl ul.ctl-gifts { list-style: none; padding: 0; display: grid; gap: 8px; }
+.ctl-gifts li { display: flex; align-items: baseline; gap: 9px; }
+.ctl-gifts li > span:nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
+.ctl-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #f3b62e; }
+.ctl-dot.done { background: #14735c; }
+.ctl-when { margin-left: auto; flex: none; font-size: 14px; color: #33594f; }
 .ctl-switch { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .ctl-switch i { position: relative; flex: none; width: 50px; height: 30px; border-radius: 15px; background: #a9bfb8; }
 .ctl-switch i::after { content: ''; position: absolute; top: 4px; left: 4px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform 0.15s; }

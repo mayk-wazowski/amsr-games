@@ -174,7 +174,7 @@ function useKeepGoing(game) {
       if (b.up && !wasUp && wasOnBreak) sendOrder(() => game.current, { do: 'pause', on: true }); // still on the break
       else if (b.up) wasOnBreak = b.between === 'break';
       wasUp = !!b.up;
-      const looks = `${b.up}${b.between}${b.sound}${b.chat}`;
+      const looks = `${b.up}${b.between}${b.sound}${b.chat}${b.heard != null}${b.gifts?.[0]?.id}`;
       if (asked || looks !== looked || (b.note?.id || 0) !== lastNote) {
         asked = false;
         looked = looks;
