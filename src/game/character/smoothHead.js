@@ -128,7 +128,10 @@ export function smoothHead(model, entry) {
 export function matteHair(mat, amount, scalp) {
   if (!mat || mat.userData.ppMatte) return;
   mat.userData.ppMatte = true;
-  mat.onBeforeCompile = (shader) => {
+  const prev = mat.onBeforeCompile;
+  const prevKey = mat.customProgramCacheKey;
+  mat.onBeforeCompile = function onBeforeCompile(shader, renderer) {
+    prev?.call(this, shader, renderer);
     if (scalp) {
       shader.vertexShader = `attribute float ppScalp;\nvarying float vPPScalp;\n${shader.vertexShader}`.replace('#include <begin_vertex>', '#include <begin_vertex>\n vPPScalp = ppScalp;');
       shader.fragmentShader = `varying float vPPScalp;\n${shader.fragmentShader}`;
@@ -147,6 +150,8 @@ export function matteHair(mat, amount, scalp) {
     #endif
   }`);
   };
-  mat.customProgramCacheKey = () => `pp-matte-${amount}-${!!scalp}`;
+  mat.customProgramCacheKey = function key() {
+    return `${prevKey?.call(this) || ''}|pp-matte-${amount}-${!!scalp}`;
+  };
   mat.needsUpdate = true;
 }

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { matteHair } from './smoothHead.js';
+import { addSkinDetail } from './skinDetail.js';
 
 const SKIN_RE = /(skin|face|head|body|ear|neck|scalp|nose|cheek|torso|arm|hand)/i;
 const NOT_SKIN_RE = /(eye|cornea|iris|pupil|sclera|teeth|tooth|tongue|gum|hair|brow|lash|beard|cloth|shirt|robe|towel|cap)/i;
@@ -14,7 +15,7 @@ export const isSkinMesh = (mesh, faceMeshName) => {
 
 const MAP_KEYS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap', 'bumpMap', 'displacementMap'];
 
-/** Physically based skin: soft sheen (peach fuzz), low specular, faint clearcoat, never plastic-shiny. */
+/** Skin: a soft surface with a thin coat of oil on top. Pores, redness and soft light come from skinDetail.js. */
 export function makeSkinMaterial(src, quality = 'medium') {
   const params = {
     name: (src?.name || 'skin') + '_pp',
@@ -33,22 +34,19 @@ export function makeSkinMaterial(src, quality = 'medium') {
 
   if (quality === 'low') {
     const m = new THREE.MeshStandardMaterial(params);
-    m.envMapIntensity = 0.7;
-    return m;
+    m.envMapIntensity = 0.75;
+    return addSkinDetail(m, false);
   }
   const m = new THREE.MeshPhysicalMaterial({
     ...params,
-    sheen: 0.32,
-    sheenRoughness: 0.55,
-    sheenColor: new THREE.Color('#ffb7a1'),
-    specularIntensity: 0.42,
+    specularIntensity: 0.55,
     specularColor: new THREE.Color('#fff4ee'),
-    clearcoat: quality === 'high' ? 0.07 : 0.04,
-    clearcoatRoughness: 0.5,
+    clearcoat: 0.42, // the oil: skinDetail.js spreads it over the face
+    clearcoatRoughness: 0.3,
     ior: 1.4,
   });
-  m.envMapIntensity = 0.75;
-  return m;
+  m.envMapIntensity = 0.85;
+  return addSkinDetail(m, true);
 }
 
 /** Walk a loaded model and give every material a sensible, realistic setup. */
@@ -61,15 +59,7 @@ export function setupCharacterMaterials(root, { faceMeshName, quality = 'medium'
     const mats = Array.isArray(o.material) ? o.material : [o.material];
     const name = `${o.name} ${mats.map((m) => m?.name || '').join(' ')}`;
     if (isSkinMesh(o, faceMeshName)) {
-      // A model that already ships a physical skin (sheen/specular from glTF extensions) is kept as authored.
-      const next = mats.map((m) => {
-        if (m?.isMeshPhysicalMaterial && (m.sheen > 0 || m.specularIntensity !== 1) && quality !== 'low') {
-          m.envMapIntensity = 0.8;
-          m.metalness = 0;
-          return m;
-        }
-        return makeSkinMaterial(m, quality);
-      });
+      const next = mats.map((m) => makeSkinMaterial(m, quality));
       o.material = Array.isArray(o.material) ? next : next[0];
       if (o.geometry.attributes.ppScalp) next.forEach((m) => matteHair(m, '0.86 * vPPScalp', true));
       o.userData.isSkin = true;

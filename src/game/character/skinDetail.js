@@ -1,0 +1,215 @@
+// What makes the skin look like skin up close: real pores and fine lines, an oily shine in the middle
+// of the face, uneven color, and light that goes a little way into the skin and comes back red.
+//
+// Every face uses one small texture (textures/make_skin_detail.py). It is laid on in millimetres and not with
+// the face's own picture layout, so pores have the same true size on every face. How strong each effect is at a
+// place on the face is worked out once per face and kept on its points (`ppZone`), which costs nothing to draw.
+
+import * as THREE from 'three';
+import { assetUrl } from '../../app/assetUrl.js';
+import { sensitiveZones } from '../treatment/sensitive.js';
+
+const TILE = 0.02; // metres that the texture covers
+
+const detail = { value: null };
+const ready = { value: 0 }; // plain skin until the texture has arrived
+function detailTexture() {
+  if (detail.value) return detail;
+  const t = new THREE.TextureLoader().load(assetUrl('assets/textures/skin_detail.webp'), () => { ready.value = 1; }, undefined, () => {});
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.NoColorSpace;
+  t.anisotropy = 4;
+  t.flipY = false;
+  detail.value = t;
+  return detail;
+}
+
+const PARS = /* glsl */ `
+uniform sampler2D uSkinTex;
+uniform float uSkinOn;
+varying vec4 vPPZone;  // pores, oil, redness, open to the light (0 = inside a nostril)
+varying vec3 vSkinP;
+varying vec3 vSkinN;
+uniform mat3 normalMatrix;
+vec3 skinG = vec3(0.0);
+vec3 skinSoftN = vec3(0.0, 0.0, 1.0);
+float skinCav = 0.0;
+float skinBlotch = 0.0;
+float skinHash(vec3 p) { p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float skinNoise(vec3 x) {
+  vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(skinHash(i), skinHash(i + vec3(1, 0, 0)), f.x), mix(skinHash(i + vec3(0, 1, 0)), skinHash(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(skinHash(i + vec3(0, 0, 1)), skinHash(i + vec3(1, 0, 1)), f.x), mix(skinHash(i + vec3(0, 1, 1)), skinHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+// slope (xyz) and depth of the pores (w), looked at from the three sides
+vec4 skinSample(vec3 p, vec3 w) {
+  vec3 a = texture2D(uSkinTex, p.zy).xyz; vec3 b = texture2D(uSkinTex, p.xz + 0.37).xyz; vec3 c = texture2D(uSkinTex, p.xy + 0.71).xyz;
+  a.xy = (a.xy - 0.502) * 1.6; b.xy = (b.xy - 0.502) * 1.6; c.xy = (c.xy - 0.502) * 1.6;
+  return vec4(w.x * vec3(0.0, a.y, a.x) + w.y * vec3(b.x, 0.0, b.y) + w.z * vec3(c.x, c.y, 0.0), dot(w, vec3(a.z, b.z, c.z)));
+}
+`;
+
+const COLOR = /* glsl */ `
+{
+  vec3 n = normalize(vSkinN);
+  vec3 w = n * n; w *= w; w /= w.x + w.y + w.z;
+  vec4 fine = skinSample(vSkinP, w);
+  #ifdef SKIN_FULL
+    // the nose has bigger pores than the cheeks
+    vec4 wide = skinSample(vSkinP * 0.62 + 0.13, w);
+    fine = mix(fine, wide, 0.62 * smoothstep(0.6, 1.15, vPPZone.x));
+    skinBlotch = skinNoise(vSkinP * 5.5) * 0.6 + skinNoise(vSkinP * 17.0 + 4.0) * 0.4 - 0.5;
+  #endif
+  float k = vPPZone.x * uSkinOn;
+  skinG = (fine.xyz - n * dot(fine.xyz, n)) * k;
+  skinCav = fine.w * min(k, 1.0);
+  // blood under the skin shows in patches, most on the nose and cheeks; pores are darker
+  float red = clamp(vPPZone.z * (0.75 + 1.3 * skinBlotch), 0.0, 1.0);
+  diffuseColor.rgb *= mix(vec3(1.0), vec3(1.05, 0.80, 0.77), red);
+  diffuseColor.rgb *= 1.0 + 0.16 * skinBlotch * vec3(0.55, 0.95, 1.1) * min(k, 1.0);
+  diffuseColor.rgb *= mix(vec3(1.0), vec3(0.70, 0.50, 0.44), skinCav * 0.55);
+  diffuseColor.rgb *= mix(vec3(0.16, 0.05, 0.045), vec3(1.0), vPPZone.w);
+}
+`;
+
+// a coat of oil that is thickest in the middle of the face and lies in patches
+const ROUGH = /* glsl */ `
+{
+  float oil = vPPZone.y * (0.8 + 0.7 * skinBlotch);
+  roughnessFactor = clamp(roughnessFactor + 0.16 * skinCav - 0.13 * oil, 0.1, 1.0);
+}
+`;
+
+const NORMAL = /* glsl */ `
+skinSoftN = normal;
+normal = normalize(normal - normalMatrix * skinG / length(normalMatrix[0]) * faceDirection);
+#ifdef USE_CLEARCOAT
+  clearcoatNormal = normalize(mix(skinSoftN, normal, 0.55));
+#endif
+`;
+
+const COAT = /* glsl */ `
+#ifdef USE_CLEARCOAT
+  material.clearcoat *= vPPZone.y * (0.85 + 0.6 * skinBlotch) * (1.0 - 0.7 * skinCav);
+#endif
+`;
+
+const LIGHT = /* glsl */ `
+// The edge of a shadow on skin is red: red light travels furthest under the surface.
+vec3 skinShadow(float s) { return pow(vec3(max(s, 1e-4)), vec3(0.55, 1.0, 1.15)); }
+void RE_Direct_Skin(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) {
+  float nl = dot(geometryNormal, directLight.direction);
+  float soft = dot(skinSoftN, directLight.direction);
+  float hard = saturate(nl);
+  #ifdef USE_CLEARCOAT
+    clearcoatSpecularDirect += saturate(dot(geometryClearcoatNormal, directLight.direction)) * directLight.color * BRDF_GGX_Clearcoat(directLight.direction, geometryViewDir, geometryClearcoatNormal, material);
+  #endif
+  reflectedLight.directSpecular += hard * directLight.color * BRDF_GGX(directLight.direction, geometryViewDir, geometryNormal, material) * (1.0 - 0.6 * skinCav);
+  // bumps are softer in red than in blue, and light reaches a little past the edge
+  vec3 around = vec3(0.24, 0.09, 0.06);
+  vec3 lit = saturate((mix(vec3(nl), vec3(soft), vec3(0.62, 0.3, 0.2)) + around) / (1.0 + around));
+  reflectedLight.directDiffuse += lit * directLight.color * BRDF_Lambert(material.diffuseColor);
+}
+#undef RE_Direct
+#define RE_Direct RE_Direct_Skin
+`;
+
+const SHADE = /* glsl */ `
+reflectedLight.indirectSpecular *= (1.0 - 0.55 * skinCav) * vPPZone.w;
+reflectedLight.directSpecular *= vPPZone.w;
+#ifdef USE_CLEARCOAT
+  clearcoatSpecularIndirect *= vPPZone.w;
+#endif
+`;
+
+const put = (s, find, text) => {
+  if (!s.includes(find)) console.warn('[skin] missing', find);
+  return s.replace(find, () => text);
+};
+
+/** Adds the skin to a standard or physical material. Other patches may be put on top of it later. */
+export function addSkinDetail(mat, full) {
+  const prev = mat.onBeforeCompile;
+  const prevKey = mat.customProgramCacheKey;
+  mat.onBeforeCompile = function onBeforeCompile(shader, renderer) {
+    prev?.call(this, shader, renderer);
+    shader.uniforms.uSkinTex = detailTexture();
+    shader.uniforms.uSkinOn = ready;
+    shader.uniforms.uSkinScale = mat.userData.skinScale;
+    let v = shader.vertexShader;
+    v = put(v, '#include <common>', '#include <common>\nattribute vec4 ppZone;\nuniform float uSkinScale;\nvarying vec4 vPPZone;\nvarying vec3 vSkinP;\nvarying vec3 vSkinN;');
+    v = put(v, '#include <begin_vertex>', '#include <begin_vertex>\nvPPZone = ppZone; vSkinP = position * uSkinScale; vSkinN = normal;');
+    shader.vertexShader = v;
+    let f = shader.fragmentShader;
+    const chunk = THREE.ShaderChunk;
+    f = put(f, '#include <common>', `#include <common>\n${full ? '#define SKIN_FULL' : ''}\n${PARS}`);
+    f = put(f, '#include <map_fragment>', `${chunk.map_fragment}\n${COLOR}`);
+    f = put(f, '#include <metalnessmap_fragment>', `${ROUGH}\n#include <metalnessmap_fragment>`);
+    f = put(f, '#include <clearcoat_normal_fragment_begin>', `#include <clearcoat_normal_fragment_begin>\n${NORMAL}`);
+    f = put(f, '#include <lights_physical_fragment>', `#include <lights_physical_fragment>\n${COAT}`);
+    f = put(f, '#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>\n${LIGHT}`);
+    f = put(f, '#include <lights_fragment_begin>', chunk.lights_fragment_begin.replace(/directLight\.color \*= (\( directLight\.visible && receiveShadow \) \? getShadow\( directionalShadowMap[^;]*);/g, 'directLight.color *= skinShadow($1);'));
+    f = put(f, '#include <aomap_fragment>', `#include <aomap_fragment>\n${SHADE}`);
+    shader.fragmentShader = f;
+  };
+  mat.userData.skinScale = { value: 1 / TILE };
+  mat.customProgramCacheKey = function key() {
+    return `${prevKey?.call(this) || ''}|skin-v1-${!!full}`;
+  };
+  mat.needsUpdate = true;
+  return mat;
+}
+
+const _v = new THREE.Vector3();
+const _n = new THREE.Vector3();
+const bump = (d2) => Math.exp(-d2);
+
+/** Works out where the pores, the oil and the redness are on this face. Call it once the face is in place. */
+export function setSkinZones(mesh, areas, headHeight) {
+  const g = mesh.geometry;
+  mesh.updateWorldMatrix(true, false);
+  const world = mesh.getWorldScale(_v).x || 1;
+  for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) if (m.userData.skinScale) m.userData.skinScale.value = world / TILE;
+  if (g.attributes.ppZone) return;
+  const pos = g.attributes.position;
+  const nor = g.attributes.normal;
+  const out = new Float32Array(pos.count * 4);
+  const s = headHeight / 0.238;
+  const nose = areas.nose?.point;
+  const chin = areas.chin?.point;
+  const brow = areas.forehead?.point;
+  const zones = nose ? sensitiveZones(areas, s) : [];
+  for (let i = 0; i < pos.count; i++) {
+    let pores = 0.6;
+    let oil = 0.3;
+    let red = 0.1;
+    let open = 1;
+    if (nose) {
+      _v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+      _n.fromBufferAttribute(nor, i).transformDirection(mesh.matrixWorld);
+      const far = (p, x, y, z, up = 0) => ((_v.x - p.x) / (x * s)) ** 2 + ((_v.y - p.y - up * s) / (y * s)) ** 2 + ((_v.z - p.z) / (z * s)) ** 2;
+      const onNose = bump(far(nose, 0.0185, 0.021, 0.026, 0.006));
+      const bridge = bump(far(nose, 0.011, 0.03, 0.03, 0.02));
+      let cheek = 0;
+      for (const c of [areas.leftCheek, areas.rightCheek]) if (c) cheek = Math.max(cheek, bump(far({ x: c.point.x * 0.82, y: c.point.y, z: c.point.z }, 0.026, 0.026, 0.05)));
+      const top = brow ? bump(far(brow, 0.04, 0.024, 0.05)) : 0;
+      const low = chin ? bump(far(chin, 0.02, 0.016, 0.04)) : 0;
+      pores = 0.5 + 0.85 * onNose + 0.3 * cheek + 0.12 * top;
+      oil = 0.28 + 0.75 * Math.max(onNose, bridge * 0.9) + 0.32 * top + 0.2 * low + 0.16 * cheek;
+      red = 0.08 + 0.62 * onNose + 0.42 * cheek + 0.2 * low;
+      for (const z of zones) {
+        const d = _v.distanceTo(z.pos) / z.r;
+        if (z.id === 'nostril') {
+          if (_n.y < 0.1) open = Math.min(open, THREE.MathUtils.smoothstep(d, 0.55, 1.25));
+        } else {
+          const keep = z.id === 'eye' ? THREE.MathUtils.smoothstep(d, 0.75, 1.25) : THREE.MathUtils.smoothstep(d, 0.8, 1.3);
+          pores *= z.id === 'eye' ? keep : 0.25 + 0.75 * keep;
+          red *= keep;
+          if (z.id === 'eye') oil *= 0.4 + 0.6 * keep;
+        }
+      }
+    }
+    out.set([pores, oil, red, open], i * 4);
+  }
+  g.setAttribute('ppZone', new THREE.BufferAttribute(out, 4));
+}
