@@ -11,9 +11,17 @@
  *   audio.setVolume('music', 0.4);  audio.mute(true);  audio.setMusicEnabled(false);
  *
  * Categories (each has its own volume): asmr, tools, cleaning, water, reactions, ambience, music, ui.
+ * Two things sounds.js can ask for:
+ *   layers  a second sound laid under this one, picked anew each time, so no two pops are the same.
+ *   bits    small one-shots played over a loop. They come faster the harder the loop is driven (setLoop's volume),
+ *           so a pull or a peel sticks and slips with the hand.
+ * audio.setSide(-1..1) says where on the screen the hand is; touch sounds lean a little to that ear.
+ * Real recordings go in ./recordings.js (add them with generator/add_recordings.py).
+ *
  * Sound ids and per-sound hints live in ./sounds.js. Files are in public/assets/audio/.
  */
 import { SOUNDS, CATEGORIES } from './sounds.js';
+import { RECORDINGS } from './recordings.js';
 
 const STORAGE_KEY = 'porePerfect.audio.v1';
 
@@ -41,8 +49,12 @@ export const MIX_PRESETS = Object.freeze({
   soft: { level: 0.72, treble: -7, threshold: -22, ratio: 3, cats: { ui: 0.6, music: 0.8, asmr: 0.85, tools: 0.9, reactions: 0.85 } },
 });
 
-const GLOBAL_MAX_VOICES = 24;
-const CATEGORY_MAX_VOICES = { asmr: 6, tools: 6, cleaning: 5, water: 6, reactions: 1, ambience: 4, music: 4, ui: 6 };
+const GLOBAL_MAX_VOICES = 40;
+const CATEGORY_MAX_VOICES = { asmr: 18, tools: 12, cleaning: 5, water: 6, reactions: 1, ambience: 4, music: 4, ui: 6 };
+const TOUCH = new Set(['asmr', 'tools', 'cleaning']); // these follow the hand from ear to ear
+const SIDE_AMOUNT = 0.32;
+const BUSY_VOICES = 9; // with this many sounds going, the extra layers are left out
+const CROWD_WINDOW = 0.35; // seconds: pops this close together share the loudness, so a crowd never gets harsh
 const DEFAULT_MAX_LATENCY = 0.15; // seconds: a one-shot that isn't loaded by then is dropped (keeps sync with visuals)
 
 const isBrowser = typeof window !== 'undefined';
@@ -102,6 +114,27 @@ function mergeSettings(target, src) {
   return target;
 }
 
+// Recordings of real sounds, when there are any, join or replace the made ones.
+for (const [id, rec] of Object.entries(RECORDINGS)) {
+  if (!SOUNDS[id] || !rec?.files?.length) continue;
+  SOUNDS[id].files = rec.mode === 'mix' ? [...SOUNDS[id].files, ...rec.files] : [...rec.files];
+}
+
+const between = (r) => r[0] + Math.random() * (r[1] - r[0]);
+
+/** Seconds of silence before a one-shot starts. MP3 adds some, and a pop must land with the picture. */
+function headSilence(buffer) {
+  const n = Math.min(buffer.length, Math.floor(buffer.sampleRate * 0.08));
+  let a = n;
+  for (let c = 0; c < buffer.numberOfChannels; c++) {
+    const d = buffer.getChannelData(c);
+    let i = 0;
+    while (i < a && Math.abs(d[i]) < 1e-3) i++;
+    a = i;
+  }
+  return a >= n ? 0 : Math.max(0, a / buffer.sampleRate - 0.0005);
+}
+
 /** Finds where real audio starts/ends so MP3 encoder padding never causes a gap in loops. */
 function loopBounds(buffer) {
   const data = buffer.getChannelData(0);
@@ -130,7 +163,10 @@ class AudioManager {
     this._bounds = new WeakMap();
     this._voices = []; // active one-shots
     this._lastPlay = new Map();
+    this._bags = new Map(); // id -> takes still to be played before any repeats
     this._lastVariant = new Map();
+    this._heads = new WeakMap();
+    this._side = 0;
     this._loops = new Map(); // key -> loop record
     this._music = null; // { id, key }
     this._ambience = null;
@@ -236,6 +272,11 @@ class AudioManager {
     return running;
   }
 
+  /** Where the hand is across the screen, -1 left .. 1 right. */
+  setSide(x) {
+    this._side = Number.isFinite(x) ? Math.max(-1, Math.min(1, x)) : 0;
+  }
+
   get isUnlocked() {
     return this.unlocked;
   }
@@ -318,6 +359,7 @@ class AudioManager {
     this._lastPlay.set(id, t);
 
     const variation = opts.variation !== false;
+    if (def.layers && variation) this._playLayers(def.layers, opts);
     const file = this._pickFile(id, def, variation, opts.variant);
     const handle = this._makeHandle(id, cat);
     const requestedAt = ctx.currentTime;
@@ -356,10 +398,28 @@ class AudioManager {
     if (Number.isInteger(forced)) return files[((forced % files.length) + files.length) % files.length];
     if (!variation || files.length === 1) return files[0];
     const last = this._lastVariant.get(id);
-    let i = Math.floor(Math.random() * files.length);
-    if (i === last) i = (i + 1 + Math.floor(Math.random() * (files.length - 1))) % files.length;
+    // a shuffled bag: every take is heard once before any comes back
+    let bag = this._bags.get(id);
+    if (!bag?.length) {
+      bag = files.map((_, k) => k);
+      for (let k = bag.length - 1; k > 0; k--) {
+        const j = Math.floor(Math.random() * (k + 1));
+        [bag[k], bag[j]] = [bag[j], bag[k]];
+      }
+      if (bag[bag.length - 1] === last) bag.unshift(bag.pop());
+      this._bags.set(id, bag);
+    }
+    const i = bag.pop();
     this._lastVariant.set(id, i);
     return files[i];
+  }
+
+  _playLayers(layers, opts) {
+    if (this._voices.filter((v) => !v.done && !v.stopping).length >= BUSY_VOICES) return;
+    for (const l of layers) {
+      if (Math.random() > (l.chance ?? 1)) continue;
+      this.play(l.id, { volume: (opts.volume ?? 1) * between(l.volume), rate: (opts.rate ?? 1) * between(l.rate), delay: (opts.delay || 0) + between(l.delay), pan: opts.pan, extra: true, force: true });
+    }
   }
 
   _makeHandle(id, category) {
@@ -391,6 +451,9 @@ class AudioManager {
     const ctx = this.ctx;
     const cat = def.category;
     this._enforceVoiceLimits(handle.id, cat, def.maxVoices || 4, opts.interrupt);
+    const touch = TOUCH.has(cat);
+    // several at once share the loudness instead of piling up
+    const crowd = touch && !opts.extra ? this._voices.filter((v) => !v.done && !v.stopping && !v.extra && TOUCH.has(v.category) && ctx.currentTime - v.startedAt < CROWD_WINDOW).length : 0;
 
     const src = ctx.createBufferSource();
     src.buffer = buffer;
@@ -400,20 +463,27 @@ class AudioManager {
 
     const gain = ctx.createGain();
     const volJitter = variation ? 1 + (Math.random() * 2 - 1) * 0.06 : 1;
-    const baseVolume = (def.volume ?? 1) * volJitter;
+    const baseVolume = ((def.volume ?? 1) * volJitter) / Math.sqrt(1 + 0.45 * crowd);
     gain.gain.value = Math.max(0, opts.volume ?? 1) * baseVolume;
 
     let tail = gain;
     src.connect(gain);
-    if (opts.pan && ctx.createStereoPanner) {
+    const pan = opts.pan ?? (touch ? this._side * SIDE_AMOUNT + (variation ? (Math.random() - 0.5) * 0.16 : 0) : 0);
+    if (pan && ctx.createStereoPanner) {
       const p = ctx.createStereoPanner();
-      p.pan.value = Math.max(-1, Math.min(1, opts.pan));
+      p.pan.value = Math.max(-1, Math.min(1, pan));
       gain.connect(p);
       tail = p;
     }
     tail.connect(this._catNodes[cat].vol);
 
-    const voice = { id: handle.id, category: cat, src, gain, baseRate, baseVolume, startedAt: ctx.currentTime, done: false };
+    let head = this._heads.get(buffer);
+    if (head === undefined) {
+      head = headSilence(buffer);
+      this._heads.set(buffer, head);
+    }
+    const startedAt = ctx.currentTime + Math.max(0, opts.delay || 0);
+    const voice = { id: handle.id, category: cat, src, gain, baseRate, baseVolume, startedAt, length: Math.max(0.02, (buffer.duration - head) / baseRate), extra: !!opts.extra, done: false };
     src.onended = () => {
       voice.done = true;
       try {
@@ -423,16 +493,19 @@ class AudioManager {
       }
       this._voices = this._voices.filter((v) => v !== voice);
     };
-    src.start(ctx.currentTime + Math.max(0, opts.delay || 0));
+    src.start(startedAt, head);
     handle._voice = voice;
     this._voices.push(voice);
   }
 
   _enforceVoiceLimits(id, cat, perSound, interrupt) {
     const alive = () => this._voices.filter((v) => !v.done && !v.stopping);
+    // Out of room: an extra layer goes first, then whichever sound is nearest its end, so a pop is never cut at its start.
+    const t = this.ctx.currentTime;
+    const left = (v) => 1 - (t - v.startedAt) / v.length - (v.extra ? 1 : 0);
     const stealOldest = (pred) => {
-      const list = alive().filter(pred).sort((a, b) => a.startedAt - b.startedAt);
-      if (list.length) this._stopVoice(list[0], 0.03);
+      const list = alive().filter(pred).sort((a, b) => left(a) - left(b));
+      if (list.length) this._stopVoice(list[0], 0.06);
     };
     while (alive().filter((v) => v.id === id).length >= perSound) stealOldest((v) => v.id === id);
     const catMax = CATEGORY_MAX_VOICES[cat] ?? 6;
@@ -496,6 +569,7 @@ class AudioManager {
         return rec.started && !rec.stopping;
       },
     };
+    if (def.bits && key === id) rec.bits = { at: now(), due: Math.random() };
     this._loops.set(key, rec);
     if (this.unlocked) this._startLoop(rec);
     return rec.handle;
@@ -554,10 +628,26 @@ class AudioManager {
     if (!rec) return;
     if (volume != null) rec.volume = volume;
     if (rate != null) rec.rate = rate;
+    if (rec.bits && volume != null) this._playBits(rec);
     if (!this.ctx || !rec.gain) return;
     const t = this.ctx.currentTime;
     if (volume != null) rec.gain.gain.setTargetAtTime(Math.max(0, volume) * (rec.def.volume ?? 1), t, ramp / 3);
     if (rate != null) rec.src.playbackRate.setTargetAtTime(Math.max(0.05, rate), t, ramp / 3);
+  }
+
+  /** The small slips over a loop. Called as the hand moves; the harder it goes, the sooner the next one is due. */
+  _playBits(rec) {
+    const { bits, def, volume, rate } = rec;
+    const t = now();
+    const dt = Math.min(0.12, (t - bits.at) / 1000); // after a pause it starts afresh instead of catching up
+    bits.at = t;
+    const push = clamp01(volume);
+    if (push < 0.04) return;
+    const b = def.bits;
+    bits.due -= dt * (b.rate[0] + (b.rate[1] - b.rate[0]) * push);
+    if (bits.due > 0) return;
+    bits.due = 0.35 + Math.random() * 1.3; // uneven, as real glue is
+    this.play(b.id, { volume: (b.volume[0] + (b.volume[1] - b.volume[0]) * push) * (0.7 + Math.random() * 0.45), rate, extra: true });
   }
 
   stopLoop(key, { fadeOut = 0.25 } = {}) {

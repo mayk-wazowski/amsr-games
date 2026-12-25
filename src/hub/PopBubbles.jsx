@@ -39,7 +39,7 @@ export default function PopBubbles() {
       if (!sound.current) {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
         ctx.resume();
-        const load = (n) => fetch(`${base}assets/audio/asmr/pop_0${n}.mp3`).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b));
+        const load = (n) => fetch(`${base}assets/audio/pop/pop_0${n}.mp3`).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b));
         sound.current = { ctx, clips: Promise.all([1, 2, 3, 4, 5].map(load)) };
       }
       const { ctx, clips } = sound.current;

@@ -3,12 +3,13 @@
 const BASE = `${import.meta.env.BASE_URL || '/'}assets/audio/`;
 const MUTE_KEY = 'porePerfect.audio.v1';
 const list = (name, n) => Array.from({ length: n }, (_, i) => `${name}_${String(i + 1).padStart(2, '0')}`);
+// its own copies: bubble wrap should stay dry and round while Pore Perfect's pops get wetter
 const CLIPS = {
-  pop: list('asmr/pop', 12),
-  small: list('asmr/pop_small', 8),
-  jelly: list('asmr/squelch', 4),
-  squeeze: list('asmr/squeeze', 3),
-  peel: list('asmr/strip_peel', 3),
+  pop: list('pop/pop', 12),
+  small: list('pop/pop_small', 8),
+  jelly: list('pop/squelch', 4),
+  squeeze: list('pop/squeeze', 3),
+  peel: list('pop/strip_peel', 3),
   glitter: list('ui/sparkle', 3),
   done: list('ui/success_chime', 3),
   toy: ['ui/star_1_01'],

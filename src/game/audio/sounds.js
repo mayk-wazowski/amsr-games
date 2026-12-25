@@ -5,32 +5,52 @@
 export const CATEGORIES = ['asmr', 'tools', 'cleaning', 'water', 'reactions', 'ambience', 'music', 'ui'];
 
 export const SOUNDS = {
-  // Blemish pop: tight wet 'tsk', soft knock and a sticky tail.
-  pop: { category: "asmr", files: ["asmr/pop_01", "asmr/pop_02", "asmr/pop_03", "asmr/pop_04", "asmr/pop_05", "asmr/pop_06", "asmr/pop_07", "asmr/pop_08", "asmr/pop_09", "asmr/pop_10", "asmr/pop_11", "asmr/pop_12"], loop: false, preload: true, maxVoices: 3, rateJitter: 0.07, minInterval: 40 },
-  // Soft wet squelch after a pop or while gunk comes out.
-  squelch: { category: "asmr", files: ["asmr/squelch_01", "asmr/squelch_02", "asmr/squelch_03", "asmr/squelch_04", "asmr/squelch_05", "asmr/squelch_06", "asmr/squelch_07", "asmr/squelch_08"], loop: false, preload: true, maxVoices: 2, rateJitter: 0.06 },
-  // Pressure building: rubbery creak and skin stretch (0.7-1.1 s).
-  squeeze: { category: "asmr", files: ["asmr/squeeze_01", "asmr/squeeze_02", "asmr/squeeze_03", "asmr/squeeze_04", "asmr/squeeze_05", "asmr/squeeze_06"], loop: false, preload: true, maxVoices: 1, rateJitter: 0.04 },
-  // Held pressure loop while the player holds the extractor.
-  squeeze_loop: { category: "asmr", files: ["asmr/squeeze_loop_01"], loop: true, preload: true },
-  // Small bright pop for little bumps, milia and pearls.
-  pop_small: { category: "asmr", files: ["asmr/pop_small_01", "asmr/pop_small_02", "asmr/pop_small_03", "asmr/pop_small_04", "asmr/pop_small_05", "asmr/pop_small_06", "asmr/pop_small_07", "asmr/pop_small_08"], loop: false, preload: true, maxVoices: 3, rateJitter: 0.08, minInterval: 35 },
-  // Micro pop as a single pore clears (vacuum, pore strip).
-  pore_tick: { category: "asmr", files: ["asmr/pore_tick_01", "asmr/pore_tick_02", "asmr/pore_tick_03", "asmr/pore_tick_04", "asmr/pore_tick_05", "asmr/pore_tick_06", "asmr/pore_tick_07", "asmr/pore_tick_08"], loop: false, preload: true, maxVoices: 4, rateJitter: 0.1, minInterval: 30 },
-  // Ingrown hair coming free: short zip and tiny snap.
-  hair_pull: { category: "asmr", files: ["asmr/hair_pull_01", "asmr/hair_pull_02", "asmr/hair_pull_03", "asmr/hair_pull_04", "asmr/hair_pull_05"], loop: false, maxVoices: 1, rateJitter: 0.06 },
-  // Extraction finished: slurp-release then pop.
-  extract_complete: { category: "asmr", files: ["asmr/extract_complete_01", "asmr/extract_complete_02", "asmr/extract_complete_03", "asmr/extract_complete_04", "asmr/extract_complete_05"], loop: false, preload: true, maxVoices: 2 },
-  // Juicy pimple bursting between the swabs, then the gush.
-  pop_juicy: { category: "asmr", files: ["asmr/pop_juicy_01", "asmr/pop_juicy_02", "asmr/pop_juicy_03", "asmr/pop_juicy_04", "asmr/pop_juicy_05", "asmr/pop_juicy_06", "asmr/pop_juicy_07", "asmr/pop_juicy_08"], loop: false, preload: true, maxVoices: 3, rateJitter: 0.06 },
-  // Giant pimple: a big hollow pop, a splash and a long gush.
-  pop_giant: { category: "asmr", files: ["asmr/pop_giant_01", "asmr/pop_giant_02", "asmr/pop_giant_03", "asmr/pop_giant_04"], loop: false, preload: true, maxVoices: 2, rateJitter: 0.04 },
-  // Pulling it out: thick and sticky. Volume and rate follow the pull.
-  stretch_loop: { category: "asmr", files: ["asmr/stretch_loop_01"], loop: true, preload: true },
-  // The pore strip comes free: a quick zip and pores popping.
-  strip_rip: { category: "asmr", files: ["asmr/strip_rip_01", "asmr/strip_rip_02", "asmr/strip_rip_03", "asmr/strip_rip_04"], loop: false, maxVoices: 1, rateJitter: 0.04 },
-  // A hole closing under foam or serum: a soft 'mwop' with tiny bubbles.
-  hole_close: { category: "asmr", files: ["asmr/hole_close_01", "asmr/hole_close_02", "asmr/hole_close_03", "asmr/hole_close_04", "asmr/hole_close_05"], loop: false, preload: true, maxVoices: 2, rateJitter: 0.05 },
+  // Whitehead pop: skin tears, a short hollow 'pock', a little wet after it.
+  pop: { category: "asmr", files: ["asmr/pop_01", "asmr/pop_02", "asmr/pop_03", "asmr/pop_04", "asmr/pop_05", "asmr/pop_06", "asmr/pop_07", "asmr/pop_08", "asmr/pop_09", "asmr/pop_10", "asmr/pop_11", "asmr/pop_12", "asmr/pop_13", "asmr/pop_14", "asmr/pop_15", "asmr/pop_16", "asmr/pop_17", "asmr/pop_18"], loop: false, preload: true, maxVoices: 8, rateJitter: 0.09, minInterval: 30, layers: [{"id": "wet_tail", "volume": [0.35, 0.8], "delay": [0.004, 0.035], "rate": [0.85, 1.25], "chance": 0.85}] },
+  // Layer: the wet end of a pop. Played under pops, a new one each time.
+  wet_tail: { category: "asmr", files: ["asmr/wet_tail_01", "asmr/wet_tail_02", "asmr/wet_tail_03", "asmr/wet_tail_04", "asmr/wet_tail_05", "asmr/wet_tail_06", "asmr/wet_tail_07", "asmr/wet_tail_08", "asmr/wet_tail_09", "asmr/wet_tail_10", "asmr/wet_tail_11", "asmr/wet_tail_12", "asmr/wet_tail_13", "asmr/wet_tail_14", "asmr/wet_tail_15", "asmr/wet_tail_16"], loop: false, preload: true, maxVoices: 5, rateJitter: 0.08 },
+  // A wet squelch: pressing shut, sucking open, or both.
+  squelch: { category: "asmr", files: ["asmr/squelch_01", "asmr/squelch_02", "asmr/squelch_03", "asmr/squelch_04", "asmr/squelch_05", "asmr/squelch_06", "asmr/squelch_07", "asmr/squelch_08", "asmr/squelch_09", "asmr/squelch_10", "asmr/squelch_11", "asmr/squelch_12", "asmr/squelch_13", "asmr/squelch_14"], loop: false, preload: true, maxVoices: 3, rateJitter: 0.08 },
+  // Skin taking the pressure: a soft press and slow sticky creaks.
+  squeeze: { category: "asmr", files: ["asmr/squeeze_01", "asmr/squeeze_02", "asmr/squeeze_03", "asmr/squeeze_04", "asmr/squeeze_05", "asmr/squeeze_06", "asmr/squeeze_07", "asmr/squeeze_08"], loop: false, preload: true, maxVoices: 2, rateJitter: 0.06 },
+  // Pressure held: a slow low creep. Volume and rate follow the pressure.
+  squeeze_loop: { category: "asmr", files: ["asmr/squeeze_loop_01"], loop: true, preload: true, bits: {"id": "squeeze_bit", "rate": [1.5, 8], "volume": [0.3, 0.9]} },
+  // One creak under the fingers, played over squeeze_loop.
+  squeeze_bit: { category: "asmr", files: ["asmr/squeeze_bit_01", "asmr/squeeze_bit_02", "asmr/squeeze_bit_03", "asmr/squeeze_bit_04", "asmr/squeeze_bit_05", "asmr/squeeze_bit_06", "asmr/squeeze_bit_07", "asmr/squeeze_bit_08", "asmr/squeeze_bit_09", "asmr/squeeze_bit_10", "asmr/squeeze_bit_11", "asmr/squeeze_bit_12", "asmr/squeeze_bit_13", "asmr/squeeze_bit_14"], loop: false, preload: true, maxVoices: 4, rateJitter: 0.12 },
+  // Milia and tiny ones: a firm little 'tk' with a pin-size wet end.
+  pop_small: { category: "asmr", files: ["asmr/pop_small_01", "asmr/pop_small_02", "asmr/pop_small_03", "asmr/pop_small_04", "asmr/pop_small_05", "asmr/pop_small_06", "asmr/pop_small_07", "asmr/pop_small_08", "asmr/pop_small_09", "asmr/pop_small_10", "asmr/pop_small_11", "asmr/pop_small_12"], loop: false, preload: true, maxVoices: 6, rateJitter: 0.1, minInterval: 30 },
+  // One pore letting go: a pin-size sticky tick.
+  pore_tick: { category: "asmr", files: ["asmr/pore_tick_01", "asmr/pore_tick_02", "asmr/pore_tick_03", "asmr/pore_tick_04", "asmr/pore_tick_05", "asmr/pore_tick_06", "asmr/pore_tick_07", "asmr/pore_tick_08", "asmr/pore_tick_09", "asmr/pore_tick_10", "asmr/pore_tick_11", "asmr/pore_tick_12", "asmr/pore_tick_13", "asmr/pore_tick_14"], loop: false, preload: true, maxVoices: 6, rateJitter: 0.12, minInterval: 30 },
+  // Ingrown hair: a fine zip that climbs, then it comes free.
+  hair_pull: { category: "asmr", files: ["asmr/hair_pull_01", "asmr/hair_pull_02", "asmr/hair_pull_03", "asmr/hair_pull_04", "asmr/hair_pull_05", "asmr/hair_pull_06", "asmr/hair_pull_07"], loop: false, preload: true, maxVoices: 2, rateJitter: 0.07 },
+  // Deep bump: a heavy low release and a thick slow ooze.
+  extract_complete: { category: "asmr", files: ["asmr/extract_complete_01", "asmr/extract_complete_02", "asmr/extract_complete_03", "asmr/extract_complete_04", "asmr/extract_complete_05", "asmr/extract_complete_06", "asmr/extract_complete_07", "asmr/extract_complete_08"], loop: false, preload: true, maxVoices: 3, rateJitter: 0.06, layers: [{"id": "wet_tail", "volume": [0.3, 0.6], "delay": [0.12, 0.45], "rate": [0.68, 0.85], "chance": 0.6}] },
+  // Juicy pimple: it bursts, then it gushes in lumps.
+  pop_juicy: { category: "asmr", files: ["asmr/pop_juicy_01", "asmr/pop_juicy_02", "asmr/pop_juicy_03", "asmr/pop_juicy_04", "asmr/pop_juicy_05", "asmr/pop_juicy_06", "asmr/pop_juicy_07", "asmr/pop_juicy_08", "asmr/pop_juicy_09", "asmr/pop_juicy_10", "asmr/pop_juicy_11", "asmr/pop_juicy_12"], loop: false, preload: true, maxVoices: 5, rateJitter: 0.08, layers: [{"id": "wet_tail", "volume": [0.35, 0.7], "delay": [0.1, 0.35], "rate": [0.8, 1.1], "chance": 0.7}] },
+  // Giant pimple: a big hollow burst, a splash and a long lumpy gush.
+  pop_giant: { category: "asmr", files: ["asmr/pop_giant_01", "asmr/pop_giant_02", "asmr/pop_giant_03", "asmr/pop_giant_04", "asmr/pop_giant_05", "asmr/pop_giant_06", "asmr/pop_giant_07"], loop: false, preload: true, maxVoices: 3, rateJitter: 0.05, layers: [{"id": "wet_tail", "volume": [0.5, 0.9], "delay": [0.35, 0.9], "rate": [0.65, 0.9], "chance": 0.9}] },
+  // The bed under a pull: thick and gluey. Volume and rate follow the hand.
+  stretch_loop: { category: "asmr", files: ["asmr/stretch_loop_01"], loop: true, preload: true, bits: {"id": "stretch_bit", "rate": [3, 17], "volume": [0.35, 1.0]} },
+  // One slip of a sticky strand, played over stretch_loop.
+  stretch_bit: { category: "asmr", files: ["asmr/stretch_bit_01", "asmr/stretch_bit_02", "asmr/stretch_bit_03", "asmr/stretch_bit_04", "asmr/stretch_bit_05", "asmr/stretch_bit_06", "asmr/stretch_bit_07", "asmr/stretch_bit_08", "asmr/stretch_bit_09", "asmr/stretch_bit_10", "asmr/stretch_bit_11", "asmr/stretch_bit_12", "asmr/stretch_bit_13", "asmr/stretch_bit_14", "asmr/stretch_bit_15", "asmr/stretch_bit_16", "asmr/stretch_bit_17", "asmr/stretch_bit_18"], loop: false, preload: true, maxVoices: 6, rateJitter: 0.12 },
+  // One packed pore pulled: a small dry 'tk' with a tiny wet end. Stacks at 12 a second.
+  strand_pull: { category: "asmr", files: ["asmr/strand_pull_01", "asmr/strand_pull_02", "asmr/strand_pull_03", "asmr/strand_pull_04", "asmr/strand_pull_05", "asmr/strand_pull_06", "asmr/strand_pull_07", "asmr/strand_pull_08", "asmr/strand_pull_09", "asmr/strand_pull_10", "asmr/strand_pull_11", "asmr/strand_pull_12", "asmr/strand_pull_13", "asmr/strand_pull_14", "asmr/strand_pull_15", "asmr/strand_pull_16", "asmr/strand_pull_17", "asmr/strand_pull_18"], loop: false, preload: true, maxVoices: 8, rateJitter: 0.12, minInterval: 25 },
+  // A long strand slides out: sticky slips that climb, then a soft wet pop.
+  strand_long: { category: "asmr", files: ["asmr/strand_long_01", "asmr/strand_long_02", "asmr/strand_long_03", "asmr/strand_long_04", "asmr/strand_long_05", "asmr/strand_long_06", "asmr/strand_long_07", "asmr/strand_long_08"], loop: false, preload: true, maxVoices: 3, rateJitter: 0.08 },
+  // The strip comes free: the glue runs, pores pop, the sheet flaps loose.
+  strip_rip: { category: "asmr", files: ["asmr/strip_rip_01", "asmr/strip_rip_02", "asmr/strip_rip_03", "asmr/strip_rip_04", "asmr/strip_rip_05", "asmr/strip_rip_06", "asmr/strip_rip_07"], loop: false, preload: true, maxVoices: 2, rateJitter: 0.05 },
+  // The peeled strip turned over to show what it pulled.
+  strip_haul: { category: "asmr", files: ["asmr/strip_haul_01", "asmr/strip_haul_02", "asmr/strip_haul_03", "asmr/strip_haul_04"], loop: false, maxVoices: 1, rateJitter: 0.05 },
+  // Blood welling up in the hole: low, small and soft.
+  blood_bead: { category: "asmr", files: ["asmr/blood_bead_01", "asmr/blood_bead_02", "asmr/blood_bead_03", "asmr/blood_bead_04", "asmr/blood_bead_05", "asmr/blood_bead_06", "asmr/blood_bead_07", "asmr/blood_bead_08"], loop: false, preload: true, maxVoices: 3, rateJitter: 0.12 },
+  // A tissue landing on the skin.
+  tissue_touch: { category: "asmr", files: ["asmr/tissue_touch_01", "asmr/tissue_touch_02", "asmr/tissue_touch_03", "asmr/tissue_touch_04", "asmr/tissue_touch_05", "asmr/tissue_touch_06"], loop: false, preload: true, maxVoices: 2, rateJitter: 0.08 },
+  // Wiping with a tissue: soft paper, a bit damp. Volume and rate follow the hand.
+  tissue_loop: { category: "asmr", files: ["asmr/tissue_loop_01"], loop: true, preload: true },
+  // The tissue comes away: a small sticky un-stick.
+  tissue_lift: { category: "asmr", files: ["asmr/tissue_lift_01", "asmr/tissue_lift_02", "asmr/tissue_lift_03", "asmr/tissue_lift_04", "asmr/tissue_lift_05", "asmr/tissue_lift_06"], loop: false, preload: true, maxVoices: 2, rateJitter: 0.07 },
+  // A hole closing under foam or serum: skin drawing together and foam bubbles going out.
+  hole_close: { category: "asmr", files: ["asmr/hole_close_01", "asmr/hole_close_02", "asmr/hole_close_03", "asmr/hole_close_04", "asmr/hole_close_05", "asmr/hole_close_06", "asmr/hole_close_07", "asmr/hole_close_08"], loop: false, preload: true, maxVoices: 3, rateJitter: 0.08 },
   // Lifting a steel tool from the tray.
   tool_pickup: { category: "tools", files: ["tools/tool_pickup_01", "tools/tool_pickup_02", "tools/tool_pickup_03", "tools/tool_pickup_04"], loop: false, preload: true, maxVoices: 2, rateJitter: 0.04 },
   // Setting a tool down on the steel tray.
@@ -43,8 +63,12 @@ export const SOUNDS = {
   vacuum_start: { category: "tools", files: ["tools/vacuum_start_01"], loop: false, preload: true, maxVoices: 1 },
   // Vacuum winding down.
   vacuum_stop: { category: "tools", files: ["tools/vacuum_stop_01"], loop: false, preload: true, maxVoices: 1 },
-  // Gunk sucked into the nozzle.
-  vacuum_slurp: { category: "tools", files: ["tools/vacuum_slurp_01", "tools/vacuum_slurp_02", "tools/vacuum_slurp_03", "tools/vacuum_slurp_04", "tools/vacuum_slurp_05", "tools/vacuum_slurp_06", "tools/vacuum_slurp_07", "tools/vacuum_slurp_08"], loop: false, preload: true, maxVoices: 2, rateJitter: 0.06, minInterval: 60 },
+  // Gunk sucked up the nozzle: a tightening slurp and a 'thup'.
+  vacuum_slurp: { category: "tools", files: ["tools/vacuum_slurp_01", "tools/vacuum_slurp_02", "tools/vacuum_slurp_03", "tools/vacuum_slurp_04", "tools/vacuum_slurp_05", "tools/vacuum_slurp_06", "tools/vacuum_slurp_07", "tools/vacuum_slurp_08", "tools/vacuum_slurp_09", "tools/vacuum_slurp_10", "tools/vacuum_slurp_11", "tools/vacuum_slurp_12"], loop: false, preload: true, maxVoices: 4, rateJitter: 0.08, minInterval: 50 },
+  // One strand shooting into the vacuum glass: 'thp'. Stacks at 10 a second.
+  pore_suck: { category: "tools", files: ["tools/pore_suck_01", "tools/pore_suck_02", "tools/pore_suck_03", "tools/pore_suck_04", "tools/pore_suck_05", "tools/pore_suck_06", "tools/pore_suck_07", "tools/pore_suck_08", "tools/pore_suck_09", "tools/pore_suck_10", "tools/pore_suck_11", "tools/pore_suck_12"], loop: false, preload: true, maxVoices: 7, rateJitter: 0.12, minInterval: 25 },
+  // The full glass emptied onto a tissue: a soft wet flop.
+  vacuum_empty: { category: "tools", files: ["tools/vacuum_empty_01", "tools/vacuum_empty_02", "tools/vacuum_empty_03", "tools/vacuum_empty_04", "tools/vacuum_empty_05"], loop: false, maxVoices: 1, rateJitter: 0.05 },
   // Cleansing brush scrubbing back and forth (wet bristles).
   brush_loop: { category: "cleaning", files: ["cleaning/brush_loop_01"], loop: true, preload: true },
   // One brush stroke (for short drags).
@@ -77,8 +101,8 @@ export const SOUNDS = {
   steam: { category: "water", files: ["water/steam_01", "water/steam_02", "water/steam_03", "water/steam_04"], loop: false, maxVoices: 1, rateJitter: 0.04 },
   // Steady soft steam.
   steam_loop: { category: "water", files: ["water/steam_loop_01"], loop: true },
-  // Slow, subtle extrusion: viscous creep with fine sticky crackle (hold-to-extract).
-  gunk_ooze: { category: "asmr", files: ["asmr/gunk_ooze_01", "asmr/gunk_ooze_02", "asmr/gunk_ooze_03", "asmr/gunk_ooze_04", "asmr/gunk_ooze_05", "asmr/gunk_ooze_06"], loop: false, maxVoices: 1, rateJitter: 0.05 },
+  // Slow ooze: thick lumps pushing through a small hole.
+  gunk_ooze: { category: "asmr", files: ["asmr/gunk_ooze_01", "asmr/gunk_ooze_02", "asmr/gunk_ooze_03", "asmr/gunk_ooze_04", "asmr/gunk_ooze_05", "asmr/gunk_ooze_06"], loop: false, maxVoices: 2, rateJitter: 0.06 },
   // Gentle fingertip tap on the skin (examining, tapping in serum).
   skin_tap: { category: "asmr", files: ["asmr/skin_tap_01", "asmr/skin_tap_02", "asmr/skin_tap_03", "asmr/skin_tap_04", "asmr/skin_tap_05", "asmr/skin_tap_06", "asmr/skin_tap_07", "asmr/skin_tap_08"], loop: false, maxVoices: 3, rateJitter: 0.08, minInterval: 40 },
   // Slow fingertip rub across the skin.
@@ -107,28 +131,30 @@ export const SOUNDS = {
   dropper_squeeze: { category: "tools", files: ["tools/dropper_squeeze_01", "tools/dropper_squeeze_02", "tools/dropper_squeeze_03", "tools/dropper_squeeze_04"], loop: false, maxVoices: 1, rateJitter: 0.05 },
   // Two or three gentle towel pats on the cheeks.
   towel_pat: { category: "water", files: ["water/towel_pat_01", "water/towel_pat_02", "water/towel_pat_03", "water/towel_pat_04", "water/towel_pat_05"], loop: false, maxVoices: 1, rateJitter: 0.05 },
-  // Tweezers: grip, short pull, hair comes free with a tiny snap.
-  tweezer_pluck: { category: "tools", files: ["tools/tweezer_pluck_01", "tools/tweezer_pluck_02", "tools/tweezer_pluck_03", "tools/tweezer_pluck_04", "tools/tweezer_pluck_05", "tools/tweezer_pluck_06"], loop: false, maxVoices: 1, rateJitter: 0.06 },
+  // Tweezers: a tiny steel tick, a short pull, the hair comes free.
+  tweezer_pluck: { category: "tools", files: ["tools/tweezer_pluck_01", "tools/tweezer_pluck_02", "tools/tweezer_pluck_03", "tools/tweezer_pluck_04", "tools/tweezer_pluck_05", "tools/tweezer_pluck_06", "tools/tweezer_pluck_07", "tools/tweezer_pluck_08", "tools/tweezer_pluck_09"], loop: false, preload: true, maxVoices: 2, rateJitter: 0.07 },
   // Tweezers slip off the hair (missed grip).
   hair_slip: { category: "tools", files: ["tools/hair_slip_01", "tools/hair_slip_02", "tools/hair_slip_03", "tools/hair_slip_04", "tools/hair_slip_05"], loop: false, maxVoices: 1, rateJitter: 0.06, minInterval: 120 },
   // Pore strip pressed on: smooth fingers and soft adhesive grip.
   strip_press: { category: "tools", files: ["tools/strip_press_01", "tools/strip_press_02", "tools/strip_press_03", "tools/strip_press_04", "tools/strip_press_05"], loop: false, maxVoices: 1, rateJitter: 0.05 },
-  // Pore strip peeled off: sticky crackle with little pore pops (1-1.6 s).
-  strip_peel: { category: "asmr", files: ["asmr/strip_peel_01", "asmr/strip_peel_02", "asmr/strip_peel_03", "asmr/strip_peel_04", "asmr/strip_peel_05", "asmr/strip_peel_06"], loop: false, maxVoices: 1, rateJitter: 0.04 },
-  // Pore strip peel while dragging; tie volume/rate to drag speed.
-  strip_peel_loop: { category: "asmr", files: ["asmr/strip_peel_loop_01"], loop: true },
-  // Cotton swab pressed on the skin: soft compress and tiny squish.
-  swab_press: { category: "tools", files: ["tools/swab_press_01", "tools/swab_press_02", "tools/swab_press_03", "tools/swab_press_04", "tools/swab_press_05", "tools/swab_press_06"], loop: false, maxVoices: 2, rateJitter: 0.06, minInterval: 80 },
-  // Cotton swab rolled across the skin.
-  swab_roll: { category: "tools", files: ["tools/swab_roll_01", "tools/swab_roll_02", "tools/swab_roll_03", "tools/swab_roll_04", "tools/swab_roll_05"], loop: false, maxVoices: 1, rateJitter: 0.06, minInterval: 120 },
+  // Pore strip peeling: glue holding and slipping.
+  strip_peel: { category: "asmr", files: ["asmr/strip_peel_01", "asmr/strip_peel_02", "asmr/strip_peel_03", "asmr/strip_peel_04", "asmr/strip_peel_05", "asmr/strip_peel_06"], loop: false, maxVoices: 1, rateJitter: 0.05 },
+  // Pore strip peel while dragging. Volume and rate follow the hand.
+  strip_peel_loop: { category: "asmr", files: ["asmr/strip_peel_loop_01"], loop: true, preload: true, bits: {"id": "peel_bit", "rate": [4, 22], "volume": [0.35, 1.0]} },
+  // One slip of the glue, played over strip_peel_loop.
+  peel_bit: { category: "asmr", files: ["asmr/peel_bit_01", "asmr/peel_bit_02", "asmr/peel_bit_03", "asmr/peel_bit_04", "asmr/peel_bit_05", "asmr/peel_bit_06", "asmr/peel_bit_07", "asmr/peel_bit_08", "asmr/peel_bit_09", "asmr/peel_bit_10", "asmr/peel_bit_11", "asmr/peel_bit_12", "asmr/peel_bit_13", "asmr/peel_bit_14", "asmr/peel_bit_15", "asmr/peel_bit_16", "asmr/peel_bit_17", "asmr/peel_bit_18"], loop: false, preload: true, maxVoices: 6, rateJitter: 0.12 },
+  // Cotton swabs pressed on the skin.
+  swab_press: { category: "tools", files: ["tools/swab_press_01", "tools/swab_press_02", "tools/swab_press_03", "tools/swab_press_04", "tools/swab_press_05", "tools/swab_press_06", "tools/swab_press_07", "tools/swab_press_08"], loop: false, preload: true, maxVoices: 2, rateJitter: 0.07, minInterval: 80 },
+  // Rolling pressure under the swabs: cotton outside, a wet squish inside.
+  swab_roll: { category: "tools", files: ["tools/swab_roll_01", "tools/swab_roll_02", "tools/swab_roll_03", "tools/swab_roll_04", "tools/swab_roll_05", "tools/swab_roll_06", "tools/swab_roll_07", "tools/swab_roll_08", "tools/swab_roll_09", "tools/swab_roll_10"], loop: false, preload: true, maxVoices: 2, rateJitter: 0.08, minInterval: 100 },
   // Brushing on thick clay mask: dense, creamy, squishy stroke.
   mask_brush: { category: "cleaning", files: ["cleaning/mask_brush_01", "cleaning/mask_brush_02", "cleaning/mask_brush_03", "cleaning/mask_brush_04", "cleaning/mask_brush_05", "cleaning/mask_brush_06"], loop: false, maxVoices: 1, rateJitter: 0.05, minInterval: 150 },
   // Wiping clay off with a damp cloth (some end in a soft clean squeak).
   mask_wipe: { category: "cleaning", files: ["cleaning/mask_wipe_01", "cleaning/mask_wipe_02", "cleaning/mask_wipe_03", "cleaning/mask_wipe_04", "cleaning/mask_wipe_05", "cleaning/mask_wipe_06"], loop: false, maxVoices: 1, rateJitter: 0.05, minInterval: 150 },
   // Pimple patch: off the backing, pressed on, smoothed.
   patch_apply: { category: "tools", files: ["tools/patch_apply_01", "tools/patch_apply_02", "tools/patch_apply_03", "tools/patch_apply_04"], loop: false, maxVoices: 1, rateJitter: 0.04 },
-  // Pimple patch peeled off.
-  patch_peel: { category: "tools", files: ["tools/patch_peel_01", "tools/patch_peel_02", "tools/patch_peel_03", "tools/patch_peel_04"], loop: false, maxVoices: 1, rateJitter: 0.05 },
+  // Gel patch: rubbery stretch, then it lets go with a wet pop.
+  patch_peel: { category: "tools", files: ["tools/patch_peel_01", "tools/patch_peel_02", "tools/patch_peel_03", "tools/patch_peel_04", "tools/patch_peel_05", "tools/patch_peel_06"], loop: false, maxVoices: 2, rateJitter: 0.06 },
   // Relieved exhale. Voice f1.
   react_relief_f1: { category: "reactions", files: ["reactions/react_relief_f1_01", "reactions/react_relief_f1_02", "reactions/react_relief_f1_03"], loop: false, maxVoices: 1, rateJitter: 0.02, group: "voice", voice: "f1", reaction: "relief" },
   // Relieved exhale. Voice f2.
@@ -229,6 +255,8 @@ export const SOUNDS = {
   star_2: { category: "ui", files: ["ui/star_2_01"], loop: false, maxVoices: 1 },
   // Third star.
   star_3: { category: "ui", files: ["ui/star_3_01"], loop: false, maxVoices: 1 },
+  // Every 50 pores out: two soft mallet notes.
+  count_milestone: { category: "ui", files: ["ui/count_milestone_01"], loop: false, maxVoices: 1, minInterval: 400 },
   // Coin gained (fine to call repeatedly while counting).
   coin: { category: "ui", files: ["ui/coin_01", "ui/coin_02", "ui/coin_03"], loop: false, maxVoices: 3, rateJitter: 0.03, minInterval: 45 },
   // XP bar tick.

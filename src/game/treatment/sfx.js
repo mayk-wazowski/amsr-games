@@ -147,6 +147,8 @@ export const sfx = {
   setMuted(v) { muted = !!v; },
   /** 'f1', 'f2', 'm1', 'm2'...: picks the customer's voice set. */
   setVoice(v) { voice = v || null; },
+  /** Where the hand is across the picture, -1 left .. 1 right: touch sounds lean to that ear. */
+  setSide(x) { audio?.setSide?.(x); },
   unlock() { try { audio?.unlock?.(); } catch { /* optional */ } },
   /**
    * Loads every tool sound ahead of its first use, a few at a time. Browsers only allow sound

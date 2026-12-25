@@ -856,6 +856,7 @@ export class TreatmentController {
     this.pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1;
     this.pointer.inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
     this.pointer.dirty = true;
+    sfx.setSide(this.pointer.x);
   }
 
   raycastNow() {

@@ -9,80 +9,140 @@
   "pop": {
    "category": "asmr",
    "loop": false,
-   "variants": 12,
-   "description": "Blemish pop: tight wet 'tsk', soft knock and a sticky tail."
+   "variants": 18,
+   "description": "Whitehead pop: skin tears, a short hollow 'pock', a little wet after it."
+  },
+  "wet_tail": {
+   "category": "asmr",
+   "loop": false,
+   "variants": 16,
+   "description": "Layer: the wet end of a pop. Played under pops, a new one each time."
   },
   "squelch": {
    "category": "asmr",
    "loop": false,
-   "variants": 8,
-   "description": "Soft wet squelch after a pop or while gunk comes out."
+   "variants": 14,
+   "description": "A wet squelch: pressing shut, sucking open, or both."
   },
   "squeeze": {
    "category": "asmr",
    "loop": false,
-   "variants": 6,
-   "description": "Pressure building: rubbery creak and skin stretch (0.7-1.1 s)."
+   "variants": 8,
+   "description": "Skin taking the pressure: a soft press and slow sticky creaks."
   },
   "squeeze_loop": {
    "category": "asmr",
    "loop": true,
    "variants": 1,
-   "description": "Held pressure loop while the player holds the extractor."
+   "description": "Pressure held: a slow low creep. Volume and rate follow the pressure."
+  },
+  "squeeze_bit": {
+   "category": "asmr",
+   "loop": false,
+   "variants": 14,
+   "description": "One creak under the fingers, played over squeeze_loop."
   },
   "pop_small": {
    "category": "asmr",
    "loop": false,
-   "variants": 8,
-   "description": "Small bright pop for little bumps, milia and pearls."
+   "variants": 12,
+   "description": "Milia and tiny ones: a firm little 'tk' with a pin-size wet end."
   },
   "pore_tick": {
    "category": "asmr",
    "loop": false,
-   "variants": 8,
-   "description": "Micro pop as a single pore clears (vacuum, pore strip)."
+   "variants": 14,
+   "description": "One pore letting go: a pin-size sticky tick."
   },
   "hair_pull": {
    "category": "asmr",
    "loop": false,
-   "variants": 5,
-   "description": "Ingrown hair coming free: short zip and tiny snap."
+   "variants": 7,
+   "description": "Ingrown hair: a fine zip that climbs, then it comes free."
   },
   "extract_complete": {
    "category": "asmr",
    "loop": false,
-   "variants": 5,
-   "description": "Extraction finished: slurp-release then pop."
+   "variants": 8,
+   "description": "Deep bump: a heavy low release and a thick slow ooze."
   },
   "pop_juicy": {
    "category": "asmr",
    "loop": false,
-   "variants": 8,
-   "description": "Juicy pimple bursting between the swabs, then the gush."
+   "variants": 12,
+   "description": "Juicy pimple: it bursts, then it gushes in lumps."
   },
   "pop_giant": {
    "category": "asmr",
    "loop": false,
-   "variants": 4,
-   "description": "Giant pimple: a big hollow pop, a splash and a long gush."
+   "variants": 7,
+   "description": "Giant pimple: a big hollow burst, a splash and a long lumpy gush."
   },
   "stretch_loop": {
    "category": "asmr",
    "loop": true,
    "variants": 1,
-   "description": "Pulling it out: thick and sticky. Volume and rate follow the pull."
+   "description": "The bed under a pull: thick and gluey. Volume and rate follow the hand."
+  },
+  "stretch_bit": {
+   "category": "asmr",
+   "loop": false,
+   "variants": 18,
+   "description": "One slip of a sticky strand, played over stretch_loop."
+  },
+  "strand_pull": {
+   "category": "asmr",
+   "loop": false,
+   "variants": 18,
+   "description": "One packed pore pulled: a small dry 'tk' with a tiny wet end. Stacks at 12 a second."
+  },
+  "strand_long": {
+   "category": "asmr",
+   "loop": false,
+   "variants": 8,
+   "description": "A long strand slides out: sticky slips that climb, then a soft wet pop."
   },
   "strip_rip": {
    "category": "asmr",
    "loop": false,
+   "variants": 7,
+   "description": "The strip comes free: the glue runs, pores pop, the sheet flaps loose."
+  },
+  "strip_haul": {
+   "category": "asmr",
+   "loop": false,
    "variants": 4,
-   "description": "The pore strip comes free: a quick zip and pores popping."
+   "description": "The peeled strip turned over to show what it pulled."
+  },
+  "blood_bead": {
+   "category": "asmr",
+   "loop": false,
+   "variants": 8,
+   "description": "Blood welling up in the hole: low, small and soft."
+  },
+  "tissue_touch": {
+   "category": "asmr",
+   "loop": false,
+   "variants": 6,
+   "description": "A tissue landing on the skin."
+  },
+  "tissue_loop": {
+   "category": "asmr",
+   "loop": true,
+   "variants": 1,
+   "description": "Wiping with a tissue: soft paper, a bit damp. Volume and rate follow the hand."
+  },
+  "tissue_lift": {
+   "category": "asmr",
+   "loop": false,
+   "variants": 6,
+   "description": "The tissue comes away: a small sticky un-stick."
   },
   "hole_close": {
    "category": "asmr",
    "loop": false,
-   "variants": 5,
-   "description": "A hole closing under foam or serum: a soft 'mwop' with tiny bubbles."
+   "variants": 8,
+   "description": "A hole closing under foam or serum: skin drawing together and foam bubbles going out."
   },
   "tool_pickup": {
    "category": "tools",
@@ -123,8 +183,20 @@
   "vacuum_slurp": {
    "category": "tools",
    "loop": false,
-   "variants": 8,
-   "description": "Gunk sucked into the nozzle."
+   "variants": 12,
+   "description": "Gunk sucked up the nozzle: a tightening slurp and a 'thup'."
+  },
+  "pore_suck": {
+   "category": "tools",
+   "loop": false,
+   "variants": 12,
+   "description": "One strand shooting into the vacuum glass: 'thp'. Stacks at 10 a second."
+  },
+  "vacuum_empty": {
+   "category": "tools",
+   "loop": false,
+   "variants": 5,
+   "description": "The full glass emptied onto a tissue: a soft wet flop."
   },
   "brush_loop": {
    "category": "cleaning",
@@ -226,7 +298,7 @@
    "category": "asmr",
    "loop": false,
    "variants": 6,
-   "description": "Slow, subtle extrusion: viscous creep with fine sticky crackle (hold-to-extract)."
+   "description": "Slow ooze: thick lumps pushing through a small hole."
   },
   "skin_tap": {
    "category": "asmr",
@@ -315,8 +387,8 @@
   "tweezer_pluck": {
    "category": "tools",
    "loop": false,
-   "variants": 6,
-   "description": "Tweezers: grip, short pull, hair comes free with a tiny snap."
+   "variants": 9,
+   "description": "Tweezers: a tiny steel tick, a short pull, the hair comes free."
   },
   "hair_slip": {
    "category": "tools",
@@ -334,25 +406,31 @@
    "category": "asmr",
    "loop": false,
    "variants": 6,
-   "description": "Pore strip peeled off: sticky crackle with little pore pops (1-1.6 s)."
+   "description": "Pore strip peeling: glue holding and slipping."
   },
   "strip_peel_loop": {
    "category": "asmr",
    "loop": true,
    "variants": 1,
-   "description": "Pore strip peel while dragging; tie volume/rate to drag speed."
+   "description": "Pore strip peel while dragging. Volume and rate follow the hand."
+  },
+  "peel_bit": {
+   "category": "asmr",
+   "loop": false,
+   "variants": 18,
+   "description": "One slip of the glue, played over strip_peel_loop."
   },
   "swab_press": {
    "category": "tools",
    "loop": false,
-   "variants": 6,
-   "description": "Cotton swab pressed on the skin: soft compress and tiny squish."
+   "variants": 8,
+   "description": "Cotton swabs pressed on the skin."
   },
   "swab_roll": {
    "category": "tools",
    "loop": false,
-   "variants": 5,
-   "description": "Cotton swab rolled across the skin."
+   "variants": 10,
+   "description": "Rolling pressure under the swabs: cotton outside, a wet squish inside."
   },
   "mask_brush": {
    "category": "cleaning",
@@ -375,8 +453,8 @@
   "patch_peel": {
    "category": "tools",
    "loop": false,
-   "variants": 4,
-   "description": "Pimple patch peeled off."
+   "variants": 6,
+   "description": "Gel patch: rubbery stretch, then it lets go with a wet pop."
   },
   "react_relief_f1": {
    "category": "reactions",
@@ -678,6 +756,12 @@
    "variants": 1,
    "description": "Third star."
   },
+  "count_milestone": {
+   "category": "ui",
+   "loop": false,
+   "variants": 1,
+   "description": "Every 50 pores out: two soft mallet notes."
+  },
   "coin": {
    "category": "ui",
    "loop": false,
@@ -758,12 +842,92 @@
    "seam": 0.34570690540510934
   },
   {
+   "id": "blood_bead",
+   "file": "asmr/blood_bead_01",
+   "seconds": 0.317,
+   "channels": 2,
+   "lufs": -29.0,
+   "truePeakDb": -15.24,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "blood_bead",
+   "file": "asmr/blood_bead_02",
+   "seconds": 0.322,
+   "channels": 2,
+   "lufs": -29.0,
+   "truePeakDb": -15.11,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "blood_bead",
+   "file": "asmr/blood_bead_03",
+   "seconds": 0.29,
+   "channels": 2,
+   "lufs": -29.0,
+   "truePeakDb": -14.58,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "blood_bead",
+   "file": "asmr/blood_bead_04",
+   "seconds": 0.363,
+   "channels": 2,
+   "lufs": -29.0,
+   "truePeakDb": -16.81,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "blood_bead",
+   "file": "asmr/blood_bead_05",
+   "seconds": 0.378,
+   "channels": 2,
+   "lufs": -29.0,
+   "truePeakDb": -17.22,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "blood_bead",
+   "file": "asmr/blood_bead_06",
+   "seconds": 0.324,
+   "channels": 2,
+   "lufs": -29.0,
+   "truePeakDb": -13.55,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "blood_bead",
+   "file": "asmr/blood_bead_07",
+   "seconds": 0.385,
+   "channels": 2,
+   "lufs": -29.0,
+   "truePeakDb": -17.53,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "blood_bead",
+   "file": "asmr/blood_bead_08",
+   "seconds": 0.324,
+   "channels": 2,
+   "lufs": -29.0,
+   "truePeakDb": -14.66,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
    "id": "extract_complete",
    "file": "asmr/extract_complete_01",
-   "seconds": 0.69,
+   "seconds": 0.663,
    "channels": 2,
    "lufs": -16.0,
-   "truePeakDb": -4.4,
+   "truePeakDb": -6.48,
    "limitedDb": 0.0,
    "seam": null
   },
@@ -773,597 +937,1087 @@
    "seconds": 0.702,
    "channels": 2,
    "lufs": -16.0,
-   "truePeakDb": -4.9,
+   "truePeakDb": -5.4,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "extract_complete",
    "file": "asmr/extract_complete_03",
-   "seconds": 0.71,
+   "seconds": 0.747,
    "channels": 2,
    "lufs": -16.0,
-   "truePeakDb": -4.79,
+   "truePeakDb": -5.05,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "extract_complete",
    "file": "asmr/extract_complete_04",
-   "seconds": 0.673,
+   "seconds": 0.734,
    "channels": 2,
    "lufs": -16.0,
-   "truePeakDb": -4.21,
+   "truePeakDb": -5.71,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "extract_complete",
    "file": "asmr/extract_complete_05",
-   "seconds": 0.601,
+   "seconds": 0.692,
    "channels": 2,
    "lufs": -16.0,
-   "truePeakDb": -4.99,
+   "truePeakDb": -4.14,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "extract_complete",
+   "file": "asmr/extract_complete_06",
+   "seconds": 0.803,
+   "channels": 2,
+   "lufs": -16.0,
+   "truePeakDb": -6.06,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "extract_complete",
+   "file": "asmr/extract_complete_07",
+   "seconds": 0.85,
+   "channels": 2,
+   "lufs": -16.0,
+   "truePeakDb": -4.93,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "extract_complete",
+   "file": "asmr/extract_complete_08",
+   "seconds": 0.701,
+   "channels": 2,
+   "lufs": -16.0,
+   "truePeakDb": -4.38,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "gunk_ooze",
    "file": "asmr/gunk_ooze_01",
-   "seconds": 0.815,
+   "seconds": 0.897,
    "channels": 2,
    "lufs": -24.0,
-   "truePeakDb": -14.16,
+   "truePeakDb": -14.21,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "gunk_ooze",
    "file": "asmr/gunk_ooze_02",
-   "seconds": 1.091,
+   "seconds": 1.216,
    "channels": 2,
    "lufs": -24.0,
-   "truePeakDb": -13.15,
+   "truePeakDb": -14.22,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "gunk_ooze",
    "file": "asmr/gunk_ooze_03",
-   "seconds": 1.06,
+   "seconds": 1.184,
    "channels": 2,
    "lufs": -24.0,
-   "truePeakDb": -10.33,
+   "truePeakDb": -13.7,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "gunk_ooze",
    "file": "asmr/gunk_ooze_04",
-   "seconds": 1.03,
+   "seconds": 1.14,
    "channels": 2,
    "lufs": -24.0,
-   "truePeakDb": -11.76,
+   "truePeakDb": -14.45,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "gunk_ooze",
    "file": "asmr/gunk_ooze_05",
-   "seconds": 0.986,
+   "seconds": 1.082,
    "channels": 2,
    "lufs": -24.0,
-   "truePeakDb": -11.4,
+   "truePeakDb": -14.83,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "gunk_ooze",
    "file": "asmr/gunk_ooze_06",
-   "seconds": 1.073,
+   "seconds": 1.192,
    "channels": 2,
    "lufs": -24.0,
-   "truePeakDb": -13.0,
+   "truePeakDb": -15.29,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "hair_pull",
    "file": "asmr/hair_pull_01",
-   "seconds": 0.237,
+   "seconds": 0.203,
    "channels": 2,
    "lufs": -20.0,
-   "truePeakDb": -4.91,
+   "truePeakDb": -1.68,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "hair_pull",
    "file": "asmr/hair_pull_02",
-   "seconds": 0.237,
+   "seconds": 0.204,
    "channels": 2,
    "lufs": -20.0,
-   "truePeakDb": -4.15,
+   "truePeakDb": -1.92,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "hair_pull",
    "file": "asmr/hair_pull_03",
-   "seconds": 0.257,
+   "seconds": 0.243,
    "channels": 2,
    "lufs": -20.0,
-   "truePeakDb": -4.93,
+   "truePeakDb": -3.05,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "hair_pull",
    "file": "asmr/hair_pull_04",
-   "seconds": 0.253,
+   "seconds": 0.24,
    "channels": 2,
    "lufs": -20.0,
-   "truePeakDb": -3.86,
+   "truePeakDb": -2.11,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "hair_pull",
    "file": "asmr/hair_pull_05",
-   "seconds": 0.24,
+   "seconds": 0.221,
    "channels": 2,
    "lufs": -20.0,
-   "truePeakDb": -4.8,
+   "truePeakDb": -1.65,
    "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "hair_pull",
+   "file": "asmr/hair_pull_06",
+   "seconds": 0.259,
+   "channels": 2,
+   "lufs": -20.0,
+   "truePeakDb": -2.64,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "hair_pull",
+   "file": "asmr/hair_pull_07",
+   "seconds": 0.191,
+   "channels": 2,
+   "lufs": -20.2,
+   "truePeakDb": -1.46,
+   "limitedDb": -5.8,
    "seam": null
   },
   {
    "id": "hole_close",
    "file": "asmr/hole_close_01",
-   "seconds": 0.463,
+   "seconds": 0.5,
    "channels": 2,
-   "lufs": -20.0,
-   "truePeakDb": -6.56,
+   "lufs": -21.0,
+   "truePeakDb": -6.52,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "hole_close",
    "file": "asmr/hole_close_02",
-   "seconds": 0.471,
+   "seconds": 0.514,
    "channels": 2,
-   "lufs": -20.0,
-   "truePeakDb": -6.65,
+   "lufs": -21.0,
+   "truePeakDb": -7.27,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "hole_close",
    "file": "asmr/hole_close_03",
-   "seconds": 0.471,
+   "seconds": 0.518,
    "channels": 2,
-   "lufs": -20.0,
-   "truePeakDb": -6.94,
+   "lufs": -21.0,
+   "truePeakDb": -7.67,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "hole_close",
    "file": "asmr/hole_close_04",
-   "seconds": 0.473,
+   "seconds": 0.503,
    "channels": 2,
-   "lufs": -20.0,
-   "truePeakDb": -7.39,
+   "lufs": -21.0,
+   "truePeakDb": -6.48,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "hole_close",
    "file": "asmr/hole_close_05",
-   "seconds": 0.455,
+   "seconds": 0.535,
    "channels": 2,
-   "lufs": -20.0,
-   "truePeakDb": -6.19,
+   "lufs": -21.0,
+   "truePeakDb": -7.03,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "hole_close",
+   "file": "asmr/hole_close_06",
+   "seconds": 0.53,
+   "channels": 2,
+   "lufs": -21.0,
+   "truePeakDb": -6.54,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "hole_close",
+   "file": "asmr/hole_close_07",
+   "seconds": 0.531,
+   "channels": 2,
+   "lufs": -21.0,
+   "truePeakDb": -8.24,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "hole_close",
+   "file": "asmr/hole_close_08",
+   "seconds": 0.523,
+   "channels": 2,
+   "lufs": -21.0,
+   "truePeakDb": -7.63,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "peel_bit",
+   "file": "asmr/peel_bit_01",
+   "seconds": 0.097,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -6.84,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "peel_bit",
+   "file": "asmr/peel_bit_02",
+   "seconds": 0.1,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -5.83,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "peel_bit",
+   "file": "asmr/peel_bit_03",
+   "seconds": 0.106,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -7.48,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "peel_bit",
+   "file": "asmr/peel_bit_04",
+   "seconds": 0.125,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -7.68,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "peel_bit",
+   "file": "asmr/peel_bit_05",
+   "seconds": 0.128,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -4.89,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "peel_bit",
+   "file": "asmr/peel_bit_06",
+   "seconds": 0.105,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -8.31,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "peel_bit",
+   "file": "asmr/peel_bit_07",
+   "seconds": 0.096,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -6.91,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "peel_bit",
+   "file": "asmr/peel_bit_08",
+   "seconds": 0.088,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -4.78,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "peel_bit",
+   "file": "asmr/peel_bit_09",
+   "seconds": 0.116,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -8.48,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "peel_bit",
+   "file": "asmr/peel_bit_10",
+   "seconds": 0.124,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -7.76,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "peel_bit",
+   "file": "asmr/peel_bit_11",
+   "seconds": 0.123,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -8.17,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "peel_bit",
+   "file": "asmr/peel_bit_12",
+   "seconds": 0.089,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -4.69,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "peel_bit",
+   "file": "asmr/peel_bit_13",
+   "seconds": 0.115,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -5.93,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "peel_bit",
+   "file": "asmr/peel_bit_14",
+   "seconds": 0.1,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -6.99,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "peel_bit",
+   "file": "asmr/peel_bit_15",
+   "seconds": 0.102,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -6.87,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "peel_bit",
+   "file": "asmr/peel_bit_16",
+   "seconds": 0.112,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -6.23,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "peel_bit",
+   "file": "asmr/peel_bit_17",
+   "seconds": 0.106,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -6.6,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "peel_bit",
+   "file": "asmr/peel_bit_18",
+   "seconds": 0.119,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -7.29,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "pop",
    "file": "asmr/pop_01",
-   "seconds": 0.234,
+   "seconds": 0.194,
    "channels": 2,
-   "lufs": -17.0,
-   "truePeakDb": -1.87,
-   "limitedDb": 0.0,
+   "lufs": -17.4,
+   "truePeakDb": -1.49,
+   "limitedDb": -6.1,
    "seam": null
   },
   {
    "id": "pop",
    "file": "asmr/pop_02",
-   "seconds": 0.263,
+   "seconds": 0.159,
    "channels": 2,
-   "lufs": -17.0,
-   "truePeakDb": -1.85,
-   "limitedDb": 0.0,
+   "lufs": -18.0,
+   "truePeakDb": -1.49,
+   "limitedDb": -6.7,
    "seam": null
   },
   {
    "id": "pop",
    "file": "asmr/pop_03",
-   "seconds": 0.228,
+   "seconds": 0.167,
    "channels": 2,
-   "lufs": -17.0,
+   "lufs": -17.8,
    "truePeakDb": -1.49,
-   "limitedDb": -5.8,
+   "limitedDb": -6.4,
    "seam": null
   },
   {
    "id": "pop",
    "file": "asmr/pop_04",
-   "seconds": 0.251,
+   "seconds": 0.2,
    "channels": 2,
-   "lufs": -17.0,
-   "truePeakDb": -1.53,
-   "limitedDb": 0.0,
+   "lufs": -17.6,
+   "truePeakDb": -1.46,
+   "limitedDb": -6.7,
    "seam": null
   },
   {
    "id": "pop",
    "file": "asmr/pop_05",
-   "seconds": 0.228,
+   "seconds": 0.132,
    "channels": 2,
-   "lufs": -17.0,
-   "truePeakDb": -1.98,
-   "limitedDb": 0.0,
+   "lufs": -17.8,
+   "truePeakDb": -1.49,
+   "limitedDb": -6.2,
    "seam": null
   },
   {
    "id": "pop",
    "file": "asmr/pop_06",
-   "seconds": 0.275,
+   "seconds": 0.215,
    "channels": 2,
-   "lufs": -17.0,
-   "truePeakDb": -1.89,
-   "limitedDb": 0.0,
+   "lufs": -17.2,
+   "truePeakDb": -1.49,
+   "limitedDb": -5.9,
    "seam": null
   },
   {
    "id": "pop",
    "file": "asmr/pop_07",
-   "seconds": 0.238,
+   "seconds": 0.211,
    "channels": 2,
    "lufs": -17.0,
-   "truePeakDb": -1.82,
-   "limitedDb": 0.0,
+   "truePeakDb": -1.48,
+   "limitedDb": -5.8,
    "seam": null
   },
   {
    "id": "pop",
    "file": "asmr/pop_08",
-   "seconds": 0.225,
+   "seconds": 0.152,
    "channels": 2,
-   "lufs": -17.0,
-   "truePeakDb": -2.14,
-   "limitedDb": 0.0,
+   "lufs": -17.2,
+   "truePeakDb": -1.49,
+   "limitedDb": -5.9,
    "seam": null
   },
   {
    "id": "pop",
    "file": "asmr/pop_09",
-   "seconds": 0.232,
+   "seconds": 0.156,
    "channels": 2,
-   "lufs": -17.0,
-   "truePeakDb": -2.01,
-   "limitedDb": 0.0,
+   "lufs": -17.9,
+   "truePeakDb": -1.49,
+   "limitedDb": -6.6,
    "seam": null
   },
   {
    "id": "pop",
    "file": "asmr/pop_10",
-   "seconds": 0.236,
+   "seconds": 0.179,
    "channels": 2,
-   "lufs": -17.0,
-   "truePeakDb": -1.65,
-   "limitedDb": 0.0,
+   "lufs": -17.5,
+   "truePeakDb": -1.49,
+   "limitedDb": -5.9,
    "seam": null
   },
   {
    "id": "pop",
    "file": "asmr/pop_11",
-   "seconds": 0.255,
+   "seconds": 0.134,
    "channels": 2,
-   "lufs": -17.0,
-   "truePeakDb": -1.9,
-   "limitedDb": 0.0,
+   "lufs": -17.9,
+   "truePeakDb": -1.48,
+   "limitedDb": -6.8,
    "seam": null
   },
   {
    "id": "pop",
    "file": "asmr/pop_12",
-   "seconds": 0.246,
+   "seconds": 0.207,
    "channels": 2,
-   "lufs": -17.0,
-   "truePeakDb": -2.2,
-   "limitedDb": 0.0,
+   "lufs": -17.3,
+   "truePeakDb": -1.46,
+   "limitedDb": -6.4,
+   "seam": null
+  },
+  {
+   "id": "pop",
+   "file": "asmr/pop_13",
+   "seconds": 0.145,
+   "channels": 2,
+   "lufs": -18.3,
+   "truePeakDb": -1.46,
+   "limitedDb": -8.8,
+   "seam": null
+  },
+  {
+   "id": "pop",
+   "file": "asmr/pop_14",
+   "seconds": 0.196,
+   "channels": 2,
+   "lufs": -17.8,
+   "truePeakDb": -1.44,
+   "limitedDb": -6.2,
+   "seam": null
+  },
+  {
+   "id": "pop",
+   "file": "asmr/pop_15",
+   "seconds": 0.171,
+   "channels": 2,
+   "lufs": -17.8,
+   "truePeakDb": -1.49,
+   "limitedDb": -7.0,
+   "seam": null
+  },
+  {
+   "id": "pop",
+   "file": "asmr/pop_16",
+   "seconds": 0.173,
+   "channels": 2,
+   "lufs": -17.8,
+   "truePeakDb": -1.47,
+   "limitedDb": -6.1,
+   "seam": null
+  },
+  {
+   "id": "pop",
+   "file": "asmr/pop_17",
+   "seconds": 0.179,
+   "channels": 2,
+   "lufs": -17.7,
+   "truePeakDb": -1.48,
+   "limitedDb": -6.2,
+   "seam": null
+  },
+  {
+   "id": "pop",
+   "file": "asmr/pop_18",
+   "seconds": 0.168,
+   "channels": 2,
+   "lufs": -18.1,
+   "truePeakDb": -1.49,
+   "limitedDb": -6.7,
    "seam": null
   },
   {
    "id": "pop_giant",
    "file": "asmr/pop_giant_01",
-   "seconds": 1.169,
+   "seconds": 1.491,
    "channels": 2,
    "lufs": -13.0,
-   "truePeakDb": -2.73,
+   "truePeakDb": -1.72,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "pop_giant",
    "file": "asmr/pop_giant_02",
-   "seconds": 1.148,
+   "seconds": 1.417,
    "channels": 2,
    "lufs": -13.0,
-   "truePeakDb": -1.49,
-   "limitedDb": -5.8,
+   "truePeakDb": -2.6,
+   "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "pop_giant",
    "file": "asmr/pop_giant_03",
-   "seconds": 1.145,
+   "seconds": 1.269,
    "channels": 2,
    "lufs": -13.0,
-   "truePeakDb": -1.49,
-   "limitedDb": -5.8,
+   "truePeakDb": -2.91,
+   "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "pop_giant",
    "file": "asmr/pop_giant_04",
-   "seconds": 1.143,
+   "seconds": 1.214,
    "channels": 2,
    "lufs": -13.0,
-   "truePeakDb": -1.61,
+   "truePeakDb": -1.89,
    "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "pop_giant",
+   "file": "asmr/pop_giant_05",
+   "seconds": 1.482,
+   "channels": 2,
+   "lufs": -13.0,
+   "truePeakDb": -3.45,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "pop_giant",
+   "file": "asmr/pop_giant_06",
+   "seconds": 1.331,
+   "channels": 2,
+   "lufs": -13.0,
+   "truePeakDb": -1.63,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "pop_giant",
+   "file": "asmr/pop_giant_07",
+   "seconds": 1.235,
+   "channels": 2,
+   "lufs": -13.1,
+   "truePeakDb": -1.49,
+   "limitedDb": -5.8,
    "seam": null
   },
   {
    "id": "pop_juicy",
    "file": "asmr/pop_juicy_01",
-   "seconds": 0.479,
+   "seconds": 0.516,
    "channels": 2,
    "lufs": -15.0,
-   "truePeakDb": -2.79,
+   "truePeakDb": -3.73,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "pop_juicy",
    "file": "asmr/pop_juicy_02",
-   "seconds": 0.483,
+   "seconds": 0.589,
    "channels": 2,
    "lufs": -15.0,
-   "truePeakDb": -2.62,
+   "truePeakDb": -4.19,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "pop_juicy",
    "file": "asmr/pop_juicy_03",
-   "seconds": 0.566,
+   "seconds": 0.653,
    "channels": 2,
    "lufs": -15.0,
-   "truePeakDb": -3.77,
+   "truePeakDb": -3.91,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "pop_juicy",
    "file": "asmr/pop_juicy_04",
-   "seconds": 0.572,
+   "seconds": 0.635,
    "channels": 2,
    "lufs": -15.0,
-   "truePeakDb": -2.54,
+   "truePeakDb": -4.79,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "pop_juicy",
    "file": "asmr/pop_juicy_05",
-   "seconds": 0.569,
+   "seconds": 0.646,
    "channels": 2,
    "lufs": -15.0,
-   "truePeakDb": -2.69,
+   "truePeakDb": -2.28,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "pop_juicy",
    "file": "asmr/pop_juicy_06",
-   "seconds": 0.512,
+   "seconds": 0.637,
    "channels": 2,
    "lufs": -15.0,
-   "truePeakDb": -1.49,
-   "limitedDb": -5.8,
+   "truePeakDb": -4.76,
+   "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "pop_juicy",
    "file": "asmr/pop_juicy_07",
-   "seconds": 0.495,
+   "seconds": 0.462,
    "channels": 2,
    "lufs": -15.0,
-   "truePeakDb": -3.03,
+   "truePeakDb": -4.07,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "pop_juicy",
    "file": "asmr/pop_juicy_08",
-   "seconds": 0.472,
+   "seconds": 0.592,
    "channels": 2,
    "lufs": -15.0,
-   "truePeakDb": -2.73,
+   "truePeakDb": -5.19,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "pop_juicy",
+   "file": "asmr/pop_juicy_09",
+   "seconds": 0.696,
+   "channels": 2,
+   "lufs": -15.0,
+   "truePeakDb": -5.76,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "pop_juicy",
+   "file": "asmr/pop_juicy_10",
+   "seconds": 0.636,
+   "channels": 2,
+   "lufs": -15.0,
+   "truePeakDb": -4.32,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "pop_juicy",
+   "file": "asmr/pop_juicy_11",
+   "seconds": 0.691,
+   "channels": 2,
+   "lufs": -15.0,
+   "truePeakDb": -5.3,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "pop_juicy",
+   "file": "asmr/pop_juicy_12",
+   "seconds": 0.491,
+   "channels": 2,
+   "lufs": -15.0,
+   "truePeakDb": -2.74,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "pop_small",
    "file": "asmr/pop_small_01",
-   "seconds": 0.132,
+   "seconds": 0.098,
    "channels": 2,
-   "lufs": -20.0,
-   "truePeakDb": -3.07,
-   "limitedDb": 0.0,
+   "lufs": -21.3,
+   "truePeakDb": -1.38,
+   "limitedDb": -8.0,
    "seam": null
   },
   {
    "id": "pop_small",
    "file": "asmr/pop_small_02",
-   "seconds": 0.13,
+   "seconds": 0.092,
    "channels": 2,
-   "lufs": -20.0,
-   "truePeakDb": -2.52,
-   "limitedDb": 0.0,
+   "lufs": -20.9,
+   "truePeakDb": -1.44,
+   "limitedDb": -7.8,
    "seam": null
   },
   {
    "id": "pop_small",
    "file": "asmr/pop_small_03",
-   "seconds": 0.132,
+   "seconds": 0.097,
    "channels": 2,
-   "lufs": -20.0,
-   "truePeakDb": -3.13,
-   "limitedDb": 0.0,
+   "lufs": -21.3,
+   "truePeakDb": -1.5,
+   "limitedDb": -9.6,
    "seam": null
   },
   {
    "id": "pop_small",
    "file": "asmr/pop_small_04",
-   "seconds": 0.136,
+   "seconds": 0.091,
    "channels": 2,
-   "lufs": -20.0,
-   "truePeakDb": -3.77,
-   "limitedDb": 0.0,
+   "lufs": -21.9,
+   "truePeakDb": -1.0,
+   "limitedDb": -9.4,
    "seam": null
   },
   {
    "id": "pop_small",
    "file": "asmr/pop_small_05",
-   "seconds": 0.13,
+   "seconds": 0.105,
    "channels": 2,
-   "lufs": -20.0,
-   "truePeakDb": -3.28,
-   "limitedDb": 0.0,
+   "lufs": -21.1,
+   "truePeakDb": -1.49,
+   "limitedDb": -7.1,
    "seam": null
   },
   {
    "id": "pop_small",
    "file": "asmr/pop_small_06",
-   "seconds": 0.125,
+   "seconds": 0.095,
    "channels": 2,
-   "lufs": -20.0,
-   "truePeakDb": -3.68,
-   "limitedDb": 0.0,
+   "lufs": -22.2,
+   "truePeakDb": -1.0,
+   "limitedDb": -9.4,
    "seam": null
   },
   {
    "id": "pop_small",
    "file": "asmr/pop_small_07",
-   "seconds": 0.125,
+   "seconds": 0.075,
    "channels": 2,
-   "lufs": -20.0,
-   "truePeakDb": -3.3,
-   "limitedDb": 0.0,
+   "lufs": -21.5,
+   "truePeakDb": -1.35,
+   "limitedDb": -9.3,
    "seam": null
   },
   {
    "id": "pop_small",
    "file": "asmr/pop_small_08",
-   "seconds": 0.131,
+   "seconds": 0.081,
    "channels": 2,
-   "lufs": -20.0,
-   "truePeakDb": -3.82,
-   "limitedDb": 0.0,
+   "lufs": -20.8,
+   "truePeakDb": -1.49,
+   "limitedDb": -6.8,
+   "seam": null
+  },
+  {
+   "id": "pop_small",
+   "file": "asmr/pop_small_09",
+   "seconds": 0.089,
+   "channels": 2,
+   "lufs": -21.2,
+   "truePeakDb": -1.46,
+   "limitedDb": -9.0,
+   "seam": null
+  },
+  {
+   "id": "pop_small",
+   "file": "asmr/pop_small_10",
+   "seconds": 0.072,
+   "channels": 2,
+   "lufs": -21.4,
+   "truePeakDb": -1.44,
+   "limitedDb": -8.1,
+   "seam": null
+  },
+  {
+   "id": "pop_small",
+   "file": "asmr/pop_small_11",
+   "seconds": 0.083,
+   "channels": 2,
+   "lufs": -22.3,
+   "truePeakDb": -1.0,
+   "limitedDb": -10.3,
+   "seam": null
+  },
+  {
+   "id": "pop_small",
+   "file": "asmr/pop_small_12",
+   "seconds": 0.101,
+   "channels": 2,
+   "lufs": -20.9,
+   "truePeakDb": -1.27,
+   "limitedDb": -8.5,
    "seam": null
   },
   {
    "id": "pore_tick",
    "file": "asmr/pore_tick_01",
-   "seconds": 0.091,
+   "seconds": 0.066,
    "channels": 2,
-   "lufs": -27.5,
-   "truePeakDb": -8.0,
-   "limitedDb": 0.0,
+   "lufs": -29.0,
+   "truePeakDb": -5.0,
+   "limitedDb": -6.1,
    "seam": null
   },
   {
    "id": "pore_tick",
    "file": "asmr/pore_tick_02",
-   "seconds": 0.085,
+   "seconds": 0.064,
    "channels": 2,
-   "lufs": -26.9,
-   "truePeakDb": -8.0,
+   "lufs": -28.3,
+   "truePeakDb": -5.0,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "pore_tick",
    "file": "asmr/pore_tick_03",
-   "seconds": 0.09,
+   "seconds": 0.067,
    "channels": 2,
-   "lufs": -27.2,
-   "truePeakDb": -8.0,
-   "limitedDb": 0.0,
+   "lufs": -28.7,
+   "truePeakDb": -5.0,
+   "limitedDb": -6.6,
    "seam": null
   },
   {
    "id": "pore_tick",
    "file": "asmr/pore_tick_04",
-   "seconds": 0.097,
+   "seconds": 0.066,
    "channels": 2,
-   "lufs": -28.6,
-   "truePeakDb": -8.0,
-   "limitedDb": 0.0,
+   "lufs": -28.7,
+   "truePeakDb": -5.0,
+   "limitedDb": -5.9,
    "seam": null
   },
   {
    "id": "pore_tick",
    "file": "asmr/pore_tick_05",
-   "seconds": 0.087,
+   "seconds": 0.067,
    "channels": 2,
-   "lufs": -27.8,
-   "truePeakDb": -8.0,
+   "lufs": -27.9,
+   "truePeakDb": -5.0,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "pore_tick",
    "file": "asmr/pore_tick_06",
-   "seconds": 0.087,
+   "seconds": 0.077,
    "channels": 2,
-   "lufs": -26.9,
-   "truePeakDb": -8.0,
+   "lufs": -27.9,
+   "truePeakDb": -5.0,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "pore_tick",
    "file": "asmr/pore_tick_07",
-   "seconds": 0.086,
+   "seconds": 0.064,
    "channels": 2,
-   "lufs": -28.5,
-   "truePeakDb": -8.0,
-   "limitedDb": 0.0,
+   "lufs": -29.5,
+   "truePeakDb": -5.0,
+   "limitedDb": -8.6,
    "seam": null
   },
   {
    "id": "pore_tick",
    "file": "asmr/pore_tick_08",
-   "seconds": 0.09,
+   "seconds": 0.069,
    "channels": 2,
-   "lufs": -27.4,
-   "truePeakDb": -8.0,
+   "lufs": -28.6,
+   "truePeakDb": -5.0,
+   "limitedDb": -6.3,
+   "seam": null
+  },
+  {
+   "id": "pore_tick",
+   "file": "asmr/pore_tick_09",
+   "seconds": 0.063,
+   "channels": 2,
+   "lufs": -29.9,
+   "truePeakDb": -5.0,
+   "limitedDb": -7.5,
+   "seam": null
+  },
+  {
+   "id": "pore_tick",
+   "file": "asmr/pore_tick_10",
+   "seconds": 0.075,
+   "channels": 2,
+   "lufs": -28.3,
+   "truePeakDb": -5.0,
+   "limitedDb": -6.1,
+   "seam": null
+  },
+  {
+   "id": "pore_tick",
+   "file": "asmr/pore_tick_11",
+   "seconds": 0.062,
+   "channels": 2,
+   "lufs": -28.3,
+   "truePeakDb": -5.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "pore_tick",
+   "file": "asmr/pore_tick_12",
+   "seconds": 0.06,
+   "channels": 2,
+   "lufs": -29.5,
+   "truePeakDb": -5.0,
+   "limitedDb": -6.2,
+   "seam": null
+  },
+  {
+   "id": "pore_tick",
+   "file": "asmr/pore_tick_13",
+   "seconds": 0.063,
+   "channels": 2,
+   "lufs": -29.9,
+   "truePeakDb": -5.0,
+   "limitedDb": -6.9,
+   "seam": null
+  },
+  {
+   "id": "pore_tick",
+   "file": "asmr/pore_tick_14",
+   "seconds": 0.074,
+   "channels": 2,
+   "lufs": -26.5,
+   "truePeakDb": -5.0,
    "limitedDb": 0.0,
    "seam": null
   },
@@ -1520,187 +2174,897 @@
   {
    "id": "squeeze",
    "file": "asmr/squeeze_01",
-   "seconds": 0.462,
+   "seconds": 0.519,
    "channels": 2,
    "lufs": -25.0,
-   "truePeakDb": -11.64,
+   "truePeakDb": -14.19,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "squeeze",
    "file": "asmr/squeeze_02",
-   "seconds": 0.407,
+   "seconds": 0.45,
    "channels": 2,
    "lufs": -25.0,
-   "truePeakDb": -11.16,
+   "truePeakDb": -13.4,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "squeeze",
    "file": "asmr/squeeze_03",
-   "seconds": 0.519,
+   "seconds": 0.595,
    "channels": 2,
    "lufs": -25.0,
-   "truePeakDb": -13.23,
+   "truePeakDb": -15.28,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "squeeze",
    "file": "asmr/squeeze_04",
-   "seconds": 0.489,
+   "seconds": 0.572,
    "channels": 2,
    "lufs": -25.0,
-   "truePeakDb": -11.44,
+   "truePeakDb": -14.02,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "squeeze",
    "file": "asmr/squeeze_05",
-   "seconds": 0.458,
+   "seconds": 0.523,
    "channels": 2,
    "lufs": -25.0,
-   "truePeakDb": -13.46,
+   "truePeakDb": -14.33,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "squeeze",
    "file": "asmr/squeeze_06",
-   "seconds": 0.433,
+   "seconds": 0.498,
    "channels": 2,
    "lufs": -25.0,
-   "truePeakDb": -11.6,
+   "truePeakDb": -13.35,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "squeeze",
+   "file": "asmr/squeeze_07",
+   "seconds": 0.617,
+   "channels": 2,
+   "lufs": -25.0,
+   "truePeakDb": -14.51,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "squeeze",
+   "file": "asmr/squeeze_08",
+   "seconds": 0.58,
+   "channels": 2,
+   "lufs": -25.0,
+   "truePeakDb": -15.45,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "squeeze_bit",
+   "file": "asmr/squeeze_bit_01",
+   "seconds": 0.166,
+   "channels": 2,
+   "lufs": -26.0,
+   "truePeakDb": -11.56,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "squeeze_bit",
+   "file": "asmr/squeeze_bit_02",
+   "seconds": 0.123,
+   "channels": 2,
+   "lufs": -26.0,
+   "truePeakDb": -8.41,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "squeeze_bit",
+   "file": "asmr/squeeze_bit_03",
+   "seconds": 0.109,
+   "channels": 2,
+   "lufs": -26.0,
+   "truePeakDb": -6.24,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "squeeze_bit",
+   "file": "asmr/squeeze_bit_04",
+   "seconds": 0.089,
+   "channels": 2,
+   "lufs": -26.0,
+   "truePeakDb": -6.36,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "squeeze_bit",
+   "file": "asmr/squeeze_bit_05",
+   "seconds": 0.116,
+   "channels": 2,
+   "lufs": -26.0,
+   "truePeakDb": -7.39,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "squeeze_bit",
+   "file": "asmr/squeeze_bit_06",
+   "seconds": 0.117,
+   "channels": 2,
+   "lufs": -26.0,
+   "truePeakDb": -5.95,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "squeeze_bit",
+   "file": "asmr/squeeze_bit_07",
+   "seconds": 0.127,
+   "channels": 2,
+   "lufs": -26.0,
+   "truePeakDb": -8.78,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "squeeze_bit",
+   "file": "asmr/squeeze_bit_08",
+   "seconds": 0.1,
+   "channels": 2,
+   "lufs": -26.0,
+   "truePeakDb": -8.69,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "squeeze_bit",
+   "file": "asmr/squeeze_bit_09",
+   "seconds": 0.126,
+   "channels": 2,
+   "lufs": -26.0,
+   "truePeakDb": -9.08,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "squeeze_bit",
+   "file": "asmr/squeeze_bit_10",
+   "seconds": 0.137,
+   "channels": 2,
+   "lufs": -26.0,
+   "truePeakDb": -7.65,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "squeeze_bit",
+   "file": "asmr/squeeze_bit_11",
+   "seconds": 0.141,
+   "channels": 2,
+   "lufs": -26.0,
+   "truePeakDb": -5.02,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "squeeze_bit",
+   "file": "asmr/squeeze_bit_12",
+   "seconds": 0.136,
+   "channels": 2,
+   "lufs": -26.0,
+   "truePeakDb": -6.84,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "squeeze_bit",
+   "file": "asmr/squeeze_bit_13",
+   "seconds": 0.109,
+   "channels": 2,
+   "lufs": -26.0,
+   "truePeakDb": -6.6,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "squeeze_bit",
+   "file": "asmr/squeeze_bit_14",
+   "seconds": 0.119,
+   "channels": 2,
+   "lufs": -26.0,
+   "truePeakDb": -6.93,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "squeeze_loop",
    "file": "asmr/squeeze_loop_01",
-   "seconds": 4.0,
+   "seconds": 7.0,
    "channels": 2,
-   "lufs": -25.0,
-   "truePeakDb": -12.17,
+   "lufs": -26.0,
+   "truePeakDb": -10.5,
    "limitedDb": 0.0,
-   "seam": 0.1867696560919431
+   "seam": 0.015129842997921784
   },
   {
    "id": "squelch",
    "file": "asmr/squelch_01",
-   "seconds": 0.425,
+   "seconds": 0.37,
    "channels": 2,
    "lufs": -21.0,
-   "truePeakDb": -8.06,
+   "truePeakDb": -7.45,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "squelch",
    "file": "asmr/squelch_02",
-   "seconds": 0.414,
+   "seconds": 0.38,
    "channels": 2,
    "lufs": -21.0,
-   "truePeakDb": -8.91,
+   "truePeakDb": -9.72,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "squelch",
    "file": "asmr/squelch_03",
-   "seconds": 0.33,
+   "seconds": 0.298,
    "channels": 2,
    "lufs": -21.0,
-   "truePeakDb": -8.28,
+   "truePeakDb": -5.48,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "squelch",
    "file": "asmr/squelch_04",
-   "seconds": 0.387,
+   "seconds": 0.376,
    "channels": 2,
    "lufs": -21.0,
-   "truePeakDb": -9.85,
+   "truePeakDb": -7.5,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "squelch",
    "file": "asmr/squelch_05",
-   "seconds": 0.343,
+   "seconds": 0.324,
    "channels": 2,
    "lufs": -21.0,
-   "truePeakDb": -6.93,
+   "truePeakDb": -9.47,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "squelch",
    "file": "asmr/squelch_06",
-   "seconds": 0.366,
+   "seconds": 0.342,
    "channels": 2,
    "lufs": -21.0,
-   "truePeakDb": -7.07,
+   "truePeakDb": -8.7,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "squelch",
    "file": "asmr/squelch_07",
-   "seconds": 0.357,
+   "seconds": 0.342,
    "channels": 2,
    "lufs": -21.0,
-   "truePeakDb": -6.09,
+   "truePeakDb": -6.28,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "squelch",
    "file": "asmr/squelch_08",
-   "seconds": 0.343,
+   "seconds": 0.302,
    "channels": 2,
    "lufs": -21.0,
-   "truePeakDb": -8.29,
+   "truePeakDb": -5.1,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "squelch",
+   "file": "asmr/squelch_09",
+   "seconds": 0.286,
+   "channels": 2,
+   "lufs": -21.0,
+   "truePeakDb": -7.31,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "squelch",
+   "file": "asmr/squelch_10",
+   "seconds": 0.329,
+   "channels": 2,
+   "lufs": -21.0,
+   "truePeakDb": -7.28,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "squelch",
+   "file": "asmr/squelch_11",
+   "seconds": 0.387,
+   "channels": 2,
+   "lufs": -21.0,
+   "truePeakDb": -9.44,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "squelch",
+   "file": "asmr/squelch_12",
+   "seconds": 0.369,
+   "channels": 2,
+   "lufs": -21.0,
+   "truePeakDb": -9.47,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "squelch",
+   "file": "asmr/squelch_13",
+   "seconds": 0.409,
+   "channels": 2,
+   "lufs": -21.0,
+   "truePeakDb": -9.96,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "squelch",
+   "file": "asmr/squelch_14",
+   "seconds": 0.28,
+   "channels": 2,
+   "lufs": -21.0,
+   "truePeakDb": -6.56,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "strand_long",
+   "file": "asmr/strand_long_01",
+   "seconds": 0.529,
+   "channels": 2,
+   "lufs": -20.0,
+   "truePeakDb": -6.29,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "strand_long",
+   "file": "asmr/strand_long_02",
+   "seconds": 0.488,
+   "channels": 2,
+   "lufs": -20.0,
+   "truePeakDb": -6.65,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "strand_long",
+   "file": "asmr/strand_long_03",
+   "seconds": 0.601,
+   "channels": 2,
+   "lufs": -20.0,
+   "truePeakDb": -7.07,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "strand_long",
+   "file": "asmr/strand_long_04",
+   "seconds": 0.639,
+   "channels": 2,
+   "lufs": -20.0,
+   "truePeakDb": -6.21,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "strand_long",
+   "file": "asmr/strand_long_05",
+   "seconds": 0.503,
+   "channels": 2,
+   "lufs": -20.0,
+   "truePeakDb": -6.15,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "strand_long",
+   "file": "asmr/strand_long_06",
+   "seconds": 0.508,
+   "channels": 2,
+   "lufs": -20.0,
+   "truePeakDb": -6.39,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "strand_long",
+   "file": "asmr/strand_long_07",
+   "seconds": 0.564,
+   "channels": 2,
+   "lufs": -20.0,
+   "truePeakDb": -5.86,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "strand_long",
+   "file": "asmr/strand_long_08",
+   "seconds": 0.468,
+   "channels": 2,
+   "lufs": -20.0,
+   "truePeakDb": -7.67,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "strand_pull",
+   "file": "asmr/strand_pull_01",
+   "seconds": 0.097,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -3.03,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "strand_pull",
+   "file": "asmr/strand_pull_02",
+   "seconds": 0.105,
+   "channels": 2,
+   "lufs": -24.8,
+   "truePeakDb": -3.0,
+   "limitedDb": -6.2,
+   "seam": null
+  },
+  {
+   "id": "strand_pull",
+   "file": "asmr/strand_pull_03",
+   "seconds": 0.098,
+   "channels": 2,
+   "lufs": -23.8,
+   "truePeakDb": -3.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "strand_pull",
+   "file": "asmr/strand_pull_04",
+   "seconds": 0.108,
+   "channels": 2,
+   "lufs": -24.8,
+   "truePeakDb": -3.0,
+   "limitedDb": -6.3,
+   "seam": null
+  },
+  {
+   "id": "strand_pull",
+   "file": "asmr/strand_pull_05",
+   "seconds": 0.097,
+   "channels": 2,
+   "lufs": -24.2,
+   "truePeakDb": -3.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "strand_pull",
+   "file": "asmr/strand_pull_06",
+   "seconds": 0.098,
+   "channels": 2,
+   "lufs": -25.1,
+   "truePeakDb": -3.0,
+   "limitedDb": -6.2,
+   "seam": null
+  },
+  {
+   "id": "strand_pull",
+   "file": "asmr/strand_pull_07",
+   "seconds": 0.091,
+   "channels": 2,
+   "lufs": -25.8,
+   "truePeakDb": -3.0,
+   "limitedDb": -6.6,
+   "seam": null
+  },
+  {
+   "id": "strand_pull",
+   "file": "asmr/strand_pull_08",
+   "seconds": 0.11,
+   "channels": 2,
+   "lufs": -25.1,
+   "truePeakDb": -3.0,
+   "limitedDb": -6.3,
+   "seam": null
+  },
+  {
+   "id": "strand_pull",
+   "file": "asmr/strand_pull_09",
+   "seconds": 0.106,
+   "channels": 2,
+   "lufs": -23.7,
+   "truePeakDb": -3.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "strand_pull",
+   "file": "asmr/strand_pull_10",
+   "seconds": 0.068,
+   "channels": 2,
+   "lufs": -25.9,
+   "truePeakDb": -3.0,
+   "limitedDb": -6.6,
+   "seam": null
+  },
+  {
+   "id": "strand_pull",
+   "file": "asmr/strand_pull_11",
+   "seconds": 0.089,
+   "channels": 2,
+   "lufs": -25.6,
+   "truePeakDb": -3.0,
+   "limitedDb": -7.9,
+   "seam": null
+  },
+  {
+   "id": "strand_pull",
+   "file": "asmr/strand_pull_12",
+   "seconds": 0.101,
+   "channels": 2,
+   "lufs": -25.1,
+   "truePeakDb": -3.0,
+   "limitedDb": -6.8,
+   "seam": null
+  },
+  {
+   "id": "strand_pull",
+   "file": "asmr/strand_pull_13",
+   "seconds": 0.091,
+   "channels": 2,
+   "lufs": -24.9,
+   "truePeakDb": -3.0,
+   "limitedDb": -6.0,
+   "seam": null
+  },
+  {
+   "id": "strand_pull",
+   "file": "asmr/strand_pull_14",
+   "seconds": 0.099,
+   "channels": 2,
+   "lufs": -24.7,
+   "truePeakDb": -3.0,
+   "limitedDb": -6.2,
+   "seam": null
+  },
+  {
+   "id": "strand_pull",
+   "file": "asmr/strand_pull_15",
+   "seconds": 0.089,
+   "channels": 2,
+   "lufs": -24.9,
+   "truePeakDb": -3.0,
+   "limitedDb": -6.3,
+   "seam": null
+  },
+  {
+   "id": "strand_pull",
+   "file": "asmr/strand_pull_16",
+   "seconds": 0.108,
+   "channels": 2,
+   "lufs": -24.3,
+   "truePeakDb": -3.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "strand_pull",
+   "file": "asmr/strand_pull_17",
+   "seconds": 0.079,
+   "channels": 2,
+   "lufs": -24.6,
+   "truePeakDb": -3.0,
+   "limitedDb": -5.9,
+   "seam": null
+  },
+  {
+   "id": "strand_pull",
+   "file": "asmr/strand_pull_18",
+   "seconds": 0.087,
+   "channels": 2,
+   "lufs": -24.9,
+   "truePeakDb": -3.0,
+   "limitedDb": -6.4,
+   "seam": null
+  },
+  {
+   "id": "stretch_bit",
+   "file": "asmr/stretch_bit_01",
+   "seconds": 0.157,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -7.32,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "stretch_bit",
+   "file": "asmr/stretch_bit_02",
+   "seconds": 0.167,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -6.66,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "stretch_bit",
+   "file": "asmr/stretch_bit_03",
+   "seconds": 0.144,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -6.67,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "stretch_bit",
+   "file": "asmr/stretch_bit_04",
+   "seconds": 0.14,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -7.51,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "stretch_bit",
+   "file": "asmr/stretch_bit_05",
+   "seconds": 0.125,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -5.66,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "stretch_bit",
+   "file": "asmr/stretch_bit_06",
+   "seconds": 0.151,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -5.09,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "stretch_bit",
+   "file": "asmr/stretch_bit_07",
+   "seconds": 0.178,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -7.25,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "stretch_bit",
+   "file": "asmr/stretch_bit_08",
+   "seconds": 0.164,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -8.17,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "stretch_bit",
+   "file": "asmr/stretch_bit_09",
+   "seconds": 0.135,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -7.73,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "stretch_bit",
+   "file": "asmr/stretch_bit_10",
+   "seconds": 0.189,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -8.92,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "stretch_bit",
+   "file": "asmr/stretch_bit_11",
+   "seconds": 0.165,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -8.02,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "stretch_bit",
+   "file": "asmr/stretch_bit_12",
+   "seconds": 0.202,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -7.75,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "stretch_bit",
+   "file": "asmr/stretch_bit_13",
+   "seconds": 0.171,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -7.29,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "stretch_bit",
+   "file": "asmr/stretch_bit_14",
+   "seconds": 0.195,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -9.34,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "stretch_bit",
+   "file": "asmr/stretch_bit_15",
+   "seconds": 0.178,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -7.67,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "stretch_bit",
+   "file": "asmr/stretch_bit_16",
+   "seconds": 0.165,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -9.44,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "stretch_bit",
+   "file": "asmr/stretch_bit_17",
+   "seconds": 0.208,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -9.08,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "stretch_bit",
+   "file": "asmr/stretch_bit_18",
+   "seconds": 0.184,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -10.68,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "stretch_loop",
    "file": "asmr/stretch_loop_01",
-   "seconds": 4.0,
+   "seconds": 6.0,
    "channels": 2,
-   "lufs": -23.0,
-   "truePeakDb": -11.29,
+   "lufs": -25.0,
+   "truePeakDb": -11.42,
    "limitedDb": 0.0,
-   "seam": 0.09269398346305927
+   "seam": 0.046451046933175505
+  },
+  {
+   "id": "strip_haul",
+   "file": "asmr/strip_haul_01",
+   "seconds": 1.16,
+   "channels": 2,
+   "lufs": -25.0,
+   "truePeakDb": -11.35,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "strip_haul",
+   "file": "asmr/strip_haul_02",
+   "seconds": 1.27,
+   "channels": 2,
+   "lufs": -25.0,
+   "truePeakDb": -10.47,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "strip_haul",
+   "file": "asmr/strip_haul_03",
+   "seconds": 1.263,
+   "channels": 2,
+   "lufs": -25.0,
+   "truePeakDb": -12.29,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "strip_haul",
+   "file": "asmr/strip_haul_04",
+   "seconds": 1.039,
+   "channels": 2,
+   "lufs": -25.0,
+   "truePeakDb": -11.03,
+   "limitedDb": 0.0,
+   "seam": null
   },
   {
    "id": "strip_peel",
    "file": "asmr/strip_peel_01",
-   "seconds": 0.738,
+   "seconds": 0.765,
    "channels": 2,
    "lufs": -22.0,
-   "truePeakDb": -8.54,
+   "truePeakDb": -8.3,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "strip_peel",
    "file": "asmr/strip_peel_02",
-   "seconds": 0.677,
+   "seconds": 0.705,
    "channels": 2,
    "lufs": -22.0,
-   "truePeakDb": -8.64,
+   "truePeakDb": -9.73,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "strip_peel",
    "file": "asmr/strip_peel_03",
-   "seconds": 0.687,
+   "seconds": 0.712,
+   "channels": 2,
+   "lufs": -22.0,
+   "truePeakDb": -7.13,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "strip_peel",
+   "file": "asmr/strip_peel_04",
+   "seconds": 0.614,
    "channels": 2,
    "lufs": -22.0,
    "truePeakDb": -7.39,
@@ -1709,81 +3073,391 @@
   },
   {
    "id": "strip_peel",
-   "file": "asmr/strip_peel_04",
-   "seconds": 0.581,
-   "channels": 2,
-   "lufs": -22.0,
-   "truePeakDb": -6.65,
-   "limitedDb": 0.0,
-   "seam": null
-  },
-  {
-   "id": "strip_peel",
    "file": "asmr/strip_peel_05",
-   "seconds": 0.832,
+   "seconds": 0.865,
    "channels": 2,
    "lufs": -22.0,
-   "truePeakDb": -3.39,
+   "truePeakDb": -9.59,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "strip_peel",
    "file": "asmr/strip_peel_06",
-   "seconds": 0.676,
+   "seconds": 0.7,
    "channels": 2,
    "lufs": -22.0,
-   "truePeakDb": -5.91,
+   "truePeakDb": -6.61,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "strip_peel_loop",
    "file": "asmr/strip_peel_loop_01",
-   "seconds": 3.0,
+   "seconds": 5.0,
    "channels": 2,
-   "lufs": -22.0,
-   "truePeakDb": -4.74,
+   "lufs": -24.0,
+   "truePeakDb": -8.27,
    "limitedDb": 0.0,
-   "seam": 4.921652528126079e-06
+   "seam": 0.005015405935748035
   },
   {
    "id": "strip_rip",
    "file": "asmr/strip_rip_01",
-   "seconds": 0.533,
+   "seconds": 0.526,
    "channels": 2,
    "lufs": -17.0,
-   "truePeakDb": -3.89,
+   "truePeakDb": -5.73,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "strip_rip",
    "file": "asmr/strip_rip_02",
-   "seconds": 0.426,
+   "seconds": 0.449,
    "channels": 2,
    "lufs": -17.0,
-   "truePeakDb": -1.88,
+   "truePeakDb": -3.99,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "strip_rip",
    "file": "asmr/strip_rip_03",
-   "seconds": 0.484,
+   "seconds": 0.516,
    "channels": 2,
    "lufs": -17.0,
-   "truePeakDb": -3.82,
+   "truePeakDb": -5.0,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "strip_rip",
    "file": "asmr/strip_rip_04",
-   "seconds": 0.506,
+   "seconds": 0.537,
    "channels": 2,
    "lufs": -17.0,
-   "truePeakDb": -3.49,
+   "truePeakDb": -5.04,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "strip_rip",
+   "file": "asmr/strip_rip_05",
+   "seconds": 0.496,
+   "channels": 2,
+   "lufs": -17.0,
+   "truePeakDb": -3.74,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "strip_rip",
+   "file": "asmr/strip_rip_06",
+   "seconds": 0.459,
+   "channels": 2,
+   "lufs": -17.0,
+   "truePeakDb": -4.4,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "strip_rip",
+   "file": "asmr/strip_rip_07",
+   "seconds": 0.468,
+   "channels": 2,
+   "lufs": -17.0,
+   "truePeakDb": -3.94,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "tissue_lift",
+   "file": "asmr/tissue_lift_01",
+   "seconds": 0.319,
+   "channels": 2,
+   "lufs": -25.0,
+   "truePeakDb": -12.4,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "tissue_lift",
+   "file": "asmr/tissue_lift_02",
+   "seconds": 0.292,
+   "channels": 2,
+   "lufs": -25.0,
+   "truePeakDb": -13.78,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "tissue_lift",
+   "file": "asmr/tissue_lift_03",
+   "seconds": 0.259,
+   "channels": 2,
+   "lufs": -25.0,
+   "truePeakDb": -13.32,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "tissue_lift",
+   "file": "asmr/tissue_lift_04",
+   "seconds": 0.333,
+   "channels": 2,
+   "lufs": -25.0,
+   "truePeakDb": -15.22,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "tissue_lift",
+   "file": "asmr/tissue_lift_05",
+   "seconds": 0.294,
+   "channels": 2,
+   "lufs": -25.0,
+   "truePeakDb": -14.37,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "tissue_lift",
+   "file": "asmr/tissue_lift_06",
+   "seconds": 0.256,
+   "channels": 2,
+   "lufs": -25.0,
+   "truePeakDb": -12.8,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "tissue_loop",
+   "file": "asmr/tissue_loop_01",
+   "seconds": 5.0,
+   "channels": 2,
+   "lufs": -26.0,
+   "truePeakDb": -16.15,
+   "limitedDb": 0.0,
+   "seam": 0.5912472857654911
+  },
+  {
+   "id": "tissue_touch",
+   "file": "asmr/tissue_touch_01",
+   "seconds": 0.13,
+   "channels": 2,
+   "lufs": -26.0,
+   "truePeakDb": -8.4,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "tissue_touch",
+   "file": "asmr/tissue_touch_02",
+   "seconds": 0.154,
+   "channels": 2,
+   "lufs": -26.0,
+   "truePeakDb": -11.55,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "tissue_touch",
+   "file": "asmr/tissue_touch_03",
+   "seconds": 0.153,
+   "channels": 2,
+   "lufs": -26.0,
+   "truePeakDb": -9.02,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "tissue_touch",
+   "file": "asmr/tissue_touch_04",
+   "seconds": 0.14,
+   "channels": 2,
+   "lufs": -26.0,
+   "truePeakDb": -9.31,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "tissue_touch",
+   "file": "asmr/tissue_touch_05",
+   "seconds": 0.128,
+   "channels": 2,
+   "lufs": -26.0,
+   "truePeakDb": -9.21,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "tissue_touch",
+   "file": "asmr/tissue_touch_06",
+   "seconds": 0.135,
+   "channels": 2,
+   "lufs": -26.0,
+   "truePeakDb": -9.32,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "wet_tail",
+   "file": "asmr/wet_tail_01",
+   "seconds": 0.348,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -8.65,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "wet_tail",
+   "file": "asmr/wet_tail_02",
+   "seconds": 0.362,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -6.8,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "wet_tail",
+   "file": "asmr/wet_tail_03",
+   "seconds": 0.359,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -9.35,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "wet_tail",
+   "file": "asmr/wet_tail_04",
+   "seconds": 0.331,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -10.04,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "wet_tail",
+   "file": "asmr/wet_tail_05",
+   "seconds": 0.31,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -9.91,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "wet_tail",
+   "file": "asmr/wet_tail_06",
+   "seconds": 0.241,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -8.16,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "wet_tail",
+   "file": "asmr/wet_tail_07",
+   "seconds": 0.258,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -8.03,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "wet_tail",
+   "file": "asmr/wet_tail_08",
+   "seconds": 0.355,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -7.83,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "wet_tail",
+   "file": "asmr/wet_tail_09",
+   "seconds": 0.319,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -11.18,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "wet_tail",
+   "file": "asmr/wet_tail_10",
+   "seconds": 0.328,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -8.79,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "wet_tail",
+   "file": "asmr/wet_tail_11",
+   "seconds": 0.404,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -6.81,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "wet_tail",
+   "file": "asmr/wet_tail_12",
+   "seconds": 0.214,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -6.16,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "wet_tail",
+   "file": "asmr/wet_tail_13",
+   "seconds": 0.398,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -10.24,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "wet_tail",
+   "file": "asmr/wet_tail_14",
+   "seconds": 0.203,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -5.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "wet_tail",
+   "file": "asmr/wet_tail_15",
+   "seconds": 0.393,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -8.41,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "wet_tail",
+   "file": "asmr/wet_tail_16",
+   "seconds": 0.363,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -8.36,
    "limitedDb": 0.0,
    "seam": null
   },
@@ -3730,40 +5404,180 @@
   {
    "id": "patch_peel",
    "file": "tools/patch_peel_01",
-   "seconds": 0.468,
+   "seconds": 0.441,
    "channels": 2,
    "lufs": -19.0,
-   "truePeakDb": -5.15,
+   "truePeakDb": -3.83,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "patch_peel",
    "file": "tools/patch_peel_02",
-   "seconds": 0.508,
+   "seconds": 0.496,
    "channels": 2,
    "lufs": -19.0,
-   "truePeakDb": -5.66,
+   "truePeakDb": -4.55,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "patch_peel",
    "file": "tools/patch_peel_03",
-   "seconds": 0.479,
+   "seconds": 0.453,
    "channels": 2,
    "lufs": -19.0,
-   "truePeakDb": -6.2,
+   "truePeakDb": -4.07,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "patch_peel",
    "file": "tools/patch_peel_04",
-   "seconds": 0.491,
+   "seconds": 0.488,
    "channels": 2,
    "lufs": -19.0,
-   "truePeakDb": -5.93,
+   "truePeakDb": -4.9,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "patch_peel",
+   "file": "tools/patch_peel_05",
+   "seconds": 0.479,
+   "channels": 2,
+   "lufs": -19.0,
+   "truePeakDb": -6.12,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "patch_peel",
+   "file": "tools/patch_peel_06",
+   "seconds": 0.493,
+   "channels": 2,
+   "lufs": -19.0,
+   "truePeakDb": -4.55,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "pore_suck",
+   "file": "tools/pore_suck_01",
+   "seconds": 0.102,
+   "channels": 2,
+   "lufs": -23.8,
+   "truePeakDb": -5.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "pore_suck",
+   "file": "tools/pore_suck_02",
+   "seconds": 0.123,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -5.65,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "pore_suck",
+   "file": "tools/pore_suck_03",
+   "seconds": 0.113,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -5.26,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "pore_suck",
+   "file": "tools/pore_suck_04",
+   "seconds": 0.103,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -5.56,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "pore_suck",
+   "file": "tools/pore_suck_05",
+   "seconds": 0.125,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -5.07,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "pore_suck",
+   "file": "tools/pore_suck_06",
+   "seconds": 0.098,
+   "channels": 2,
+   "lufs": -23.9,
+   "truePeakDb": -5.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "pore_suck",
+   "file": "tools/pore_suck_07",
+   "seconds": 0.119,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -5.72,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "pore_suck",
+   "file": "tools/pore_suck_08",
+   "seconds": 0.118,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -5.87,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "pore_suck",
+   "file": "tools/pore_suck_09",
+   "seconds": 0.103,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -5.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "pore_suck",
+   "file": "tools/pore_suck_10",
+   "seconds": 0.121,
+   "channels": 2,
+   "lufs": -23.5,
+   "truePeakDb": -5.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "pore_suck",
+   "file": "tools/pore_suck_11",
+   "seconds": 0.112,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -6.08,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "pore_suck",
+   "file": "tools/pore_suck_12",
+   "seconds": 0.104,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -5.11,
    "limitedDb": 0.0,
    "seam": null
   },
@@ -3930,110 +5744,180 @@
   {
    "id": "swab_press",
    "file": "tools/swab_press_01",
-   "seconds": 0.239,
+   "seconds": 0.231,
    "channels": 2,
    "lufs": -25.0,
-   "truePeakDb": -10.01,
+   "truePeakDb": -12.14,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "swab_press",
    "file": "tools/swab_press_02",
-   "seconds": 0.242,
+   "seconds": 0.262,
    "channels": 2,
    "lufs": -25.0,
-   "truePeakDb": -8.0,
+   "truePeakDb": -13.37,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "swab_press",
    "file": "tools/swab_press_03",
-   "seconds": 0.289,
+   "seconds": 0.315,
    "channels": 2,
    "lufs": -25.0,
-   "truePeakDb": -11.88,
+   "truePeakDb": -13.85,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "swab_press",
    "file": "tools/swab_press_04",
-   "seconds": 0.243,
+   "seconds": 0.248,
    "channels": 2,
    "lufs": -25.0,
-   "truePeakDb": -9.36,
+   "truePeakDb": -12.16,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "swab_press",
    "file": "tools/swab_press_05",
-   "seconds": 0.285,
+   "seconds": 0.321,
    "channels": 2,
    "lufs": -25.0,
-   "truePeakDb": -9.75,
+   "truePeakDb": -14.17,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "swab_press",
    "file": "tools/swab_press_06",
-   "seconds": 0.303,
+   "seconds": 0.323,
    "channels": 2,
    "lufs": -25.0,
-   "truePeakDb": -10.65,
+   "truePeakDb": -13.18,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "swab_press",
+   "file": "tools/swab_press_07",
+   "seconds": 0.282,
+   "channels": 2,
+   "lufs": -25.0,
+   "truePeakDb": -13.02,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "swab_press",
+   "file": "tools/swab_press_08",
+   "seconds": 0.248,
+   "channels": 2,
+   "lufs": -25.0,
+   "truePeakDb": -11.32,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "swab_roll",
    "file": "tools/swab_roll_01",
-   "seconds": 0.367,
+   "seconds": 0.383,
    "channels": 2,
    "lufs": -23.0,
-   "truePeakDb": -8.09,
+   "truePeakDb": -9.77,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "swab_roll",
    "file": "tools/swab_roll_02",
-   "seconds": 0.277,
+   "seconds": 0.271,
    "channels": 2,
    "lufs": -23.0,
-   "truePeakDb": -6.0,
+   "truePeakDb": -7.6,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "swab_roll",
    "file": "tools/swab_roll_03",
-   "seconds": 0.342,
+   "seconds": 0.34,
    "channels": 2,
    "lufs": -23.0,
-   "truePeakDb": -8.09,
+   "truePeakDb": -8.36,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "swab_roll",
    "file": "tools/swab_roll_04",
-   "seconds": 0.32,
+   "seconds": 0.345,
    "channels": 2,
    "lufs": -23.0,
-   "truePeakDb": -7.94,
+   "truePeakDb": -10.82,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "swab_roll",
    "file": "tools/swab_roll_05",
-   "seconds": 0.3,
+   "seconds": 0.283,
    "channels": 2,
    "lufs": -23.0,
-   "truePeakDb": -6.41,
+   "truePeakDb": -6.84,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "swab_roll",
+   "file": "tools/swab_roll_06",
+   "seconds": 0.389,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -8.69,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "swab_roll",
+   "file": "tools/swab_roll_07",
+   "seconds": 0.388,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -11.64,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "swab_roll",
+   "file": "tools/swab_roll_08",
+   "seconds": 0.283,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -9.8,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "swab_roll",
+   "file": "tools/swab_roll_09",
+   "seconds": 0.263,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -8.92,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "swab_roll",
+   "file": "tools/swab_roll_10",
+   "seconds": 0.363,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -12.26,
    "limitedDb": 0.0,
    "seam": null
   },
@@ -4280,60 +6164,140 @@
   {
    "id": "tweezer_pluck",
    "file": "tools/tweezer_pluck_01",
-   "seconds": 0.301,
+   "seconds": 0.281,
    "channels": 2,
    "lufs": -20.0,
-   "truePeakDb": -4.37,
+   "truePeakDb": -2.87,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "tweezer_pluck",
    "file": "tools/tweezer_pluck_02",
-   "seconds": 0.338,
+   "seconds": 0.309,
    "channels": 2,
    "lufs": -20.0,
-   "truePeakDb": -4.71,
-   "limitedDb": 0.0,
+   "truePeakDb": -1.47,
+   "limitedDb": -5.8,
    "seam": null
   },
   {
    "id": "tweezer_pluck",
    "file": "tools/tweezer_pluck_03",
-   "seconds": 0.318,
+   "seconds": 0.32,
    "channels": 2,
    "lufs": -20.0,
-   "truePeakDb": -5.91,
+   "truePeakDb": -1.74,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "tweezer_pluck",
    "file": "tools/tweezer_pluck_04",
-   "seconds": 0.35,
+   "seconds": 0.293,
    "channels": 2,
    "lufs": -20.0,
-   "truePeakDb": -4.84,
+   "truePeakDb": -2.4,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "tweezer_pluck",
    "file": "tools/tweezer_pluck_05",
-   "seconds": 0.356,
+   "seconds": 0.282,
    "channels": 2,
    "lufs": -20.0,
-   "truePeakDb": -5.03,
+   "truePeakDb": -1.88,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "tweezer_pluck",
    "file": "tools/tweezer_pluck_06",
-   "seconds": 0.355,
+   "seconds": 0.262,
    "channels": 2,
    "lufs": -20.0,
-   "truePeakDb": -4.13,
+   "truePeakDb": -2.28,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "tweezer_pluck",
+   "file": "tools/tweezer_pluck_07",
+   "seconds": 0.284,
+   "channels": 2,
+   "lufs": -20.0,
+   "truePeakDb": -2.58,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "tweezer_pluck",
+   "file": "tools/tweezer_pluck_08",
+   "seconds": 0.284,
+   "channels": 2,
+   "lufs": -20.0,
+   "truePeakDb": -2.13,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "tweezer_pluck",
+   "file": "tools/tweezer_pluck_09",
+   "seconds": 0.287,
+   "channels": 2,
+   "lufs": -20.0,
+   "truePeakDb": -2.75,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "vacuum_empty",
+   "file": "tools/vacuum_empty_01",
+   "seconds": 0.575,
+   "channels": 2,
+   "lufs": -21.0,
+   "truePeakDb": -7.3,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "vacuum_empty",
+   "file": "tools/vacuum_empty_02",
+   "seconds": 0.666,
+   "channels": 2,
+   "lufs": -21.0,
+   "truePeakDb": -7.92,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "vacuum_empty",
+   "file": "tools/vacuum_empty_03",
+   "seconds": 0.699,
+   "channels": 2,
+   "lufs": -21.0,
+   "truePeakDb": -8.62,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "vacuum_empty",
+   "file": "tools/vacuum_empty_04",
+   "seconds": 0.623,
+   "channels": 2,
+   "lufs": -21.0,
+   "truePeakDb": -10.86,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "vacuum_empty",
+   "file": "tools/vacuum_empty_05",
+   "seconds": 0.599,
+   "channels": 2,
+   "lufs": -21.0,
+   "truePeakDb": -9.63,
    "limitedDb": 0.0,
    "seam": null
   },
@@ -4350,80 +6314,120 @@
   {
    "id": "vacuum_slurp",
    "file": "tools/vacuum_slurp_01",
-   "seconds": 0.414,
+   "seconds": 0.345,
    "channels": 2,
-   "lufs": -19.8,
-   "truePeakDb": -5.0,
+   "lufs": -19.0,
+   "truePeakDb": -5.56,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "vacuum_slurp",
    "file": "tools/vacuum_slurp_02",
-   "seconds": 0.412,
+   "seconds": 0.341,
    "channels": 2,
-   "lufs": -20.3,
-   "truePeakDb": -5.0,
+   "lufs": -19.0,
+   "truePeakDb": -5.54,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "vacuum_slurp",
    "file": "tools/vacuum_slurp_03",
-   "seconds": 0.363,
+   "seconds": 0.271,
    "channels": 2,
-   "lufs": -19.0,
-   "truePeakDb": -6.85,
+   "lufs": -20.3,
+   "truePeakDb": -4.0,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "vacuum_slurp",
    "file": "tools/vacuum_slurp_04",
-   "seconds": 0.366,
+   "seconds": 0.291,
    "channels": 2,
-   "lufs": -19.7,
-   "truePeakDb": -5.0,
+   "lufs": -19.3,
+   "truePeakDb": -4.0,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "vacuum_slurp",
    "file": "tools/vacuum_slurp_05",
-   "seconds": 0.404,
+   "seconds": 0.33,
    "channels": 2,
    "lufs": -19.0,
-   "truePeakDb": -7.11,
+   "truePeakDb": -6.6,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "vacuum_slurp",
    "file": "tools/vacuum_slurp_06",
-   "seconds": 0.421,
+   "seconds": 0.358,
    "channels": 2,
-   "lufs": -20.0,
-   "truePeakDb": -5.0,
+   "lufs": -19.0,
+   "truePeakDb": -4.84,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "vacuum_slurp",
    "file": "tools/vacuum_slurp_07",
-   "seconds": 0.423,
+   "seconds": 0.352,
    "channels": 2,
-   "lufs": -19.4,
-   "truePeakDb": -5.0,
+   "lufs": -19.5,
+   "truePeakDb": -4.0,
    "limitedDb": 0.0,
    "seam": null
   },
   {
    "id": "vacuum_slurp",
    "file": "tools/vacuum_slurp_08",
-   "seconds": 0.422,
+   "seconds": 0.352,
    "channels": 2,
    "lufs": -19.0,
-   "truePeakDb": -6.48,
+   "truePeakDb": -6.68,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "vacuum_slurp",
+   "file": "tools/vacuum_slurp_09",
+   "seconds": 0.271,
+   "channels": 2,
+   "lufs": -19.0,
+   "truePeakDb": -4.17,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "vacuum_slurp",
+   "file": "tools/vacuum_slurp_10",
+   "seconds": 0.264,
+   "channels": 2,
+   "lufs": -19.0,
+   "truePeakDb": -4.77,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "vacuum_slurp",
+   "file": "tools/vacuum_slurp_11",
+   "seconds": 0.379,
+   "channels": 2,
+   "lufs": -19.0,
+   "truePeakDb": -5.8,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "vacuum_slurp",
+   "file": "tools/vacuum_slurp_12",
+   "seconds": 0.369,
+   "channels": 2,
+   "lufs": -19.0,
+   "truePeakDb": -6.24,
    "limitedDb": 0.0,
    "seam": null
   },
@@ -4474,6 +6478,16 @@
    "channels": 1,
    "lufs": -21.0,
    "truePeakDb": -11.01,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "count_milestone",
+   "file": "ui/count_milestone_01",
+   "seconds": 0.556,
+   "channels": 2,
+   "lufs": -27.0,
+   "truePeakDb": -19.88,
    "limitedDb": 0.0,
    "seam": null
   },

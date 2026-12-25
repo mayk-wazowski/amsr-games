@@ -179,7 +179,7 @@ src/game/scene/     canvas, lighting, room, camera controls
 src/game/character/ head loading, skin materials, face areas, expressions, outfits
 src/game/treatment/ blemishes, treatment steps, scoring, effects   (see its README for events)
 src/game/tools/     the eleven tools (MoreTools.js: tweezers, swabs, strip, clay mask, patch)
-src/game/audio/     AudioManager, sound list, settings panel, sound generator
+src/game/audio/     AudioManager, sound list, settings panel, sound generator (recordings.js: real recordings, see AUDIO_LICENSES.md)
 src/game/data/      customers, tools, case types, caseMix.js (the random case mix)
 src/game/progression/ shared reward and unlock rules (used by the game and the server)
 src/services/       api, auth, progress (online with offline fallback)
