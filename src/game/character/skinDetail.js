@@ -188,7 +188,7 @@ const _v = new THREE.Vector3();
 const _n = new THREE.Vector3();
 const bump = (d2) => Math.exp(-d2);
 
-const PEACH = { rg: 1.85, gb: 1.52 }; // red to green and green to blue of healthy skin in soft light
+const PEACH = { rg: 1.62, gb: 1.34 }; // red to green and green to blue of healthy skin in soft light
 /** Some faces were photographed in cold or yellow light. This moves their skin part of the way to a healthy tone, as light or dark as it was. */
 function warmSkin(mesh, picks) {
   const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
@@ -200,7 +200,7 @@ function warmSkin(mesh, picks) {
   const c = new THREE.Color();
   for (const i of picks) avg.add(sampleSkinColor(mesh, { uv: new THREE.Vector2(uv.getX(i), uv.getY(i)) }, c));
   avg.multiplyScalar(1 / picks.length);
-  const r = THREE.MathUtils.clamp((PEACH.rg / (avg.r / avg.g)) ** 0.7, 1, 1.25);
+  const r = THREE.MathUtils.clamp((PEACH.rg / (avg.r / avg.g)) ** 0.7, 0.8, 1.2);
   const b = THREE.MathUtils.clamp((avg.g / avg.b / PEACH.gb) ** 0.9, 0.78, 1.7);
   const before = avg.r * 0.3 + avg.g * 0.59 + avg.b * 0.11;
   const after = avg.r * r * 0.3 + avg.g * 0.59 + avg.b * b * 0.11;
@@ -244,7 +244,7 @@ export function setSkinZones(mesh, areas, headHeight, paleNostrils = false) {
       const low = chin ? bump(far(chin, 0.02, 0.016, 0.04)) : 0;
       pores = 0.5 + 0.85 * onNose + 0.3 * cheek + 0.12 * top;
       oil = 0.28 + 0.75 * Math.max(onNose, bridge * 0.9) + 0.32 * top + 0.2 * low + 0.16 * cheek;
-      red = 0.14 + 0.72 * onNose + 0.42 * cheek + 0.24 * low;
+      red = 0.12 + 0.68 * onNose + 0.36 * cheek + 0.2 * low;
       for (const z of zones) {
         const d = _v.distanceTo(z.pos) / z.r;
         if (z.id === 'nostril') {

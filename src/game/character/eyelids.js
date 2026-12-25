@@ -282,7 +282,12 @@ export function fitEyelids(face, hair) {
       const stay = step(along, LID[0], LID[1]);
       const w = [0, Math.sin(down) * wide * (1 - stay) + y * stay - y, Math.cos(down) * wide * (1 - stay) + z * stay - z];
       for (let k = 0; k < 3; k++) v[k] += (w[k] - v[k]) * lid;
-      if (e.color) skin.set([...e.color(x), lid * THREE.MathUtils.clamp((LID[1] - along) / (LID[1] - 4), 0, 1)], i * 4);
+    }
+    if (e.color && at > lo + gap * 0.5) {
+      // the color goes on into the corners, over the dark inside of the lid
+      const near = far > 1.01 ? along : 0;
+      const wide = step(gap, 0.3, 4) * (1 - step(Math.abs(x) / e.r, 0.95, 1.17));
+      if (near < LID[1]) skin.set([...e.color(x), wide * THREE.MathUtils.clamp((LID[1] - near) / (LID[1] - 4), 0, 1)], i * 4);
     }
     if (Math.hypot(...v) < 1e-6) continue;
     shape.setXYZ(i, ...v);
