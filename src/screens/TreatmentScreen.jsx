@@ -312,7 +312,8 @@ export default function TreatmentScreen() {
           if (customer?.freeplay && evt.total < plannedTotal) toast(`Only ${evt.total} fit on the face. Big patches need more room.`, 'info', 2800);
           setLeftByType((evt.blemishes || []).reduce((m, b) => ((m[b.type] = (m[b.type] || 0) + (b.state === 'done' ? 0 : 1)), m), {}));
           setCounts({ done: 0, total: evt.total ?? stats.current.total });
-          if (!snapTaken.current) {
+          // (not in Live: it has no results page, and taking the photo holds the picture still for a moment)
+          if (!snapTaken.current && !customer?.live) {
             snapTaken.current = true;
             // the before photo, taken from the starting view once the cases are on the face
             setTimeout(() => setSnapshot('before', snapshot.capture()), 900);
