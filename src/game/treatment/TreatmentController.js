@@ -32,7 +32,7 @@ import { TissueTool } from '../tools/TissueTool.js';
 import { MORE_TOOL_MODELS, upgradeGhost } from '../tools/MoreToolModels.js';
 import { sensitiveZones, OUCH_LINES } from './sensitive.js';
 
-const SEARCH_MS = 6; // ms a viewer's spot may look for its place in one go
+const SEARCH_MS = 8; // ms a viewer's spot may look for its place in one go
 const cameraMod = Object.values(import.meta.glob('../scene/cameraApi.js', { eager: true }))[0] || null;
 const cameraApi = cameraMod?.cameraApi || null;
 

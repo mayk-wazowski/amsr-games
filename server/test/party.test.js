@@ -45,3 +45,17 @@ test('looking for a place stops when it is told to', () => {
   assert.ok(look(() => false) > 60);
   assert.ok(look((n) => n >= 5) <= 8);
 });
+
+test('a taken place is passed over without searching the skin there', () => {
+  const mesh = new Mesh(new BoxGeometry(0.2, 0.2, 0.2));
+  mesh.updateMatrixWorld(true);
+  let looks = 0;
+  const cast = mesh.raycast;
+  mesh.raycast = function count(...a) { looks += 1; return cast.apply(this, a); };
+  const areas = { forehead: { point: new Vector3(0, 0, 0.1), normal: new Vector3(0, 0, 1) } };
+  const place = (avoid) => placeConditions(mesh, areas, [{ type: 'juicyPimple', area: 'forehead', count: 1 }], { radiusOf: () => 0.004, avoid });
+  assert.equal(place([{ pos: new Vector3(0, 0, 0.1), r: 1 }]).length, 0);
+  assert.equal(looks, 0);
+  assert.equal(place([]).length, 1);
+  assert.ok(looks > 0);
+});
