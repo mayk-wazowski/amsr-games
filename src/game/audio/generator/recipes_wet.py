@@ -125,6 +125,29 @@ def bubbles(g, n, count, lo, hi, env, amp=1.0):
     return out
 
 
+def lumps(g, n, rate, lo=0.05, hi=0.85, floor=0.18):
+    """Thick stuff moves in lumps. Each one starts shut, opens as it squeezes through ('gwuh') and shrinks away.
+    Gives the strength and the opening of the hollow together, because in real life they move together."""
+    env, c = np.full(n, floor), np.full(n, lo + 0.15)
+    pos = 0.0
+    while int(pos * SR) < n:
+        d = g.u(0.7, 1.5) / rate
+        i = int(pos * SR)
+        L = min(_n(d), n - i)
+        k = np.arange(L) / _n(d)
+        a = np.exp(np.clip(g.rng.normal(0, 0.45), -0.9, 0.6))
+        up = g.u(0.08, 0.3)
+        env[i:i + L] = floor + a * np.interp(k, [0, up, 1], [0.05, 1, 0.02]) ** 1.2
+        from_, to = lo + g.u(0, 0.2), g.u(lo + 0.35, hi)
+        shut = to - g.u(0.15, 0.5)
+        if g.u(0, 1) < 0.25:
+            from_, to = to, from_ + 0.1  # now and then it is pressed shut instead
+            shut = to
+        c[i:i + L] = np.interp(k, [0, g.u(0.35, 0.7), 1], [from_, to, max(shut, lo)])
+        pos += d * g.u(0.75, 1.15)
+    return lp(np.concatenate([np.full(500, env[0]), env]), 90, 1)[500:], np.clip(lp(np.concatenate([np.full(500, c[0]), c]), 60, 1)[500:], 0, 1)
+
+
 def squelch_(g, dur, c, rate, env, size=1.0, film=0.35, bub_n=10, tear=(0.0003, 0.0016), bright=(2500, 9000), wetq=1.0, bunch=0.7):
     """The wet voice: bursts and a breath of fluid noise through the moving hollow, plus a few bubbles."""
     n = _n(dur)
@@ -291,9 +314,8 @@ def pop_juicy(g):
     d = g.u(0.42, 0.68)
     n = _n(d)
     k = np.arange(n) / n
-    lumps = 0.45 + 0.55 * wander(g, n, g.u(5, 8)) ** 1.5 * 1.6
-    env = np.interp(k, [0, 0.03, 0.4, 1], [0.4, 1, 0.65, 0]) * lumps
-    c = np.clip(np.interp(k, [0, 0.12, 0.5, 1], [0.2, 0.75, 0.5, 0.1]) + wander(g, n, 7, -0.3, 0.3), 0, 1)
+    e, c = lumps(g, n, g.u(7, 11))
+    env = np.interp(k, [0, 0.03, 0.4, 1], [0.4, 1, 0.65, 0]) * e
     m.wide(lambda: squelch_(g, d, c, 60 + 170 * env, env, g.u(1.05, 1.3), 0.45, 26), 0.008, 0.8)
     flick(g, m, 0.02, 0.3, g.ui(4, 8), 0.4)
     return m.done(g, fout=0.08, drive=1.15)
@@ -308,9 +330,8 @@ def extract_complete(g):
     d = g.u(0.6, 0.85)
     n = _n(d)
     k = np.arange(n) / n
-    lumps = 0.35 + 0.65 * wander(g, n, 5) ** 1.5 * 1.7
-    env = np.interp(k, [0, 0.05, 0.5, 1], [0.35, 1, 0.6, 0]) * lumps
-    c = np.clip(np.interp(k, [0, 0.2, 0.7, 1], [0.1, 0.6, 0.3, 0.05]) + wander(g, n, 5, -0.25, 0.25), 0, 1)
+    e, c = lumps(g, n, g.u(4.5, 7), 0.02, 0.65)
+    env = np.interp(k, [0, 0.05, 0.5, 1], [0.35, 1, 0.6, 0]) * e
     m.wide(lambda: squelch_(g, d, c, 45 + 110 * env, env, g.u(1.35, 1.6), 0.5, 22, (0.0005, 0.0022), (2000, 7000)), 0.012, 0.8)
     m.at(burst(g, f * 1.6, f * 2.6, 0.02, 90, 0.0012, 0.7, 1.0), g.u(0.1, 0.2), 0.45, g.u(-0.6, 0.6))
     flick(g, m, 0.05, 0.4, g.ui(2, 5), 0.3, 700, 2500)
@@ -327,9 +348,8 @@ def pop_giant(g):
     d = g.u(1.15, 1.5)
     n = _n(d)
     k = np.arange(n) / n
-    lumps = 0.35 + 0.65 * wander(g, n, 5) ** 1.4 * 1.8
-    env = np.interp(k, [0, 0.03, 0.35, 0.75, 1], [0.4, 1, 0.75, 0.35, 0]) * lumps
-    c = np.clip(np.interp(k, [0, 0.08, 0.5, 1], [0.2, 0.85, 0.5, 0.08]) + wander(g, n, 6, -0.3, 0.3), 0, 1)
+    e, c = lumps(g, n, g.u(6, 9), 0.05, 0.95)
+    env = np.interp(k, [0, 0.03, 0.35, 0.75, 1], [0.4, 1, 0.75, 0.35, 0]) * e
     m.wide(lambda: squelch_(g, d, c, 60 + 190 * env, env, g.u(1.2, 1.45), 0.55, 70), 0.01, 0.95)
     for j in range(g.ui(3, 5)):  # the rest of it comes in gulps
         m.at(burst(g, f * g.u(1.6, 2.6), f * g.u(3, 5), 0.018, 100, 0.0012, 0.9, 1.0), 0.09 + j * g.u(0.08, 0.17), g.u(0.3, 0.6), g.u(-0.9, 0.9))
@@ -388,8 +408,7 @@ def squeeze_loop(g):
     """Pressure held: a low, slow creep that never quite repeats. The game turns it up as the pressure builds."""
     L, d = 7.0, 7.65
     n = _n(d)
-    env = wander(g, n, 1.7, 0.45, 1.0)
-    c = wander(g, n, 1.6, 0.05, 0.5)
+    env, c = lumps(g, n, 3.4, 0.02, 0.55, 0.3)
     return _loop(g, L, lambda: squelch_(g, d, c, 34 * env, env, 1.4, 0.6, 14, (0.0006, 0.0024), (1500, 5500), bunch=0.9) + lp(g.pink(d)[:n], 300, 2) * env * 0.3)
 
 
@@ -408,8 +427,7 @@ def stretch_loop(g):
     """The bed under a pull: thick and gluey. The small slips on top of it (stretch_bit) follow the hand."""
     L, d = 6.0, 6.65
     n = _n(d)
-    env = wander(g, n, 3.2, 0.4, 1.0)
-    c = wander(g, n, 3.0, 0.2, 0.85)
+    env, c = lumps(g, n, 6.5, 0.1, 0.9, 0.28)
     return _loop(g, L, lambda: squelch_(g, d, c, 40 + 75 * env, env, 1.1, 0.5, 40, (0.0004, 0.0018), (2200, 8000), bunch=0.9))
 
 
@@ -433,8 +451,8 @@ def gunk_ooze(g):
     m = Mix(d + 0.1)
     n = _n(d)
     k = np.arange(n) / n
-    env = np.interp(k, [0, 0.2, 0.75, 1], [0, 0.8, 1, 0]) * (0.35 + 0.75 * wander(g, n, 6) ** 1.3 * 1.5)
-    c = wander(g, n, 5, 0.1, 0.65)
+    e, c = lumps(g, n, g.u(4.5, 7.5), 0.05, 0.7)
+    env = np.interp(k, [0, 0.2, 0.75, 1], [0, 0.8, 1, 0]) * e
     m.wide(lambda: squelch_(g, d, c, 35 + 90 * env, env, 1.25, 0.55, 24, (0.0005, 0.002), (2000, 7000)), 0, 1)
     return m.done(g, 0.02, 0.1)
 

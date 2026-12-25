@@ -205,7 +205,19 @@ class AudioManager {
     this._treble.frequency.value = 4500;
     this._master.connect(this._treble);
     this._treble.connect(this._limiter);
-    this._limiter.connect(ctx.destination);
+    // Pops are over before a limiter can react, so the last stage rounds off anything near full scale.
+    // Below 0.8 it changes nothing. The curve covers -2 to 2, hence the half before it.
+    const half = ctx.createGain();
+    half.gain.value = 0.5;
+    const round = ctx.createWaveShaper();
+    round.curve = Float32Array.from({ length: 4097 }, (_, i) => {
+      const x = (i / 2048 - 1) * 2;
+      const a = Math.abs(x);
+      return Math.sign(x) * (a <= 0.8 ? a : 0.8 + 0.17 * Math.tanh((a - 0.8) / 0.17));
+    });
+    this._limiter.connect(half);
+    half.connect(round);
+    round.connect(ctx.destination);
     for (const c of CATEGORIES) {
       const vol = ctx.createGain();
       const duck = ctx.createGain();
