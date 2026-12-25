@@ -44,7 +44,7 @@ function SignIn() {
     return (
       <div className="admin-box">
         <h2>Sign-in isn’t running</h2>
-        <p>{HERE ? 'Close the game and the Start Live window, then double-click Start Live again. Streaming works without signing in.' : 'The account server can’t be reached right now. Try again in a minute.'}</p>
+        <p>{HERE ? 'It starts by itself a few seconds after Start Live, so try again first. If you’re live, change nothing: streaming works without signing in. Later, close Start Live and open it again.' : 'The account server can’t be reached right now. Try again in a minute.'}</p>
         <button type="button" className="admin-btn" onClick={look}>Try again</button>
         {HERE && <a className="admin-btn quiet" href="/control">Open the stream controls</a>}
       </div>
