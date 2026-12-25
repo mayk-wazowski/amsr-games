@@ -7,11 +7,11 @@ import { reactions } from './reactions.js';
 const EXPRESSIONS = {
   // 'wince' / 'relief' / 'happy' are the blend shapes on the Pore Perfect head; the rest are ARKit-style fallbacks.
   wince: { wince: 1, eyeSquintLeft: 0.8, eyeSquintRight: 0.8, browDownLeft: 0.7, browDownRight: 0.7, mouthStretchLeft: 0.4, mouthStretchRight: 0.4, noseSneerLeft: 0.4, noseSneerRight: 0.4, eyesClosed: 0.6 },
-  relief: { relief: 1, eyeBlinkLeft: 0.7, eyeBlinkRight: 0.7, mouthSmileLeft: 0.25, mouthSmileRight: 0.25, browInnerUp: 0.2 },
+  relief: { relief: 1, eyesClosed: 1, eyeBlinkLeft: 0.7, eyeBlinkRight: 0.7, mouthSmileLeft: 0.25, mouthSmileRight: 0.25, browInnerUp: 0.2 },
   happy: { happy: 1, mouthSmileLeft: 0.7, mouthSmileRight: 0.7, cheekSquintLeft: 0.4, cheekSquintRight: 0.4, eyeSquintLeft: 0.25, eyeSquintRight: 0.25 },
   // touched a sensitive spot: a hard flinch, eyes screwed shut
   flinch: { wince: 1, eyesClosed: 1, eyeBlinkLeft: 1, eyeBlinkRight: 1, eyeSquintLeft: 1, eyeSquintRight: 1, browDownLeft: 0.9, browDownRight: 0.9, noseSneerLeft: 0.6, noseSneerRight: 0.6, mouthStretchLeft: 0.5, mouthStretchRight: 0.5 },
-  annoyed: { wince: 0.5, browDownLeft: 1, browDownRight: 1, eyeSquintLeft: 0.6, eyeSquintRight: 0.6, mouthPressLeft: 0.6, mouthPressRight: 0.6 },
+  annoyed: { eyesClosed: 0.45, wince: 0.5, browDownLeft: 1, browDownRight: 1, eyeSquintLeft: 0.6, eyeSquintRight: 0.6, mouthPressLeft: 0.6, mouthPressRight: 0.6 },
   neutral: {},
 };
 const ALL_KEYS = [...new Set(Object.values(EXPRESSIONS).flatMap((e) => Object.keys(e)))];
@@ -71,7 +71,9 @@ export default function CharacterRig({ children, targetRef, reduceMotion, still 
       const w = weights.current;
       const out = {};
       for (const key of ALL_KEYS) {
-        w[key] = THREE.MathUtils.damp(w[key] || 0, (target[key] || 0) * (k > 0 ? 1 : 0), 10, dt);
+        // customers relax with their eyes closed while they are treated
+        const rest = key === 'eyesClosed' && still ? 1 : 0;
+        w[key] = THREE.MathUtils.damp(w[key] || 0, k > 0 && r.mood !== 'neutral' ? target[key] || (r.mood === 'happy' ? 0 : rest) : rest, 10, dt);
         out[key] = w[key];
       }
       root.userData.setExpression(out);

@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { assetUrl } from '../../app/assetUrl.js';
 import { sensitiveZones } from '../treatment/sensitive.js';
+import { isEyeUv } from './eyelids.js';
 import { sampleSkinColor } from '../treatment/Blemishes.js';
 
 const TILE = 0.02; // metres that the texture covers
@@ -137,9 +138,15 @@ export function addSkinDetail(mat, full) {
     shader.uniforms.uSkinTex = detailTexture();
     shader.uniforms.uSkinOn = ready;
     shader.uniforms.uSkinScale = mat.userData.skinScale;
+    const lid = mat.userData.lid; // the number of the "eyesClosed" shape, on faces that have it
     let v = shader.vertexShader;
-    v = put(v, '#include <common>', '#include <common>\nattribute vec4 ppZone;\nuniform float uSkinScale;\nvarying vec4 vPPZone;\nvarying vec3 vSkinP;\nvarying vec3 vSkinN;');
+    v = put(v, '#include <common>', '#include <common>\nattribute vec4 ppZone;\nuniform float uSkinScale;\nvarying vec4 vPPZone;\nvarying vec3 vSkinP;\nvarying vec3 vSkinN;' + (lid >= 0 ? '\nattribute vec3 ppLid;' : ''));
     v = put(v, '#include <begin_vertex>', '#include <begin_vertex>\nvPPZone = ppZone; vSkinP = position * uSkinScale; vSkinN = normal;');
+    // ppLid: the way the skin faces when the eye is closed
+    if (lid >= 0) v = put(v, '#include <morphnormal_vertex>', `#include <morphnormal_vertex>
+      #ifdef USE_MORPHTARGETS
+        if (dot(ppLid, ppLid) > 0.1) objectNormal = normalize(mix(objectNormal, ppLid, clamp(morphTargetInfluences[${lid}], 0.0, 1.0)));
+      #endif`);
     shader.vertexShader = v;
     let f = shader.fragmentShader;
     const chunk = THREE.ShaderChunk;
@@ -155,7 +162,7 @@ export function addSkinDetail(mat, full) {
   };
   mat.userData.skinScale = { value: 1 / TILE };
   mat.customProgramCacheKey = function key() {
-    return `${prevKey?.call(this) || ''}|skin-v1-${!!full}`;
+    return `${prevKey?.call(this) || ''}|skin-v1-${!!full}-${mat.userData.lid ?? ''}`;
   };
   mat.needsUpdate = true;
   return mat;
@@ -169,7 +176,7 @@ const PEACH = { rg: 1.85, gb: 1.52 }; // red to green and green to blue of healt
 /** Some faces were photographed in cold or yellow light. This moves their skin part of the way to a healthy tone, as light or dark as it was. */
 function warmSkin(mesh, picks) {
   const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
-  if (!mat?.map || !picks.length || mat.userData.warmed) return null;
+  if (!mat?.map || !picks.length || mat.userData.warmed) return;
   mat.userData.warmed = true;
   const uv = mesh.geometry.attributes.uv;
   const avg = new THREE.Color(0, 0, 0);
@@ -181,7 +188,6 @@ function warmSkin(mesh, picks) {
   const before = avg.r * 0.3 + avg.g * 0.59 + avg.b * 0.11;
   const after = avg.r * r * 0.3 + avg.g * 0.59 + avg.b * b * 0.11;
   mat.color.setRGB(r, 1, b).multiplyScalar(before / after);
-  return mat.color;
 }
 
 /** Works out where the pores, the oil and the redness are on this face. Call it once the face is in place. */
@@ -190,6 +196,7 @@ export function setSkinZones(mesh, areas, headHeight) {
   mesh.updateWorldMatrix(true, false);
   const world = mesh.getWorldScale(_v).x || 1;
   for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) if (m.userData.skinScale) m.userData.skinScale.value = world / TILE;
+  if (g.attributes.ppLid) for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) m.userData.lid = mesh.morphTargetDictionary.eyesClosed;
   const again = !!g.attributes.ppZone; // the points are shared by every copy of this face, the color is not
   const pos = g.attributes.position;
   const nor = g.attributes.normal;
@@ -200,11 +207,13 @@ export function setSkinZones(mesh, areas, headHeight) {
   const brow = areas.forehead?.point;
   const zones = nose ? sensitiveZones(areas, s) : [];
   const picks = [];
+  const eyeUv = mesh.morphTargetDictionary?.eyesClosed != null ? g.attributes.uv : null;
   for (let i = 0; i < pos.count; i++) {
     let pores = 0.6;
     let oil = 0.3;
     let red = 0.1;
     let open = 1;
+    const ball = eyeUv && isEyeUv(eyeUv.getX(i), eyeUv.getY(i));
     if (nose) {
       _v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
       _n.fromBufferAttribute(nor, i).transformDirection(mesh.matrixWorld);
@@ -225,7 +234,7 @@ export function setSkinZones(mesh, areas, headHeight) {
           if (_n.y < 0.1) open = Math.min(open, THREE.MathUtils.smoothstep(d, 0.55, 1.25));
         } else {
           const keep = z.id === 'eye' ? THREE.MathUtils.smoothstep(d, 0.75, 1.25) : THREE.MathUtils.smoothstep(d, 0.8, 1.3);
-          pores *= z.id === 'eye' ? keep : 0.25 + 0.75 * keep;
+          pores *= z.id === 'eye' ? (ball ? 0 : 0.35 + 0.65 * keep) : 0.25 + 0.75 * keep;
           red *= keep;
           if (z.id === 'eye') oil *= 0.4 + 0.6 * keep;
         }
