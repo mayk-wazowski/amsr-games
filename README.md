@@ -13,7 +13,7 @@ You need [Node.js](https://nodejs.org) 22.13 or newer.
 Double-click `Start Live.command`. It opens two windows:
 
 - **The stream page**, `/stream`. Only this one goes in OBS.
-- **The stream controls**, `/control`, only for you. One line on top says what is wrong and what to do. Under it: a short checklist, a break, the chat link, pretend viewers and gifts, sound, blood, face, and a restart.
+- **The stream controls**, `/control`, only for you. One line on top says what is wrong and what to do. Under it: a short checklist, a break, the newest gifts and a form to add one the game missed, the team goal, the chat link, pretend viewers and gifts, sound, blood, face, and a restart.
 
 For a stream that is only for phones, double-click `Start Live Tall.command` instead: it opens `/stream/tall`, the game filling a 9:16 picture with a strip for comments under it. Use one of the two at a time. YouTube can also cut a tall picture out of the wide page by itself, if you turn that on before you go live.
 

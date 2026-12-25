@@ -100,3 +100,18 @@ export function lastTrouble(stage, now = Date.now()) {
   if (!s?.at || s.why === 'asked' || !s.restarts) return '';
   return `${WHY[s.why] || 'It stopped'} and started again by itself, ${ago(Math.max(0, Math.round((now - s.at) / 1000)))}.`;
 }
+
+/** "3:10 AM", in the streamer's own time. */
+export const clock = (at) => new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+/**
+ * When gifts can have been missed: while the chat link was down, and in the seconds the game started again.
+ * Newest first, three at most, nothing older than `since` (what the streamer already looked at).
+ */
+export function missedTimes(stage, since = 0, now = Date.now()) {
+  const s = stage?.status;
+  if (!s?.linked) return [];
+  const out = (s.gaps || []).filter((g) => g?.from && !(g.to && g.to - g.from < 2000)).map((g) => ({ at: g.to || now, open: !g.to, text: g.to ? `The chat link was down from ${clock(g.from)} to ${clock(g.to)}.` : `The chat link is down since ${clock(g.from)}.` }));
+  if (s.at && s.restarts) out.push({ at: s.at, open: false, text: `The game started again at ${clock(s.at)}.` });
+  return out.filter((x) => x.open || x.at > since).sort((a, b) => b.at - a.at).slice(0, 3);
+}

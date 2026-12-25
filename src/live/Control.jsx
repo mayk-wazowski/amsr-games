@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import './control.css';
 import { joinRelay } from './link.js';
-import { checklist, frozen, headline, lastTrouble, mainStage, sessionLooksRight } from './checks.js';
+import { checklist, clock, frozen, headline, lastTrouble, mainStage, missedTimes, sessionLooksRight } from './checks.js';
+import { GIFT_LEVELS } from './liveQueue.js';
+import { GOAL_KINDS, GOAL_PRIZES } from './goal.js';
 import { TESTS } from './tests.js';
 import { SITE } from '../hub/site.js';
 
@@ -141,6 +143,135 @@ function ChatLink({ s, ready, press }) {
   );
 }
 
+// what can be added by hand: the gift levels with their amounts, and the other two that count
+const ADD = [
+  ...GIFT_LEVELS.map((g, i) => ({ id: g.level, cmd: { kind: 'gift', size: g.level }, label: `${i ? `Gift from $${g.from}` : `Gift under $${GIFT_LEVELS[1].from}`}: ${g.label.toLowerCase()}` })),
+  { id: 'member', cmd: { kind: 'member' }, label: 'Paid member' },
+  { id: 'follow', cmd: { kind: 'follow' }, label: 'Subscriber' },
+];
+const LEVEL = Object.fromEntries(GIFT_LEVELS.map((g) => [g.level, g.label]));
+const SEEN_KEY = 'poreperfect.control.looked';
+const looked = () => {
+  try {
+    return Number(localStorage.getItem(SEEN_KEY)) || 0;
+  } catch {
+    return 0;
+  }
+};
+
+/** Gifts: one the game missed goes in by hand, and the newest ones with whether they are done. */
+function Gifts({ stage, s, ready, press }) {
+  const [what, setWhat] = useState('small');
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [since, setSince] = useState(looked);
+  const timer = useRef(0);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const missed = missedTimes(stage, since);
+  const gifts = (s?.gifts || []).slice(0, 8);
+  return (
+    <section className="ctl-card">
+      <h2>Gifts</h2>
+      {missed.length > 0 && (
+        <div className="ctl-missed" role="status">
+          {missed.map((m) => <p key={m.text}>{m.text}</p>)}
+          <p>Look in YouTube Studio for gifts sent then, and add them here.</p>
+          {!missed.some((m) => m.open) && (
+            <button
+              type="button"
+              className="ctl-btn quiet"
+              onClick={() => {
+                const now = Date.now();
+                setSince(now);
+                try {
+                  localStorage.setItem(SEEN_KEY, String(now));
+                } catch {
+                  /* it is asked again after a reload */
+                }
+              }}
+            >
+              I looked
+            </button>
+          )}
+        </div>
+      )}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (busy) return; // a double click must not make two gifts
+          setBusy(true);
+          timer.current = setTimeout(() => setBusy(false), 1500);
+          press({ do: 'add', ...ADD.find((a) => a.id === what).cmd, name: name.trim() });
+          setName('');
+        }}
+      >
+        <h3>Add a missed one by hand</h3>
+        <select aria-label="What was sent" value={what} onChange={(e) => setWhat(e.target.value)}>
+          {ADD.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
+        </select>
+        <div className="ctl-row">
+          <input type="text" aria-label="Viewer’s name" placeholder="Viewer’s name" maxLength={60} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />
+          <button className="ctl-btn" disabled={!ready || busy}>{busy ? 'Added' : 'Add'}</button>
+        </div>
+        <p className="ctl-small">It counts as a real one and shows on the stream.</p>
+      </form>
+      <h3>Newest gifts</h3>
+      {gifts.length ? (
+        <ul className="ctl-gifts">
+          {gifts.map((g) => (
+            <li key={g.id}>
+              <span className={`ctl-dot ${g.state}`} aria-hidden="true" />
+              <span><b>{g.name}</b> {(LEVEL[g.level] || 'Member').toLowerCase()}{g.test ? ', pretend' : ''}</span>
+              <span className="ctl-when">{g.state === 'done' ? 'On the face' : 'Waiting'}, {clock(g.at)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="ctl-small">None yet.</p>
+      )}
+    </section>
+  );
+}
+
+/** The bar viewers fill together. Changes go to the stream only with the button, so a half-typed number never shows. */
+function TeamGoal({ goal, ready, press }) {
+  const [draft, setDraft] = useState(null);
+  const g = { kind: 'subs', need: 10, prize: 'strip', ...goal, ...draft };
+  const need = Math.round(Number(g.need));
+  const fits = need >= 1 && need <= GOAL_KINDS[g.kind].most;
+  const change = (patch) => setDraft({ ...draft, ...patch });
+  return (
+    <section className="ctl-card">
+      <h2>Team goal</h2>
+      <Switch label="Show the goal bar" on={ready && !!goal?.on} disabled={!ready} onChange={(on) => press({ do: 'goal', goal: { on } })} />
+      {goal?.on && <p className="ctl-line"><b>{goal.have.toLocaleString('en-US')}</b> of {goal.need.toLocaleString('en-US')} {GOAL_KINDS[goal.kind].many}</p>}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!fits) return;
+          press({ do: 'goal', goal: { on: true, kind: g.kind, need, prize: g.prize } });
+          setDraft(null);
+        }}
+      >
+        <div className="ctl-row">
+          <input type="number" inputMode="numeric" aria-label="How many" min="1" max={GOAL_KINDS[g.kind].most} value={g.need} onChange={(e) => change({ need: e.target.value })} />
+          <select aria-label="Of what" value={g.kind} onChange={(e) => change({ kind: e.target.value })}>
+            {Object.entries(GOAL_KINDS).map(([id, k]) => <option key={id} value={id}>{k.many}</option>)}
+          </select>
+        </div>
+        <label className="ctl-field">
+          Then
+          <select value={g.prize} onChange={(e) => change({ prize: e.target.value })}>
+            {Object.entries(GOAL_PRIZES).map(([id, p]) => <option key={id} value={id}>{p.label}</option>)}
+          </select>
+        </label>
+        <button className="ctl-btn" disabled={!ready || !fits || !draft}>Set this goal</button>
+        <p className="ctl-small">{fits ? 'A new goal starts from 0.' : `Pick a number from 1 to ${GOAL_KINDS[g.kind].most.toLocaleString('en-US')}.`}</p>
+      </form>
+    </section>
+  );
+}
+
 const openStage = (path) => window.open(path, '_blank', path.endsWith('/tall') ? 'popup,width=432,height=768' : 'popup,width=1280,height=720');
 
 /**
@@ -218,6 +349,8 @@ export default function Control() {
 
       <p className="ctl-said" role="status">{said}</p>
 
+      <Gifts stage={stage} s={s} ready={ready} press={press} />
+      <TeamGoal goal={s?.goal} ready={ready} press={press} />
       <ChatLink s={s} ready={ready} press={press} />
 
       <section className="ctl-card">
@@ -257,7 +390,7 @@ export default function Control() {
       <section className="ctl-card">
         <h2>Start fresh</h2>
         <Sure ask="Yes, a new stream" disabled={!ready} onYes={() => press({ do: 'newStream' })}>New stream</Sure>
-        <p className="ctl-small">Empties the line and the names. Everyone can like and subscribe again.</p>
+        <p className="ctl-small">Empties the line, gifts too, and starts the names and the goal over. Everyone can like and subscribe again.</p>
         <Sure ask="Yes, restart" disabled={!stage} onYes={() => press({ do: 'restart' })}>Restart the game</Sure>
         <p className="ctl-small">For when something looks wrong. The line is kept.</p>
       </section>

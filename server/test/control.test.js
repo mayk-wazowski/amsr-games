@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { createRelay, fromHere } from '../live/relay.js';
 import { Watchdog } from '../../src/live/watchdog.js';
-import { checklist, headline, lastTrouble, sessionLooksRight } from '../../src/live/checks.js';
+import { checklist, headline, lastTrouble, missedTimes, sessionLooksRight } from '../../src/live/checks.js';
 import { LiveQueue } from '../../src/live/liveQueue.js';
 import { ChatWall } from '../../src/live/chatWall.js';
 import { TESTS, pretend } from '../../src/live/tests.js';
@@ -356,6 +356,20 @@ test('it tells when the game was started again by itself', () => {
   assert.equal(lastTrouble({ status: { ...running, restarts: 0 } }), '');
   assert.equal(lastTrouble({ status: { ...running, restarts: 1, why: 'asked', at: 5 } }), '');
   assert.equal(lastTrouble({ status: { ...running, restarts: 1, why: 'graphics', at: 1000 } }, 121000), 'It lost its picture and started again by itself, 2 minutes ago.');
+});
+
+test('it says when gifts can have been missed, until the streamer looked', () => {
+  const st = (x) => ({ status: { ...running, ...x } });
+  assert.deepEqual(missedTimes(st({})), []);
+  assert.deepEqual(missedTimes(null), []);
+  const gaps = [{ from: 900000, to: 960000 }, { from: 100000, to: 200000 }, { from: 50000, to: 50500 }];
+  assert.equal(missedTimes(st({ gaps })).length, 2, 'a blink of the link is not worth a word');
+  assert.equal(missedTimes(st({ gaps }), 500000).length, 1);
+  assert.deepEqual(missedTimes(st({ gaps }), 970000), []);
+  const open = missedTimes(st({ gaps: [{ from: 900000, to: null }] }), 990000, 1000000);
+  assert.ok(open[0].open && /is down since/.test(open[0].text), 'still down: it stays');
+  assert.match(missedTimes(st({ restarts: 1, why: 'graphics', at: 700000 }))[0].text, /started again at/);
+  assert.deepEqual(missedTimes(st({ linked: false, restarts: 1, at: 700000 })), [], 'no chat, no gifts to miss');
 });
 
 test('a session ID or a link with one is taken, other pasted text is not', () => {
