@@ -21,6 +21,7 @@ const AREA_WEIGHTS = {
   ingrownHair: { chin: 4, leftCheek: 1.5, rightCheek: 1.5 },
   blackhead: { nose: 4, chin: 2, forehead: 1, leftCheek: 0.5, rightCheek: 0.5 },
   noseCongestion: { nose: 1 },
+  packedNose: { nose: 1 },
   cloggedPore: { chin: 2, leftCheek: 2, rightCheek: 2, forehead: 1, nose: 0.6 },
   congestedZone: { forehead: 2, leftCheek: 2, rightCheek: 2, chin: 1 },
   oilyPatch: { forehead: 3, nose: 1, chin: 1, leftCheek: 1, rightCheek: 1 },
@@ -30,9 +31,9 @@ const AREA_WEIGHTS = {
 };
 
 // How much room a case takes in an area, and how much room each area has.
-const COST = { patch: 3, cluster: 2, bump: 1, spot: 0.6 };
+const COST = { nose: 4.4, patch: 3, cluster: 2, bump: 1, spot: 0.6 };
 const KIND = {
-  noseCongestion: 'cluster', cloggedPore: 'cluster', congestedZone: 'patch', oilyPatch: 'patch', dryFlake: 'patch',
+  packedNose: 'nose',   noseCongestion: 'cluster', cloggedPore: 'cluster', congestedZone: 'patch', oilyPatch: 'patch', dryFlake: 'patch',
   makeupResidue: 'patch', dirtPatch: 'patch', blackhead: 'spot', milia: 'spot',
 };
 const ROOM = { forehead: 11, nose: 4.4, leftCheek: 9, rightCheek: 9, chin: 5 };
@@ -125,6 +126,7 @@ export const FREEPLAY_MAX = 24;
 
 /** Kinds in the order the list shows them, with the most that fit on a face and how often a random mix picks them. */
 export const FREEPLAY_KINDS = [
+  { type: 'packedNose', label: 'Packed nose', max: 1, weight: 1.5 },
   { type: 'juicyPimple', label: 'Pimples', max: 12, weight: 5 },
   { type: 'blackhead', label: 'Blackheads', max: 12, weight: 4 },
   { type: 'whitehead', label: 'Whiteheads', max: 12, weight: 4 },
@@ -159,7 +161,7 @@ export function randomAreaFor(type) {
 
 /** Turns { type: count } into conditions, spread over the face. */
 export function spreadCounts(counts, seed = newRoundSeed()) {
-  const types = [];
+  const types = []; // in this order, so a packed nose gets the nose to itself
   for (const { type } of FREEPLAY_KINDS) for (let i = 0; i < (counts[type] || 0); i++) types.push(type);
   return assignAreas(types, mulberry32(seed));
 }

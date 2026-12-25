@@ -14,14 +14,14 @@ export const TOOLS = [
     id: 'extractor', name: 'Extraction Loop', icon: '➰', stage: 'treat', interaction: 'pull', unlockLevel: 1,
     desc: 'Centre the loop on a bump, press, then pull along the arrow.',
     hint: 'Whiteheads, deep bumps, milia and ingrown hairs.',
-    targets: ['whitehead', 'deepBump', 'milia', 'ingrownHair', 'blackhead', 'juicyPimple'],
+    targets: ['whitehead', 'deepBump', 'milia', 'ingrownHair', 'blackhead', 'juicyPimple', 'packedNose'],
     upgrades: [{ level: 1, speed: 1, grace: 1 }, { level: 2, speed: 1.15, grace: 1.15 }, { level: 3, speed: 1.3, grace: 1.3 }],
   },
   {
     id: 'vacuum', name: 'Pore Vacuum', icon: '🌀', stage: 'treat', interaction: 'suction', unlockLevel: 1,
     desc: 'Hold the nozzle over blackheads and clogged pores. It only pulls on real targets.',
     hint: 'Blackheads and clogged pores.',
-    targets: ['blackhead', 'cloggedPore'],
+    targets: ['blackhead', 'cloggedPore', 'packedNose'],
     upgrades: [{ level: 1, speed: 1, grace: 1 }, { level: 2, speed: 1.2, grace: 1.1 }, { level: 3, speed: 1.4, grace: 1.2 }],
   },
   {
@@ -49,7 +49,7 @@ export const TOOLS = [
     id: 'strip', name: 'Pore Strip', icon: '🩹', stage: 'treat', interaction: 'strip', unlockLevel: 1,
     desc: 'Press the strip on the nose, hold until it sets, then drag to peel it off.',
     hint: 'Blackhead clusters on the nose.',
-    targets: ['noseCongestion', 'blackhead'],
+    targets: ['noseCongestion', 'blackhead', 'packedNose'],
     upgrades: [{ level: 1, speed: 1, grace: 1 }, { level: 2, speed: 1.2, grace: 1.1 }, { level: 3, speed: 1.4, grace: 1.2 }],
   },
   {
@@ -65,6 +65,11 @@ export const TOOLS = [
     hint: 'Angry spots.',
     targets: ['inflamedSpot'],
     upgrades: [{ level: 1, speed: 1, grace: 1 }, { level: 2, speed: 1.2, grace: 1.1 }, { level: 3, speed: 1.4, grace: 1.2 }],
+  },
+  {
+    id: 'tissue', name: 'Tissue', icon: '🧻', stage: 'clean', interaction: 'wipe', unlockLevel: 1,
+    desc: 'Wipe up the strands and blood that pops leave on the skin, then see what it picked up.',
+    hint: 'Loose strands and blood.',
   },
   {
     id: 'cleanser', name: 'Foam Cleanser', icon: '🫧', stage: 'clean', interaction: 'lather', unlockLevel: 1,

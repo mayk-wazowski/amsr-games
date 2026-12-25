@@ -108,7 +108,7 @@ export function sampleSkinColor(mesh, hit, out = new THREE.Color()) {
 }
 
 // A pop leaves an open hole with bits of gunk around it. It stays until the cleanser or serum closes it.
-const HOLES = new Set(['whitehead', 'juicyPimple', 'giantPimple', 'deepBump', 'milia', 'ingrownHair', 'inflamedSpot', 'blackhead', 'cloggedPore', 'noseCongestion']);
+const HOLES = new Set(['whitehead', 'juicyPimple', 'giantPimple', 'deepBump', 'milia', 'ingrownHair', 'inflamedSpot', 'blackhead', 'cloggedPore', 'noseCongestion', 'packedNose']);
 
 let _uid = 0;
 
@@ -187,7 +187,7 @@ export class Blemish {
   care(dt) {
     if (!this.open) return false;
     this.residue = Math.max(0, this.residue - dt * 2.4);
-    if (this.residue < 0.35) this.healed = Math.min(1, this.healed + dt * 1.15);
+    if (this.residue < 0.35) this.healed = Math.min(1, this.healed + dt * (this.field ? 0.4 : 1.15)); // hundreds of pores take a little longer
     return this.healed >= 1;
   }
 
@@ -284,6 +284,7 @@ export class Blemish {
   }
 
   dispose() {
+    this.field?.dispose();
     if (this.dome) this.dome.material.dispose();
     if (this.strand) {
       this.strand.mesh.removeFromParent();

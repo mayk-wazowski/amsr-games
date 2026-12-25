@@ -7,8 +7,11 @@
 // Fictional and cosmetic: a game interaction, not instructions.
 
 import * as THREE from 'three';
+import { haptic } from '../treatment/sfx.js';
 
 const _v2 = new THREE.Vector2();
+const _a = new THREE.Vector3();
+const _d = new THREE.Vector3();
 
 export class ExtractorTool {
   constructor(ctx) {
@@ -31,6 +34,7 @@ export class ExtractorTool {
   down() {
     const { ctx } = this;
     const b = ctx.hover;
+    if (b?.field && !b.done && this.canTreat(b)) return this.glideOn(b);
     if (this.t && !this.t.done && b === this.t) {
       // pressing again on the same bump continues the work
     } else if (this.canTreat(b)) {
@@ -53,6 +57,68 @@ export class ExtractorTool {
     ctx.sfx.play(this.cue?.press || 'press', { volume: 0.7, rate: 0.95 + Math.random() * 0.1, gap: 120 });
     ctx.startWork(b2);
     return true;
+  }
+
+  /* ---------- a packed nose: hold and glide, and the pores go one after the other ---------- */
+
+  glideOn(b) {
+    const { ctx } = this;
+    this.release();
+    this.glide = b;
+    this.held = true;
+    this.queue = [];
+    this.from = ctx.hit.point.clone();
+    this.wait = 0;
+    b.state = 'working';
+    b.inspected = true;
+    ctx.sfx.play('press', { volume: 0.4, gap: 200 });
+    ctx.startWork(b);
+    return true;
+  }
+
+  gliding(dt) {
+    const { ctx } = this;
+    const b = this.glide;
+    if (!b || b.done || b.gone) { this.glide = null; this.held = false; return; }
+    if (this.held && ctx.hit) {
+      const p = ctx.hit.point;
+      const reach = 0.0021 * ctx.scale * ctx.upgrade('extractor').grace;
+      const went = p.distanceTo(this.from);
+      _d.subVectors(p, this.from);
+      const steps = Math.min(8, Math.ceil(went / (reach * 0.8)));
+      for (let i = 1; i <= steps; i++) {
+        _a.lerpVectors(this.from, p, i / steps);
+        for (const x of b.field.near(_a, reach)) if (!x.queued) { x.queued = true; x.dir = _d.clone(); this.queue.push(x); }
+      }
+      // held still, the nearest ones under the loop still give way, slowly
+      this.wait -= dt;
+      if (!steps || went < reach * 0.05) {
+        if (this.wait <= 0 && !this.queue.length) {
+          const x = b.field.near(p, reach * 1.3)[0];
+          if (x) { x.queued = true; x.dir = null; this.queue.push(x); this.wait = 0.16; }
+        }
+      }
+      this.tug = Math.min(1, this.tug + (went / (0.02 * ctx.scale)));
+      this.from.copy(p);
+    }
+    // they come out a moment apart, so each one can be seen and heard
+    this.next = (this.next || 0) - dt;
+    let n = 0;
+    while (this.queue.length && this.next <= 0 && n < 5) {
+      const x = this.queue.shift();
+      x.queued = false;
+      const mm = x.strand?.mm || 0;
+      if (!b.field.pop(x, 'pull', x.dir)) continue;
+      n += 1;
+      this.next += Math.max(0.018, 0.05 - this.queue.length * 0.002);
+      const deep = Math.min(1, mm / 5);
+      ctx.sfx.play('strandPull', { volume: 0.5 + 0.3 * deep, rate: 1.18 - 0.4 * deep + Math.random() * 0.1, gap: 38 });
+      if (mm > 3.4) { ctx.sfx.play('strandLong', { volume: 0.55, rate: 1.05 - 0.2 * deep, gap: 260 }); haptic(10); }
+    }
+    this.next = Math.max(this.next, -0.05);
+    this.tug = Math.max(0, this.tug - dt * 3);
+    ctx.sfx.follow('stretchLoop', this.held ? this.tug * 0.35 : 0, 1.1);
+    if (!this.held && !this.queue.length) this.glide = null;
   }
 
   move(dx, dy, speedPx) {
@@ -111,6 +177,7 @@ export class ExtractorTool {
 
   release() {
     this.stopLoop();
+    if (this.glide) { this.queue.forEach((x) => { x.queued = false; }); this.queue = []; if (!this.glide.done) this.glide.state = 'active'; this.glide = null; }
     const b = this.t;
     if (b && !b.done) {
       b.state = 'active';
@@ -121,6 +188,7 @@ export class ExtractorTool {
   }
 
   update(dt) {
+    if (this.glide) { this.gliding(dt); return; }
     const b = this.t;
     const { ctx } = this;
     if (!b) return;

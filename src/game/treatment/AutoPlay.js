@@ -173,7 +173,7 @@ export class AutoPlay {
     yield* this.until(() => b.done, 3, (t) => this.moveTo(x + t * 70, y - t * 30));
   }
 
-  * strip(b) {
+  * strip(b, once = false) {
     const { strip } = this.ctl.tools;
     this.press(b);
     yield* this.until(() => strip.phase === 'ready', 4);
@@ -181,7 +181,63 @@ export class AutoPlay {
     this.release();
     this.press(b);
     const { x, y } = this;
-    yield* this.until(() => b.done, 6, (t) => this.moveTo(x + Math.sin(t * 2.2) * 60, y + (1 - Math.cos(t * 1.1)) * 35));
+    yield* this.until(() => b.done || (once && strip.phase === 'none'), 6, (t) => this.moveTo(x + Math.sin(t * 2.2) * 60, y + (1 - Math.cos(t * 1.1)) * 35));
+  }
+
+  /** A packed nose: glide the loop along the pores, clear up with the vacuum, then a strip for the rest. */
+  * pores(b) {
+    const { ctl } = this;
+    const { field } = b;
+    const use = (tool) => { ctl.setTool(tool); ctl.emit({ type: 'toolSwitch', tool }); };
+    const px = (x) => {
+      const r = ctl.el.getBoundingClientRect();
+      const q = x.p.clone().applyMatrix4(ctl.faceMesh.matrixWorld);
+      const see = ctl.camera.position.clone().sub(q).normalize().dot(x.n.clone().transformDirection(ctl.faceMesh.matrixWorld)) > 0.12;
+      q.project(ctl.camera);
+      return { x: r.left + ((q.x + 1) / 2) * r.width, y: r.top + ((1 - q.y) / 2) * r.height, see };
+    };
+    const tour = function* tour(speed, seconds, list) {
+      let goal = null;
+      let t = 0;
+      while (t < seconds && !b.done) {
+        t += this.dt;
+        if (!goal) {
+          let best = 1e9;
+          for (const x of list()) {
+            const s = px(x);
+            const d = Math.hypot(s.x - this.x, (s.y - this.y) * 1.5);
+            if (s.see && d < best) { best = d; goal = s; }
+          }
+          if (!goal) return;
+        }
+        const dx = goal.x - this.x;
+        const dy = goal.y - this.y;
+        const d = Math.hypot(dx, dy);
+        const go = speed * this.dt;
+        if (d <= go) { this.moveTo(goal.x, goal.y); goal = null; } else this.moveTo(this.x + (dx / d) * go, this.y + (dy / d) * go);
+        yield;
+      }
+    };
+    const full = () => field.pores.filter((x) => !x.done);
+    const loose = () => ctl.yard.items.filter((it) => it.state === 'lie');
+    use('extractor');
+    yield* this.wait(0.3);
+    this.press(b);
+    yield* tour.call(this, 75, 15, full);
+    this.release();
+    if (b.done) return;
+    yield* this.wait(0.5);
+    use('vacuum');
+    this.press(b);
+    yield* tour.call(this, 110, 8, () => (loose().length > 6 ? loose() : full()));
+    this.release();
+    if (b.done) return;
+    yield* this.wait(1.2);
+    use('strip');
+    yield* this.wait(0.4);
+    yield* this.strip(b, true);
+    this.release();
+    yield* this.wait(3);
   }
 
   * mask(b) {

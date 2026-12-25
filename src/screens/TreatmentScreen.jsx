@@ -38,6 +38,7 @@ const HOW = {
   patch: 'Tap, wait, then peel it off.',
   strip: 'Hold until it sets, then peel slowly.',
   mask: 'Paint it on, let it dry, then wipe it off.',
+  pores: 'Hold and glide over the pores.',
 };
 
 const isImg = (icon) => typeof icon === 'string' && /\.(png|svg|webp|jpg)$/i.test(icon);
@@ -73,9 +74,9 @@ export function toggleFullscreen() {
 
 
 // case tools first, then the optional care tools
-const TOOL_KEYS = ['extractor', 'swabs', 'tweezers', 'vacuum', 'strip', 'brush', 'mask', 'patch', 'towel', 'cleanser', 'serum'];
+const TOOL_KEYS = ['extractor', 'swabs', 'tweezers', 'vacuum', 'strip', 'brush', 'mask', 'patch', 'towel', 'tissue', 'cleanser', 'serum'];
 const TOUCH = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
-const OPTIONAL_TOOLS = new Set(['towel', 'cleanser', 'serum']);
+const OPTIONAL_TOOLS = new Set(['towel', 'tissue', 'cleanser', 'serum']);
 
 export default function TreatmentScreen() {
   const customer = useGame((s) => s.customer);

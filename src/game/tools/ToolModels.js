@@ -252,7 +252,7 @@ export function setGhostAlpha(g, alpha) {
   if (g.userData.alpha === alpha) return;
   g.userData.alpha = alpha;
   g.traverse((o) => {
-    if (!o.isMesh) return;
+    if (!o.isMesh || o.userData.solid) return;
     for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
       m.transparent = true;
       m.opacity = alpha;

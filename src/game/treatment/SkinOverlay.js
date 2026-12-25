@@ -17,7 +17,7 @@ export const MAX_BLOBS = 32;
 export const TYPE_CODE = {
   whitehead: 1, deepBump: 2, milia: 3, ingrownHair: 4, blackhead: 5,
   cloggedPore: 6, oilyPatch: 7, dryFlake: 8, makeupResidue: 9, dirtPatch: 10,
-  juicyPimple: 1, giantPimple: 1, inflamedSpot: 2, noseCongestion: 6, congestedZone: 11,
+  juicyPimple: 1, giantPimple: 1, inflamedSpot: 2, noseCongestion: 6, congestedZone: 11, packedNose: 12,
 };
 export const BLOB_KIND = { foam: 1, sheen: 2, scrub: 3, mask: 4 };
 
@@ -189,6 +189,9 @@ if (uPPS.w > 0.5) {
         ppH += rw * 0.03 * dotm * alive;
         ppRough -= 0.12 * dens * amt;
       }
+    } else if (t == 12) {
+      // packed nose: PoreField draws the pores, the skin between them is only oily
+      ppRough -= 0.14 * ppSS(1.5, 0.7, d) * (1.0 - healed);
     } else {
       // patches: blotchy edge, clears in patches rather than fading evenly
       float edgeN = ppFbm(q * 0.9 + seed * 5.0);
@@ -225,6 +228,7 @@ if (uPPS.w > 0.5) {
         ppRough += 0.15 * g;
       }
     }
+    if (t == 12) continue;
     // glossy residue left after an extraction, cleared by the cleanser or serum
     float res = residue * ppSS(1.6, 0.3, d + (ppNoise(q * 3.0 + seed) - 0.5) * 0.4);
     ppCol = mix(ppCol, ppCol * vec3(1.04, 1.0, 0.86), 0.3 * res);

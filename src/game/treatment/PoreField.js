@@ -1,0 +1,282 @@
+// A nose packed with clogged pores: one case with hundreds of small targets. The loop pops them as it
+// glides over them, the vacuum pulls them straight into its glass, a strip takes everything under it.
+// Each pore keeps its own hole afterwards, until the cleanser or the serum closes them.
+
+import * as THREE from 'three';
+import { SurfaceAnchor, castOnto } from './Surface.js';
+import { sampleSkinColor } from './Blemishes.js';
+
+const _o = new THREE.Vector3();
+const _d = new THREE.Vector3();
+const _w = new THREE.Vector3();
+const _c = new THREE.Vector3();
+const _inv = new THREE.Matrix4();
+const _col = new THREE.Color();
+
+/** How many pores for each graphics level. */
+export const PORES = { low: 240, medium: 360, high: 420 };
+
+/* ------------------------------------------------------------------ the holes: one small decal each */
+
+let _material = null;
+/** Multiplies the skin under it, so it keeps the skin's own light and shine. */
+export function poreMaterial() {
+  if (_material) return _material;
+  _material = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, toneMapped: false,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, blendEquation: THREE.AddEquation,
+    vertexShader: /* glsl */ `
+      attribute vec3 aPos; attribute vec3 aUp; attribute vec4 aPore; // radius, open, closed again, seed
+      varying vec2 vUv2; varying vec3 vP; varying vec2 vTilt;
+      void main() {
+        vec3 t1 = normalize(cross(vec3(0.0, 1.0, 0.02), aUp)); vec3 t2 = cross(aUp, t1);
+        float a = aPore.w * 6.2831; vec2 q = position.xy * 2.1;
+        vec3 p = aPos + (t1 * q.x + t2 * q.y) * aPore.x + aUp * aPore.x * 0.05;
+        vUv2 = q; vP = aPore.yzw;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        vec3 V = normalize(-mv.xyz);
+        vTilt = vec2(dot(V, normalize(normalMatrix * t1)), dot(V, normalize(normalMatrix * t2)));
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: /* glsl */ `
+      varying vec2 vUv2; varying vec3 vP; varying vec2 vTilt;
+      // like smoothstep, but also defined when a is more than b
+      float ss(float a, float b, float x) { float t = clamp((x - a) / (b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
+      void main() {
+        float seed = vP.z; float open = vP.x; float shut = vP.y;
+        float ang = atan(vUv2.y, vUv2.x);
+        float d = length(vUv2) * (1.0 + 0.06 * sin(ang * 3.0 + seed * 40.0) + 0.03 * sin(ang * 5.0 + seed * 90.0));
+        float R = mix(1.0, 1.05 - 0.75 * shut, open);
+        // still full: only the pore's edge shows around the head
+        vec3 full = mix(vec3(1.0), vec3(0.62, 0.40, 0.31), ss(1.55, 0.85, d) * 0.85);
+        // empty: a dark pit seen at an angle, with a pink edge
+        float inner = length(vUv2 - vTilt * 0.75);
+        float pit = ss(R, R * 0.72, d);
+        vec3 wall = mix(vec3(0.60, 0.26, 0.21), vec3(0.15, 0.045, 0.04), ss(R * 1.25, R * 0.45, inner));
+        vec3 rim = mix(vec3(1.0), vec3(0.98, 0.78, 0.73), exp(-pow((d - R * 1.2) / 0.36, 2.0)) * 0.8);
+        vec3 empty = mix(rim, wall, pit);
+        vec3 col = mix(full, mix(empty, vec3(1.0), ss(0.55, 1.0, shut)), open);
+        col = mix(col, vec3(1.0), ss(1.75, 2.05, length(vUv2)));
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+  });
+  return _material;
+}
+
+export class PoreHoles {
+  constructor(max) {
+    const g = new THREE.InstancedBufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
+    g.setIndex([0, 1, 2, 0, 2, 3]);
+    this.aPos = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3).setUsage(THREE.DynamicDrawUsage);
+    this.aUp = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3).setUsage(THREE.DynamicDrawUsage);
+    this.aPore = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4).setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute('aPos', this.aPos);
+    g.setAttribute('aUp', this.aUp);
+    g.setAttribute('aPore', this.aPore);
+    g.instanceCount = 0;
+    this.geo = g;
+    this.mesh = new THREE.Mesh(g, poreMaterial());
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = -1;
+    this.mesh.name = 'Pores';
+  }
+}
+
+/* ------------------------------------------------------------------ the case */
+
+export class PoreField {
+  constructor(ctx, b) {
+    this.ctx = ctx;
+    this.b = b;
+    this.pores = [];
+    this.out = 0;
+    this.longest = 0;
+    this.toldAt = 0;
+    this.told = -1;
+    this.round = 0;
+    this.find();
+    this.total = this.pores.length;
+    this.holes = new PoreHoles(this.total);
+    ctx.skin.add(this.holes.mesh);
+    this.holes.geo.instanceCount = this.total;
+    this.pores.forEach((x, i) => this.fill(x, i));
+    this.all = true;
+    this.update(0);
+  }
+
+  /** Scatters the pores over the nose: tip, wings and the lower bridge, evenly but not in rows. */
+  find() {
+    const { ctx } = this;
+    const s = ctx.scale;
+    const nose = ctx.spots?.areas?.nose || ctx.areas.nose;
+    const want = PORES[ctx.quality] || PORES.medium;
+    const gap = 0.00108 * s * Math.sqrt(PORES.high / want);
+    const nostrils = (ctx.sensitive || []).filter((z) => z.id === 'nostril');
+    const eyes = (ctx.sensitive || []).filter((z) => z.id === 'eye' || z.id === 'lips');
+    const cell = new Map();
+    const key = (x, y, z) => `${Math.floor(x / gap)},${Math.floor(y / gap)},${Math.floor(z / gap)}`;
+    const free = (p) => {
+      const cx = Math.floor(p.x / gap), cy = Math.floor(p.y / gap), cz = Math.floor(p.z / gap);
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) {
+        const l = cell.get(`${cx + i},${cy + j},${cz + k}`);
+        if (l && l.some((q) => q.distanceToSquared(p) < gap * gap)) return false;
+      }
+      return true;
+    };
+    // the nose's own skin tone: much darker than that is a nostril or a shadow, not skin
+    const front = castOnto(ctx.faceMesh, _o.copy(nose.point).setZ(nose.point.z + 0.05 * s), _d.set(0, 0, -1), 0.1 * s);
+    const light = (c) => c.r * 0.35 + c.g * 0.5 + c.b * 0.15;
+    const tone = front ? light(sampleSkinColor(ctx.faceMesh, front)) : 0;
+    const dark = (hit) => light(sampleSkinColor(ctx.faceMesh, hit, _col)) < tone * 0.52;
+    const back = nose.point.z - 0.02 * s; // the middle of the nose, seen from above
+    for (let tries = 0; tries < want * 8 && this.pores.length < want; tries++) {
+      // rays from all around the nose toward its middle line, a little denser around the tip
+      const h = Math.random() ** 1.25;
+      const y = nose.point.y - 0.0075 * s + h * 0.027 * s;
+      const th = (Math.random() * 2 - 1) * 1.35;
+      _c.set(nose.point.x, y, back);
+      _d.set(-Math.sin(th), 0, -Math.cos(th));
+      _o.copy(_c).addScaledVector(_d, -0.06 * s);
+      const hit = castOnto(ctx.faceMesh, _o, _d, 0.075 * s);
+      if (!hit?.face || !hit.wn) continue;
+      const p = hit.point;
+      if (p.z < nose.point.z - (0.0195 - 0.006 * h) * s) continue; // the cheek beside the nose
+      if (hit.wn.y < -0.4 || hit.wn.z < -0.05) continue; // underneath
+      if (nostrils.some((z) => p.distanceTo(z.pos) < z.r * 0.62 && hit.wn.y < -0.1) || eyes.some((z) => p.distanceTo(z.pos) < z.r * 1.05)) continue;
+      if (dark(hit)) continue; // painted nostrils
+      if (!free(p)) continue;
+      const k = key(p.x, p.y, p.z);
+      if (!cell.has(k)) cell.set(k, []);
+      cell.get(k).push(p.clone());
+      // thin out toward the edge, so the patch has no border
+      const edge = Math.max(0, h - 0.55) / 0.45 * 0.6 + Math.max(0, Math.abs(th) - 0.95) * 0.9;
+      if (Math.random() < edge) continue;
+      const u = Math.random();
+      this.pores.push({
+        anchor: new SurfaceAnchor(ctx.faceMesh, hit), p: new THREE.Vector3(), n: new THREE.Vector3(),
+        r: (0.00024 + 0.00022 * Math.random() ** 1.8) * s, len: (0.0009 + 0.0017 * u + 0.0036 * u ** 9) * s, open: 0, shut: 0, seed: Math.random(), strand: null, world: new THREE.Vector3(),
+      });
+    }
+  }
+
+  /** A fresh plug in a pore. */
+  fill(x, i, delay = 0) {
+    x.i = i;
+    x.open = 0;
+    x.shut = 0;
+    x.done = false;
+    x.strand = this.ctx.yard.add({ anchor: x.anchor, len: x.len, rad: x.r * 0.9, dark: 0.75 + 0.25 * Math.random(), owner: this.b, grow: delay ? -delay : 1, curl: 0.9 + Math.random() * 1.6 });
+  }
+
+  /** Every empty pore fills up again (Live goals, or a second helping in Freeplay). */
+  refill() {
+    let n = 0;
+    this.pores.forEach((x, i) => {
+      if (!x.done) return;
+      this.fill(x, i, 0.2 + Math.random() * 2);
+      n += 1;
+    });
+    this.out -= n;
+    this.b.progress = this.out / this.total;
+    this.all = true;
+    this.told = -1;
+    this.tell(true);
+    return n;
+  }
+
+  get left() {
+    return this.total - this.out;
+  }
+
+  /** Full pores within `radius` (world) of p, the nearest first. */
+  near(p, radius) {
+    _w.copy(p).applyMatrix4(_inv.copy(this.ctx.faceMesh.matrixWorld).invert());
+    const out = [];
+    for (const x of this.pores) {
+      if (x.done || !x.strand) continue;
+      const d = x.p.distanceTo(_w) * x.anchor.restToWorld;
+      if (d < radius) out.push([d, x]);
+    }
+    return out.sort((a, b) => a[0] - b[0]).map((e) => e[1]);
+  }
+
+  /** One pore gives way. how: 'pull' (dir = the way the hand goes), 'suck' or 'strip'. */
+  pop(x, how, dir) {
+    if (x.done) return false;
+    x.done = true;
+    x.opening = true;
+    this.out += 1;
+    const mm = x.strand ? x.strand.mm : 0;
+    const best = mm > this.longest;
+    if (best) this.longest = mm;
+    if (x.strand) {
+      if (how === 'pull') this.ctx.yard.pull(x.strand, dir, 0.85 + Math.random() * 0.4);
+      else if (how === 'suck') this.ctx.yard.suck([x.strand], this.ctx.mouth);
+      x.taken = x.strand;
+      x.strand = null;
+    }
+    const { b } = this;
+    b.progress = this.out / this.total;
+    b.redness = Math.min(0.5, 0.05 + 0.42 * b.progress);
+    if (this.out % 50 === 0 && this.left > 5) this.ctx.sfx.play('milestone', { volume: 0.3, gap: 400 });
+    // the last few let go together
+    if (!this.ending && this.left <= Math.max(2, this.total * 0.035)) this.ending = true;
+    return true;
+  }
+
+  tell(now = false) {
+    if (this.told === this.out) return;
+    if (!now && this.ctx.time - this.toldAt < 0.2) return;
+    this.told = this.out;
+    this.toldAt = this.ctx.time;
+    this.ctx.emit({ type: 'pores', out: this.out, total: this.total, longest: Math.round(this.longest * 10) / 10 });
+  }
+
+  update(dt) {
+    const { ctx, b } = this;
+    if (this.ending && !b.done) {
+      this.endT = (this.endT || 0) - dt;
+      if (this.endT <= 0) {
+        this.endT = 0.07;
+        const x = this.pores.find((q) => !q.done);
+        if (x) { this.pop(x, 'pull'); ctx.sfx.play('strandPull', { volume: 0.5, rate: 1.1, gap: 30 }); } else { this.ending = false; ctx.complete(b, b.quality); }
+      }
+    }
+    // the holes: opening, closing, and following the skin a few at a time
+    this.round = (this.round + 1) % 12;
+    const { aPos, aUp, aPore } = this.holes;
+    let moved = false;
+    let changed = false;
+    for (let i = 0; i < this.pores.length; i++) {
+      const x = this.pores[i];
+      if (this.all || i % 12 === this.round) {
+        x.anchor.computeLocal(x.p, x.n);
+        x.n.multiplyScalar(x.anchor.sign);
+        aPos.setXYZ(i, x.p.x, x.p.y, x.p.z);
+        aUp.setXYZ(i, x.n.x, x.n.y, x.n.z);
+        moved = true;
+      }
+      const open = x.done ? 1 : 0;
+      const shut = x.done ? Math.max(0, Math.min(1, b.healed * 1.5 - x.seed * 0.5)) : 0;
+      if (this.all || x.open !== open || x.shut !== shut) {
+        x.open = open > x.open ? Math.min(open, x.open + dt * 7) : open;
+        x.shut = shut;
+        aPore.setXYZW(i, x.r / x.anchor.restToWorld, x.open, x.shut, x.seed);
+        changed = true;
+      }
+    }
+    this.all = false;
+    if (moved) { aPos.needsUpdate = true; aUp.needsUpdate = true; }
+    if (changed) aPore.needsUpdate = true;
+    this.holes.mesh.visible = !(b.done && b.healed >= 1);
+    this.tell(b.done);
+  }
+
+  dispose() {
+    this.ctx.yard?.clear(this.b);
+    this.holes.mesh.removeFromParent();
+    this.holes.geo.dispose();
+  }
+}

@@ -16,6 +16,9 @@ import { sheetMaterial, sheetTopMaterial } from '../tools/MoreTools.js';
 import { FxSystem, CONTENT_MATERIALS } from './Fx.js';
 import { domeGeometry, domeMaterial } from './Blemishes.js';
 import { beadGeometry, bloodMaterial } from './Blood.js';
+import { StrandSet } from './Strands.js';
+import { PoreHoles } from './PoreField.js';
+import { haulMaterial, tissueTexture } from './Haul.js';
 import { Cue } from './Cue.js';
 import { sfx } from './sfx.js';
 
@@ -58,6 +61,16 @@ async function buildItems(items, holder, quality, stopped) {
   const cue = new Cue();
   cue.mesh.visible = true;
   dome.add(new THREE.Mesh(domeGeometry(), domeMaterial()), new THREE.Mesh(beadGeometry(), bloodMaterial()), cue.mesh);
+
+  const one = new THREE.Vector3(0, 0, 0);
+  const strands = new StrandSet(1, 'low');
+  strands.set(0, one, new THREE.Vector3(0, 1, 0), new THREE.Vector3(1, 0, 0), 1, 0.2, 1, 0, 0.5, 1, 0.5);
+  strands.flush(1);
+  const pores = new PoreHoles(1);
+  pores.aUp.setXYZ(0, 0, 1, 0);
+  pores.aPore.setXYZW(0, 1, 1, 0, 0.5);
+  pores.geo.instanceCount = 1;
+  add(new THREE.Group()).add(strands.mesh, pores.mesh, new THREE.Mesh(sheetGeo, haulMaterial(tissueTexture())));
 }
 
 function texturesOf(root) {

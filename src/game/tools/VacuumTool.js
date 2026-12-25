@@ -4,8 +4,12 @@
 // skin turns the LED amber and, if held there, counts as a small mistake.
 
 import * as THREE from 'three';
+import { StrandSet } from '../treatment/Strands.js';
 
 const _v = new THREE.Vector3();
+const _n = new THREE.Vector3();
+const _s = new THREE.Vector3();
+const PILE = 70; // strands that fit in the glass
 
 export class VacuumTool {
   constructor(ctx) {
@@ -19,6 +23,9 @@ export class VacuumTool {
     this.onTarget = 0;
     this.ticks = new Map();
     this.loopOn = false;
+    this.caught = 0; // strands in the glass
+    this.shown = 0;
+    this.rest = 0;
   }
 
   down() {
@@ -58,8 +65,9 @@ export class VacuumTool {
       const up = ctx.upgrade('vacuum');
       const R = 0.0058 * ctx.scale * up.grace;
       const still = THREE.MathUtils.clamp(1 - this.speed / (0.16 * ctx.scale), 0.35, 1);
+      on = this.pull(p, R, dt * up.speed);
       for (const b of ctx.blemishes) {
-        if (b.done || !b.def.tools.includes('vacuum')) continue;
+        if (b.done || b.field || !b.def.tools.includes('vacuum')) continue;
         const d = p.distanceTo(b.pos);
         if (b.def.id === 'cloggedPore') {
           const overlap = THREE.MathUtils.clamp((R + b.r - d) / (2 * R), 0, 1);
@@ -113,7 +121,65 @@ export class VacuumTool {
       ghost.swirl.material.opacity = 0.6 * this.onTarget;
       ghost.swirl.rotation.z += dt * 25 * this.onTarget;
     }
+    this.fillGlass(dt);
     ctx.showSuction(this.active ? this.onTarget : 0, on > 0);
+  }
+
+  /** Loose strands and full pores under the nozzle, a few at a time. Returns how much there is to pull. */
+  pull(p, R, dt) {
+    const { ctx } = this;
+    const field = ctx.packedAt(p, 1.1)?.field;
+    const loose = ctx.yard.near(p, R * 1.25, ['lie']);
+    const full = field ? field.near(p, R) : [];
+    if (field) { field.b.state = 'working'; field.b.inspected = true; }
+    if (!loose.length && !full.length) return field && field.b.pos.distanceTo(p) < field.b.r ? 0.3 : 0;
+    this.pace = (this.pace || 0) + dt * (18 + 0.9 * (loose.length + full.length));
+    for (let i = 0; i < 6 && this.pace >= 1; i++) {
+      this.pace -= 1;
+      // now and then something loose, otherwise the nearest pore: it empties from the middle out
+      const x = full.length && (!loose.length || Math.random() < 0.6) ? full.shift() : null;
+      let mm = 0;
+      if (x) { mm = x.strand?.mm || 0; field.pop(x, 'suck'); } else if (loose.length) {
+        const it = loose.shift();
+        mm = it.mm;
+        ctx.yard.suck([it], ctx.mouth);
+      } else break;
+      this.caught += 1;
+      ctx.sfx.play('poreSuck', { volume: 0.45 + 0.08 * Math.min(4, mm), rate: 1.2 - 0.09 * Math.min(4, mm) + Math.random() * 0.12, gap: 45 });
+    }
+    this.pace = Math.min(this.pace, 2);
+    return 1;
+  }
+
+  /** What was pulled in piles up behind the glass, and is tipped out a moment after the vacuum stops. */
+  fillGlass(dt) {
+    const { ctx } = this;
+    const g = ctx.ghosts.vacuum;
+    if (!g) return;
+    this.rest = this.active ? 0 : this.rest + dt;
+    if (this.rest > 1.1 && this.caught) {
+      if (this.caught > 25) ctx.sfx.play('vacuumEmpty', { volume: 0.5, gap: 500 });
+      this.caught = 0;
+    }
+    if (!this.pile) {
+      if (!this.caught) return;
+      this.pile = new StrandSet(PILE, 'low');
+      this.pile.mesh.userData.solid = true; // the glass is see-through, what is in it is not
+      for (let i = 0; i < PILE; i++) {
+        const a = i * 2.4;
+        const h = (i / PILE) ** 0.8;
+        const r = Math.sqrt(((i * 7) % PILE) / PILE) * (0.0026 + 0.0022 * h);
+        _v.set(Math.cos(a) * r, 0.0032 + h * 0.0108, Math.sin(a) * r);
+        _n.set((Math.random() - 0.5) * 0.8, 1, (Math.random() - 0.5) * 0.8).normalize();
+        _s.set(-Math.sin(a), 0.1, Math.cos(a)).addScaledVector(_n, -(-Math.sin(a) * _n.x + 0.1 * _n.y + Math.cos(a) * _n.z)).normalize();
+        this.pile.set(i, _v, _n, _s, 0.0028 + Math.random() * 0.0022, 0.00034 + Math.random() * 0.00016, 0, 1, Math.random(), Math.random() < 0.6 ? 0.9 : 0, Math.random());
+      }
+      this.pile.mesh.renderOrder = 1;
+      g.add(this.pile.mesh);
+    }
+    const want = PILE * (1 - Math.exp(-this.caught / 70));
+    this.shown += (want - this.shown) * Math.min(1, dt * (want < this.shown ? 7 : 12));
+    this.pile.flush(Math.min(PILE, Math.floor(this.shown + 0.3)));
   }
 
   finish(b) {

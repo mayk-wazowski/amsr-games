@@ -99,6 +99,13 @@ export const BLEMISH_TYPES = {
     radius: 0.0062, redness: 0.05, difficulty: 1, parTimeSec: 8, points: 120, content: null,
     colors: { core: '#2a1f19' },
   },
+  // Hundreds of small pores, treated as one case. The loop, the vacuum and the strip all work on it.
+  packedNose: {
+    id: 'packedNose', name: 'Packed nose', short: 'Hold the loop and glide over the pores. The vacuum and the strip work too.',
+    tools: ['extractor', 'vacuum', 'strip'], interaction: 'pores', category: 'patch',
+    radius: 0.0125, redness: 0.05, difficulty: 1, parTimeSec: 30, points: 400, content: null,
+    colors: { core: '#2a1f19' },
+  },
   congestedZone: {
     id: 'congestedZone', name: 'Congested skin', short: 'Paint clay mask over it, let it dry, then wipe it off.',
     tools: ['mask'], interaction: 'mask', category: 'patch',
@@ -118,7 +125,7 @@ export const BLEMISH_ALIASES = {
   makeup: 'makeupResidue', residue: 'makeupResidue',
   dirt: 'dirtPatch', grime: 'dirtPatch',
   ingrown: 'ingrownHair', juicy: 'juicyPimple', angrySpot: 'inflamedSpot', inflamed: 'inflamedSpot',
-  noseBlackheads: 'noseCongestion', congested: 'congestedZone', mask: 'congestedZone', ingrownHairs: 'ingrownHair', ingrown_hair: 'ingrownHair',
+  noseBlackheads: 'noseCongestion', packed: 'packedNose', congested: 'congestedZone', mask: 'congestedZone', ingrownHairs: 'ingrownHair', ingrown_hair: 'ingrownHair',
 };
 
 export function getBlemishType(type) {

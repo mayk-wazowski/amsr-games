@@ -6,10 +6,12 @@
 import * as THREE from 'three';
 import { ExtractorTool } from './ExtractorTool.js';
 import { castOnto, SurfaceAnchor } from '../treatment/Surface.js';
+import { Haul } from '../treatment/Haul.js';
 import { stripTexture, stripDotsTexture, patchTexture, toolTexture, SHEET_TEXTURES } from './MoreToolModels.js';
 
 const _v = new THREE.Vector3();
 const _n = new THREE.Vector3();
+const _w = new THREE.Vector3();
 
 function smooth(a, b, x) {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
@@ -42,6 +44,11 @@ class SkinSheet {
     const camRight = new THREE.Vector3(1, 0, 0).applyQuaternion(ctx.camera.quaternion);
     const across = camRight.addScaledVector(normal, -camRight.dot(normal)).normalize();
     if (across.lengthSq() > 0.5) { t2.copy(across); t1.crossVectors(t2, normal).normalize().negate(); }
+    this.centre = centre.clone();
+    this.t1 = t1;
+    this.t2 = t2;
+    this.w = w;
+    this.h = h;
     const geo = new THREE.PlaneGeometry(1, 1, sx, sy);
     const uvs = geo.attributes.uv;
     const pos = geo.attributes.position;
@@ -64,6 +71,7 @@ class SkinSheet {
       this.anchors.push(hit && hit.face ? new SurfaceAnchor(ctx.faceMesh, hit) : null);
       this.u.push(uvs.getX(i));
     }
+    if (!round) this.smoothOver(sx + 1, sy + 1, normal);
     this.geo = geo;
     this.mat = sheetMaterial({ map, opacity, round });
     this.mesh = new THREE.Mesh(geo, this.mat);
@@ -88,6 +96,49 @@ class SkinSheet {
     this.update(0);
   }
 
+  /** Paper bridges small hollows (nostrils, the folds beside the nose) instead of dipping into them. */
+  smoothOver(nx, ny, normal) {
+    const { faceMesh } = this.ctx;
+    const from = this.anchors.map((a) => (a ? a.world(new THREE.Vector3(), new THREE.Vector3()) : null));
+    const pts = from.map((p) => (p ? p.clone() : null));
+    const near = (i) => {
+      const x = i % nx;
+      const y = (i - x) / nx;
+      return [x ? i - 1 : -1, x < nx - 1 ? i + 1 : -1, y ? i - nx : -1, y < ny - 1 ? i + nx : -1].filter((k) => k >= 0 && pts[k]);
+    };
+    for (let round = 0; round < 24; round++) for (let i = 0; i < pts.length; i++) {
+      const l = near(i);
+      if (l.length < 2) continue;
+      _v.set(0, 0, 0);
+      l.forEach((k) => _v.add(pts[k]));
+      _v.divideScalar(l.length);
+      if (!pts[i]) { pts[i] = _v.clone(); continue; }
+      const up = _n.copy(_v).sub(pts[i]).dot(normal);
+      if (up > 0) pts[i].addScaledVector(normal, up * 0.9);
+      // slide sideways with the neighbours too, so the edge stays straight
+      pts[i].addScaledVector(_n.addScaledVector(normal, -up), 0.15);
+    }
+    const toLocal = new THREE.Matrix3().setFromMatrix4(faceMesh.matrixWorld).invert();
+    this.fix = pts.map((p, i) => {
+      if (!p || !from[i]) return null;
+      return p.sub(from[i]).applyMatrix3(toLocal);
+    });
+    this.turn = new THREE.Matrix3();
+  }
+
+  /** Where a point of the face sits on the sheet: u and v from 0 to 1, or null when it is not under it. */
+  under(p) {
+    const u = _v.subVectors(p, this.centre).dot(this.t2) / this.w + 0.5;
+    const v = _v.dot(this.t1) / this.h + 0.5;
+    return u > 0.02 && u < 0.98 && v > 0.03 && v < 0.97 && Math.abs(_v.dot(this.normal)) < this.w * 0.5 ? { u, v } : null;
+  }
+
+  /** How high the sheet is off the skin at u. */
+  height(u) {
+    const lifted = Math.max(0, this.peel * 1.25 - u);
+    return 0.0004 * this.ctx.scale + lifted * lifted * this.curl;
+  }
+
   get ok() {
     return this.anchors.filter(Boolean).length > this.anchors.length * 0.6;
   }
@@ -98,9 +149,11 @@ class SkinSheet {
     const p = new THREE.Vector3();
     const n = new THREE.Vector3();
     let fallback = null;
+    if (this.fix) this.turn.setFromMatrix4(this.ctx.faceMesh.matrixWorld);
     for (let i = 0; i < pos.count; i++) {
       const a = this.anchors[i];
       if (a) { a.world(p, n); fallback = fallback || p.clone(); } else if (fallback) p.copy(fallback);
+      if (this.fix?.[i]) p.add(_v.copy(this.fix[i]).applyMatrix3(this.turn));
       // peel from the left edge: lifted height grows with how far the peel has passed this column
       const lifted = Math.max(0, this.peel * 1.25 - this.u[i]);
       const h = 0.0004 * s + lifted * lifted * this.curl + this.lift * 0.0015 * s;
@@ -284,14 +337,20 @@ export class StripTool {
       ctx.hint('Peel the strip that is on the nose first.', 'strip-busy');
       return false;
     }
-    const b = (ctx.hover && ctx.hover.def.id === 'noseCongestion' && !ctx.hover.done ? ctx.hover : null) || (ctx.hit && this.near(ctx.hit.point));
+    const pack = ctx.hit && ctx.packedAt(ctx.hit.point);
+    const b = pack || (ctx.hover && ctx.hover.def.id === 'noseCongestion' && !ctx.hover.done ? ctx.hover : null) || (ctx.hit && this.near(ctx.hit.point));
     if (!b) {
       if (ctx.hover && !ctx.hover.done) ctx.wrongTool(ctx.hover);
       return false;
     }
-    this.size = Math.max(b.r * 2.6, 0.018 * ctx.scale);
-    this.centre = b.pos.clone();
-    const sheet = new SkinSheet(ctx, b.pos, b.normal, { w: this.size * 1.7, h: this.size * 0.75, sx: 12, sy: 4, map: stripTexture(), map2: stripDotsTexture(Math.floor(b.seed * 1000)) });
+    this.pack = pack;
+    this.size = pack ? 0.0215 * ctx.scale : Math.max(b.r * 2.6, 0.018 * ctx.scale);
+    // over a packed nose it goes where the player presses, across the middle of the nose
+    this.centre = pack ? _w.copy(ctx.hit.point).setX(THREE.MathUtils.lerp(ctx.hit.point.x, b.pos.x, 0.7)).clone() : b.pos.clone();
+    const mid = pack ? castOnto(ctx.faceMesh, _w.copy(this.centre).setZ(this.centre.z + 0.04 * ctx.scale), _n.set(0, 0, -1), 0.1 * ctx.scale) : null;
+    if (mid) this.centre.copy(mid.point);
+    const facing = mid ? _n.copy(mid.wn).setX(mid.wn.x * 0.3).normalize().clone() : b.normal;
+    const sheet = new SkinSheet(ctx, this.centre, facing, { w: this.size * 1.7, h: this.size * 0.75, sx: pack ? 20 : 12, sy: pack ? 8 : 4, map: stripTexture(), map2: stripDotsTexture(Math.floor(b.seed * 1000)) });
     if (!sheet.ok) { sheet.dispose(); ctx.hint('Put the strip on the nose.', 'strip-place'); return false; }
     this.sheet = sheet;
     toolTexture(SHEET_TEXTURES.stripClean).then((t) => { if (t && !sheet.disposed) { sheet.mat.map = t; sheet.mat.needsUpdate = true; } });
@@ -300,7 +359,9 @@ export class StripTool {
     sheet.mat.transparent = true;
     sheet.mat.opacity = 0.82;
     // everything under the strip comes off with it
-    this.targets = ctx.blemishes.filter((x) => !x.done && (x === b || (x.def.tools.includes('strip') && x.pos.distanceTo(b.pos) < this.size * 0.95)));
+    this.stuck = [];
+    this.caught = null;
+    this.targets = ctx.blemishes.filter((x) => !x.done && !x.field && (x === b || (x.def.tools.includes('strip') && x.pos.distanceTo(b.pos) < this.size * 0.95)));
     this.targets.forEach((x) => { x.state = 'working'; x.inspected = true; });
     this.set = 0;
     this.peel = 0;
@@ -321,9 +382,9 @@ export class StripTool {
       this.tooFast = (this.tooFast || 0) + d;
       if (this.tooFast > 60) {
         this.tooFast = 0;
-        this.targets.forEach((x) => { x.quality = Math.max(0.4, x.quality - 0.15); x.redness = Math.min(1, x.redness + 0.1); });
+        [...this.targets, this.pack].forEach((x) => { if (x) { x.quality = Math.max(0.4, x.quality - 0.15); x.redness = Math.min(1, x.redness + 0.1); } });
         ctx.flashWarn();
-        ctx.mistake('strip', this.targets[0], 'Too fast! Peel the strip off slowly.');
+        ctx.mistake('strip', this.targets[0] || this.pack, 'Too fast! Peel the strip off slowly.');
       }
       return;
     }
@@ -359,23 +420,87 @@ export class StripTool {
     sh.peel = this.peel;
     this.tug = Math.max(0, this.tug - dt * 3.5);
     if (this.phase === 'peeling') ctx.sfx.follow('stripPeelLoop', this.tug, 0.88 + 0.3 * this.peel);
-    if (sh.mat2) sh.mat2.opacity = smooth(0.05, 0.6, this.peel);
+    if (sh.mat2) sh.mat2.opacity = this.pack ? 0 : smooth(0.05, 0.6, this.peel); // over a packed nose the real strands show
     for (const b of this.targets) {
       if (b.done) continue;
       b.progress = this.set * 0.4 + this.peel * 0.6;
       b.amount = 1 - smooth(0.1, 1, this.peel);
     }
     sh.update(dt);
+    if (this.phase === 'peeling') this.lift();
+    if (this.pack && !this.pack.done && this.phase !== 'none') ctx.cueState = { mode: 1, b: this.pack, progress: this.set * 0.4 + this.peel * 0.6, arrow: 0 };
     if (this.phase !== 'none' && this.targets[0] && !this.targets[0].done) {
       ctx.cueState = { mode: 1, b: this.targets[0], progress: this.targets[0].progress, arrow: 0 };
     }
+  }
+
+  /** Peeling: everything under the sheet comes up with it, stretching out of its pore first. */
+  lift() {
+    const { ctx } = this;
+    const sh = this.sheet;
+    if (!this.caught) {
+      this.caught = [];
+      const field = this.pack?.field;
+      if (field) for (const x of field.pores) {
+        if (x.done || !x.strand) continue;
+        const at = sh.under(_w.copy(x.p).applyMatrix4(ctx.faceMesh.matrixWorld));
+        if (at) this.caught.push({ ...at, x, it: x.strand });
+      }
+      for (const it of ctx.yard.items) {
+        if (it.state !== 'lie') continue;
+        const at = sh.under(_w.copy(it.p).applyMatrix4(ctx.faceMesh.matrixWorld));
+        if (at) this.caught.push({ ...at, it });
+      }
+      this.caught.sort((a, b) => a.u - b.u);
+    }
+    for (const c of this.caught) {
+      const h = sh.height(c.u);
+      if (h < 0.0006 * ctx.scale) continue;
+      const { it } = c;
+      if (!c.off) {
+        c.off = true;
+        if (c.x) {
+          this.pack.field.pop(c.x, 'strip');
+          ctx.sfx.play('strandPull', { volume: 0.4, rate: 0.95 + Math.random() * 0.3, gap: 45 });
+        }
+        it.state = 'stuck';
+        it.base = it.p.clone();
+        it.owner = null;
+        this.stuck.push(c);
+      }
+      // its head holds on to the sheet: first it is drawn out, then it hangs free
+      const up = h * it.unit;
+      it.out = Math.max(0.05, Math.min(1, up / it.len));
+      it.lay = Math.max(0, it.lay - 0.2);
+      it.p.copy(it.base).addScaledVector(it.n, Math.max(0, up - it.len));
+    }
+  }
+
+  /** The strip turns around to show everything that sticks to it. */
+  show() {
+    const { ctx } = this;
+    const sh = this.sheet;
+    let list = this.stuck.map(({ u, v, it }) => ({ u: u - 0.5, v: v - 0.5, len: it.len / it.unit, rad: it.rad / it.unit, dark: it.dark, pale: it.pale }));
+    this.stuck.forEach(({ it }) => ctx.yard.drop(it));
+    if (!this.pack) {
+      // a small cluster is painted on the skin: its plugs only show up on the strip
+      list = list.concat(Array.from({ length: 46 }, () => {
+        const a = Math.random() * 6.2831;
+        const r = Math.sqrt(Math.random());
+        return { u: Math.cos(a) * r * 0.24, v: Math.sin(a) * r * 0.42, len: (0.0008 + 0.0022 * Math.random() ** 2) * ctx.scale, rad: (0.0002 + 0.00016 * Math.random()) * ctx.scale, dark: 1, pale: Math.random() };
+      }));
+    }
+    const map = sh.mat.map?.userData?.shared ? sh.mat.map : stripTexture();
+    ctx.showHaul(new Haul(ctx, { kind: 'strip', w: sh.w, h: sh.h, map, strands: list, from: this.centre.clone().addScaledVector(sh.normal, 0.012 * ctx.scale) }));
+    sh.dispose();
   }
 
   finish() {
     const { ctx } = this;
     const sh = this.sheet;
     sh.peel = 1;
-    sh.flyOff(sh.normal.clone().multiplyScalar(0.12 * ctx.scale).add(new THREE.Vector3(0, 0.05 * ctx.scale, 0)));
+    this.lift();
+    this.show();
     for (const b of this.targets) {
       if (b.done) continue;
       ctx.fx.burst(b.pos, b.normal, { count: 8, color: 0x2a1f19, speed: 0.05 * ctx.scale, r: Math.max(0.0004 * ctx.scale, b.r * 0.06), spread: 0.9 });
@@ -389,6 +514,9 @@ export class StripTool {
     ctx.sfx.play('stripRip', { volume: 0.9, rate: 0.95 + Math.random() * 0.1, gap: 60 });
     ctx.react('relief');
     this.sheet = null;
+    this.stuck = [];
+    this.caught = null;
+    this.pack = null;
     this.targets = [];
     this.phase = 'none';
     this.held = false;

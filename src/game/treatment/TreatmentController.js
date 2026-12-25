@@ -13,6 +13,8 @@ import { Blemish } from './Blemishes.js';
 import { FxSystem } from './Fx.js';
 import { Cue } from './Cue.js';
 import { BloodSystem } from './Blood.js';
+import { StrandYard } from './Strands.js';
+import { PoreField } from './PoreField.js';
 import { scoreTreatment } from './Scoring.js';
 import { sfx, haptic } from './sfx.js';
 import { treatmentStore } from './store.js';
@@ -24,6 +26,7 @@ import { TowelTool } from '../tools/TowelTool.js';
 import { CleanserTool } from '../tools/CleanserTool.js';
 import { SerumTool } from '../tools/SerumTool.js';
 import { TweezersTool, SwabsTool, StripTool, MaskTool, PatchTool } from '../tools/MoreTools.js';
+import { TissueTool } from '../tools/TissueTool.js';
 import { MORE_TOOL_MODELS, upgradeGhost } from '../tools/MoreToolModels.js';
 import { sensitiveZones, OUCH_LINES } from './sensitive.js';
 
@@ -95,6 +98,7 @@ export class TreatmentController {
     this.blemishes = [];
     this.blobs = [];
     this.zones = [];
+    this.hauls = []; // strips and tissues that show what they pulled out
     this.loose = []; // peeled strips and patches on their way off the face
     this.scale = 1;
     this.prepBonus = 1;
@@ -144,6 +148,7 @@ export class TreatmentController {
       this.group.add(this.fx.group);
       this.group.add(this.skin);
       this.blood = new BloodSystem(this);
+      this.yard = new StrandYard(this, this.quality === 'low' ? 360 : 640); // every strand on the face
       this.mainCue = new Cue();
       this.group.add(this.mainCue.mesh);
       this.tools = {
@@ -158,6 +163,7 @@ export class TreatmentController {
         strip: new StripTool(this),
         mask: new MaskTool(this),
         patch: new PatchTool(this),
+        tissue: new TissueTool(this),
       };
     }
     if (gl && !this.listeners) this.bindInput(gl.domElement);
@@ -215,21 +221,18 @@ export class TreatmentController {
     });
     const rng = mulberry32((c?.roundSeed >>> 0 || hashStr(String(c?.id || 'demo'))) ^ 0x9e3779b9);
     this.sensitive = sensitiveZones(this.areas, this.scale);
+    const packed = this.placePacked(valid);
     // big cases first, so clusters and patches get their area before the small spots fill it
     valid.sort((a, b) => b.def.radius - a.def.radius);
-    const placed = placeConditions(this.faceMesh, this.spots.areas, valid.map((x) => ({ ...x, type: x.def.id })), {
+    const placed = placeConditions(this.faceMesh, this.spots.areas, valid.filter((x) => x.def.interaction !== 'pores').map((x) => ({ ...x, type: x.def.id })), {
       scale: this.scale,
       rng,
       reach: this.spots.reach,
-      avoid: this.sensitive,
+      avoid: [...this.sensitive, ...packed.map((p) => this.packedZone(p.hit.point))],
       radiusOf: (t) => getBlemishType(t).radius * (getBlemishType(t).category === 'bump' ? 2.2 : getBlemishType(t).category === 'patch' ? 0.75 : 1.5),
-    }).slice(0, MAX_BLEMISHES);
+    }).slice(0, MAX_BLEMISHES - packed.length);
     const difficulty = c?.difficulty || 1;
-    for (const p of placed) {
-      const b = new Blemish({ def: getBlemishType(p.typeId), mesh: this.faceMesh, hit: p.hit, scale: this.scale, areaId: p.areaId, seed: rng(), difficulty, fx: this.fx });
-      if (b.dome) this.group.add(b.dome);
-      this.blemishes.push(b);
-    }
+    for (const p of [...packed, ...placed]) this.addBlemish(p, rng(), difficulty);
     this.restScale = this.blemishes.length
       ? this.blemishes.reduce((s, b) => s + b.anchor.restToWorld, 0) / this.blemishes.length
       : 1;
@@ -242,6 +245,61 @@ export class TreatmentController {
     this.emit({ type: 'ready', total: this.treatTargets().length, blemishes: this.summary() });
     this.enterStage(this.stage, true);
     if (this.free && !this.zones.length) this.buildZones();
+  }
+
+  /** One case on the face. A packed nose brings its own field of pores. */
+  addBlemish(p, seed, difficulty) {
+    const b = new Blemish({ def: getBlemishType(p.typeId), mesh: this.faceMesh, hit: p.hit, scale: this.scale, areaId: p.areaId, seed, difficulty, fx: this.fx });
+    if (b.dome) this.group.add(b.dome);
+    if (b.def.interaction === 'pores') {
+      b.field = new PoreField(this, b);
+      this.packed = b;
+    }
+    this.blemishes.push(b);
+    return b;
+  }
+
+  /** Where a packed nose goes: always the middle of the nose, and only one at a time. */
+  placePacked(list) {
+    const want = list.find((x) => getBlemishType(x.type)?.interaction === 'pores');
+    const nose = want && (this.spots.areas.nose || this.areas.nose);
+    if (!nose) return [];
+    const hit = castOnto(this.faceMesh, _v.copy(nose.point).setZ(nose.point.z + 0.05 * this.scale), _v2.set(0, 0, -1), 0.12 * this.scale);
+    return hit?.face ? [{ typeId: getBlemishType(want.type).id, areaId: 'nose', hit, r: 0 }] : [];
+  }
+
+  /** Keeps other spots off a packed nose. */
+  packedZone(pos) {
+    return { pos, r: 0.0165 * this.scale };
+  }
+
+  /** The packed nose fills up again. Returns false when there is none. */
+  refillNose() {
+    const b = this.blemishes.find((x) => x.field && !x.gone);
+    if (!b || !b.field.refill()) return false;
+    b.state = 'active';
+    b.healed = 0;
+    b.selfHeal = 0;
+    b.popT = -1;
+    b.redness = b.def.redness;
+    this.allClearT = 0;
+    this.waitHoles = false;
+    this.holesChanged();
+    this.emit({ type: 'casesAdded', added: 0, total: this.cleared + this.blemishes.length, blemishes: this.summary() });
+    this.refreshMarkers();
+    return true;
+  }
+
+  /** The case the tool in hand can work on by gliding: a packed nose near p. */
+  packedAt(p, wide = 1) {
+    const b = this.packed;
+    return b && !b.gone && !b.done && b.pos.distanceTo(p) < b.r * 1.5 * wide ? b : null;
+  }
+
+  showHaul(h) {
+    this.hauls.forEach((x) => x.hurry());
+    this.hauls.push(h);
+    sfx.play('stripHaul', { volume: 0.5, gap: 400 });
   }
 
   /** Popped spots whose hole is still open. */
@@ -265,6 +323,7 @@ export class TreatmentController {
   careAt(p, dt, kind) {
     const near = this.holeAt(p, 1.4);
     this.blood?.wipe(p, 0.006 * this.scale, dt, 3);
+    this.yard?.fade(this.yard.near(p, 0.007 * this.scale));
     for (const b of this.blemishes) {
       if (!b.open || (b !== near && b.pos.distanceTo(p) > 0.006 * this.scale)) continue;
       if (b.care(dt)) this.holeClosed(b, kind);
@@ -284,6 +343,7 @@ export class TreatmentController {
   closeAllHoles() {
     for (const b of this.holes()) b.selfHeal = 0.9;
     this.blood?.fadeAll();
+    this.yard?.fade(this.yard.items.filter((it) => it.state === 'lie' || it.state === 'rise'), 1.2);
   }
 
   /** Tells the screen how many holes are open, and goes on once the last one is closed. */
@@ -307,6 +367,8 @@ export class TreatmentController {
       if (i < 0) return false;
       const [old] = this.blemishes.splice(i, 1);
       old.gone = true;
+      this.yard.clear(old);
+      if (this.packed === old) this.packed = null;
       old.dome?.removeFromParent();
       old.dispose();
       if (this.hover === old) this.hover = null;
@@ -326,6 +388,10 @@ export class TreatmentController {
   addCases(conditions) {
     if (!this.ready || !this.faceMesh) return 0;
     this.endStroke();
+    if (conditions.some((c) => getBlemishType(c.type)?.interaction === 'pores')) {
+      const nose = this.blemishes.find((b) => b.field);
+      if (nose) { this.refillNose(); conditions = conditions.filter((c) => getBlemishType(c.type)?.interaction !== 'pores'); }
+    }
     const open = this.blemishes.filter((b) => !b.done);
     const wanted = conditions.reduce((n, c) => n + (c.count || 1), 0);
     this.makeRoom(Math.min(wanted, MAX_BLEMISHES - open.length));
@@ -334,18 +400,16 @@ export class TreatmentController {
     this.waitHoles = false;
     const size = (t) => getBlemishType(t).radius * (getBlemishType(t).category === 'bump' ? 2.2 : 1.2);
     const valid = conditions.filter((x) => getBlemishType(x.type)).sort((a, b) => getBlemishType(b.type).radius - getBlemishType(a.type).radius);
-    const placed = placeConditions(this.faceMesh, this.spots.areas, valid, {
+    const packed = this.placePacked(valid);
+    const placed = placeConditions(this.faceMesh, this.spots.areas, valid.filter((x) => getBlemishType(x.type).interaction !== 'pores'), {
       scale: this.scale,
       rng: Math.random,
       reach: this.spots.reach,
-      avoid: [...this.sensitive, ...open.map((b) => ({ pos: b.pos, r: size(b.typeId) * this.scale })), ...this.holes().map((b) => ({ pos: b.pos, r: b.r * 0.6 }))],
+      avoid: [...this.sensitive, ...packed.map((p) => this.packedZone(p.hit.point)), ...(this.packed && !this.packed.done ? [this.packedZone(this.packed.pos)] : []), ...open.map((b) => ({ pos: b.pos, r: size(b.typeId) * this.scale })), ...this.holes().map((b) => ({ pos: b.pos, r: b.r * 0.6 }))],
       radiusOf: size,
-    }).slice(0, MAX_BLEMISHES - open.length);
-    for (const p of placed) {
-      const b = new Blemish({ def: getBlemishType(p.typeId), mesh: this.faceMesh, hit: p.hit, scale: this.scale, areaId: p.areaId, seed: Math.random(), difficulty: this.customer?.difficulty || 1, fx: this.fx });
-      if (b.dome) this.group.add(b.dome);
-      this.blemishes.push(b);
-    }
+    }).slice(0, MAX_BLEMISHES - open.length - packed.length);
+    placed.unshift(...packed);
+    for (const p of placed) this.addBlemish(p, Math.random(), this.customer?.difficulty || 1);
     this.emit({ type: 'casesAdded', added: placed.length, total: this.cleared + this.blemishes.length, blemishes: this.summary() });
     this.refreshMarkers();
     return placed.length;
@@ -354,6 +418,19 @@ export class TreatmentController {
   /** Live: adds one spot without disturbing the one being worked on. Returns true if it fitted. */
   addLiveSpot(conditions, by = null) {
     if (!this.ready || !this.faceMesh) return false;
+    if (getBlemishType(conditions[0]?.type)?.interaction === 'pores') {
+      if (this.blemishes.some((b) => b.field)) return this.refillNose();
+      const [p] = this.placePacked(conditions);
+      if (!p || !this.makeRoom(1, 1)) return false;
+      const b = this.addBlemish(p, Math.random(), 1);
+      b.by = by;
+      b.born = this.time;
+      this.allClearT = 0;
+      this.waitHoles = false;
+      this.emit({ type: 'casesAdded', added: 1, total: this.cleared + this.blemishes.length, blemishes: this.summary() });
+      this.refreshMarkers();
+      return true;
+    }
     // finished spots stay until their place is needed
     if (!this.makeRoom(1, 1)) return false;
     const size = (t) => getBlemishType(t).radius * (t === 'giantPimple' ? 1.2 : getBlemishType(t).category === 'bump' ? 1.7 : 1.1);
@@ -363,7 +440,7 @@ export class TreatmentController {
       scale: this.scale,
       rng: Math.random,
       reach: this.spots.reach,
-      avoid: [...this.sensitive, ...open.map((b) => ({ pos: b.pos, r: size(b.typeId) * this.scale })), ...keepOff],
+      avoid: [...this.sensitive, ...open.map((b) => (b.field ? this.packedZone(b.pos) : { pos: b.pos, r: size(b.typeId) * this.scale })), ...keepOff],
       radiusOf: size,
     })[0];
     // clear skin first; on a busy face a new spot may cover an old hole
@@ -424,6 +501,10 @@ export class TreatmentController {
     }
     this.blemishes = [];
     this.blood?.clear();
+    this.yard?.clear();
+    this.packed = null;
+    this.hauls.forEach((h) => h.dispose());
+    this.hauls = [];
     this.loose.forEach((s) => s.dispose());
     this.loose = [];
     this.removeBlobs();
@@ -710,6 +791,7 @@ export class TreatmentController {
         this.fx.burst(b.pos.clone().addScaledVector(b.normal, b.r * 0.5), b.normal, { count: 8, color: 0xf3e6bd, speed: 0.05 * this.scale, r: b.r * 0.09, spread: 1.1, gravity: -0.6, life: 0.7 });
       }
       this.ripple(b.pos, b.normal, b.r * 2);
+      this.leaveStrand(b);
       const blood = this.blood.pop(b);
       if (blood) {
         setTimeout(() => sfx.play('bloodBead', { volume: 0.2 + 0.35 * blood, gap: 90 }), 260);
@@ -735,6 +817,22 @@ export class TreatmentController {
       this.emit({ type: 'allPopped', holes: this.holesLeft });
     } else this.allClearT = 0.45; // let the last pop play before the stage closes
     this.refreshMarkers();
+  }
+
+  /** What came out of a bump stays on the skin beside its hole, until something wipes it up. */
+  leaveStrand(b) {
+    if (b.def.content !== 'sebum' && b.def.content !== 'pearl') return;
+    const pearl = b.def.content === 'pearl';
+    const down = _v.set(b.pullDir.x || Math.random() - 0.5, Math.min(b.pullDir.y, 0.2) - 0.35, b.pullDir.z);
+    const it = this.yard.add({
+      anchor: b.anchor, state: 'rise', owner: b, dark: 0, pale: 0.75 + Math.random() * 0.25, side: down,
+      len: pearl ? b.r * 0.9 : Math.min(b.r * (2.1 + Math.random() * 1.1), 0.019 * this.scale),
+      rad: pearl ? b.r * 0.42 : Math.min(b.r * 0.2, 0.0013 * this.scale), curl: 1.1 + Math.random(),
+    });
+    if (!it) return;
+    it.t = 0.16; // it was already halfway out
+    it.speed = 0.9;
+    it.shift = b.r * 0.75 * it.unit; // and it lies next to the hole, not in it
   }
 
   /** A quick ring that spreads over the skin after a pop (a little 'ripple'). */
@@ -803,7 +901,7 @@ export class TreatmentController {
     if (this.stage === 'examine') for (const b of this.blemishes) if (!b.done) want.push({ pos: b, color: '#ffffff', px: 46 });
     // rings show what the tool in hand can treat; with auto tool that is everything, so none are needed
     if (this.stage === 'treat' && !this.autoTool && this.tool && TOOL_BY_ID[this.tool]?.stage === 'treat') {
-      for (const b of this.blemishes) if (!b.done && b.def.tools.includes(this.tool)) want.push({ pos: b, color: '#7fe3d6', px: 34, faint: true });
+      for (const b of this.blemishes) if (!b.done && !b.field && b.def.tools.includes(this.tool)) want.push({ pos: b, color: '#7fe3d6', px: 34, faint: true });
     }
     if (this.stage === 'treat' && CARE[this.tool]) for (const b of this.holes()) want.push({ pos: b, color: '#bfe9ff', px: 30, faint: true, care: true });
     if ((this.stage === 'clean' || this.stage === 'finish') && !this.reported[`stage:${this.stage}`]) {
@@ -887,12 +985,12 @@ export class TreatmentController {
       let bestScore = Infinity;
       for (const b of this.blemishes) {
         if (b.done) continue;
-        const pick = Math.max(b.r * 2.2, (touch ? 26 : 16) * this.worldPerPx(b.pos));
+        const pick = b.field ? b.r * 1.45 : Math.max(b.r * 2.2, (touch ? 26 : 16) * this.worldPerPx(b.pos));
         const d = b.pos.distanceTo(this.hit.point);
         if (d < pick) {
           // prefer targets the current tool can treat, then the nearest
           const fits = this.tool && b.def.tools.includes(this.tool) ? 0 : pick;
-          const score = d + fits;
+          const score = d + fits + (b.field ? b.r * 0.5 : 0); // a single spot beside the packed nose comes first
           if (score < bestScore) { bestScore = score; best = b; }
         }
       }
@@ -971,6 +1069,8 @@ export class TreatmentController {
   checkSensitive() {
     const zones = this.sensitive;
     if (!zones?.length || !this.camera || !this.pointer.inside) return false;
+    if (this.packedAt(this.hit?.point || _n.set(9, 9, 9)) && this.packed.def.tools.includes(this.tool)) return false; // the packed nose reaches the nostrils
+    if (this.tool === 'tissue' && this.hit && this.tools.tissue.wanted(this.hit.point)) return false;
     // working a case close to the eye is fine
     if (this.hover && !this.hover.done && this.tool && (this.autoTool || this.hover.def.tools.includes(this.tool))) return false;
     if (this.hit && (CARE[this.tool] || this.autoTool) && this.holeAt(this.hit.point, 1.4)) return false; // or a hole there
@@ -1014,6 +1114,9 @@ export class TreatmentController {
   /** A tool only takes the press when it starts on something it can work on. */
   shouldEngage() {
     const id = this.tool;
+    // a packed nose takes whichever of its tools is in hand
+    if (this.hover?.field && !this.hover.done && this.hover.def.tools.includes(id)) return true;
+    if (id === 'tissue' && this.tools.tissue.wanted(this.hit.point)) return true;
     // an open hole: the cleanser or serum cleans it out and closes it
     const hole = this.holeAt(this.hit.point);
     const spot = this.hover && !this.hover.done ? this.hover : null;
@@ -1030,6 +1133,8 @@ export class TreatmentController {
       }
     }
     if (id === 'towel') return !this.tools.towel?.done;
+    if (id === 'tissue' && !(this.autoTool && spot && !this.tools.tissue.wanted(this.hit.point))) return true;
+    if (id === 'vacuum' && this.yard.near(this.hit.point, 0.008 * this.scale).length) return true;
     if (CARE[id] && !(spot && this.autoTool)) {
       if (!this.zones.length) this.buildZones();
       const kind = CARE[id];
@@ -1147,6 +1252,12 @@ export class TreatmentController {
       b.highlight += (Math.min(1, hl) - b.highlight) * Math.min(1, dt * 10);
       if (b.def.interaction === 'pull' || b.def.id === 'blackhead') b.updatePullDir(this.camera);
       b.update(dt, this.time);
+      b.field?.update(dt);
+    }
+    this.yard.update(dt);
+    if (this.hauls.length) {
+      for (const h of this.hauls) h.update(dt);
+      this.hauls = this.hauls.filter((h) => !h.disposed);
     }
     // peeled strips and patches fly off and are gone
     for (const s of this.loose) s.update(dt);
@@ -1244,7 +1355,9 @@ export class TreatmentController {
     }
     // once the warm towel is lying on the face, the folded towel in hand is no longer shown
     const towelOn = id === 'towel' && !!this.tools?.towel?.cloth?.visible;
-    const show = !!this.hit && !towelOn && (this.pointer.type === 'mouse' || this.stroke);
+    // a strip on the nose is the strip: nothing left in the hand
+    const inUse = towelOn || (id === 'strip' && !!this.tools?.strip?.sheet) || (id === 'tissue' && this.hauls.length > 0 && !this.stroke);
+    const show = !!this.hit && !inUse && (this.pointer.type === 'mouse' || this.stroke);
     this.ghostVisible += ((show ? 1 : 0) - this.ghostVisible) * Math.min(1, dt * 16);
     g.visible = this.ghostVisible > 0.02;
     this.setCursor(show && this.pointer.type === 'mouse');
@@ -1268,7 +1381,8 @@ export class TreatmentController {
     _camUp.set(0, 1, 0).applyQuaternion(this.camera.quaternion);
     // the handle comes in from the lower right and lies low, so the target stays in view
     _camRight.set(1, 0, 0).applyQuaternion(this.camera.quaternion);
-    _y.copy(n).multiplyScalar(id === 'towel' ? 1 : 0.45).addScaledVector(_camUp, id === 'towel' ? 0 : -0.75).addScaledVector(_camRight, id === 'towel' ? 0 : 0.6).normalize();
+    const flat = id === 'towel' || id === 'tissue';
+    _y.copy(n).multiplyScalar(flat ? 1 : 0.45).addScaledVector(_camUp, flat ? 0 : -0.75).addScaledVector(_camRight, flat ? 0 : 0.6).normalize();
     _z.copy(_camUp).addScaledVector(_y, -_camUp.dot(_y));
     if (_z.lengthSq() < 1e-6) _z.set(0, 0, 1);
     _z.normalize();
@@ -1284,7 +1398,7 @@ export class TreatmentController {
     const sc = s * (0.98 + 0.02 * this.ghostVisible);
     g.scale.setScalar(sc);
     // see-through while working, so the case under it stays visible
-    setGhostAlpha(g, pressed ? 0.28 : 0.75);
+    setGhostAlpha(g, id === 'tissue' ? 0.88 : pressed ? 0.28 : 0.75);
     g.updateMatrixWorld(true);
     if (id === 'vacuum') this.mouth.copy(g.userData.mouth).applyMatrix4(g.matrixWorld);
   }
@@ -1303,6 +1417,8 @@ export class TreatmentController {
     this.cueState = null;
     if (cs?.care) {
       c.show(1, cs.b.pos, { px: 84, color: '#bfe9ff', progress: cs.progress });
+    } else if (this.hover?.field && !cs) {
+      c.hide(); // the pores themselves show what is left
     } else if (cs && cs.b && !cs.b.done) {
       const b = cs.b;
       if (cs.mode === 1) {
@@ -1402,7 +1518,7 @@ export class TreatmentController {
     this.lastNext = b.id;
     b.flash = 1.2;
     cameraApi?.focus?.(b.pos.clone(), b.normal.clone(), 0.24 * this.scale);
-    return { id: b.id, tool: b.def.tools[0] };
+    return { id: b.id, tool: b.field && b.def.tools.includes(this.tool) ? this.tool : b.def.tools[0] };
   }
 
   /** The nearest open hole: the camera goes there with the cleanser (or the serum, when that is in hand). */
@@ -1454,6 +1570,8 @@ export class TreatmentController {
     this.ripples = [];
     this.blood?.dispose();
     this.blood = null;
+    this.yard?.dispose();
+    this.yard = null;
     this.fx?.dispose();
     this.fx = null;
     this.tools = null;
