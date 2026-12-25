@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { assetUrl } from '../../app/assetUrl.js';
 import { sensitiveZones } from '../treatment/sensitive.js';
+import { sampleSkinColor } from '../treatment/Blemishes.js';
 
 const TILE = 0.02; // metres that the texture covers
 
@@ -68,7 +69,7 @@ const COLOR = /* glsl */ `
   diffuseColor.rgb *= mix(vec3(1.0), vec3(1.05, 0.80, 0.77), red);
   diffuseColor.rgb *= 1.0 + 0.16 * skinBlotch * vec3(0.55, 0.95, 1.1) * min(k, 1.0);
   diffuseColor.rgb *= mix(vec3(1.0), vec3(0.70, 0.50, 0.44), skinCav * 0.55);
-  diffuseColor.rgb *= mix(vec3(0.16, 0.05, 0.045), vec3(1.0), vPPZone.w);
+  diffuseColor.rgb *= mix(vec3(0.10, 0.03, 0.028), vec3(1.0), vPPZone.w);
 }
 `;
 
@@ -164,13 +165,32 @@ const _v = new THREE.Vector3();
 const _n = new THREE.Vector3();
 const bump = (d2) => Math.exp(-d2);
 
+const PEACH = { rg: 1.85, gb: 1.52 }; // red to green and green to blue of healthy skin in soft light
+/** Some faces were photographed in cold or yellow light. This moves their skin part of the way to a healthy tone, as light or dark as it was. */
+function warmSkin(mesh, picks) {
+  const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+  if (!mat?.map || !picks.length || mat.userData.warmed) return null;
+  mat.userData.warmed = true;
+  const uv = mesh.geometry.attributes.uv;
+  const avg = new THREE.Color(0, 0, 0);
+  const c = new THREE.Color();
+  for (const i of picks) avg.add(sampleSkinColor(mesh, { uv: new THREE.Vector2(uv.getX(i), uv.getY(i)) }, c));
+  avg.multiplyScalar(1 / picks.length);
+  const r = THREE.MathUtils.clamp((PEACH.rg / (avg.r / avg.g)) ** 0.7, 1, 1.25);
+  const b = THREE.MathUtils.clamp((avg.g / avg.b / PEACH.gb) ** 0.7, 0.78, 1.35);
+  const before = avg.r * 0.3 + avg.g * 0.59 + avg.b * 0.11;
+  const after = avg.r * r * 0.3 + avg.g * 0.59 + avg.b * b * 0.11;
+  mat.color.setRGB(r, 1, b).multiplyScalar(before / after);
+  return mat.color;
+}
+
 /** Works out where the pores, the oil and the redness are on this face. Call it once the face is in place. */
 export function setSkinZones(mesh, areas, headHeight) {
   const g = mesh.geometry;
   mesh.updateWorldMatrix(true, false);
   const world = mesh.getWorldScale(_v).x || 1;
   for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) if (m.userData.skinScale) m.userData.skinScale.value = world / TILE;
-  if (g.attributes.ppZone) return;
+  const again = !!g.attributes.ppZone; // the points are shared by every copy of this face, the color is not
   const pos = g.attributes.position;
   const nor = g.attributes.normal;
   const out = new Float32Array(pos.count * 4);
@@ -179,6 +199,7 @@ export function setSkinZones(mesh, areas, headHeight) {
   const chin = areas.chin?.point;
   const brow = areas.forehead?.point;
   const zones = nose ? sensitiveZones(areas, s) : [];
+  const picks = [];
   for (let i = 0; i < pos.count; i++) {
     let pores = 0.6;
     let oil = 0.3;
@@ -192,11 +213,12 @@ export function setSkinZones(mesh, areas, headHeight) {
       const bridge = bump(far(nose, 0.011, 0.03, 0.03, 0.02));
       let cheek = 0;
       for (const c of [areas.leftCheek, areas.rightCheek]) if (c) cheek = Math.max(cheek, bump(far({ x: c.point.x * 0.82, y: c.point.y, z: c.point.z }, 0.026, 0.026, 0.05)));
+      if (cheek > 0.75 && picks.length < 60) picks.push(i);
       const top = brow ? bump(far(brow, 0.04, 0.024, 0.05)) : 0;
       const low = chin ? bump(far(chin, 0.02, 0.016, 0.04)) : 0;
       pores = 0.5 + 0.85 * onNose + 0.3 * cheek + 0.12 * top;
       oil = 0.28 + 0.75 * Math.max(onNose, bridge * 0.9) + 0.32 * top + 0.2 * low + 0.16 * cheek;
-      red = 0.08 + 0.62 * onNose + 0.42 * cheek + 0.2 * low;
+      red = 0.14 + 0.72 * onNose + 0.42 * cheek + 0.24 * low;
       for (const z of zones) {
         const d = _v.distanceTo(z.pos) / z.r;
         if (z.id === 'nostril') {
@@ -211,5 +233,6 @@ export function setSkinZones(mesh, areas, headHeight) {
     }
     out.set([pores, oil, red, open], i * 4);
   }
-  g.setAttribute('ppZone', new THREE.BufferAttribute(out, 4));
+  if (!again) g.setAttribute('ppZone', new THREE.BufferAttribute(out, 4));
+  warmSkin(mesh, picks);
 }

@@ -29,6 +29,7 @@ export default function SoftRoom({ on, children }) {
     if (room.current) room.current.visible = true;
     if (s.back !== null) scene.background = s.back;
     scene.backgroundBlurriness = 0;
+    scene.backgroundIntensity = 1;
     s.back = null;
     s.meshes = -1;
     s.next = 0;
@@ -63,12 +64,14 @@ export default function SoftRoom({ on, children }) {
     room.current.visible = true;
     scene.background = s.back;
     scene.backgroundBlurriness = 0;
+    scene.backgroundIntensity = 1;
     s.camera.update(gl, scene);
     hidden.forEach((o) => { o.visible = true; });
     room.current.visible = false;
     s.target.texture.needsPMREMUpdate = true;
     scene.background = s.target.texture;
     scene.backgroundBlurriness = BLUR;
+    scene.backgroundIntensity = 0.8; // a little darker, so the eye stays on the face
   });
 
   return <group ref={room} name="Room">{children}</group>;

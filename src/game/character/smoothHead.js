@@ -12,6 +12,7 @@ const scalpAt = (x, y, z, f) => THREE.MathUtils.smoothstep((y - f.y) * 0.75 + (f
 
 /** How short an edge may be and still be split: short on and around the nose, long at the back of the head. */
 function minEdge(x, y, z, f) {
+  if (f.dense) return MIN_EDGE; // the photo scan already has a fine face, only its scalp needs help
   const p = f.nose;
   const d = p ? Math.hypot(x - p[0], (y - p[1] - 0.006) * 0.8, (z - p[2]) * 0.7) : 1;
   return THREE.MathUtils.lerp(MIN_NOSE, MIN_EDGE * 0.7, THREE.MathUtils.smoothstep(d, 0.022, 0.05));
@@ -128,10 +129,10 @@ export function smoothHead(model, entry) {
   const p = entry?.anchors?.forehead?.point;
   if (!p) return;
   model.traverse((o) => {
-    if (!o.isMesh || o.isSkinnedMesh || o.name !== entry.faceMeshName || !o.geometry.index || !o.geometry.attributes.normal || o.geometry.index.count > 30000) return; // the photo scan is fine as it is
+    if (!o.isMesh || o.isSkinnedMesh || o.name !== entry.faceMeshName || !o.geometry.index || !o.geometry.attributes.normal) return;
     let g = done.get(o.geometry);
     if (!g) {
-      g = refine(o.geometry, { y: p[1], z: p[2], nose: entry.anchors.nose?.point });
+      g = refine(o.geometry, { y: p[1], z: p[2], nose: entry.anchors.nose?.point, dense: o.geometry.index.count > 30000 });
       done.set(o.geometry, g);
     }
     o.geometry = g;

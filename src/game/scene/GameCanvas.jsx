@@ -152,8 +152,8 @@ export default function GameCanvas() {
       camera={{ fov: 30, near: 0.01, far: 30, position: [0, 0.03, 0.6] }}
       gl={{ antialias: true, powerPreference: 'high-performance', alpha: false }}
       onCreated={({ gl }) => {
-        gl.toneMapping = THREE.ACESFilmicToneMapping;
-        gl.toneMappingExposure = 1.02;
+        gl.toneMapping = THREE.NeutralToneMapping; // keeps skin peachy where a film curve turns it grey
+        gl.toneMappingExposure = 1.05;
         gl.outputColorSpace = THREE.SRGBColorSpace;
         // a phone short of memory can drop the 3D picture: say so instead of showing a black screen
         gl.domElement.addEventListener('webglcontextlost', () => gl.domElement.isConnected && gameStore.setState({ graphicsLost: true }));

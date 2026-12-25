@@ -26,11 +26,11 @@ export default function Lighting({ theme, quality, envFile }) {
 
   return (
     <>
-      <hemisphereLight args={['#fff4ec', '#a8705c', theme.ambient + 0.35]} />
+      <hemisphereLight args={['#fff4ec', '#a8705c', theme.ambient + 0.1]} />
       <directionalLight
         ref={key}
-        position={[0.42, 0.85, 1.0]}
-        intensity={2.35}
+        position={[0.6, 0.95, 0.95]}
+        intensity={2.1}
         color="#fff0e2"
         castShadow={shadows}
         shadow-mapSize-width={quality.shadowMapSize}
@@ -46,11 +46,11 @@ export default function Lighting({ theme, quality, envFile }) {
         shadow-camera-bottom={-0.2}
       />
       {/* a wide warm fill, so no side of the face goes grey */}
-      <directionalLight position={[-0.9, 0.15, 0.75]} intensity={0.75} color="#ffe6da" />
+      <directionalLight position={[-0.9, 0.15, 0.75]} intensity={0.5} color="#ffe0d2" />
       {/* light from behind, with only a hint of the clinic's color: a strong green edge makes skin look ill */}
       <directionalLight position={[-0.45, 0.6, -1.0]} intensity={light ? 0.9 : 1.4} color={edge(theme.rim)} />
       <directionalLight position={[0.7, -0.05, -0.7]} intensity={0.7} color={edge(theme.accent)} />
-      <Environment resolution={128} frames={1} files={envFile || undefined} environmentIntensity={envFile ? 0.55 : light ? 0.75 : 0.6}>
+      <Environment resolution={128} frames={1} files={envFile || undefined} environmentIntensity={envFile ? 0.42 : light ? 0.75 : 0.6}>
         {!envFile && <color attach="background" args={[theme.wall]} />}
         {/* overhead softbox */}
         <Lightformer form="rect" intensity={2.2} color={theme.key} position={[0, 3, 1]} rotation-x={Math.PI / 2} scale={[4, 2, 1]} />
