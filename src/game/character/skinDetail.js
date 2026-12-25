@@ -178,6 +178,7 @@ function warmSkin(mesh, picks) {
   const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
   if (!mat?.map || !picks.length || mat.userData.warmed) return;
   mat.userData.warmed = true;
+  mat.color.copy(mat.userData.plain); // the material may be a copy of one that is warm already
   const uv = mesh.geometry.attributes.uv;
   const avg = new THREE.Color(0, 0, 0);
   const c = new THREE.Color();

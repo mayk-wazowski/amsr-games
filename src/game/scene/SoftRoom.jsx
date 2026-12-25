@@ -4,6 +4,7 @@ import * as THREE from 'three';
 
 const SIZE = 256;
 const BLUR = 0.4;
+const DIM = 0.6; // darker than the real room, so the eye stays on the face
 
 /**
  * During a round the room behind the face goes out of focus, like in a close-up photo. It is photographed once
@@ -40,7 +41,10 @@ export default function SoftRoom({ on, children }) {
     const s = state.current;
     if (!on || !room.current) return;
     // the lighting resets the blur when its picture arrives
-    if (s.target && scene.background === s.target.texture) scene.backgroundBlurriness = BLUR;
+    if (s.target && scene.background === s.target.texture) {
+      scene.backgroundBlurriness = BLUR;
+      scene.backgroundIntensity = DIM;
+    }
     if (clock.elapsedTime < s.next) return;
     s.next = clock.elapsedTime + 0.7;
     // a decoration that arrives late, or another theme, is worth a new picture
@@ -71,7 +75,7 @@ export default function SoftRoom({ on, children }) {
     s.target.texture.needsPMREMUpdate = true;
     scene.background = s.target.texture;
     scene.backgroundBlurriness = BLUR;
-    scene.backgroundIntensity = 0.5; // a little darker, so the eye stays on the face
+    scene.backgroundIntensity = DIM;
   });
 
   return <group ref={room} name="Room">{children}</group>;

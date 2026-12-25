@@ -141,7 +141,7 @@
     ],
     "isPlaceholder": false,
     "attribution": "\"Infinite, 3D Head Scan\" by Lee Perry-Smith (Infinite-Realities), CC BY 3.0, via the three.js examples. Textures upscaled and re-mastered, expressions added for Pore Perfect.",
-    "notes": "Real photo-scanned head and shoulders, already in metres with the origin at the centre of the head (crown y=+0.119, chin about y=-0.119). Do not rescale by bounding box: the bust includes shoulders down to y=-0.294. Eyes are closed in the scan (customer relaxing). Material \"Skin\" is PBR with 2K albedo/normal/ORM WebP maps, KHR_materials_sheen and KHR_materials_specular. For close-ups, layer /assets/textures/skin_pore_detail_normal.webp as a tiling detail normal (repeat about 40x). Morph targets on Head_Skin: wince, happy, relief (0..1, blend for reactions). Anchor points are on the real skin surface; \"leftCheek\" is the customer's own left (+X). head_lite.glb is identical with 1K maps for quality=\"low\"."
+    "notes": "Real photo-scanned head and shoulders, already in metres with the origin at the centre of the head (crown y=+0.119, chin about y=-0.119). Do not rescale by bounding box: the bust includes shoulders down to y=-0.294. Eyes are closed in the scan (customer relaxing). Material \"Skin\" is PBR with 2K albedo/normal/ORM WebP maps, KHR_materials_sheen and KHR_materials_specular. The game adds pores for close-ups by itself (skinDetail.js). Morph targets on Head_Skin: wince, happy, relief (0..1, blend for reactions). Anchor points are on the real skin surface; \"leftCheek\" is the customer's own left (+X). head_lite.glb is identical with 1K maps for quality=\"low\"."
   },
   "extras": {
     "faceTowel": {

@@ -32,8 +32,10 @@ export function makeSkinMaterial(src, quality = 'medium') {
   if (src?.vertexColors) params.vertexColors = true;
   if (src?.skinning) params.skinning = true;
 
+  const plain = (src?.userData.plain || params.color).clone();
   if (quality === 'low') {
     const m = new THREE.MeshStandardMaterial(params);
+    m.userData.plain = plain;
     m.envMapIntensity = 0.75;
     return addSkinDetail(m, false);
   }
@@ -45,6 +47,7 @@ export function makeSkinMaterial(src, quality = 'medium') {
     clearcoatRoughness: 0.3,
     ior: 1.4,
   });
+  m.userData.plain = plain;
   m.envMapIntensity = 0.85;
   return addSkinDetail(m, true);
 }
