@@ -194,7 +194,7 @@ export default function Control() {
         <p className="ctl-line">
           <b>{ready ? (s.waiting ?? 0).toLocaleString('en-US') : '–'}</b> {s?.waiting === 1 ? 'spot' : 'spots'} waiting in line
         </p>
-        <Sure ask="Yes, clear them" disabled={!ready || !s?.waiting} onYes={() => press({ do: 'clearFree' })}>Clear likes and comments from the line</Sure>
+        <Sure ask="Yes, clear them" disabled={!ready || !s?.waiting} onYes={() => press({ do: 'clearFree' })}>Clear likes and comments</Sure>
         <p className="ctl-small">Gifts and subscribes always stay in line.</p>
       </section>
 

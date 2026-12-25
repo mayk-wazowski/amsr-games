@@ -69,7 +69,7 @@ export function checklist({ relay, stages }) {
   else if (!up) out.push(row('game', 'Game', s.state === 'down' ? 'bad' : 'wait', s.state === 'down' ? 'Starting again' : 'Getting ready'));
   else if (s.fps == null) out.push(row('game', 'Game', 'ok', 'Running'));
   else if (s.fps === 0) out.push(row('game', 'Game', 'bad', 'Standing still'));
-  else out.push(row('game', 'Game', s.fps < 24 ? 'wait' : 'ok', s.fps < 24 ? `Slow, ${s.fps} pictures a second` : `Smooth, ${s.fps} pictures a second`));
+  else out.push(row('game', 'Game', s.fps < 24 ? 'wait' : 'ok', s.fps < 24 ? `Slow, ${s.fps} pictures a second` : 'Smooth'));
 
   if (!up) out.push(row('sound', 'Sound', 'wait', '–'));
   else if (s.sound === 'waiting') out.push(row('sound', 'Sound', 'bad', 'Click once on the game'));
