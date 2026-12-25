@@ -1,7 +1,13 @@
 /* The Live round. Sits inside .hud, which lets touches through to the face. */
 .live-tags { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.live-tag { position: absolute; left: 0; top: 0; padding: 2px 9px; border-radius: 12px; background: #f1faf6; color: var(--ink); font-size: 13px; font-weight: 800; line-height: 1.35; white-space: nowrap; transition: opacity 0.4s; will-change: transform; }
-.live-tag.giant { background: var(--gold); font: 400 17px/1.3 var(--font-display); }
+.live-tag { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity 0.25s; will-change: transform; }
+.live-tag > span { display: block; padding: 2px 9px; border-radius: 12px; background: #f1faf6; color: var(--ink); font-size: 13px; font-weight: 800; line-height: 1.35; white-space: nowrap; animation: live-land 0.45s var(--ease); }
+.live-tag.giant > span { background: var(--gold); font: 400 17px/1.3 var(--font-display); }
+.live-tag.popped > span { background: var(--mint); animation: live-popped 1.6s var(--ease) both; }
+.live-tag.giant.popped > span { background: var(--gold); }
+.live-tag.gone { opacity: 0 !important; }
+@keyframes live-land { 0% { transform: scale(0.3); } 60% { transform: scale(1.18); } }
+@keyframes live-popped { 0% { transform: scale(0.8); } 14% { transform: scale(1.14); } 26% { transform: none; opacity: 1; } 72% { transform: translateY(-8px); opacity: 1; } 100% { transform: translateY(-20px); opacity: 0; } }
 
 .live-top { position: absolute; top: calc(72px + var(--safe-top)); left: 12px; right: 12px; display: flex; justify-content: center; pointer-events: none; }
 .live-top p { max-width: 100%; padding: 8px 16px; border-radius: 20px; font-size: 16px; font-weight: 700; line-height: 1.3; text-align: center; text-wrap: balance; box-shadow: var(--shadow-soft); }
@@ -30,4 +36,4 @@
   .live-tests .btn { min-height: 40px; font-size: 13px; padding: 4px; }
   .live-tests .btn { min-height: 34px; }
 }
-@media (prefers-reduced-motion: reduce) { .live-news { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .live-news, .live-tag > span, .live-tag.popped > span { animation: none; } }

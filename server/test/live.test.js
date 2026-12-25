@@ -134,7 +134,7 @@ test('rude names become "A viewer", ordinary ones stay', () => {
     assert.ok(!isRude(n), n);
   }
   assert.equal(nameOnScreen('  '), 'Someone');
-  assert.equal(nameOnScreen('a very long name that goes on'), 'a very long name t');
+  assert.equal(nameOnScreen('a very long name that goes on'), 'a very long name…');
 });
 
 test('a rush comes in a few events at a time, in order, and loses no gift', async () => {

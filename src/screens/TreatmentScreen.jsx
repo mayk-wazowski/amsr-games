@@ -603,6 +603,9 @@ export default function TreatmentScreen() {
     );
   }
 
+  // the same one with the interface hidden (H): the chat stays linked and the pimples keep coming
+  const liveLayer = live && <LiveLayer key="live" running={toolsReady && !stopped} tucked={toolsOpen || hidden} />;
+
   /* ---------- hidden (recording) mode ---------- */
   if (hidden) {
     return (
@@ -612,6 +615,7 @@ export default function TreatmentScreen() {
             <span style={{ width: `${frac * 100}%` }} />
           </div>
         </div>
+        {liveLayer}
         {tray(true)}
         <button className="btn btn-icon hud-mini-toggle" onClick={() => setHidden(false)} aria-label="Show interface (H)">
           <Icon name="eye" />
@@ -666,7 +670,7 @@ export default function TreatmentScreen() {
         </div>
       </div>
 
-      {live && <LiveLayer running={toolsReady && !stopped} tucked={toolsOpen} />}
+      {liveLayer}
 
       {speech && !live && (
         <div className="speech" key={speech.k}>

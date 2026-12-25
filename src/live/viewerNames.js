@@ -39,10 +39,25 @@ export function isRude(name) {
   });
 }
 
+const parts = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+const split = (t) => (parts ? Array.from(parts.segment(t), (s) => s.segment) : [...t]);
+/** Stacked accents would spill over the lines above and below. */
+const calm = (letter) => letter.replace(/(\p{M}{2})\p{M}+/gu, '$1');
+
+/** One plain line: no hidden or control characters, and emoji made of several parts stay whole. */
+export const oneLine = (text) =>
+  String(text || '')
+    .replace(/(?<!\p{Extended_Pictographic}\uFE0F?|\p{Emoji_Modifier})\u200d|\u200d(?!\p{Extended_Pictographic})/gu, ' ')
+    .replace(/(?:(?!\u200d)[\p{C}\s])+/gu, ' ')
+    .trim();
+
 /** Tidy, short and safe to show on a stream. */
 export function nameOnScreen(name) {
-  const tidy = String(name || '').replace(/[\p{C}\s]+/gu, ' ').trim();
+  const tidy = oneLine(String(name || '').slice(0, 300));
   if (!tidy) return 'Someone';
-  if (isRude(tidy)) return HIDDEN;
-  return [...tidy].slice(0, MAX).join('').trim();
+  if (isRude(tidy) || isRude(name)) return HIDDEN; // both: a hidden character can split a rude word in two
+  // whole letters only: an emoji made of several parts, or a letter with its accents, is never cut in half
+  const letters = split(tidy);
+  if (letters.length <= MAX) return letters.map(calm).join('');
+  return `${letters.slice(0, MAX - 1).map(calm).join('').trim()}…`;
 }

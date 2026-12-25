@@ -42,21 +42,35 @@ const plain = (html) =>
 
 /** One message from the app as a Live event, or null when it means nothing to the game. */
 export function readMessage(m) {
-  if (!m || typeof m !== 'object' || !m.chatname) return null;
+  if (!m || typeof m !== 'object' || !m.chatname || m.bot) return null;
   const event = typeof m.event === 'string' ? m.event.toLowerCase() : m.event ? 'other' : '';
-  const base = { name: plain(m.chatname), platform: String(m.type || '').replace(/^youtube.*/, 'youtube'), who: String(m.userid || m.meta?.channelId || ''), id: m.id ?? m.meta?.messageId ?? null };
+  const base = { name: plain(m.chatname), platform: String(m.type || '').replace(/^youtube.*/, 'youtube'), who: String(m.userid || m.meta?.channelId || ''), id: onceKey(m) };
   if (event === 'liked' || event === 'like') return { ...base, kind: 'like' };
   if (event === 'followed' || event === 'new_follower') return { ...base, kind: 'follow' };
   // on YouTube subscribing is free, so it counts as a follow; paid members come as "sponsorship"
   if (event === 'subscribe') return base.platform === 'youtube' ? { ...base, kind: 'follow' } : { ...base, kind: 'member', sub: true };
-  if (['sponsorship', 'giftpurchase'].includes(event)) return { ...base, kind: 'member' };
+  // joining, renewing or giving memberships away is paid; getting one as a gift ("giftredemption") is not
+  if (['sponsorship', 'resub', 'giftpurchase', 'subscription_gift', 'new_subscriber'].includes(event)) return { ...base, kind: 'member', sub: base.platform !== 'youtube' || undefined };
   if (m.hasDonation || event === 'gift') {
     const usd = Number(m.donoValue);
     const dollars = Number.isFinite(usd) && m.donoValue !== '' && m.donoValue != null ? usd : guessDollars(m.hasDonation);
     return { ...base, kind: 'gift', size: dollars >= BIG_GIFT ? 'big' : 'small' };
   }
-  if (!event && m.chatmessage) return { ...base, kind: 'comment', text: plain(m.chatmessage) };
+  // a member's milestone message is an ordinary comment with a badge on it
+  if ((!event || event === 'membermilestone') && m.chatmessage) return { ...base, kind: 'comment', text: plain(m.chatmessage) };
   return null;
+}
+
+/**
+ * What makes a message the same one sent again. The app counts its messages from 1 each time it starts,
+ * so the number alone would make a new viewer look like an old message after a restart: the name goes with it.
+ * A TikTok gift sent many times in a row is one gift that keeps growing, with a new number each time.
+ */
+function onceKey(m) {
+  const streak = m.meta?.tiktokGiftStreakId;
+  if (streak) return `streak:${streak}`;
+  const id = m.meta?.messageId ?? m.id;
+  return id == null ? null : `${id}:${m.chatname}`;
 }
 
 /** How many likes a YouTube total grew by. The first total is where we start; taking a like back and giving it again adds nothing. */
@@ -74,8 +88,9 @@ export function newLikes(m, totals) {
 function guessDollars(label) {
   const t = String(label || '');
   const n = parseFloat(t.replace(/[^\d.]/g, '')) || 0;
-  if (/coin|star|jewel/i.test(t)) return n / 100;
+  if (/coin|star|jewel|bits?\b/i.test(t)) return n / 100;
   if (/₱|php/i.test(t)) return n / 60;
+  if (/^\s*(CA|A|AU|NZ|S|SG)\$|€|£/i.test(t)) return n * 0.8;
   return /^\s*(US)?\$|usd/i.test(t) ? n : 0;
 }
 

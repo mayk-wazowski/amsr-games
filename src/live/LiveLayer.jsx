@@ -6,6 +6,7 @@ import { sfx } from '../app/modules.js';
 import { Modal } from '../components/common.jsx';
 import { cleanSession, listenToChat, savedSession, saveSession } from './chatFeed.js';
 import { BONUS_TURN, Inbox, LiveQueue, WAITS, spotFor } from './liveQueue.js';
+import { areaInView, placeTags, tagsOn } from './tags.js';
 import { safeStorage } from '../services/storage.js';
 import { ON_STAGE } from './onStage.js';
 import { ChatWall, WALL_EVERY, sendWall } from './chatWall.js';
@@ -16,6 +17,11 @@ const SHOW = 2600; // ms a viewer's message stays up
 
 // the comments and names on the left of the streaming page; kept while the player goes in and out of a round
 const wall = new ChatWall();
+// who waits for a spot, kept the same way: a restarted round never loses anyone's pimple
+let line = null;
+const theLine = () => (line ||= new LiveQueue(safeStorage));
+
+const LAND_GAP = 900; // ms between two landing sounds: soft, and never a rattle over the popping
 
 const FAKE_NAMES = ['Mia', 'Jun', 'Carlo', 'Bea', 'Nico', 'Trish', 'Paolo', 'Kim', 'Ella', 'Migs', 'Aya', 'Ramon'];
 const any = (list) => list[Math.floor(Math.random() * list.length)];
@@ -90,8 +96,8 @@ function LinkChat({ session, state, onLink, onClose }) {
 /** Everything the Live round adds to the screen: viewers' names, the waiting line and the test buttons. */
 export default function LiveLayer({ running, tucked }) {
   const queue = useRef(null);
-  if (!queue.current) queue.current = new LiveQueue(safeStorage);
-  const [line, setLine] = useState(0); // spots waiting
+  queue.current ||= theLine();
+  const [waiting, setWaiting] = useState(() => theLine().length); // spots waiting
   const [news, setNews] = useState([]);
   const [session, setSession] = useState(savedSession);
   const [chat, setChat] = useState('connecting');
@@ -120,7 +126,7 @@ export default function LiveLayer({ running, tucked }) {
       l.timer = 0;
       const fresh = l.news;
       l.news = [];
-      setLine(queue.current.length);
+      setWaiting(queue.current.length);
       if (!fresh.length) return;
       setNews((list) => {
         // one message shows at a time and few wait behind it, gifts and subscribes first
@@ -151,7 +157,7 @@ export default function LiveLayer({ running, tucked }) {
   const inbox = useRef(null);
   inbox.current ||= new Inbox((evt) => inbox.current.take(evt));
   inbox.current.take = take;
-  useEffect(() => () => inbox.current.clear(), []);
+  useEffect(() => () => inbox.current.finish(), []);
   const send = useCallback((evt) => inbox.current.add(evt), []);
   const feed = useRef(null); // the link to the real chat
 
@@ -212,6 +218,19 @@ export default function LiveLayer({ running, tucked }) {
     };
   }, [session, send]);
 
+  // a new spot swells up with a ring around it, and a soft tap (a chime for a giant one)
+  const landed = useRef(0);
+  const land = useCallback((c, type) => {
+    const b = c.blemishes[c.blemishes.length - 1];
+    const giant = type === 'giantPimple';
+    c.ripple?.(b.pos, b.normal, b.r * (giant ? 1.6 : 2.4));
+    if (giant) c.fx?.sparkle?.(b.pos, b.normal, 14, b.r * 1.8, 0xffd98a);
+    const now = performance.now();
+    if (!giant && now - landed.current < LAND_GAP) return;
+    landed.current = now;
+    sfx([giant ? 'success_chime' : 'skin_tap'], { volume: giant ? 0.6 : 0.5 });
+  }, []);
+
   // one new spot at a time, whenever there is room
   useEffect(() => {
     if (!running) return undefined;
@@ -235,12 +254,12 @@ export default function LiveLayer({ running, tucked }) {
       if (layer.roomForMore() <= 0) return;
       const item = q.next(open.filter((b) => b.typeId === 'giantPimple').length);
       if (!item) return;
-      if (layer.addLiveSpot(spotFor(item), item.by)) sfx([item.type === 'giantPimple' ? 'success_chime' : 'ui_click']);
+      if (layer.addLiveSpot(spotFor(item, (area) => areaInView(c, area)), item.by)) land(c, item.type);
       else q.putBack(item);
       refresh();
     }, STEP);
     return () => clearInterval(id);
-  }, [running, refresh]);
+  }, [running, refresh, land]);
 
   // messages, one after the other (faster when many are waiting)
   useEffect(() => {
@@ -249,41 +268,75 @@ export default function LiveLayer({ running, tucked }) {
     return () => clearTimeout(id);
   }, [news, running]);
 
-  // names follow their spots
+  // names follow their spots: one when it lands, and once more when it is popped
   useEffect(() => {
     const box = tags.current;
-    const els = new Map();
+    const els = new Map(); // blemish id -> its label
     let raf = 0;
     let last = 0;
+    const make = (t) => {
+      const el = document.createElement('span');
+      const text = document.createElement('span');
+      el.className = `live-tag ${t.giant ? 'giant' : ''}`;
+      text.textContent = t.by;
+      el.append(text);
+      box.append(el);
+      return { el, text, ox: null, oy: 0, slot: -1, popped: false, w: el.offsetWidth, h: el.offsetHeight };
+    };
+    const remove = (id, tag) => {
+      els.delete(id);
+      tag.el.classList.add('gone');
+      setTimeout(() => tag.el.remove(), 300);
+    };
     const draw = (now = 0) => {
       raf = requestAnimationFrame(draw);
       if (now - last < 30) return; // 30 times a second is plenty for a label
       last = now;
-      const seen = new Set();
-      for (const t of layerRef.current?.controller?.nameTags?.() || []) {
-        if (!els.has(t.id)) {
-          const el = document.createElement('span');
-          el.className = `live-tag ${t.giant ? 'giant' : ''}`;
-          el.textContent = t.by;
-          box.append(el);
-          els.set(t.id, { el });
+      const c = layerRef.current?.controller;
+      const list = tagsOn(c);
+      if (!list.length && !els.size) return;
+      for (const t of list) {
+        let tag = els.get(t.id);
+        if (!tag) els.set(t.id, (tag = make(t)));
+        if (t.popped && !tag.popped) {
+          tag.popped = true;
+          tag.text.textContent = `Popped for ${t.by}!`;
+          tag.el.classList.add('popped');
+          tag.w = tag.el.offsetWidth;
+          tag.h = tag.el.offsetHeight;
         }
-        seen.add(t.id);
+        t.w = tag.w;
+        t.h = tag.h;
+        t.slot = tag.slot;
+      }
+      const { clientWidth, clientHeight } = c?.el || box;
+      // off the message at the top, the buttons below, and the spot in work
+      const busy = c?.hover && !c.hover.done ? list.find((t) => t.id === c.hover.id) : null;
+      placeTags(list, { left: 6, right: clientWidth - 6, top: 118, bottom: clientHeight - 84 }, busy ? [{ id: busy.id, cx: busy.x, cy: busy.y, w: busy.r * 2, h: busy.r * 2 }] : []);
+      const seen = new Set();
+      for (const t of list) {
         const tag = els.get(t.id);
-        if (tag.x !== t.x || tag.y !== t.y) tag.el.style.transform = `translate(${t.x}px, ${t.y}px) translate(-50%, -100%)`;
-        if (tag.show !== t.show) tag.el.style.opacity = t.show ? 1 : 0;
-        Object.assign(tag, { x: t.x, y: t.y, show: t.show });
+        seen.add(t.id);
+        tag.slot = t.slot;
+        if (t.slot < 0) {
+          tag.el.style.opacity = 0;
+          tag.ox = null;
+          continue;
+        }
+        // the place next to the spot changes gently; the spot itself is followed at once
+        const ox = t.cx - t.x;
+        const oy = t.cy - t.y;
+        tag.oy = tag.ox === null ? oy : tag.oy + (oy - tag.oy) * 0.3;
+        tag.ox = tag.ox === null ? ox : tag.ox + (ox - tag.ox) * 0.3;
+        tag.el.style.opacity = 1;
+        tag.el.style.transform = `translate(${(t.x + tag.ox - t.w / 2).toFixed(1)}px, ${(t.y + tag.oy - t.h / 2).toFixed(1)}px)`;
       }
-      for (const [id, { el }] of els) {
-        if (seen.has(id)) continue;
-        el.remove();
-        els.delete(id);
-      }
+      for (const [id, tag] of els) if (!seen.has(id)) remove(id, tag);
     };
     draw();
     return () => {
       cancelAnimationFrame(raf);
-      els.forEach(({ el }) => el.remove());
+      box.replaceChildren();
     };
   }, []);
 
@@ -296,6 +349,7 @@ export default function LiveLayer({ running, tucked }) {
     ...apps.map((a) => HOW_TO[a]),
     <>Comment <b>pimple</b> or <b>blackhead</b> to add one!</>,
     <>Stay with us: your {BONUS_TURN}th pimple is a <b>giant</b>!</>,
+    <>This game is <b>Pore Perfect</b></>,
   ];
 
   const now = news[0];
@@ -313,9 +367,9 @@ export default function LiveLayer({ running, tucked }) {
       </div>
       {!tucked && (
         <div className="live-low">
-          {line > 0 && (
+          {waiting > 0 && (
             <p className="live-line">
-              <b>+{line.toLocaleString()}</b> waiting
+              <b>+{waiting.toLocaleString()}</b> waiting
             </p>
           )}
           {session && chat !== 'on' && <p className="live-line">{CHAT_STATE[chat]}</p>}

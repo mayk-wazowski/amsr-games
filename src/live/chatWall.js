@@ -1,7 +1,7 @@
 // What the left side of the stream page shows: the newest comments, the newest subscribers, how many
 // likes there are, and who liked or sent a gift. Strangers write all of this and it goes out live, so every word is
 // cleaned here, only a few lines are kept, and they come in one at a time so people can read them.
-import { isRude, nameOnScreen } from './viewerNames.js';
+import { isRude, nameOnScreen, oneLine } from './viewerNames.js';
 import { readComment } from './liveQueue.js';
 
 export const WALL_EVERY = 1100; // ms between two new lines
@@ -16,13 +16,11 @@ const PHONE = /(?:\d[\s().+-]*){8,}/;
 
 /** A comment as plain, short text, or '' when it should stay off the screen (a link, a phone number, rude words, nothing to read). */
 export function commentOnScreen(text) {
-  const t = String(text || '')
-    .slice(0, 600)
-    .replace(/[\p{C}\s]+/gu, ' ')
+  const t = oneLine(String(text || '').slice(0, 600))
     .replace(/(\p{M}{2})\p{M}+/gu, '$1') // stacked accents that spill over other lines
     .replace(/(.)\1{5,}/gu, '$1$1$1$1$1')
     .trim();
-  if (!/[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(t) || LINK.test(t) || PHONE.test(t) || isRude(t)) return '';
+  if (!/[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(t) || LINK.test(t) || PHONE.test(t) || isRude(t) || isRude(String(text).slice(0, 600))) return '';
   const letters = [...t];
   return letters.length > LONGEST ? `${letters.slice(0, LONGEST - 1).join('').trim()}…` : t;
 }

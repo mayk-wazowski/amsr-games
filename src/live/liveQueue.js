@@ -27,6 +27,14 @@ const MAX_USED = 20000; // viewers remembered; past it the oldest are forgotten
 const TRIES = 3; // a spot that didn't fit this many times lets others go first
 const USED_KEY = 'poreperfect.live.used';
 const SAME_STREAM = 3 * 3600e3; // after this long without a new like or follow it's a new stream
+const LINE_KEY = 'poreperfect.live.line';
+const SAME_LINE = 15 * 60e3; // a line this old is not picked up again after a reload
+const SHARE = 3; // one viewer's next spot comes after the first spots of this many newer viewers
+// Whose turn it is. Gifts and subscribes come first, but never hold up everyone who comments, and a pile of
+// likes from a total (nobody's name on them) never holds up a viewer who is waiting to see their own name.
+const TURNS = ['paid', 'paid', 'named', 'paid', 'named', 'counted'];
+/** The name on a spot from a like total: YouTube doesn't say who liked. */
+export const LIKE_TAG = '❤️ Like';
 
 /** Who already used their like and their follow. Kept through a reload, so a restart mid-stream is not a second chance. */
 class UsedOnce {
@@ -89,18 +97,59 @@ export function readComment(text) {
   if (/\b(subbed|subscribed|followed)\b|\bnag\W?(sub|follow)|^\W*(sub|subscribe|follow)\W*$/.test(t)) wants.push('follow');
   if (/\bliked\b|\bnag\W?like|^\W*like\W*$/.test(t)) wants.push('like');
   if (/bla?c?k?\s*-?\s*he/.test(t)) wants.push('blackhead');
-  else if (/pi[mn]+[po]*l/.test(t)) wants.push('pimple');
+  else if (/pi[mn]+[po]*l|ta?[gi]+[hy]*i?[yh]awat/.test(t)) wants.push('pimple'); // and the Tagalog word
   return wants;
 }
 
 export class LiveQueue {
   constructor(store = null) {
-    this.items = [];
+    this.store = store;
+    this.items = []; // { type, by, kind, free, counted?, test?, due }
+    this.events = 0;
+    this.turn = 0;
+    this.testing = false;
     this.used = new UsedOnce(store);
     this.likesCounted = new Set(); // platforms that send a like total, so typing "liked" there would count twice
     this.wait = 30000;
     this.lastComment = new Map(); // viewer -> { at, turns }
     this.owed = []; // likes from totals that have no place in the line yet: { name, n }
+    this.pickUp();
+  }
+
+  /** After a reload mid-stream the line goes on where it was: a subscribe is used up, so its spot must not get lost. */
+  pickUp() {
+    try {
+      const saved = JSON.parse(this.store?.getItem(LINE_KEY) || 'null');
+      if (!saved || Date.now() - saved.at > SAME_LINE) return;
+      this.items = saved.items.filter((i) => i && typeof i.type === 'string' && typeof i.by === 'string').slice(0, 600).map((i) => ({ ...i, due: Number(i.due) || 0 }));
+      this.owed = saved.owed.filter((o) => o?.n > 0 && o.n <= LIKES_OWED).slice(0, 5);
+      this.events = this.items.reduce((m, i) => Math.max(m, i.due), 0);
+    } catch {
+      /* start empty */
+    }
+  }
+
+  /** Saves the line soon, not on every change. */
+  keep() {
+    if (!this.store) return;
+    this.saving ??= setTimeout(() => this.save(), 2000);
+    this.saving.unref?.();
+  }
+
+  save() {
+    clearTimeout(this.saving);
+    this.saving = undefined;
+    try {
+      this.store?.setItem(LINE_KEY, JSON.stringify({ at: Date.now(), items: this.items.filter((i) => !i.test), owed: this.owed }));
+    } catch {
+      /* optional */
+    }
+  }
+
+  /** The first real viewer never waits behind the pretend ones. */
+  dropTests() {
+    this.testing = false;
+    this.items = this.items.filter((i) => !i.test);
   }
 
   get length() {
@@ -114,6 +163,7 @@ export class LiveQueue {
     this.likesCounted.clear();
     this.owed = [];
     this.items = [];
+    this.save();
   }
 
   /**
@@ -142,7 +192,7 @@ export class LiveQueue {
     while (room > 0 && this.owed.length) {
       const o = this.owed[0];
       const n = Math.min(room, o.n);
-      for (let i = 0; i < n; i++) for (const type of Object.keys(LIVE_RULES.like)) this.items.push({ type, by: o.name, kind: 'like', free: true });
+      for (let i = 0; i < n; i++) for (const type of Object.keys(LIVE_RULES.like)) this.items.push({ type, by: LIKE_TAG, kind: 'like', free: true, counted: true, due: ++this.events });
       room -= n;
       o.n -= n;
       if (!o.n) this.owed.shift();
@@ -157,6 +207,8 @@ export class LiveQueue {
    */
   push(evt, now = Date.now()) {
     const name = nameOnScreen(evt.name);
+    if (evt.platform === 'test') this.testing = true;
+    else if (this.testing) this.dropTests();
     const paidFull = () => this.items.filter((i) => !i.free).length >= PAID_LINE;
     let give;
     let said;
@@ -189,6 +241,7 @@ export class LiveQueue {
       if (same) same.n += n;
       else this.owed.push({ name, n });
       this.payLikes();
+      this.keep();
       return n > 1 ? { name: `${n} viewers`, said: `liked: ${n} pimples!`, big: false } : { name, said: 'liked: a pimple!', big: false };
     } else if (evt.kind === 'like' || evt.kind === 'follow') {
       // a typed "subbed" and YouTube's own alert, minutes later, are the same subscribe.
@@ -212,18 +265,36 @@ export class LiveQueue {
       said = 'joined: a giant one and a cluster!';
     } else return null;
     const free = evt.kind === 'comment' || evt.kind === 'like';
-    for (const [type, n] of Object.entries(give)) for (let i = 0; i < n; i++) this.items.push({ type, by: name, kind: evt.kind, free });
+    const test = evt.platform === 'test' || undefined;
+    this.events += 1;
+    let nth = 0;
+    for (const [type, n] of Object.entries(give)) for (let i = 0; i < n; i++) this.items.push({ type, by: name, kind: evt.kind, free, test, due: this.events + nth++ * SHARE });
+    this.keep();
     return { name, said, big: !!give.giantPimple };
   }
 
-  /** Takes the next spot that can go on now. Gifts and follows go before likes and comments. */
+  /**
+   * Takes the next spot that can go on now. Gifts and subscribes come first, but everyone gets turns (TURNS),
+   * and someone who sent a whole batch shares the line with the viewers right behind them.
+   */
   next(giantsOnFace) {
     this.payLikes();
-    const ok = (i) => !(i.rest > 0) && (i.type !== 'giantPimple' || giantsOnFace < MAX_GIANTS);
-    let at = this.items.findIndex((i) => !i.free && ok(i));
-    if (at < 0) at = this.items.findIndex(ok);
-    for (const i of this.items) if (i.rest > 0) i.rest -= 1;
-    return at < 0 ? null : this.items.splice(at, 1)[0];
+    const first = {}; // the next one in each part of the line
+    this.items.forEach((i, at) => {
+      if (i.rest > 0) i.rest -= 1;
+      else if (i.type !== 'giantPimple' || giantsOnFace < MAX_GIANTS) {
+        const part = !i.free ? 'paid' : i.counted ? 'counted' : 'named';
+        if (!first[part] || i.due < first[part].due) first[part] = { at, due: i.due };
+      }
+    });
+    for (let k = 0; k < TURNS.length; k++) {
+      const pick = first[TURNS[(this.turn + k) % TURNS.length]];
+      if (!pick) continue;
+      this.turn = (this.turn + k + 1) % TURNS.length;
+      this.keep();
+      return this.items.splice(pick.at, 1)[0];
+    }
+    return null;
   }
 
   /** Puts a spot back when it didn't fit. After a few tries it sits out some turns, so the others can go. */
@@ -258,6 +329,13 @@ export class Inbox {
     if (this.waiting.length) this.timer = setTimeout(() => this.turn(), this.every);
   }
 
+  /** The round is closing: everything that already came in still counts. */
+  finish() {
+    clearTimeout(this.timer);
+    this.timer = 0;
+    this.waiting.splice(0).forEach(this.each);
+  }
+
   clear() {
     clearTimeout(this.timer);
     this.timer = 0;
@@ -265,4 +343,9 @@ export class Inbox {
   }
 }
 
-export const spotFor = (item) => [{ type: item.type, area: randomAreaFor(item.type), count: 1 }];
+/** Where a spot goes. `inView(area)` tells which parts of the face the viewers can see, so nobody's pimple lands out of the picture. */
+export function spotFor(item, inView = () => true) {
+  let area = randomAreaFor(item.type);
+  for (let i = 0; i < 6 && !item.tries && !inView(area); i++) area = randomAreaFor(item.type);
+  return [{ type: item.type, area, count: 1 }];
+}
