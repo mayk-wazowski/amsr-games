@@ -71,6 +71,7 @@ class SkinSheet {
       this.anchors.push(hit && hit.face ? new SurfaceAnchor(ctx.faceMesh, hit) : null);
       this.u.push(uvs.getX(i));
     }
+    this.round = round;
     if (!round) this.smoothOver(sx + 1, sy + 1, normal);
     this.geo = geo;
     this.mat = sheetMaterial({ map, opacity, round });
@@ -157,7 +158,11 @@ class SkinSheet {
       // peel from the left edge: lifted height grows with how far the peel has passed this column
       const lifted = Math.max(0, this.peel * 1.25 - this.u[i]);
       const h = 0.0004 * s + lifted * lifted * this.curl + this.lift * 0.0015 * s;
-      p.addScaledVector(n.lengthSq() ? n : this.normal, h);
+      // close to the skin it follows the skin; the part that is up moves as one piece and rolls back over itself
+      const free = Math.min(1, lifted * 4);
+      _n.copy(n.lengthSq() ? n : this.normal).lerp(this.normal, free).normalize();
+      p.addScaledVector(_n, h);
+      if (!this.round && lifted > 0) p.addScaledVector(this.t2, lifted * lifted * this.w * 0.42);
       pos.setXYZ(i, p.x, p.y, p.z);
     }
     pos.needsUpdate = true;
@@ -298,7 +303,7 @@ export class SwabsTool {
     const n = b.normal;
     if (b.strand) ctx.fx.fling(b.strand, n.clone().multiplyScalar(0.1 * ctx.scale));
     ctx.fx.burst(b.pos.clone().addScaledVector(n, b.r * 0.6), n, { count: 18, color: 0xf1e3b2, speed: 0.1 * ctx.scale, r: b.r * 0.15, spread: 0.85 });
-    ctx.fx.sparkle(b.pos, n, 14, b.r * 2.6);
+    ctx.fx.sparkle(b.pos, n, 5, b.r * 2.2);
     ctx.sfx.play(b.def.id === 'giantPimple' ? 'popGiant' : 'popJuicy', { volume: 1, rate: 0.96 + Math.random() * 0.08, gap: 30 });
     ctx.complete(b, b.quality);
     this.t = null;
@@ -361,6 +366,7 @@ export class StripTool {
     // everything under the strip comes off with it
     this.stuck = [];
     this.caught = null;
+    this.toLocal = null;
     this.targets = ctx.blemishes.filter((x) => !x.done && !x.field && (x === b || (x.def.tools.includes('strip') && x.pos.distanceTo(b.pos) < this.size * 0.95)));
     this.targets.forEach((x) => { x.state = 'working'; x.inspected = true; });
     this.set = 0;
@@ -472,7 +478,9 @@ export class StripTool {
       const up = h * it.unit;
       it.out = Math.max(0.05, Math.min(1, up / it.len));
       it.lay = Math.max(0, it.lay - 0.2);
+      const lifted = Math.max(0, sh.peel * 1.25 - c.u);
       it.p.copy(it.base).addScaledVector(it.n, Math.max(0, up - it.len));
+      it.p.addScaledVector(_w.copy(sh.t2).applyMatrix3(this.toLocal ||= new THREE.Matrix3().setFromMatrix4(ctx.faceMesh.matrixWorld).invert()), lifted * lifted * sh.w * 0.42);
     }
   }
 

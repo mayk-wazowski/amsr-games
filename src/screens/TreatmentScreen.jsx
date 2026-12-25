@@ -74,7 +74,7 @@ export function toggleFullscreen() {
 
 
 // case tools first, then the optional care tools
-const TOOL_KEYS = ['extractor', 'swabs', 'tweezers', 'vacuum', 'strip', 'brush', 'mask', 'patch', 'towel', 'tissue', 'cleanser', 'serum'];
+const TOOL_KEYS = ['extractor', 'swabs', 'tweezers', 'vacuum', 'strip', 'brush', 'mask', 'patch', 'towel', 'cleanser', 'serum', 'tissue'];
 const TOUCH = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
 const OPTIONAL_TOOLS = new Set(['towel', 'tissue', 'cleanser', 'serum']);
 
@@ -111,6 +111,8 @@ export default function TreatmentScreen() {
   }, []);
   const [elapsed, setElapsed] = useState(0);
   const [mistakes, setMistakes] = useState(0);
+  const [pores, setPores] = useState(null); // a packed nose being worked on: { out, total, longest }
+  const poresTimer = useRef();
   const [streak, setStreak] = useState(0); // cases cleared in a row without a mistake
   const [guide, setGuide] = useState(() => (guideWanted() ? 0 : -1)); // how-to step, -1 = off
   const [toolsOpen, setToolsOpen] = useState(false); // the tray and the view buttons are tucked behind the arrow
@@ -158,6 +160,7 @@ export default function TreatmentScreen() {
     setCounts({ done: 0, total: plannedTotal });
     setHoles(0);
     setMistakes(0);
+    setPores(null);
     setElapsed(0);
     cameraApi.setUserLock(false);
     treatmentStore.setState((s) => ({ stage: 'treat', activeTool: 'extractor', sessionKey: s.sessionKey + 1 }));
@@ -174,6 +177,7 @@ export default function TreatmentScreen() {
       treatmentStore.setState({ stage: 'intro', activeTool: null });
       cameraApi.setUserLock(false);
       clearTimeout(speechTimer.current);
+      clearTimeout(poresTimer.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [customer]);
@@ -282,6 +286,8 @@ export default function TreatmentScreen() {
       accuracy: score.accuracy,
       timeMs,
       bestStreak: s.bestStreak,
+      pores: s.pores || 0,
+      longest: s.longest || 0,
       rewards: rewardOf(customer),
       stagesDone: ['treat'],
     };
@@ -361,6 +367,16 @@ export default function TreatmentScreen() {
         }
         case 'toolSwitch':
           treatmentStore.setState({ activeTool: evt.tool });
+          break;
+        case 'pores':
+          // while the pores come out, the counter at the top counts them
+          stats.current.pores = Math.max(evt.out, stats.current.pores || 0);
+          stats.current.longest = Math.max(evt.longest, stats.current.longest || 0);
+          clearTimeout(poresTimer.current);
+          if (evt.out) {
+            setPores(evt);
+            poresTimer.current = setTimeout(() => setPores(null), evt.out >= evt.total ? 3500 : 6000);
+          } else setPores(null);
           break;
         case 'hint':
           if (evt.text) toast(evt.text, 'info', 2000);
@@ -620,13 +636,15 @@ export default function TreatmentScreen() {
         )}
         <div className="stepper">
           <div className="cases-pill panel">
-            <span className="cases-num">{left || holes}</span>
+            <span className={`cases-num ${pores ? 'wide' : ''}`}>{pores ? pores.out : left || holes}</span>
             <span className="col" style={{ gap: 4, minWidth: 90 }}>
-              <span className="tiny" style={{ fontWeight: 700 }}>
-                {left || !holes ? (left === 1 ? 'case left' : 'cases left') : holes === 1 ? 'hole to close' : 'holes to close'}
+              <span className="tiny" style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                {pores
+                  ? `of ${pores.total} pores · longest ${pores.longest.toFixed(1)} mm`
+                  : left || !holes ? (left === 1 ? 'case left' : 'cases left') : holes === 1 ? 'hole to close' : 'holes to close'}
               </span>
               <span className="progress" style={{ height: 5 }}>
-                <span style={{ width: `${frac * 100}%` }} />
+                <span style={{ width: `${(pores ? pores.out / pores.total : frac) * 100}%` }} />
               </span>
             </span>
             {streak >= 3 && (

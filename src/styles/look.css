@@ -86,6 +86,7 @@ h1, h2, h3, h4,
 /* ---------- treatment ---------- */
 .hud .panel { background: rgba(16, 45, 41, 0.94); }
 .cases-num { background: var(--peach); color: var(--ink); border-radius: 50%; }
+.cases-num.wide { border-radius: 999px; padding: 0 10px; font-variant-numeric: tabular-nums; }
 .tool-btn { border: 0; background: rgba(255, 255, 255, 0.07); font-weight: 800; }
 .tool-btn.active { background: var(--mint); color: var(--ink); }
 .tool-btn.active .tool-ico { color: var(--ink); }

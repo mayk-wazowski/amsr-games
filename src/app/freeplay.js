@@ -6,6 +6,7 @@ import { FREEPLAY_KINDS, FREEPLAY_MAX, randomCounts } from '../game/data/caseMix
 import { readJson, writeJson } from '../services/storage.js';
 
 const KEY = 'poreperfect.freeplay.v1';
+const NOSE_KEY = 'poreperfect.freeplay.nose.v1';
 const FACE_KEY = 'poreperfect.freeplay.face.v1';
 export const FREEPLAY_CUSTOMER = CUSTOMERS[0];
 
@@ -19,7 +20,13 @@ export function loadCounts() {
     if (n) clean[k.type] = n;
     sum += n;
   }
-  return sum ? clean : randomCounts(14);
+  if (!sum) return { ...randomCounts(12), packedNose: 1 };
+  // a setup from before the packed nose existed gets one, once
+  if (!readJson(NOSE_KEY)) {
+    writeJson(NOSE_KEY, true);
+    if (!clean.packedNose && sum < FREEPLAY_MAX) clean.packedNose = 1;
+  }
+  return clean;
 }
 export const saveCounts = (counts) => writeJson(KEY, counts);
 

@@ -230,6 +230,7 @@ export default function ResultsScreen() {
             </span>
             <span className="muted">points</span>
             {medal && <div className={`medal ${medal}`}>{medal[0].toUpperCase() + medal.slice(1)}</div>}
+            {result.pores > 0 && <span className="chip peach">{result.pores} pores cleared, longest {result.longest.toFixed(1)} mm</span>}
             {result.bestStreak >= 3 && <span className="chip mint">Best streak: {result.bestStreak} in a row</span>}
           </div>
           {tip && <p className="small results-tip">{tip}</p>}

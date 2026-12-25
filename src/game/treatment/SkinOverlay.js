@@ -238,7 +238,7 @@ if (uPPS.w > 0.5) {
       float fq = t == 5 ? 1.5 : 2.3;
       vec4 g = ppCellV(q * fq + seed * 11.0);
       float home = length(dv / r + g.xyz / fq); // how far from the hole this bit lies
-      float gd = length(g.xyz) * (1.0 + 0.55 * (ppNoise(q * fq * 3.3 + g.w * 40.0) - 0.5));
+      float gd = length(g.xyz) * (1.0 + 0.4 * (ppNoise(q * fq * 2.2 + g.w * 40.0) - 0.5));
       float where = ppSS(2.0, 0.9, home) * ppSS(0.45, 0.75, home);
       float big = 0.12 + 0.3 * pow(fract(g.w * 17.0 + seed), 2.0);
       float there = step(1.0 - 0.5 * residue * where, g.w);

@@ -122,13 +122,17 @@ This part is about Pore Perfect.
 1. Opening the game starts a **Freeplay** round with your last setup. Pause, then **Leave this round**, to choose what is on the face, the face (11 realistic ones) and the outfit. The other modes are on the admin's menu.
 2. In the other modes every visit is a **new random mix of cases** in random spots: 12 on the first customers, up to 16 on the hardest, with harder kinds (deep cysts, ingrown hairs, milia) as you go.
 3. Treat them **in any order, with any tool**. The tool tray shows how many cases each tool has left. Using the wrong tool just shows a hint, or turn on **Auto** in the tool tray and pressing a case picks the right tool for you. **Next case** (or **N**) takes you to another case with the right tool in hand.
-4. A pop leaves a **hole** with bits of gunk around it. Press the hole with the foam cleanser or the serum to clean it out and close it (Auto picks the cleanser). The clock stops at the last pop, and the holes don't change the score. In a Live round the oldest hole closes by itself when the face fills up. Deep bumps and giant pimples **bleed** a little, and so do some of the others, mostly after a slip: a bead in the hole, sometimes a thin run down the skin. The cleanser and the serum take it off. Settings and the pause menu have a **Blood** switch.
-5. The round ends when the face is clear and the holes are closed (or press **Finish** any time). Results: score, stars, medal, coins and XP, and a before/after slider you can save as an image card.
+4. A pop leaves a **hole** with bits of gunk around it. Press the hole with the foam cleanser or the serum to clean it out and close it (Auto picks the cleanser). The clock stops at the last pop, and the holes don't change the score. In a Live round the oldest hole closes by itself when the face fills up. Deep bumps and giant pimples **bleed** a little, and so do some of the others, mostly after a slip: a bead in the hole, sometimes a thin run down the skin. The tissue, the cleanser and the serum take it off. Settings and the pause menu have a **Blood** switch.
+5. What comes out **stays on the skin** beside its hole. The vacuum pulls it in (its glass fills up), a strip takes it along, and the **tissue** wipes it up with the blood. A strip or tissue then turns around to show everything it picked up.
+6. A **packed nose** is one case with hundreds of pores. Hold the loop and glide: they pop one after the other. The vacuum and the pore strip work on it too. The counter at the top shows the pores out and the longest one.
+7. The round ends when the face is clear and the holes are closed (or press **Finish** any time). Results: score, stars, medal, coins and XP, and a before/after slider you can save as an image card.
 
 | Tool | For | How |
 |---|---|---|
 | Extraction loop | whiteheads, deep bumps, milia | press, then pull along the arrow (deep bumps: keep the pressure in the green) |
 | Cotton swabs | juicy pimples | hold until it pops |
+| Extraction loop, vacuum or strip | a packed nose | glide the loop or the vacuum over it, or lay a strip across |
+| Tissue | loose strands and blood | hold and wipe |
 | Tweezers | ingrown hairs | grab and pull slowly along the arrow |
 | Pore vacuum | blackheads, clogged pores | hold and glide over them |
 | Pore strip | blackhead clusters on the nose | press and hold until it sets, then drag to peel slowly |

@@ -106,14 +106,18 @@ export class TissueTool {
 export function makeTissue() {
   const g = new THREE.Group();
   g.name = 'TissueTool';
-  const geo = new THREE.PlaneGeometry(0.022, 0.02, 20, 18);
+  const geo = new THREE.PlaneGeometry(0.021, 0.019, 24, 22);
   geo.rotateX(-Math.PI / 2);
   const p = geo.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i) / 0.011;
     const z = p.getZ(i) / 0.01;
     const r = Math.min(1.4, Math.hypot(x, z));
-    p.setY(i, 0.0008 + 0.0034 * Math.max(0, r - 0.45) ** 1.5 * (1 + 0.5 * Math.sin(Math.atan2(z, x) * 5 + 1)) + 0.0002 * Math.sin(x * 9 + z * 7));
+    // pulled in between the folds, so it is not a neat square
+    const fold = 1 - 0.1 * Math.max(0, r - 0.6) * (1 + Math.sin(Math.atan2(z, x) * 6));
+    p.setX(i, p.getX(i) * fold);
+    p.setZ(i, p.getZ(i) * fold);
+    p.setY(i, 0.0008 + 0.0034 * Math.max(0, r - 0.45) ** 1.5 * (1 + 0.5 * Math.sin(Math.atan2(z, x) * 5 + 1)) + 0.0005 * Math.sin(x * 6 + z * 4) * Math.sin(z * 7 - x * 2) + 0.0002 * Math.sin(x * 15 + z * 11));
   }
   geo.computeVertexNormals();
   const m = new THREE.MeshStandardMaterial({ map: tissueTexture(), roughness: 1, side: THREE.DoubleSide });

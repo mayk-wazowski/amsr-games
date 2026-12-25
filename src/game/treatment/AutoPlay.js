@@ -86,7 +86,10 @@ export class AutoPlay {
       yield* this.wait(0.5);
       const holes = ctl.holes().length;
       const spots = ctl.blemishes.some((b) => !b.done);
-      if (holes && (!spots || holes >= 9)) yield* this.care(spots ? 4 : holes);
+      if (holes && (!spots || holes >= 9)) {
+        yield* this.wipeUp();
+        yield* this.care(spots ? 4 : holes);
+      }
       const next = ctl.blemishes.some((b) => !b.done) && ctl.nextCase();
       if (!next) continue;
       const b = ctl.blemishes.find((x) => x.id === next.id);
@@ -101,6 +104,29 @@ export class AutoPlay {
         this.release();
         yield* this.wait(0.35);
       }
+    }
+  }
+
+  /** The tissue first, when a few strands or some blood lie around. */
+  * wipeUp() {
+    const { ctl } = this;
+    for (let round = 0; round < 3; round++) {
+      const loose = ctl.yard.items.filter((it) => it.state === 'lie' && it.owner);
+      const bleeding = ctl.blood.list.filter((x) => x.left > 0.5 && !x.fade);
+      if (loose.length + bleeding.length * 2 < 3) return;
+      const b = bleeding[0]?.b || loose[0].owner;
+      ctl.setTool('tissue');
+      ctl.emit({ type: 'toolSwitch', tool: 'tissue' });
+      ctl.focusOn(b);
+      yield* this.wait(1.1);
+      this.press(b);
+      const size = b.field ? 0.9 : 2.2;
+      yield* this.until(() => false, b.field ? 4 : 1.7, (t) => {
+        const s = this.spot(b);
+        this.moveTo(s.x + Math.sin(t * 5) * s.r * size, s.y + s.r * size * 0.6 * Math.sin(t * 1.9) + t * 8);
+      });
+      this.release();
+      yield* this.wait(2.6);
     }
   }
 

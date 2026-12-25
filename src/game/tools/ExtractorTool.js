@@ -263,7 +263,7 @@ export class ExtractorTool {
     if (b.strand) ctx.fx.fling(b.strand, vel);
     if (c === 'sebum') ctx.fx.burst(b.pos.clone().addScaledVector(n, b.r * 0.6), n, { count: big ? 16 : 10, color: 0xefe2b6, speed: 0.08 * ctx.scale, r: b.r * 0.16, spread: 0.7 });
     if (c === 'pearl') ctx.fx.burst(b.pos, n, { count: 4, color: 0xfffaf0, speed: 0.05 * ctx.scale, r: b.r * 0.12 });
-    ctx.fx.sparkle(b.pos, n, big ? 16 : 10, b.r * 2.5);
+    ctx.fx.sparkle(b.pos, n, 5, b.r * 2.2);
     const cue = c === 'hair' ? this.cue?.pluck || 'hairPull' : c === 'pearl' ? 'pearl' : big ? 'popBig' : b.def.id === 'giantPimple' ? 'popGiant' : b.def.id === 'juicyPimple' ? 'popJuicy' : 'pop';
     ctx.sfx.play(cue, { volume: 1, rate: 0.96 + Math.random() * 0.08, gap: 30 });
     this.stopLoop();

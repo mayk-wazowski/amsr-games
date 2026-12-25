@@ -333,6 +333,7 @@ export class TreatmentController {
 
   holeClosed(b, kind) {
     b.residue = 0;
+    this.yard.fade(this.yard.items.filter((it) => it.owner === b));
     this.fx.sparkle(b.pos, b.normal, 8, Math.max(b.r * 2, 0.004 * this.scale), kind === 'sheen' ? 0xffe9b8 : 0xffffff);
     sfx.play('holeClosed', { volume: 0.55, rate: 0.95 + Math.random() * 0.15, gap: 60 });
     for (const bl of this.blobs) if (bl.kind === kind && bl.pos.distanceTo(b.pos) < bl.r + b.r) bl.out = kind === 'sheen' ? 0.5 : 1.6;
@@ -1519,6 +1520,10 @@ export class TreatmentController {
     b.flash = 1.2;
     cameraApi?.focus?.(b.pos.clone(), b.normal.clone(), 0.24 * this.scale);
     return { id: b.id, tool: b.field && b.def.tools.includes(this.tool) ? this.tool : b.def.tools[0] };
+  }
+
+  focusOn(b) {
+    cameraApi?.focus?.(b.pos.clone(), b.normal.clone(), 0.24 * this.scale);
   }
 
   /** The nearest open hole: the camera goes there with the cleanser (or the serum, when that is in hand). */

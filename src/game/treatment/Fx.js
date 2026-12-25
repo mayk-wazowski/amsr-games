@@ -380,7 +380,7 @@ export class FxSystem {
       _v.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(radius * 2);
       const p = _s.copy(pos).add(_v).addScaledVector(normal, radius * 0.3);
       this.sparkles.spawn(p, _v.copy(normal).multiplyScalar(0.01 + Math.random() * 0.02), {
-        life: 0.5 + Math.random() * 0.7, size: 0.0035 + Math.random() * 0.004, alpha: 0.95, color, drag: 2,
+        life: 0.5 + Math.random() * 0.7, size: (0.0035 + Math.random() * 0.004) * Math.min(1, 0.25 + radius * 45), // small spots get small sparkles, or they hide the pop alpha: 0.95, color, drag: 2,
       });
     }
   }

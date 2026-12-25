@@ -132,7 +132,7 @@ export class VacuumTool {
     const loose = ctx.yard.near(p, R * 1.25, ['lie']);
     const full = field ? field.near(p, R) : [];
     if (field) { field.b.state = 'working'; field.b.inspected = true; }
-    if (!loose.length && !full.length) return field && field.b.pos.distanceTo(p) < field.b.r ? 0.3 : 0;
+    if (!loose.length && !full.length) return field ? 0.3 : 0;
     this.pace = (this.pace || 0) + dt * (18 + 0.9 * (loose.length + full.length));
     for (let i = 0; i < 6 && this.pace >= 1; i++) {
       this.pace -= 1;
