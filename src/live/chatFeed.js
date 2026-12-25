@@ -36,6 +36,7 @@ const SIGNS = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 /** Text without tags. "don&#39;t" reads "don't". What comes out is only ever shown as text, never as HTML. */
 const plain = (html) =>
   String(html || '')
+    .slice(0, 8000) // nobody reads more, and it would hold up the stream
     .replace(/<[^>]*>/g, ' ')
     .replace(/&(?:#(\d{1,6})|#x([\da-f]{1,5})|(\w+));/gi, (_, dec, hex, name) => {
       const code = dec ? Number(dec) : hex ? parseInt(hex, 16) : 0;

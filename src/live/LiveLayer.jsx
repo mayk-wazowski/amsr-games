@@ -302,6 +302,7 @@ export default function LiveLayer({ running, tucked }) {
   useEffect(() => {
     if (!running) return undefined;
     let empty = 0;
+    let still = 0; // how long nothing new could land
     // the packed nose is the best part of the picture: a while after it was cleaned, it fills up again
     let clean = 0;
     nose.current = () => {
@@ -322,7 +323,8 @@ export default function LiveLayer({ running, tucked }) {
       if (q.settle(c.blemishes)) refresh();
       if (show.current) return; // nothing new lands during a face wash or a party
       const open = c.blemishes.filter((b) => !b.done);
-      if (q.specialWaits() && performance.now() > nextShow.current && (open.length > 5 || q.items.every((i) => i.type === 'wash' || i.type === 'party'))) {
+      still += STEP;
+      if (q.specialWaits() && performance.now() > nextShow.current && (open.length > 5 || still > 5000 || q.items.every((i) => i.type === 'wash' || i.type === 'party'))) {
         const item = q.takeSpecial();
         const landed = (type) => {
           q.landed({ type, by: item.by, kind: item.kind, free: false, test: item.test, show: item.show }, c.blemishes[c.blemishes.length - 1]);
@@ -350,6 +352,7 @@ export default function LiveLayer({ running, tucked }) {
       const item = q.next(open.filter((b) => b.typeId === 'giantPimple').length);
       if (!item) return;
       if (layer.addLiveSpot(spotFor(item, (area) => areaInView(c, area)), item.by)) {
+        still = 0;
         q.landed(item, c.blemishes[c.blemishes.length - 1]);
         land(c, item.type);
       }
