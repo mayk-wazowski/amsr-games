@@ -126,8 +126,12 @@ export function dollarsOf(m) {
 
 const QUIET = 120000; // after this long without a word the link is checked
 
+/** One link to the app's chat messages. */
+export const chatLink = (session) => new WebSocket(`wss://io.socialstream.ninja/join/${session}/4`);
+
 /**
- * Stays connected until the returned function is called. Its newStream() starts the like totals over.
+ * Stays connected until the returned function is called. Its newStream() starts the like totals over, and its
+ * catchUp(messages) takes in what someone else heard before this link worked (ear.js); what both heard counts once.
  * onState: 'connecting' | 'on' | 'retry'
  */
 export function listenToChat(session, onEvent, onState) {
@@ -142,6 +146,7 @@ export function listenToChat(session, onEvent, onState) {
 
   const totals = new Map(); // the most likes seen on each YouTube live
   const shown = new Map(); // the likes each one has now
+  let early = []; // the first messages of this link as they came, to know them again in catchUp()
 
   const take = (raw) => {
     let evt = null;
@@ -177,7 +182,7 @@ export function listenToChat(session, onEvent, onState) {
     }
     onEvent(evt);
   };
-  const connect = () => new WebSocket(`wss://io.socialstream.ninja/join/${session}/4`);
+  const connect = () => chatLink(session);
   const drop = (link) => {
     if (!link) return;
     link.onopen = link.onmessage = link.onclose = null;
@@ -189,6 +194,7 @@ export function listenToChat(session, onEvent, onState) {
     link.onmessage = (e) => {
       heard = Date.now();
       patience = QUIET;
+      if (early?.length < 500) early.push(e.data);
       take(e.data);
     };
     link.onclose = again;
@@ -254,6 +260,15 @@ export function listenToChat(session, onEvent, onState) {
     clearTimeout(timer);
     drop(spare);
     drop(ws);
+  };
+  stop.catchUp = (messages) => {
+    const known = new Set(early);
+    early = null;
+    for (const m of messages) {
+      if (typeof m !== 'string' || known.has(m)) continue;
+      if (totals.size && m.includes('"likes_update"')) continue; // an older total than the one we have
+      take(m);
+    }
   };
   stop.newStream = () => {
     totals.clear();

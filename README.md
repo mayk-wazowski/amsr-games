@@ -17,7 +17,7 @@ Double-click `Start Live.command`. It opens two windows:
 
 For a stream that is only for phones, double-click `Start Live Tall.command` instead: it opens `/stream/tall`, the game filling a 9:16 picture with a strip for comments under it. Use one of the two at a time. YouTube can also cut a tall picture out of the wide page by itself, if you turn that on before you go live.
 
-The stream page looks after itself. When the game stops or loses its picture, viewers see “Back in a moment” and it starts again; the waiting line, the unpopped spots on the face and the names are kept. A gift sent in the few seconds the game is restarting can be missed. Start Live also starts its own server again if that stops, and keeps the last version that worked if an update can't be prepared.
+The stream page looks after itself. When the game stops or loses its picture, viewers see “Back in a moment” and it starts again; the waiting line, the unpopped spots on the face and the names are kept. Gifts sent while the game starts again are kept by the page around it (`src/live/ear.js`); only when the whole page is opened again can one be missed, in the second before it listens. Start Live also starts its own server again if that stops, and keeps the last version that worked if an update can't be prepared.
 
 `/stream` shows the Live round in phone shape in the middle, live comments and likes on the left, and what to do on the right. The plain space above “Pop with us!” is for a camera, added in OBS: with the page filling a 1920 x 1080 canvas, position 1294, 124 and size 596 x 335. The first start after an update takes a few minutes, because it prepares the changed game first.
 

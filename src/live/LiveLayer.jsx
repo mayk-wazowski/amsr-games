@@ -449,6 +449,11 @@ export default function LiveLayer({ running, tucked }) {
         queue.current.clearFree();
         refresh();
       }),
+      // what the page around the game heard in the chat while the game was starting (ear.js)
+      offer('heard', ({ messages }) => {
+        if (Array.isArray(messages)) feed.current?.catchUp(messages);
+        return '';
+      }),
       offer('link', ({ session: id }) => link(cleanSession(id))),
     ];
     return () => undo.forEach((fn) => fn());
@@ -532,6 +537,9 @@ export default function LiveLayer({ running, tucked }) {
       box.replaceChildren();
     };
   }, []);
+
+  // the last thing when the game stops: a new one may start before the line is saved by itself (keep this under endShow)
+  useEffect(() => () => queue.current.save(), []);
 
   const [turn, setTurn] = useState(0);
   useEffect(() => {

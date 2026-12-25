@@ -112,6 +112,7 @@ export function missedTimes(stage, since = 0, now = Date.now()) {
   const s = stage?.status;
   if (!s?.linked) return [];
   const out = (s.gaps || []).filter((g) => g?.from && !(g.to && g.to - g.from < 2000)).map((g) => ({ at: g.to || now, open: !g.to, text: g.to ? `The chat link was down from ${clock(g.from)} to ${clock(g.to)}.` : `The chat link is down since ${clock(g.from)}.` }));
-  if (s.at && s.restarts) out.push({ at: s.at, open: false, text: `The game started again at ${clock(s.at)}.` });
+  // a restart in which the stream page itself listened to the chat missed nothing (ear.js)
+  if (s.at && s.restarts && !s.complete) out.push({ at: s.at, open: false, text: `The game started again at ${clock(s.at)}.` });
   return out.filter((x) => x.open || x.at > since).sort((a, b) => b.at - a.at).slice(0, 3);
 }
