@@ -7,6 +7,7 @@ import { treatmentStore, useTreatment, layerRef } from '../app/treatmentStore.js
 import { TOOLS, BLEMISH_TYPES, sfx, progress, SoundSettingsPanel } from '../app/modules.js';
 import { useSettings, updateSettings } from '../app/settings.js';
 import { cameraApi } from '../game/scene/cameraApi.js';
+import { uvLamp } from '../game/treatment/store.js';
 import { snapshot } from '../game/scene/snapshot.js';
 import { reactions } from '../game/character/reactions.js';
 import { AREA_LABELS } from '../game/character/faceAreas.js';
@@ -100,6 +101,9 @@ export default function TreatmentScreen() {
   const master = useSettings((s) => s.master);
 
   const [hidden, setHidden] = useState(false);
+  const [uv, setUv] = useState(false);
+  useEffect(() => { uvLamp.on = uv; return () => { uvLamp.on = false; }; }, [uv]);
+  const toggleUv = () => { setUv((v) => !v); };
   const [pausedHere, setPausedHere] = useState(false);
   // on a stream viewers see everything: a pause is a calm card there, and the settings are on the streamer's page
   const paused = pausedHere && !ON_STAGE;
@@ -495,6 +499,7 @@ export default function TreatmentScreen() {
     if (stopped) return;
     if (k === 'n') nextCase();
     else if (k === 'h') setHidden((h) => !h);
+    else if (k === 'u') toggleUv();
     else if (k === 'f') toggleFullscreen();
     else if (k === 'r') cameraApi.reset();
     else if (/^[0-9]$/.test(k)) {
@@ -730,6 +735,9 @@ export default function TreatmentScreen() {
             >
               <Icon name={camLocked ? 'lock' : 'hand'} size={18} />
             </button>
+            <button className={`btn btn-icon ${uv ? 'active' : ''}`} onClick={toggleUv} title="UV light: clogged pores glow (U)" aria-label="UV light" aria-pressed={uv}>
+              <Icon name="bulb" size={18} />
+            </button>
             <button className="btn btn-icon" onClick={() => setHidden(true)} title="Hide interface (H)" aria-label="Hide interface">
               <Icon name="eyeOff" size={18} />
             </button>
@@ -885,7 +893,7 @@ export default function TreatmentScreen() {
                     <div><b>Move the view:</b> Space + drag, or middle-drag</div>
                     <div><b>Look closer:</b> double-click a spot. R resets the view.</div>
                     <div><b>Tools:</b> press on a case. Number keys pick a tool.</div>
-                    <div><b>Shortcuts:</b> N next case, H hide the buttons, F fullscreen</div>
+                    <div><b>Shortcuts:</b> N next case, H hide the buttons, U UV light, F fullscreen</div>
                 </>
               )}
             </div>

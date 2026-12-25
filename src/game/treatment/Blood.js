@@ -6,6 +6,7 @@
 // run is glued to the skin with anchors, so it also follows the face when it smiles or flinches.
 
 import * as THREE from 'three';
+import { underLamp } from './UVLight.js';
 import { castOnto, SurfaceAnchor } from './Surface.js';
 import { settingsStore } from '../../app/settings.js';
 
@@ -41,10 +42,10 @@ export function bleedAmount(b, rnd = Math.random) {
 let _mat = null;
 let _bead = null;
 export function bloodMaterial() {
-  return new THREE.MeshPhysicalMaterial({
+  return underLamp(new THREE.MeshPhysicalMaterial({
     vertexColors: true, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.15,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-  });
+  }), 'vec3(0.012, 0.0, 0.01)');
 }
 /** A flat round drop: thin and redder at the edge, dark in the middle where it is deep. */
 export function beadGeometry() {

@@ -139,7 +139,8 @@ This part is about Pore Perfect.
 5. What comes out **stays on the skin** beside its hole. The vacuum pulls it in (its glass fills up), a strip takes it along, and the **tissue** wipes it up with the blood. A strip or tissue then turns around to show everything it picked up.
 6. A **giant pimple** squeezes out a long rope of paste that coils up into a pile.
 7. A **packed nose** is one case with hundreds of pores. Hold the loop and glide: they pop one after the other. The vacuum and the pore strip work on it too. The counter at the top shows the pores out and the longest one.
-8. The round ends when the face is clear and the holes are closed (or press **Finish** any time). Results: score, stars, medal, coins and XP, and a before/after slider you can save as an image card.
+8. The **UV light** (bulb button or U) makes clogged pores glow. Every tool still works under it.
+9. The round ends when the face is clear and the holes are closed (or press **Finish** any time). Results: score, stars, medal, coins and XP, and a before/after slider you can save as an image card.
 
 | Tool | For | How |
 |---|---|---|

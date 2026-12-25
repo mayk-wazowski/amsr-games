@@ -55,6 +55,8 @@ const s = useTreatmentState(); // { stage, tool, done, total, progress, hover, h
 - **Extraction loop (treat):** snaps onto the bump under the pointer. Whiteheads, milia, ingrown hairs (and blackheads): press, then drag along the arrow; sideways wobble or a yank slips. Deep bumps: hold to build pressure, release to ease, keep the needle in the green arc.
 - **Pore vacuum (treat):** hold and glide over blackheads and clogged pores; plugs lift out and shoot up the nozzle. On bare skin the LED turns amber; parking there is a small mistake.
 - **Cleansing brush (treat):** spinning head, needs movement; oily, flaky, makeup and grime patches clear in blotches with a foam trail. Scrubbing a raised bump makes them wince.
+- **UV lamp** (`UVLight.js`, switch `uvLamp` in `store.js`, key U): a violet circle that follows the pointer. `underLamp(material, glow)` lets a material react to it. The lamp is always part of the shaders, so turning it on builds nothing new.
+- **Giant pimple** (`Paste.js`): a rope of paste that coils up below the hole while it is squeezed.
 - **Packed nose** (`packedNose`, `PoreField.js`): hundreds of pores as one case. The loop pops them while it glides, the vacuum pulls them into its glass, a strip takes all that is under it. `controller.refillNose()` fills it up again.
 - **Tissue:** wipes up loose strands and blood, then turns around to show them (`Haul.js`). It does not close holes.
 - **Foam cleanser (clean):** rub foam over the glowing zones; when all are lathered the foam rinses away with the residue.

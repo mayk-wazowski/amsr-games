@@ -222,17 +222,23 @@ export class AutoPlay {
       q.project(ctl.camera);
       return { x: r.left + ((q.x + 1) / 2) * r.width, y: r.top + ((1 - q.y) / 2) * r.height, see };
     };
+    // a pore the tool went over without getting it is left for the next tool, or the hand would wait there for good
+    let missed = new Set();
+    const before = field.out;
     const tour = function* tour(speed, seconds, list) {
       let goal = null;
+      let from = null;
       let t = 0;
+      missed = new Set();
       while (t < seconds && !b.done) {
         t += this.dt;
         if (!goal) {
           let best = 1e9;
           for (const x of list()) {
+            if (missed.has(x)) continue;
             const s = px(x);
             const d = Math.hypot(s.x - this.x, (s.y - this.y) * 1.5);
-            if (s.see && d < best) { best = d; goal = s; }
+            if (s.see && d < best) { best = d; goal = s; from = x; }
           }
           if (!goal) return;
         }
@@ -240,13 +246,25 @@ export class AutoPlay {
         const dy = goal.y - this.y;
         const d = Math.hypot(dx, dy);
         const go = speed * this.dt;
-        if (d <= go) { this.moveTo(goal.x, goal.y); goal = null; } else this.moveTo(this.x + (dx / d) * go, this.y + (dy / d) * go);
+        if (d <= go) { this.moveTo(goal.x, goal.y); missed.add(from); goal = null; } else this.moveTo(this.x + (dx / d) * go, this.y + (dy / d) * go);
         yield;
       }
     };
     const full = () => field.pores.filter((x) => !x.done);
     const loose = () => ctl.yard.items.filter((it) => it.state === 'lie');
+    // where most of the full pores are: the view turns there, and the strip goes on there
+    const place = () => {
+      const list = full();
+      const pos = b.pos.clone().set(0, 0, 0);
+      const normal = pos.clone();
+      for (const x of list) { pos.add(x.p); normal.add(x.n); }
+      const near = list.length && list.reduce((a, x) => (x.p.distanceTo(pos) < a.p.distanceTo(pos) ? x : a), (pos.multiplyScalar(1 / list.length), list[0]));
+      if (!near) return b;
+      normal.addScaledVector(near.n, list.length * 0.5).transformDirection(ctl.faceMesh.matrixWorld);
+      return { pos: near.p.clone().applyMatrix4(ctl.faceMesh.matrixWorld), normal, r: b.r, get done() { return b.done; } };
+    };
     use('extractor');
+    if (field.out > field.total * 0.3) { ctl.focusOn(place()); yield* this.wait(1); }
     yield* this.wait(0.3);
     this.press(b);
     yield* tour.call(this, 75, 15, full);
@@ -261,9 +279,13 @@ export class AutoPlay {
     yield* this.wait(1.2);
     use('strip');
     yield* this.wait(0.4);
-    yield* this.strip(b, true);
+    const rest = place();
+    ctl.focusOn(rest);
+    yield* this.wait(0.9);
+    yield* this.strip(rest, true);
     this.release();
     yield* this.wait(3);
+    if (!b.done && field.out - before < 3) field.ending = true; // nothing left that it can reach: the last ones come out by themselves
   }
 
   * mask(b) {

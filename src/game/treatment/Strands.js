@@ -6,6 +6,7 @@
 //   StrandYard the loose strands on the face: rising, lying, being sucked in or wiped away
 
 import * as THREE from 'three';
+import { underLamp } from './UVLight.js';
 import { SurfaceAnchor } from './Surface.js';
 
 const _p = new THREE.Vector3();
@@ -104,6 +105,7 @@ export function strandMaterial() {
       .replace('#include <color_fragment>', `#include <color_fragment>\n${FRAG}`);
   };
   m.customProgramCacheKey = () => 'pp-strand-v3';
+  underLamp(m, 'vec3(1.5, 0.4, 0.03) * (0.4 + ppL)');
   _material = m; // shared by every set, so its shader is only built once
   return m;
 }

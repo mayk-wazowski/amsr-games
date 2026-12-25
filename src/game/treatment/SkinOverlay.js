@@ -9,6 +9,7 @@
 // normal with screen-space derivatives, like three's bump map.
 
 import * as THREE from 'three';
+import { UV_GLSL, UV_UNIFORMS } from './UVLight.js';
 
 export const MAX_BLEMISHES = 24;
 export const MAX_BLOBS = 32;
@@ -22,6 +23,7 @@ export const TYPE_CODE = {
 export const BLOB_KIND = { foam: 1, sheen: 2, scrub: 3, mask: 4 };
 
 const GLSL_COMMON = /* glsl */ `
+${UV_GLSL}
 #define PP_MAX ${MAX_BLEMISHES}
 #define PP_MAX_BLOBS ${MAX_BLOBS}
 varying vec3 vPPRest;
@@ -93,6 +95,8 @@ if (uPPS.w > 0.5) {
   }
   vec3 ppCol = diffuseColor.rgb;
   float ppScale = uPPS.x;
+  float ppK = uPPV > 0.001 ? ppLamp(-vViewPosition) : 0.0; // the UV lamp
+  vec3 ppGlow = vec3(0.0);
   int ppCount = int(uPPS.y + 0.5);
   int ppBlobs = int(uPPS.z + 0.5);
   float ppT = uPPG.w;
@@ -111,6 +115,11 @@ if (uPPS.w > 0.5) {
     // inflamed halo, slightly mottled like real skin
     float halo = red * exp(-d * d * 0.42) * (0.75 + 0.5 * ppNoise(q * 1.7 + seed * 13.0));
     ppCol = mix(ppCol, ppCol * vec3(1.06, 0.56, 0.52) + vec3(0.035, 0.0, 0.0), clamp(halo, 0.0, 1.0) * 0.9);
+    if (ppK > 0.0) {
+      vec3 g = t == 2 || t == 4 ? vec3(0.85, 0.12, 0.16) : (t == 8 ? vec3(0.45, 0.6, 0.95) : (t == 9 ? vec3(0.2, 0.75, 0.6) : vec3(1.0, 0.24, 0.015)));
+      float wide = t >= 7 ? 1.1 : 0.55;
+      ppGlow += g * exp(-d * d * wide) * (amt * (t == 12 ? 0.2 : 0.5) + residue * 0.3) * (0.7 + 0.6 * ppNoise(q * 3.0 + seed));
+    }
     if (t <= 4) {
       // raised bumps: the 3D dome sits on this soft swelling so its edge melts into the skin
       float k = t == 2 ? 0.55 : 1.25;
@@ -290,6 +299,16 @@ if (uPPS.w > 0.5) {
   ppRough -= 0.32 * uPPG.x;
   ppCol *= 1.0 + 0.06 * uPPG.z;
   ppRough -= 0.12 * uPPG.z;
+  ppRough += 0.25 * ppK;
+  if (ppK > 0.0) {
+    // skin goes deep violet; here and there a pore that is only just filling up shows as a small orange dot
+    float lum = dot(ppCol, vec3(0.3, 0.6, 0.1));
+    vec2 c = ppCell(vPPRest * ppScale / 0.0034);
+    float dots = ppSS(0.24, 0.05, c.x) * step(0.72, c.y);
+    vec3 self = vec3(0.012, 0.002, 0.055) * (0.25 + 1.5 * lum) + ppGlow + vec3(1.0, 0.2, 0.01) * dots * 0.6;
+    ppCol = mix(ppCol, vec3(0.026, 0.008, 0.1) * (0.2 + lum), ppK * 0.97);
+    totalEmissiveRadiance += self * ppK;
+  }
   diffuseColor.rgb = ppCol;
 }
 `;
@@ -376,7 +395,7 @@ export class SkinOverlay {
     const uniforms = this.uniforms;
     target.onBeforeCompile = function onBeforeCompile(shader, renderer) {
       if (typeof prev === 'function') prev.call(this, shader, renderer);
-      Object.assign(shader.uniforms, uniforms);
+      Object.assign(shader.uniforms, uniforms, UV_UNIFORMS);
       shader.vertexShader = `varying vec3 vPPRest;\n${shader.vertexShader}`.replace(
         /void\s+main\s*\(\s*\)\s*\{/,
         (m) => `${m}\n  vPPRest = position;`,
@@ -393,7 +412,7 @@ export class SkinOverlay {
     };
     target.customProgramCacheKey = function key() {
       const base = typeof prevKey === 'function' ? prevKey.call(this) : '';
-      return `${base}|pp-overlay-v3`;
+      return `${base}|pp-overlay-v4`;
     };
     target.userData.__ppOverlay = this;
     target.needsUpdate = true;

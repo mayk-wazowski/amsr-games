@@ -5,6 +5,7 @@
 // only its shape is worked out while it grows, and a finished pile costs nothing.
 
 import * as THREE from 'three';
+import { underLamp } from './UVLight.js';
 
 const RINGS = 150;
 const AROUND = 11;
@@ -22,7 +23,7 @@ const _m = new THREE.Matrix4();
 
 export function pasteMaterial() {
   const m = new THREE.MeshPhysicalMaterial({ color: '#d8b775', roughness: 0.38, clearcoat: 0.4, clearcoatRoughness: 0.35, envMapIntensity: 0.35, vertexColors: true });
-  return m;
+  return underLamp(m, 'vec3(1.5, 0.42, 0.03) * (0.12 + ppL)');
 }
 let _mat = null;
 

@@ -16,6 +16,7 @@ import { BloodSystem } from './Blood.js';
 import { StrandYard } from './Strands.js';
 import { PoreField } from './PoreField.js';
 import { Paste } from './Paste.js';
+import { UVLight } from './UVLight.js';
 import { scoreTreatment } from './Scoring.js';
 import { sfx, haptic } from './sfx.js';
 import { treatmentStore } from './store.js';
@@ -99,6 +100,7 @@ export class TreatmentController {
     this.blemishes = [];
     this.blobs = [];
     this.zones = [];
+    this.uv = new UVLight(this);
     this.hauls = []; // strips and tissues that show what they pulled out
     this.loose = []; // peeled strips and patches on their way off the face
     this.scale = 1;
@@ -1262,6 +1264,7 @@ export class TreatmentController {
     this.skin.matrix.copy(this.faceMesh.matrixWorld);
     this.skin.matrixWorldNeedsUpdate = true;
     this.blood.update(dt);
+    this.uv.update(dt);
     this.writeOverlay();
     this.updateGhost(dt, usable);
     this.updateCues(dt);
@@ -1545,6 +1548,7 @@ export class TreatmentController {
   }
 
   dispose() {
+    this.uv.dispose();
     this.setAuto(false);
     this.endStroke();
     this.setCursor(false);

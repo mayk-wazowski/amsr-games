@@ -3,6 +3,7 @@
 // SkinOverlay from the same state.
 
 import * as THREE from 'three';
+import { underLamp } from './UVLight.js';
 import { SurfaceAnchor } from './Surface.js';
 import { TYPE_CODE } from './SkinOverlay.js';
 
@@ -82,6 +83,7 @@ export function domeMaterial() {
         totalEmissiveRadiance += uHead * 0.03 * hy + uRed * 0.035 * uRedAmt * (1.0 - vDomeY);`);
   };
   mat.customProgramCacheKey = () => 'pp-dome-v4';
+  underLamp(mat, 'mix(vec3(0.012, 0.002, 0.055) * (0.25 + 1.5 * ppL) + vec3(0.4, 0.05, 0.03) * uRedAmt * vDomeY, vec3(1.3, 0.42, 0.04), hy)');
   mat.userData.u = u;
   return mat;
 }

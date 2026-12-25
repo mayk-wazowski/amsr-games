@@ -31,3 +31,6 @@ function sameish(a, b) {
 export function useTreatmentState() {
   return useSyncExternalStore(treatmentStore.subscribe, treatmentStore.get, treatmentStore.get);
 }
+
+/** The UV lamp's switch: the treatment screen sets it, UVLight.js reads it every frame. */
+export const uvLamp = { on: false };
