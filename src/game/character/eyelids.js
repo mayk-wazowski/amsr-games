@@ -5,10 +5,12 @@
 
 import * as THREE from 'three';
 import { weld } from './smoothHead.js';
+import { sampleSkinColor } from '../treatment/Blemishes.js';
 
 const COLS = 48; // steps across the eye
 const ROWS = 180; // half degrees, from 45 below to 45 above
 const LIFT = 0.12; // how much of the way the lower lid comes up
+const LID = [10, 40]; // degrees along the skin from the lid's edge: up to the first it lies on the ball, past the second it stays where it was
 const deg = Math.PI / 180;
 const step = THREE.MathUtils.smoothstep;
 
@@ -105,6 +107,37 @@ function measure(P, index, skip, { c, r }) {
   return { low: (x) => read(low, x), high: (x) => read(high, x) };
 }
 
+/** The color of the skin just above the lid's edge, smoothed along the lid: closing stretches the picture there, so it can't be used as it is. */
+function lidColors(face, P, skip, e) {
+  const { uv } = face.geometry.attributes;
+  const plain = { material: { map: face.material.map } };
+  const bins = Array.from({ length: 9 }, () => [0, 0, 0, 0]);
+  const uvAt = new THREE.Vector2();
+  const c = new THREE.Color();
+  for (let i = 0; i < uv.count; i++) {
+    if (skip[i]) continue;
+    const x = P[i * 3] - e.c.x;
+    const y = P[i * 3 + 1] - e.c.y;
+    const z = P[i * 3 + 2] - e.c.z;
+    if (z < 0 || Math.abs(x) > e.r * 0.95 || Math.hypot(x, y, z) > e.r * 2) continue;
+    const up = Math.atan2(y, z) / deg - e.high(x);
+    if (up < 5 || up > 20) continue;
+    plain.material.color = '#ffffff';
+    sampleSkinColor(plain, { uv: uvAt.set(uv.getX(i), uv.getY(i)) }, c);
+    const b = bins[Math.round((x / e.r / 0.95 * 0.5 + 0.5) * 8)];
+    b[0] += c.r; b[1] += c.g; b[2] += c.b; b[3] += 1;
+  }
+  const all = bins.reduce((a, b) => a.map((v, k) => v + b[k]), [0, 0, 0, 0]);
+  if (!all[3]) return null;
+  let l = bins.map((b) => [0, 1, 2].map((k) => (b[k] + all[k] / all[3] * 6) / (b[3] + 6) * 1.2));
+  for (let n = 0; n < 2; n++) l = l.map((v, x) => v.map((q, k) => (l[Math.max(0, x - 1)][k] + 2 * q + l[Math.min(8, x + 1)][k]) / 4));
+  return (x) => {
+    const f = THREE.MathUtils.clamp((x / e.r / 0.95 * 0.5 + 0.5) * 8, 0, 7.999);
+    const i = Math.floor(f);
+    return l[i].map((v, k) => v + (l[i + 1][k] - v) * (f - i));
+  };
+}
+
 /** Smooth directions of the skin around the points in `near`, with the net bent to `P`. Points doubled along a seam count as one. */
 function facing(P, index, same, near) {
   const sum = new Map();
@@ -122,6 +155,58 @@ function facing(P, index, same, near) {
   }
   sum.forEach((v) => v.normalize());
   return sum;
+}
+
+/**
+ * How far along the skin each point above the eye is from the upper lid's edge, in degrees around the ball. Unlike the
+ * plain angle this keeps growing through the fold of the lid, so it tells which skin comes down when the eye closes.
+ */
+function alongSkin(P, index, same, skip, e) {
+  const next = new Map(); // each welded point's neighbours
+  const inReach = (i) => {
+    const x = P[i * 3] - e.c.x;
+    const y = P[i * 3 + 1] - e.c.y;
+    const z = P[i * 3 + 2] - e.c.z;
+    return z > 0 && Math.abs(x) < e.r * 1.3 && Math.hypot(x, y, z) < e.r * 2.6;
+  };
+  const link = (a, b) => { (next.get(a) || next.set(a, new Set()).get(a)).add(b); };
+  for (let t = 0; t < index.length; t += 3) {
+    if (skip[index[t]]) continue;
+    const k = [same[index[t]], same[index[t + 1]], same[index[t + 2]]];
+    if (!k.every(inReach)) continue;
+    for (const [a, b] of [[k[0], k[1]], [k[1], k[2]], [k[2], k[0]]]) { link(a, b); link(b, a); }
+  }
+  const far = (a, b) => Math.hypot(P[a * 3] - P[b * 3], P[a * 3 + 1] - P[b * 3 + 1], P[a * 3 + 2] - P[b * 3 + 2]);
+  const dist = new Map();
+  const rim = new Set();
+  let front = [];
+  for (const i of next.keys()) {
+    const x = P[i * 3] - e.c.x;
+    const y = P[i * 3 + 1] - e.c.y;
+    const z = P[i * 3 + 2] - e.c.z;
+    const at = Math.atan2(y, z) / deg;
+    const hi = e.high(x);
+    if (at > e.low(x) + (hi - e.low(x)) * 0.5 && at < hi + 1 && Math.hypot(x, y, z) > e.r * 1.01) { dist.set(i, (at - hi) * deg * e.r); rim.add(i); front.push(i); }
+  }
+  while (front.length) {
+    const more = new Set();
+    for (const i of front) for (const j of next.get(i)) {
+      const d = Math.max(0, dist.get(i)) + far(i, j);
+      if (!rim.has(j) && d < (dist.get(j) ?? 1) - 1e-6 && P[j * 3 + 1] - e.c.y > -e.r * 0.6) { dist.set(j, d); more.add(j); }
+    }
+    front = [...more];
+  }
+  for (let n = 0; n < 3; n++) {
+    const was = new Map(dist);
+    for (const [i, d] of was) {
+      if (rim.has(i)) continue;
+      let sum = 0;
+      let count = 0;
+      for (const j of next.get(i)) if (was.has(j)) { sum += was.get(j); count += 1; }
+      if (count) dist.set(i, (d + sum / count) / 2);
+    }
+  }
+  return (i) => (dist.get(same[i]) ?? 9) / e.r / deg;
 }
 
 const flat = (a) => {
@@ -154,18 +239,27 @@ export function fitEyelids(face, hair) {
     if (!(ball.r > 0.01 && ball.r < 0.025)) return false;
     const lids = measure(P, index, eyeball, ball);
     if (!lids) return false;
-    eyes.push({ ...ball, ...lids });
+    const eye = { ...ball, ...lids };
+    eye.color = lidColors(face, P, eyeball, eye);
+    eyes.push(eye);
   }
 
+  const same = weld(P);
+  for (const e of eyes) e.along = alongSkin(P, index, same, eyeball, e);
   const D = Float32Array.from(P);
+  const skin = new Float32Array(n * 4); // the closed lid's color, and how much of the point is lid
   const moved = [];
   for (let i = 0; i < n; i++) {
     if (Math.abs(shape.getX(i)) + Math.abs(shape.getY(i)) + Math.abs(shape.getZ(i)) > 0) shape.setXYZ(i, 0, 0, 0);
-    if (eyeball[i]) continue;
     const e = eyes[P[i * 3] > 0 ? 1 : 0];
     const x = P[i * 3] - e.c.x;
     const y = P[i * 3 + 1] - e.c.y;
     const z = P[i * 3 + 2] - e.c.z;
+    if (eyeball[i]) {
+      // the lids don't meet exactly in the corners: behind a closed lid the ball is skin too, a little fuller
+      if (P[i * 3 + 2] > 0.05 && e.color) { shape.setXYZ(i, x * 0.025, y * 0.025, z * 0.025); skin.set([...e.color(x), 2], i * 4); }
+      continue;
+    }
     const far = Math.hypot(x, y, z) / e.r;
     if (z < 0 || far > 2.3 || Math.abs(x) > e.r * 1.17) continue;
     const lo = e.low(x);
@@ -174,37 +268,64 @@ export function fitEyelids(face, hair) {
     if (gap < 0.2) continue;
     const at = Math.atan2(y, z) / deg;
     const turn = (at > lo + gap * 0.5 ? -(gap * (1 - LIFT) + 1) * (1 - step(at, hi + 3, hi + 23)) : gap * LIFT * step(at, lo - 22, lo - 2)) * (1 - step(far, 1.8, 2.3));
-    if (Math.abs(turn) < 0.02) continue;
     const [y1, z1] = swing(y, z, turn);
     // the closed lid lies over the ball, with the thickness of skin between them
     const out = far > 1.01 ? Math.max(1, (e.r * 1.07) / Math.hypot(x, y1, z1)) : 1;
     const v = [x * out - x, y1 * out - y, z1 * out - z];
+    const along = at > lo + gap * 0.5 && far > 1.01 ? e.along(i) : 99;
+    const lid = step(gap, 0.5, 9) * (1 - step(Math.abs(x) / e.r, 0.66, 0.96));
+    if (along < 60 && lid > 0) {
+      // the skin that was folded away above the open eye rolls out over the ball
+      const edge = 1 - step(along, 0, 9); // its rim tucks in behind the lower lid
+      const down = (hi - gap * (1 - LIFT) - 1 + along - 7 * edge) * deg;
+      const wide = Math.sqrt(Math.max(0, (e.r * (1.075 - 0.03 * edge)) ** 2 - x * x));
+      const stay = step(along, LID[0], LID[1]);
+      const w = [0, Math.sin(down) * wide * (1 - stay) + y * stay - y, Math.cos(down) * wide * (1 - stay) + z * stay - z];
+      for (let k = 0; k < 3; k++) v[k] += (w[k] - v[k]) * lid;
+      if (e.color) skin.set([...e.color(x), lid * THREE.MathUtils.clamp((LID[1] - along) / (LID[1] - 4), 0, 1)], i * 4);
+    }
+    if (Math.hypot(...v) < 1e-6) continue;
     shape.setXYZ(i, ...v);
     for (let k = 0; k < 3; k++) D[i * 3 + k] += v[k];
     moved.push(i);
   }
   shape.needsUpdate = true;
-  const same = weld(P);
   const near = new Uint8Array(n);
   for (const i of moved) near[same[i]] = 1;
   const open = facing(P, index, same, near);
   const shut = facing(D, index, same, near);
   const lid = new Float32Array(n * 3);
   const v = new THREE.Vector3();
+  const ball = new THREE.Vector3();
   const q = new THREE.Quaternion();
   for (let i = 0; i < n; i++) {
     const a = open.get(same[i]);
     const b = shut.get(same[i]);
     if (!a || !b || eyeball[i]) continue;
-    v.fromBufferAttribute(normal, i).applyQuaternion(q.setFromUnitVectors(a, b)).toArray(lid, i * 3);
+    v.fromBufferAttribute(normal, i).applyQuaternion(q.setFromUnitVectors(a, b));
+    const round = step(skin[i * 4 + 3], 0.35, 0.85); // on the ball the lid is as round as the ball
+    if (round > 0) {
+      const { c } = eyes[P[i * 3] > 0 ? 1 : 0];
+      v.lerp(ball.set(D[i * 3] - c.x, D[i * 3 + 1] - c.y, D[i * 3 + 2] - c.z).normalize(), round).normalize();
+    }
+    v.toArray(lid, i * 3);
   }
   g.setAttribute('ppLid', new THREE.BufferAttribute(lid, 3));
+  g.setAttribute('ppLidSkin', new THREE.BufferAttribute(skin, 4));
 
   const lash = hair?.geometry.morphAttributes.position?.[hair.morphTargetDictionary?.eyesClosed];
   if (lash && hair.geometry.morphTargetsRelative) {
     const H = hair.geometry.attributes.position;
+    // the head's own shape moves most lash points, but not all: whatever hangs together with one is a lash too
+    const part = weld(flat(H));
+    const top = Int32Array.from(part);
+    const find = (i) => { while (top[i] !== i) i = top[i] = top[top[i]]; return i; };
+    const net = hair.geometry.index?.array || [];
+    for (let t = 0; t < net.length; t += 3) for (const k of [1, 2]) top[find(part[net[t + k]])] = find(part[net[t]]);
+    const lashes = new Set();
+    for (let i = 0; i < H.count; i++) if (Math.abs(lash.getX(i)) + Math.abs(lash.getY(i)) + Math.abs(lash.getZ(i)) >= 1e-5) lashes.add(find(part[i]));
     for (let i = 0; i < H.count; i++) {
-      if (Math.abs(lash.getX(i)) + Math.abs(lash.getY(i)) + Math.abs(lash.getZ(i)) < 1e-5) continue; // hair, not lashes
+      if (!lashes.has(find(part[i]))) continue;
       const e = eyes[H.getX(i) > 0 ? 1 : 0];
       const x = H.getX(i) - e.c.x;
       const y = H.getY(i) - e.c.y;

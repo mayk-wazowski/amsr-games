@@ -32,6 +32,7 @@ uniform float uSkinOn;
 varying vec4 vPPZone;  // pores, oil, redness, open to the light (0 = inside a nostril)
 varying vec3 vSkinP;
 varying vec3 vSkinN;
+varying vec4 vLid;     // color of the closed eyelid, and how much of this is lid
 uniform mat3 normalMatrix;
 vec3 skinG = vec3(0.0);
 vec3 skinSoftN = vec3(0.0, 0.0, 1.0);
@@ -53,6 +54,11 @@ vec4 skinSample(vec3 p, vec3 w) {
 
 const COLOR = /* glsl */ `
 {
+  // closing the eye stretches the face's picture, so the lid has a smooth color of its own, with a soft crease above it
+  float lid = smoothstep(0.2, 0.75, vLid.a);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vLid.rgb * diffuse, 0.7 * lid + 0.3 * smoothstep(1.0, 1.6, vLid.a));
+  diffuseColor.rgb *= 1.0 - vec3(0.10, 0.17, 0.19) * smoothstep(0.1, 0.45, vLid.a) * smoothstep(0.8, 0.45, vLid.a);
+  diffuseColor.rgb *= 1.0 + 0.16 * smoothstep(0.45, 0.72, vLid.a) * smoothstep(1.0, 0.72, vLid.a) - vec3(0.26, 0.34, 0.34) * smoothstep(0.86, 1.0, vLid.a);
   vec3 n = normalize(vSkinN);
   vec3 w = n * n; w *= w; w /= w.x + w.y + w.z;
   vec4 fine = skinSample(vSkinP, w);
@@ -62,7 +68,7 @@ const COLOR = /* glsl */ `
     fine = mix(fine, wide, 0.62 * smoothstep(0.6, 1.15, vPPZone.x));
     skinBlotch = skinNoise(vSkinP * 5.5) * 0.6 + skinNoise(vSkinP * 17.0 + 4.0) * 0.4 - 0.5;
   #endif
-  float k = vPPZone.x * uSkinOn;
+  float k = vPPZone.x * uSkinOn * (1.0 - 0.5 * lid);
   skinG = (fine.xyz - n * dot(fine.xyz, n)) * k;
   skinCav = fine.w * min(k, 1.0);
   // blood under the skin shows in patches, most on the nose and cheeks; pores are darker
@@ -83,6 +89,7 @@ const ROUGH = /* glsl */ `
 `;
 
 const NORMAL = /* glsl */ `
+normal = normalize(mix(normal, nonPerturbedNormal, smoothstep(0.2, 0.75, vLid.a)));
 skinSoftN = normal;
 normal = normalize(normal - normalMatrix * skinG / length(normalMatrix[0]) * faceDirection);
 #ifdef USE_CLEARCOAT
@@ -149,8 +156,8 @@ export function addSkinDetail(mat, full) {
     shader.uniforms.uSkinScale = mat.userData.skinScale;
     const lid = mat.userData.lid; // the number of the "eyesClosed" shape, on faces that have it
     let v = shader.vertexShader;
-    v = put(v, '#include <common>', '#include <common>\nattribute vec4 ppZone;\nuniform float uSkinScale;\nvarying vec4 vPPZone;\nvarying vec3 vSkinP;\nvarying vec3 vSkinN;' + (lid >= 0 ? '\nattribute vec3 ppLid;' : ''));
-    v = put(v, '#include <begin_vertex>', '#include <begin_vertex>\nvPPZone = ppZone; vSkinP = position * uSkinScale; vSkinN = normal;');
+    v = put(v, '#include <common>', '#include <common>\nattribute vec4 ppZone;\nuniform float uSkinScale;\nvarying vec4 vPPZone;\nvarying vec3 vSkinP;\nvarying vec3 vSkinN;\nvarying vec4 vLid;' + (lid >= 0 ? '\nattribute vec3 ppLid;\nattribute vec4 ppLidSkin;' : ''));
+    v = put(v, '#include <begin_vertex>', '#include <begin_vertex>\nvPPZone = ppZone; vSkinP = position * uSkinScale; vSkinN = normal; vLid = vec4(0.0);' + (lid >= 0 ? `\n#ifdef USE_MORPHTARGETS\nvLid = vec4(ppLidSkin.rgb, ppLidSkin.a * clamp(morphTargetInfluences[${lid}], 0.0, 1.0));\n#endif` : ''));
     // ppLid: the way the skin faces when the eye is closed
     if (lid >= 0) v = put(v, '#include <morphnormal_vertex>', `#include <morphnormal_vertex>
       #ifdef USE_MORPHTARGETS
@@ -171,7 +178,7 @@ export function addSkinDetail(mat, full) {
   };
   mat.userData.skinScale = { value: 1 / TILE };
   mat.customProgramCacheKey = function key() {
-    return `${prevKey?.call(this) || ''}|skin-v1-${!!full}-${mat.userData.lid ?? ''}`;
+    return `${prevKey?.call(this) || ''}|skin-v2-${!!full}-${mat.userData.lid ?? ''}`;
   };
   mat.needsUpdate = true;
   return mat;
