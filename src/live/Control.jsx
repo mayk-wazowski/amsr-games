@@ -333,67 +333,72 @@ export default function Control() {
       </ul>
       {trouble && <p className="ctl-note">{trouble}</p>}
 
-      <section className="ctl-card">
-        <div className="ctl-row">
-          <button type="button" className="ctl-btn big" disabled={!ready} onClick={() => press({ do: 'pause', on: s?.between !== 'break' })}>
-            {s?.between === 'break' ? 'Go on' : 'Take a break'}
-          </button>
-          <button type="button" className="ctl-btn big quiet" disabled={!ready || !!s?.between} onClick={() => press({ do: 'next' })}>Next case</button>
-        </div>
-        <p className="ctl-line">
-          <b>{ready ? (s.waiting ?? 0).toLocaleString('en-US') : '–'}</b> {s?.waiting === 1 ? 'spot' : 'spots'} waiting in line
-        </p>
-        <Sure ask="Yes, clear them" disabled={!ready || !s?.waiting} onYes={() => press({ do: 'clearFree' })}>Clear likes and comments</Sure>
-        <p className="ctl-small">Gifts and subscribes always stay in line.</p>
-      </section>
-
       <p className="ctl-said" role="status">{said}</p>
 
-      <Gifts stage={stage} s={s} ready={ready} press={press} />
-      <TeamGoal goal={s?.goal} ready={ready} press={press} />
-      <ChatLink s={s} ready={ready} press={press} />
+      <div className="ctl-col">
+        <section className="ctl-card">
+          <div className="ctl-row">
+            <button type="button" className="ctl-btn big" disabled={!ready} onClick={() => press({ do: 'pause', on: s?.between !== 'break' })}>
+              {s?.between === 'break' ? 'Go on' : 'Take a break'}
+            </button>
+            <button type="button" className="ctl-btn big quiet" disabled={!ready || !!s?.between} onClick={() => press({ do: 'next' })}>Next case</button>
+          </div>
+          <p className="ctl-line">
+            <b>{ready ? (s.waiting ?? 0).toLocaleString('en-US') : '–'}</b> {s?.waiting === 1 ? 'spot' : 'spots'} waiting in line
+          </p>
+          <Sure ask="Yes, clear them" disabled={!ready || !s?.waiting} onYes={() => press({ do: 'clearFree' })}>Clear likes and comments</Sure>
+          <p className="ctl-small">Gifts and subscribes always stay in line.</p>
+        </section>
 
-      <section className="ctl-card">
-        <h2>Pretend viewers</h2>
-        <p className="ctl-small">These show on the stream too. The first real viewer sweeps them away.</p>
-        <h3>Gifts</h3>
-        <div className="ctl-grid">{testButtons(gifts)}</div>
-        <h3>Chat</h3>
-        <div className="ctl-grid">{testButtons(chat)}</div>
-        <details>
-          <summary>More tests</summary>
-          <div className="ctl-grid">{testButtons(more)}</div>
-        </details>
-      </section>
+        <Gifts stage={stage} s={s} ready={ready} press={press} />
+        <TeamGoal goal={s?.goal} ready={ready} press={press} />
+      </div>
 
-      <section className="ctl-card">
-        <h2>Settings</h2>
-        <Switch label="Sound" on={ready && s.sound !== 'off'} disabled={!ready} onChange={(on) => press({ do: 'sound', on })} />
-        <Volume value={s?.volume ?? 85} disabled={!ready} onPick={(value) => press({ do: 'volume', value })} />
-        <Switch label="Music" on={ready && s.music} disabled={!ready} onChange={(on) => press({ do: 'music', on })} />
-        <Switch label="Blood after some pops" on={ready && s.blood} disabled={!ready} onChange={(on) => press({ do: 'blood', on })} />
-        <label className="ctl-field">
-          Face
-          <select disabled={!ready || !s?.faces?.length} value={s?.face || ''} onChange={(e) => press({ do: 'face', id: e.target.value })}>
-            {!s?.face && <option value="">–</option>}
-            {(s?.faces || []).map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-          </select>
-        </label>
-        <label className="ctl-field">
-          One viewer can comment for a pimple every
-          <select disabled={!ready} value={s?.wait || 30} onChange={(e) => press({ do: 'wait', seconds: Number(e.target.value) })}>
-            {WAITS.map((w) => <option key={w} value={w}>{w} seconds</option>)}
-          </select>
-        </label>
-      </section>
+      <div className="ctl-col">
+        <ChatLink s={s} ready={ready} press={press} />
 
-      <section className="ctl-card">
-        <h2>Start fresh</h2>
-        <Sure ask="Yes, a new stream" disabled={!ready} onYes={() => press({ do: 'newStream' })}>New stream</Sure>
-        <p className="ctl-small">Empties the line, gifts too, and starts the names and the goal over. Everyone can like and subscribe again.</p>
-        <Sure ask="Yes, restart" disabled={!stage} onYes={() => press({ do: 'restart' })}>Restart the game</Sure>
-        <p className="ctl-small">For when something looks wrong. The line is kept.</p>
-      </section>
+        <section className="ctl-card">
+          <h2>Pretend viewers</h2>
+          <p className="ctl-small">These show on the stream too. The first real viewer sweeps them away.</p>
+          <h3>Gifts</h3>
+          <div className="ctl-grid">{testButtons(gifts)}</div>
+          <h3>Chat</h3>
+          <div className="ctl-grid">{testButtons(chat)}</div>
+          <details>
+            <summary>More tests</summary>
+            <div className="ctl-grid">{testButtons(more)}</div>
+          </details>
+        </section>
+
+        <section className="ctl-card">
+          <h2>Settings</h2>
+          <Switch label="Sound" on={ready && s.sound !== 'off'} disabled={!ready} onChange={(on) => press({ do: 'sound', on })} />
+          <Volume value={s?.volume ?? 85} disabled={!ready} onPick={(value) => press({ do: 'volume', value })} />
+          <Switch label="Music" on={ready && s.music} disabled={!ready} onChange={(on) => press({ do: 'music', on })} />
+          <Switch label="Blood after some pops" on={ready && s.blood} disabled={!ready} onChange={(on) => press({ do: 'blood', on })} />
+          <label className="ctl-field">
+            Face
+            <select disabled={!ready || !s?.faces?.length} value={s?.face || ''} onChange={(e) => press({ do: 'face', id: e.target.value })}>
+              {!s?.face && <option value="">–</option>}
+              {(s?.faces || []).map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+            </select>
+          </label>
+          <label className="ctl-field">
+            One viewer can comment for a pimple every
+            <select disabled={!ready} value={s?.wait || 30} onChange={(e) => press({ do: 'wait', seconds: Number(e.target.value) })}>
+              {WAITS.map((w) => <option key={w} value={w}>{w} seconds</option>)}
+            </select>
+          </label>
+        </section>
+
+        <section className="ctl-card">
+          <h2>Start fresh</h2>
+          <Sure ask="Yes, a new stream" disabled={!ready} onYes={() => press({ do: 'newStream' })}>New stream</Sure>
+          <p className="ctl-small">Empties the line, gifts too, and starts the names and the goal over. Everyone can like and subscribe again.</p>
+          <Sure ask="Yes, restart" disabled={!stage} onYes={() => press({ do: 'restart' })}>Restart the game</Sure>
+          <p className="ctl-small">For when something looks wrong. The line is kept.</p>
+        </section>
+      </div>
     </main>
   );
 }

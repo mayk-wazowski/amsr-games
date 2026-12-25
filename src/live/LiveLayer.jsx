@@ -561,15 +561,15 @@ export default function LiveLayer({ running, tucked }) {
       </div>
       {!tucked && (
         <div className="live-low">
+          {waiting > 0 && (
+            <p className="live-line">
+              <b>+{waiting.toLocaleString()}</b> waiting
+            </p>
+          )}
           {goal.on && (
             <p className="live-goal" role="status">
               <span className="live-goal-fill" style={{ transform: `scaleX(${goal.have / goal.need})` }} />
               <span className="live-goal-text">{goal.text}</span>
-            </p>
-          )}
-          {waiting > 0 && (
-            <p className="live-line">
-              <b>+{waiting.toLocaleString()}</b> waiting
             </p>
           )}
           {session && chat !== 'on' && !ON_STAGE && <p className="live-line">{CHAT_STATE[chat]}</p>}
