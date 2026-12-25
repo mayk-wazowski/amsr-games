@@ -2,27 +2,30 @@ import * as THREE from 'three';
 
 // Shared camera handle. CameraController registers the drei <CameraControls>
 // instance here; anything (HUD, TreatmentLayer) can call these safely.
-const DEFAULT_POS = new THREE.Vector3(0, 0.02, 0.64);
-const DEFAULT_TARGET = new THREE.Vector3(0, 0.005, 0);
+const DEFAULT_POS = new THREE.Vector3(0, 0.015, 0.52);
+const DEFAULT_TARGET = new THREE.Vector3(0, 0, 0);
 
-// Phones: the whole head fits between the top bar (or the Live message) and the buttons below.
+// A round starts close up: from the hairline to the chin, between the top bar (or the Live message) and the
+// buttons below. On a narrow screen the width decides, and the ears may leave the picture.
 let narrowView = false;
-let headroom = 66; // px kept free above the head
-let headTop = 0.125; // top of this customer's hair, in metres
-const CHIN = -0.125;
-const FOOT = 180; // px kept free below the chin
-const HALF_FACE = 0.112;
+let headroom = 66; // px kept free above the face
+let faceTop = 0.084; // this customer's hairline and chin, in metres
+let faceEnd = -0.112;
+const FOOT = { narrow: 170, wide: 84 }; // px kept free below the chin
+const HALF_FACE = 0.088;
+const PLANE = 0.06; // how far the face is in front of the middle of the head
 const TAN = Math.tan(THREE.MathUtils.degToRad(15)); // half of the camera's 30 degree view
-function phoneFraming() {
+function faceFraming() {
   const w = window.innerWidth;
   const h = window.innerHeight;
-  const top = Math.min(headTop, 0.155); // very big hair may go under the bar
-  const perMetre = Math.min((h - headroom - FOOT) / (top - CHIN), w / 2 / HALF_FACE);
-  const distance = THREE.MathUtils.clamp(h / perMetre / (2 * TAN) + 0.05, 0.6, 1.2);
-  const scale = h / (2 * TAN * (distance - 0.05));
+  const foot = narrowView ? FOOT.narrow : FOOT.wide;
+  const free = Math.max(120, h - headroom - foot);
+  const perMetre = Math.min(free / (faceTop - faceEnd), w / 2 / HALF_FACE);
+  const distance = THREE.MathUtils.clamp(h / perMetre / (2 * TAN) + PLANE, 0.42, 1.2);
+  const scale = h / (2 * TAN * (distance - PLANE));
   // extra room goes mostly above the head, so the end of the shoulders never shows
-  const y = headroom + Math.max(0, h - headroom - FOOT - (top - CHIN) * scale) * 0.75;
-  const middle = top - (h / 2 - y) / scale; // the height that belongs at the middle of the screen
+  const y = headroom + Math.max(0, free - (faceTop - faceEnd) * scale) * 0.7;
+  const middle = faceTop - (h / 2 - y) / scale; // the height that belongs at the middle of the screen
   return { distance, lift: DEFAULT_TARGET.y - middle };
 }
 
@@ -111,10 +114,12 @@ export const cameraApi = {
   setNarrow(v) {
     narrowView = !!v;
   },
-  setHeadTop(y) {
-    headTop = y || 0.125;
+  /** Where this customer's hairline and chin are, in metres. */
+  setFace(forehead, chin) {
+    faceTop = forehead != null ? forehead + 0.03 : 0.084;
+    faceEnd = chin != null ? chin - 0.012 : -0.112;
   },
-  /** Free pixels above the head on phones; the Live message needs more. */
+  /** Free pixels above the face; the Live message needs more. */
   setHeadroom(px = 66) {
     if (px === headroom) return;
     headroom = px;
@@ -123,9 +128,9 @@ export const cameraApi = {
 
   reset(enableTransition = true) {
     if (!controls) return;
-    const phone = narrowView ? phoneFraming() : null;
-    controls.setFocalOffset(0, phone ? phone.lift : 0, 0, enableTransition);
-    controls.setLookAt(DEFAULT_POS.x, DEFAULT_POS.y, phone ? phone.distance : DEFAULT_POS.z, DEFAULT_TARGET.x, DEFAULT_TARGET.y, DEFAULT_TARGET.z, enableTransition);
+    const { distance, lift } = faceFraming();
+    controls.setFocalOffset(0, lift, 0, enableTransition);
+    controls.setLookAt(DEFAULT_POS.x, DEFAULT_POS.y, distance, DEFAULT_TARGET.x, DEFAULT_TARGET.y, DEFAULT_TARGET.z, enableTransition);
   },
 
   /** Zoom toward the centre of the view. step > 0 moves closer (a share of the distance). */

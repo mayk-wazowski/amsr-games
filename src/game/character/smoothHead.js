@@ -126,9 +126,9 @@ function refine(g, f) {
 
 export function smoothHead(model, entry) {
   const p = entry?.anchors?.forehead?.point;
-  if (!p || !entry.hasHair) return;
+  if (!p) return;
   model.traverse((o) => {
-    if (!o.isMesh || o.isSkinnedMesh || o.name !== entry.faceMeshName || !o.geometry.index || !o.geometry.attributes.normal) return;
+    if (!o.isMesh || o.isSkinnedMesh || o.name !== entry.faceMeshName || !o.geometry.index || !o.geometry.attributes.normal || o.geometry.index.count > 30000) return; // the photo scan is fine as it is
     let g = done.get(o.geometry);
     if (!g) {
       g = refine(o.geometry, { y: p[1], z: p[2], nose: entry.anchors.nose?.point });

@@ -18,7 +18,8 @@ const FREE_SCREENS = new Set(['treatment', 'results']);
 export default function CameraController() {
   const ref = useRef();
   const screen = useGame((s) => s.screen);
-  const headTop = useGame((s) => s.character.root?.userData.manifestEntry?.bounds?.mx?.[1]);
+  const forehead = useGame((s) => s.character.root?.userData.manifestEntry?.anchors?.forehead?.point[1]);
+  const chin = useGame((s) => s.character.root?.userData.manifestEntry?.anchors?.chin?.point[1]);
   const speed = useSettings((s) => s.cameraSpeed);
   const reduceMotion = useSettings((s) => s.reduceMotion);
   const { size, gl } = useThree();
@@ -134,7 +135,7 @@ export default function CameraController() {
     const c = ref.current;
     if (!c) return;
     cameraApi.setNarrow(narrow);
-    cameraApi.setHeadTop(headTop);
+    cameraApi.setFace(forehead, chin);
     if (MENU_SCREENS.has(screen)) {
       c.setLookAt(0.2, 0.03, narrow ? 1.45 : 0.92, 0, -0.02, 0, true);
       c.setFocalOffset(narrow ? 0 : -0.17, narrow ? 0.2 : 0, 0, true); // phones: face above the buttons
@@ -144,7 +145,7 @@ export default function CameraController() {
       c.setLookAt(0.0, 0.02, 0.8, 0, -0.02, 0, true);
       c.setFocalOffset(narrow ? 0 : 0.16, narrow ? 0.09 : 0, 0, true);
     }
-  }, [screen, narrow, headTop]);
+  }, [screen, narrow, forehead, chin]);
 
   // Gentle idle sway behind menus.
   const t = useRef(0);

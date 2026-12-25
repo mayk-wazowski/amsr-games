@@ -6,6 +6,7 @@ import Lighting from './Lighting.jsx';
 import ClinicEnvironment from './ClinicEnvironment.jsx';
 import RoomEnvironment, { useEnvironmentManifest } from './RoomEnvironment.jsx';
 import { assetUrl } from '../../app/assetUrl.js';
+import SoftRoom from './SoftRoom.jsx';
 import CameraController from './CameraController.jsx';
 import { snapshot } from './snapshot.js';
 import { themeById, DEFAULT_DECORATIONS, DEFAULT_THEME } from './clinicThemes.js';
@@ -90,11 +91,13 @@ function Scene({ graphics }) {
   return (
     <>
       <Lighting theme={theme} quality={q} envFile={envManifest?.environmentMap?.url ? assetUrl(envManifest.environmentMap.url) : null} />
-      {envManifest?.room?.url ? (
-        <RoomEnvironment manifest={envManifest} theme={theme} decorations={decorations} quality={graphics} />
-      ) : (
-        envManifest === null && <ClinicEnvironment theme={theme} decorations={decorations} quality={graphics} />
-      )}
+      <SoftRoom on={screen === 'treatment' || screen === 'results'}>
+        {envManifest?.room?.url ? (
+          <RoomEnvironment manifest={envManifest} theme={theme} decorations={decorations} quality={graphics} />
+        ) : (
+          envManifest === null && <ClinicEnvironment theme={theme} decorations={decorations} quality={graphics} />
+        )}
+      </SoftRoom>
       <CharacterRig targetRef={rootRef} reduceMotion={reduceMotion} still={screen === 'treatment'}>
         <CharacterModel pick={face.current.pick} customerId={face.current.id}
           model={customer?.modelKey || 'head'} quality={graphics} shadows={q.shadows} onReady={onReady} onStatus={onStatus} onError={onError} />

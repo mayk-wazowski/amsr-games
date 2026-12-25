@@ -3,6 +3,8 @@ import { useThree } from '@react-three/fiber';
 import { Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
 
+const edge = (c) => new THREE.Color(c).lerp(new THREE.Color('#ffe9dd'), 0.7);
+
 /**
  * Soft clinic lighting: a big warm key softbox, cool fill, colored rim, plus an
  * image-based environment built from Lightformers (no network HDRI needed).
@@ -24,28 +26,30 @@ export default function Lighting({ theme, quality, envFile }) {
 
   return (
     <>
-      <hemisphereLight args={[new THREE.Color(theme.key), new THREE.Color(theme.floor), theme.ambient]} />
+      <hemisphereLight args={['#fff4ec', '#a8705c', theme.ambient + 0.35]} />
       <directionalLight
         ref={key}
-        position={[0.55, 0.75, 0.9]}
-        intensity={2.4}
-        color={theme.key}
+        position={[0.42, 0.85, 1.0]}
+        intensity={2.35}
+        color="#fff0e2"
         castShadow={shadows}
         shadow-mapSize-width={quality.shadowMapSize}
         shadow-mapSize-height={quality.shadowMapSize}
         shadow-bias={-0.0004}
-        shadow-normalBias={0.02}
+        shadow-normalBias={0.006}
         shadow-radius={6}
         shadow-camera-near={0.1}
         shadow-camera-far={3}
-        shadow-camera-left={-0.35}
-        shadow-camera-right={0.35}
-        shadow-camera-top={0.35}
-        shadow-camera-bottom={-0.35}
+        shadow-camera-left={-0.2}
+        shadow-camera-right={0.2}
+        shadow-camera-top={0.2}
+        shadow-camera-bottom={-0.2}
       />
-      <directionalLight position={[-0.9, 0.2, 0.6]} intensity={0.7} color="#dfe9ff" />
-      <directionalLight position={[-0.3, 0.6, -1.0]} intensity={light ? 1.0 : 1.8} color={theme.rim} />
-      <directionalLight position={[0.6, -0.1, -0.8]} intensity={0.8} color={theme.accent} />
+      {/* a wide warm fill, so no side of the face goes grey */}
+      <directionalLight position={[-0.9, 0.15, 0.75]} intensity={0.75} color="#ffe6da" />
+      {/* light from behind, with only a hint of the clinic's color: a strong green edge makes skin look ill */}
+      <directionalLight position={[-0.45, 0.6, -1.0]} intensity={light ? 0.9 : 1.4} color={edge(theme.rim)} />
+      <directionalLight position={[0.7, -0.05, -0.7]} intensity={0.7} color={edge(theme.accent)} />
       <Environment resolution={128} frames={1} files={envFile || undefined} environmentIntensity={envFile ? 0.55 : light ? 0.75 : 0.6}>
         {!envFile && <color attach="background" args={[theme.wall]} />}
         {/* overhead softbox */}
