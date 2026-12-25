@@ -1,15 +1,23 @@
 import * as THREE from 'three';
 
-// The head scans have few triangles on the scalp, so its outline showed corners, and hair painted on the
-// scalp shone like glass at the edges. This rounds the scalp and makes hair matte. The face itself is untouched.
+// Most heads have few triangles, so the outline of the scalp, nose and jaw showed corners, and hair painted on
+// the scalp shone like glass at the edges. This rounds the head and makes hair matte.
 
 const done = new WeakMap();
 const MIN_EDGE = 0.006;
+const MIN_NOSE = 0.0014; // the nose is what the player looks at, so it gets the finest net
 
 /** 0 on the face, 1 on the scalp: above the forehead and behind the temples. */
 const scalpAt = (x, y, z, f) => THREE.MathUtils.smoothstep((y - f.y) * 0.75 + (f.z - z) * 0.62, 0.028, 0.05) * THREE.MathUtils.smoothstep(y, f.y - 0.11, f.y - 0.07);
 
-/** Splits long scalp triangles and lifts the new points onto the curve that the normals describe. */
+/** How short an edge may be and still be split: short on and around the nose, long at the back of the head. */
+function minEdge(x, y, z, f) {
+  const p = f.nose;
+  const d = p ? Math.hypot(x - p[0], (y - p[1] - 0.006) * 0.8, (z - p[2]) * 0.7) : 1;
+  return THREE.MathUtils.lerp(MIN_NOSE, MIN_EDGE * 0.7, THREE.MathUtils.smoothstep(d, 0.022, 0.05));
+}
+
+/** Splits long triangles and lifts the new points onto the curve that the normals describe. */
 function refine(g, f) {
   const names = Object.keys(g.attributes);
   const data = {};
@@ -45,14 +53,20 @@ function refine(g, f) {
       s.z += N[i * 3 + 2];
     }
     sum.forEach((s) => s.normalize());
-    const w = (i) => scalpAt(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], f);
+    // edges with a triangle on one side only (eyes, neck): they touch another part, so they stay straight
+    const sides = new Map();
+    const edgeId = (a, b) => (keys[a] < keys[b] ? `${keys[a]}|${keys[b]}` : `${keys[b]}|${keys[a]}`);
+    for (let i = 0; i < index.length; i += 3) for (let k = 0; k < 3; k++) {
+      const id = edgeId(index[i + k], index[i + ((k + 1) % 3)]);
+      sides.set(id, (sides.get(id) || 0) + 1);
+    }
     const mids = new Map();
     const mid = (a, b) => {
       const id = a < b ? `${a}_${b}` : `${b}_${a}`;
       if (mids.has(id)) return mids.get(id);
-      const wt = Math.min(w(a), w(b));
+      const wt = sides.get(edgeId(a, b)) > 1 ? 1 : 0;
       const e = [0, 1, 2].map((k) => P[b * 3 + k] - P[a * 3 + k]);
-      if (wt <= 0 || Math.hypot(...e) < MIN_EDGE) {
+      if (Math.hypot(...e) < minEdge((P[a * 3] + P[b * 3]) / 2, (P[a * 3 + 1] + P[b * 3 + 1]) / 2, (P[a * 3 + 2] + P[b * 3 + 2]) / 2, f)) {
         mids.set(id, -1);
         return -1;
       }
@@ -117,7 +131,7 @@ export function smoothHead(model, entry) {
     if (!o.isMesh || o.isSkinnedMesh || o.name !== entry.faceMeshName || !o.geometry.index || !o.geometry.attributes.normal) return;
     let g = done.get(o.geometry);
     if (!g) {
-      g = refine(o.geometry, { y: p[1], z: p[2] });
+      g = refine(o.geometry, { y: p[1], z: p[2], nose: entry.anchors.nose?.point });
       done.set(o.geometry, g);
     }
     o.geometry = g;
