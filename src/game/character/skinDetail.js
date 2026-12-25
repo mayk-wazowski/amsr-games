@@ -184,7 +184,7 @@ function warmSkin(mesh, picks) {
   for (const i of picks) avg.add(sampleSkinColor(mesh, { uv: new THREE.Vector2(uv.getX(i), uv.getY(i)) }, c));
   avg.multiplyScalar(1 / picks.length);
   const r = THREE.MathUtils.clamp((PEACH.rg / (avg.r / avg.g)) ** 0.7, 1, 1.25);
-  const b = THREE.MathUtils.clamp((avg.g / avg.b / PEACH.gb) ** 0.7, 0.78, 1.35);
+  const b = THREE.MathUtils.clamp((avg.g / avg.b / PEACH.gb) ** 0.9, 0.78, 1.7);
   const before = avg.r * 0.3 + avg.g * 0.59 + avg.b * 0.11;
   const after = avg.r * r * 0.3 + avg.g * 0.59 + avg.b * b * 0.11;
   mat.color.setRGB(r, 1, b).multiplyScalar(before / after);

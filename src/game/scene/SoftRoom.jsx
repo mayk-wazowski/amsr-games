@@ -71,7 +71,7 @@ export default function SoftRoom({ on, children }) {
     s.target.texture.needsPMREMUpdate = true;
     scene.background = s.target.texture;
     scene.backgroundBlurriness = BLUR;
-    scene.backgroundIntensity = 0.8; // a little darker, so the eye stays on the face
+    scene.backgroundIntensity = 0.5; // a little darker, so the eye stays on the face
   });
 
   return <group ref={room} name="Room">{children}</group>;
