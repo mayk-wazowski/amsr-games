@@ -76,6 +76,17 @@ const CUES = {
   tweezerGrab: ['tweezer_click', 'tool_pickup'],
   tweezerPluck: ['tweezer_pluck', 'hair_pull', 'pop_small'],
   tweezerSlip: ['hair_slip', 'ui_error'],
+  // blood, packed pores and the tissue
+  bloodBead: ['blood_bead', 'gunk_ooze'],
+  strandPull: ['strand_pull', 'pore_tick'],
+  strandLong: ['strand_long', 'hair_pull'],
+  poreSuck: ['pore_suck', 'pore_tick'],
+  vacuumEmpty: ['vacuum_empty', 'squelch'],
+  stripHaul: ['strip_haul', 'strip_peel'],
+  tissueTouch: ['tissue_touch', 'dab'],
+  tissueLoop: ['tissue_loop', 'skin_rub_loop'],
+  tissueLift: ['tissue_lift', 'towel_lift'],
+  milestone: ['count_milestone', 'sparkle'],
 };
 
 // Customer voices: AUDIO names voiced takes <id>_<voice>, e.g. react_wince_f1.
