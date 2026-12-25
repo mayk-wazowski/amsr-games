@@ -18,6 +18,18 @@ function minEdge(x, y, z, f) {
   return THREE.MathUtils.lerp(MIN_NOSE, MIN_EDGE * 0.7, THREE.MathUtils.smoothstep(d, 0.022, 0.05));
 }
 
+/** Points that lie on the same spot share a number: the first of them. */
+export function weld(P) {
+  const seen = new Map();
+  const out = new Int32Array(P.length / 3);
+  for (let i = 0; i < out.length; i++) {
+    const k = ((Math.round(P[i * 3] * 2e4) + 2e4) * 4e4 + Math.round(P[i * 3 + 1] * 2e4) + 2e4) * 4e4 + Math.round(P[i * 3 + 2] * 2e4) + 2e4;
+    const first = seen.get(k);
+    if (first === undefined) { seen.set(k, i); out[i] = i; } else out[i] = first;
+  }
+  return out;
+}
+
 /** Splits long triangles and lifts the new points onto the curve that the normals describe. */
 function refine(g, f) {
   const names = Object.keys(g.attributes);
@@ -40,39 +52,36 @@ function refine(g, f) {
   let index = Array.from(g.index.array);
 
   // vertices split by a texture seam share one normal here, so the seam never opens
-  const key = (i) => `${Math.round(P[i * 3] * 2e4)},${Math.round(P[i * 3 + 1] * 2e4)},${Math.round(P[i * 3 + 2] * 2e4)}`;
   for (let pass = 0; pass < 2; pass++) {
     const count = P.length / 3;
-    const sum = new Map();
-    const keys = [];
+    const keys = weld(P);
+    const sum = new Array(count);
     for (let i = 0; i < count; i++) {
-      const k = key(i);
-      keys.push(k);
-      const s = sum.get(k) || sum.set(k, new THREE.Vector3()).get(k);
+      const s = sum[keys[i]] || (sum[keys[i]] = new THREE.Vector3());
       s.x += N[i * 3];
       s.y += N[i * 3 + 1];
       s.z += N[i * 3 + 2];
     }
-    sum.forEach((s) => s.normalize());
+    for (let i = 0; i < count; i++) if (keys[i] === i) sum[i].normalize();
     // edges with a triangle on one side only (eyes, neck): they touch another part, so they stay straight
     const sides = new Map();
-    const edgeId = (a, b) => (keys[a] < keys[b] ? `${keys[a]}|${keys[b]}` : `${keys[b]}|${keys[a]}`);
+    const edgeId = (a, b) => (keys[a] < keys[b] ? keys[a] * count + keys[b] : keys[b] * count + keys[a]);
     for (let i = 0; i < index.length; i += 3) for (let k = 0; k < 3; k++) {
       const id = edgeId(index[i + k], index[i + ((k + 1) % 3)]);
       sides.set(id, (sides.get(id) || 0) + 1);
     }
     const mids = new Map();
     const mid = (a, b) => {
-      const id = a < b ? `${a}_${b}` : `${b}_${a}`;
+      const id = a < b ? a * count + b : b * count + a;
       if (mids.has(id)) return mids.get(id);
-      const wt = sides.get(edgeId(a, b)) > 1 ? 1 : 0;
-      const e = [0, 1, 2].map((k) => P[b * 3 + k] - P[a * 3 + k]);
-      if (Math.hypot(...e) < minEdge((P[a * 3] + P[b * 3]) / 2, (P[a * 3 + 1] + P[b * 3 + 1]) / 2, (P[a * 3 + 2] + P[b * 3 + 2]) / 2, f)) {
+      const e = [P[b * 3] - P[a * 3], P[b * 3 + 1] - P[a * 3 + 1], P[b * 3 + 2] - P[a * 3 + 2]];
+      if (Math.sqrt(e[0] ** 2 + e[1] ** 2 + e[2] ** 2) < minEdge((P[a * 3] + P[b * 3]) / 2, (P[a * 3 + 1] + P[b * 3 + 1]) / 2, (P[a * 3 + 2] + P[b * 3 + 2]) / 2, f)) {
         mids.set(id, -1);
         return -1;
       }
-      const na = sum.get(keys[a]);
-      const nb = sum.get(keys[b]);
+      const wt = sides.get(edgeId(a, b)) > 1 ? 1 : 0;
+      const na = sum[keys[a]];
+      const nb = sum[keys[b]];
       const da = (e[0] * na.x + e[1] * na.y + e[2] * na.z) / 2; // the midpoint's height over each end's plane
       const db = -(e[0] * nb.x + e[1] * nb.y + e[2] * nb.z) / 2;
       const at = P.length / 3;

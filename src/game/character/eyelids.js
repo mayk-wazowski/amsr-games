@@ -4,6 +4,7 @@
 // puts the result in the head's own shape. The upper lashes go down with their lid.
 
 import * as THREE from 'three';
+import { weld } from './smoothHead.js';
 
 const COLS = 48; // steps across the eye
 const ROWS = 180; // half degrees, from 45 below to 45 above
@@ -111,8 +112,8 @@ function facing(P, index, same, near) {
   const b = new THREE.Vector3();
   const c = new THREE.Vector3();
   for (let t = 0; t < index.length; t += 3) {
+    if (!near[same[index[t]]] && !near[same[index[t + 1]]] && !near[same[index[t + 2]]]) continue;
     const k = [index[t], index[t + 1], index[t + 2]];
-    if (!k.some((i) => near.has(same[i]))) continue;
     a.fromArray(P, k[0] * 3);
     b.fromArray(P, k[1] * 3).sub(a);
     c.fromArray(P, k[2] * 3).sub(a);
@@ -123,16 +124,11 @@ function facing(P, index, same, near) {
   return sum;
 }
 
-function weld(P) {
-  const seen = new Map();
-  return Int32Array.from({ length: P.length / 3 }, (_, i) => {
-    const k = `${Math.round(P[i * 3] * 2e4)},${Math.round(P[i * 3 + 1] * 2e4)},${Math.round(P[i * 3 + 2] * 2e4)}`;
-    if (!seen.has(k)) seen.set(k, i);
-    return seen.get(k);
-  });
-}
-
-const flat = (a) => Float32Array.from({ length: a.count * 3 }, (_, i) => a.getComponent(Math.floor(i / 3), i % 3));
+const flat = (a) => {
+  const out = new Float32Array(a.count * 3);
+  for (let i = 0; i < a.count; i++) { out[i * 3] = a.getX(i); out[i * 3 + 1] = a.getY(i); out[i * 3 + 2] = a.getZ(i); }
+  return out;
+};
 const swing = (y, z, angle) => [y * Math.cos(angle * deg) + z * Math.sin(angle * deg), z * Math.cos(angle * deg) - y * Math.sin(angle * deg)];
 
 /**
@@ -189,7 +185,8 @@ export function fitEyelids(face, hair) {
   }
   shape.needsUpdate = true;
   const same = weld(P);
-  const near = new Set(moved.map((i) => same[i]));
+  const near = new Uint8Array(n);
+  for (const i of moved) near[same[i]] = 1;
   const open = facing(P, index, same, near);
   const shut = facing(D, index, same, near);
   const lid = new Float32Array(n * 3);

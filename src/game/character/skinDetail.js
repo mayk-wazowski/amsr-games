@@ -197,7 +197,7 @@ export function setSkinZones(mesh, areas, headHeight) {
   const world = mesh.getWorldScale(_v).x || 1;
   for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) if (m.userData.skinScale) m.userData.skinScale.value = world / TILE;
   if (g.attributes.ppLid) for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) m.userData.lid = mesh.morphTargetDictionary.eyesClosed;
-  const again = !!g.attributes.ppZone; // the points are shared by every copy of this face, the color is not
+  if (g.attributes.ppZone) return warmSkin(mesh, g.userData.cheeks); // the points are shared by every copy of this face, the color is not
   const pos = g.attributes.position;
   const nor = g.attributes.normal;
   const out = new Float32Array(pos.count * 4);
@@ -242,6 +242,7 @@ export function setSkinZones(mesh, areas, headHeight) {
     }
     out.set([pores, oil, red, open], i * 4);
   }
-  if (!again) g.setAttribute('ppZone', new THREE.BufferAttribute(out, 4));
-  warmSkin(mesh, picks);
+  g.setAttribute('ppZone', new THREE.BufferAttribute(out, 4));
+  g.userData.cheeks = picks;
+  return warmSkin(mesh, picks);
 }
