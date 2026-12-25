@@ -130,6 +130,7 @@ export class VacuumTool {
     const { ctx } = this;
     const field = ctx.packedAt(p, 1.1)?.field;
     const loose = ctx.yard.near(p, R * 1.25, ['lie']);
+    for (const b of ctx.blemishes) if (b.paste?.near(p, R) && !b.paste.moving) { b.paste.fade = 1.1; this.caught += 14; ctx.sfx.play('suckPop', { volume: 0.8, rate: 0.8, gap: 200 }); }
     const full = field ? field.near(p, R) : [];
     if (field) { field.b.state = 'working'; field.b.inspected = true; }
     if (!loose.length && !full.length) return field ? 0.3 : 0;

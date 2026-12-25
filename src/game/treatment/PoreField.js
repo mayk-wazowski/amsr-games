@@ -110,6 +110,9 @@ export class PoreField {
   find() {
     const { ctx } = this;
     const s = ctx.scale;
+    // finding the places takes a moment, so a face keeps them for its next packed nose
+    const kept = ctx.faceMesh.userData.ppPores;
+    if (kept?.quality === ctx.quality) { this.pores = kept.anchors.map((a) => this.pore(a)); return; }
     const nose = ctx.spots?.areas?.nose || ctx.areas.nose;
     const want = PORES[ctx.quality] || PORES.medium;
     const gap = 0.00108 * s * Math.sqrt(PORES.high / want);
@@ -153,12 +156,18 @@ export class PoreField {
       // thin out toward the edge, so the patch has no border
       const edge = Math.max(0, h - 0.55) / 0.45 * 0.6 + Math.max(0, Math.abs(th) - 0.95) * 0.9;
       if (Math.random() < edge) continue;
-      const u = Math.random();
-      this.pores.push({
-        anchor: new SurfaceAnchor(ctx.faceMesh, hit), p: new THREE.Vector3(), n: new THREE.Vector3(),
-        r: (0.00024 + 0.00022 * Math.random() ** 1.8) * s, len: (0.0009 + 0.0017 * u + 0.0036 * u ** 9) * s, open: 0, shut: 0, seed: Math.random(), strand: null, world: new THREE.Vector3(),
-      });
+      this.pores.push(this.pore(new SurfaceAnchor(ctx.faceMesh, hit)));
     }
+    ctx.faceMesh.userData.ppPores = { quality: ctx.quality, anchors: this.pores.map((x) => x.anchor) };
+  }
+
+  pore(anchor) {
+    const s = this.ctx.scale;
+    const u = Math.random();
+    return {
+      anchor, p: new THREE.Vector3(), n: new THREE.Vector3(),
+      r: (0.00024 + 0.00022 * Math.random() ** 1.8) * s, len: (0.0009 + 0.0017 * u + 0.0036 * u ** 9) * s, open: 0, shut: 0, seed: Math.random(), strand: null,
+    };
   }
 
   /** A fresh plug in a pore. */

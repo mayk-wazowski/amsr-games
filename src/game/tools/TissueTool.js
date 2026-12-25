@@ -31,6 +31,7 @@ export class TissueTool {
   wanted(p) {
     const { ctx } = this;
     return ctx.yard.near(p, this.radius * 1.5).length > 0 || ctx.blood.near(p, this.radius * 1.2)
+      || ctx.blemishes.some((b) => b.paste?.near(p, this.radius))
       || ctx.blemishes.some((b) => b.done && b.residue > 0.3 && b.pos.distanceTo(p) < this.radius + b.r);
   }
 
@@ -72,7 +73,6 @@ export class TissueTool {
     if (!this.held || !this.ctx.hit) return;
     const { ctx } = this;
     const p = ctx.hit.point;
-    const n = ctx.hit.wn;
     const went = p.distanceTo(this.last);
     this.speed = this.speed * 0.7 + (went / Math.max(dt, 1e-3)) * 0.3;
     ctx.sfx.follow('tissueLoop', Math.min(1, this.speed / (0.09 * ctx.scale)) * 0.8, 0.9 + Math.min(0.3, this.speed / ctx.scale));
@@ -97,8 +97,17 @@ export class TissueTool {
         this.wax += d * 0.5;
       }
     }
+    for (const b of ctx.blemishes) {
+      if (!b.paste?.near(p, this.radius) || b.paste.moving) continue;
+      b.paste.fade = 5;
+      this.wax += 1.2;
+      for (let i = 0; i < 7; i++) {
+        const a = Math.random() * 6.2831;
+        const r = Math.random() * 0.15;
+        this.strands.push({ u: Math.cos(a) * r, v: Math.sin(a) * r, len: (0.008 + 0.006 * Math.random()) * ctx.scale, rad: 0.0014 * ctx.scale, dark: 0, pale: 0.3 });
+      }
+    }
     this.last.copy(p);
-    void n;
   }
 }
 

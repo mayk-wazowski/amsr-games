@@ -15,6 +15,7 @@ import { Cue } from './Cue.js';
 import { BloodSystem } from './Blood.js';
 import { StrandYard } from './Strands.js';
 import { PoreField } from './PoreField.js';
+import { Paste } from './Paste.js';
 import { scoreTreatment } from './Scoring.js';
 import { sfx, haptic } from './sfx.js';
 import { treatmentStore } from './store.js';
@@ -773,7 +774,7 @@ export class TreatmentController {
       b.redness = Math.min(1, b.redness + 0.15);
       // a little extra: fine droplets, a ripple across the skin and a wet afterglow
       if (b.def.content === 'sebum') {
-        this.fx.burst(b.pos.clone().addScaledVector(b.normal, b.r * 0.5), b.normal, { count: 8, color: 0xf3e6bd, speed: 0.05 * this.scale, r: b.r * 0.09, spread: 1.1, gravity: -0.6, life: 0.7 });
+        this.fx.burst(b.pos.clone().addScaledVector(b.normal, b.r * 0.5), b.normal, { count: 8, color: 0xf3e6bd, speed: 0.05 * this.scale, r: Math.min(b.r * 0.09, 0.0006 * this.scale), spread: 1.1, gravity: -0.6, life: 0.7 });
       }
       this.ripple(b.pos, b.normal, b.r * 2);
       this.leaveStrand(b);
@@ -806,7 +807,7 @@ export class TreatmentController {
 
   /** What came out of a bump stays on the skin beside its hole, until something wipes it up. */
   leaveStrand(b) {
-    if (b.def.content !== 'sebum' && b.def.content !== 'pearl') return;
+    if ((b.def.content !== 'sebum' && b.def.content !== 'pearl') || b.typeId === 'giantPimple') return; // a giant one has its rope of paste
     const pearl = b.def.content === 'pearl';
     const down = _v.set(b.pullDir.x || Math.random() - 0.5, Math.min(b.pullDir.y, 0.2) - 0.35, b.pullDir.z);
     const it = this.yard.add({
@@ -815,21 +816,6 @@ export class TreatmentController {
       rad: pearl ? b.r * 0.42 : Math.min(b.r * 0.2, 0.0013 * this.scale), curl: 1.1 + Math.random(),
     });
     if (!it) return;
-    if (b.typeId === 'giantPimple') {
-      // a big one keeps coming: a pile of paste, one length after the other
-      for (let i = 0; i < 6; i++) {
-        const a = -Math.PI / 2 + (i - 2.5) * 0.55 + Math.random() * 0.3;
-        const more = this.yard.add({
-          anchor: b.anchor, state: 'rise', owner: b, dark: 0, pale: 0.35 + Math.random() * 0.4, side: _v.set(Math.cos(a), Math.sin(a), 0),
-          len: (0.013 + Math.random() * 0.011) * this.scale, rad: (0.0016 + Math.random() * 0.0007) * this.scale, curl: 0.8 + Math.random(),
-        });
-        if (!more) break;
-        more.t = -0.12 - i * 0.16;
-        more.speed = 0.75;
-        more.shift = b.r * (0.35 + Math.random() * 0.3) * more.unit;
-        setTimeout(() => this.root && sfx.play('strandLong', { volume: 0.5, rate: 0.85 + Math.random() * 0.2, gap: 90 }), 120 + i * 160);
-      }
-    }
     it.t = 0.16; // it was already halfway out
     it.speed = 0.9;
     it.shift = b.r * 0.75 * it.unit; // and it lies next to the hole, not in it
@@ -1253,6 +1239,8 @@ export class TreatmentController {
       if (b.def.interaction === 'pull' || b.def.id === 'blackhead') b.updatePullDir(this.camera);
       b.update(dt, this.time);
       b.field?.update(dt);
+      if (b.typeId === 'giantPimple' && b.progress > 0.16 && !b.paste && !b.pasteGone) b.paste = new Paste(this, b);
+      if (b.paste && !b.paste.update(dt)) { b.paste.dispose(); b.paste = null; b.pasteGone = true; }
     }
     this.yard.update(dt);
     if (this.hauls.length) {

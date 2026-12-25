@@ -183,7 +183,7 @@ export class Blemish {
       this.domeH = { whitehead: 0.56, deepBump: 0.32, milia: 0.6, ingrownHair: 0.42 }[def.id] || 0.48;
     }
     const content = def.content;
-    if (content && fx) {
+    if (content && fx && def.id !== 'giantPimple') { // a giant one squeezes out a rope (Paste.js)
       const n = { sebum: 14, pearl: 3, hair: 18, plug: 5 }[content] || 10;
       this.strand = fx.strand(content, n);
     }
@@ -300,6 +300,7 @@ export class Blemish {
 
   dispose() {
     this.field?.dispose();
+    this.paste?.dispose();
     if (this.dome) this.dome.material.dispose();
     if (this.strand) {
       this.strand.mesh.removeFromParent();

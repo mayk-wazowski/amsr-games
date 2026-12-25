@@ -302,7 +302,7 @@ export class SwabsTool {
     ctx.sfx.unfollow('holdLoop');
     const n = b.normal;
     if (b.strand) ctx.fx.fling(b.strand, n.clone().multiplyScalar(0.1 * ctx.scale));
-    ctx.fx.burst(b.pos.clone().addScaledVector(n, b.r * 0.6), n, { count: 18, color: 0xf1e3b2, speed: 0.1 * ctx.scale, r: b.r * 0.15, spread: 0.85 });
+    ctx.fx.burst(b.pos.clone().addScaledVector(n, b.r * 0.6), n, { count: 14, color: 0xf1e3b2, speed: 0.1 * ctx.scale, r: Math.min(b.r * 0.15, 0.0007 * ctx.scale), spread: 0.85 });
     ctx.fx.sparkle(b.pos, n, 5, b.r * 2.2);
     ctx.sfx.play(b.def.id === 'giantPimple' ? 'popGiant' : 'popJuicy', { volume: 1, rate: 0.96 + Math.random() * 0.08, gap: 30 });
     ctx.complete(b, b.quality);

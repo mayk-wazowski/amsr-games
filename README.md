@@ -124,8 +124,9 @@ This part is about Pore Perfect.
 3. Treat them **in any order, with any tool**. The tool tray shows how many cases each tool has left. Using the wrong tool just shows a hint, or turn on **Auto** in the tool tray and pressing a case picks the right tool for you. **Next case** (or **N**) takes you to another case with the right tool in hand.
 4. A pop leaves a **hole** with bits of gunk around it. Press the hole with the foam cleanser or the serum to clean it out and close it (Auto picks the cleanser). The clock stops at the last pop, and the holes don't change the score. In a Live round the oldest hole closes by itself when the face fills up. Deep bumps and giant pimples **bleed** a little, and so do some of the others, mostly after a slip: a bead in the hole, sometimes a thin run down the skin. The tissue, the cleanser and the serum take it off. Settings and the pause menu have a **Blood** switch.
 5. What comes out **stays on the skin** beside its hole. The vacuum pulls it in (its glass fills up), a strip takes it along, and the **tissue** wipes it up with the blood. A strip or tissue then turns around to show everything it picked up.
-6. A **packed nose** is one case with hundreds of pores. Hold the loop and glide: they pop one after the other. The vacuum and the pore strip work on it too. The counter at the top shows the pores out and the longest one.
-7. The round ends when the face is clear and the holes are closed (or press **Finish** any time). Results: score, stars, medal, coins and XP, and a before/after slider you can save as an image card.
+6. A **giant pimple** squeezes out a long rope of paste that coils up into a pile.
+7. A **packed nose** is one case with hundreds of pores. Hold the loop and glide: they pop one after the other. The vacuum and the pore strip work on it too. The counter at the top shows the pores out and the longest one.
+8. The round ends when the face is clear and the holes are closed (or press **Finish** any time). Results: score, stars, medal, coins and XP, and a before/after slider you can save as an image card.
 
 | Tool | For | How |
 |---|---|---|

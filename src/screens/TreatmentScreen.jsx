@@ -644,7 +644,7 @@ export default function TreatmentScreen() {
             <span className="col" style={{ gap: 4, minWidth: 90 }}>
               <span className="tiny" style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
                 {pores
-                  ? `of ${pores.total} pores · longest ${pores.longest.toFixed(1)} mm`
+                  ? <>of {pores.total} pores<span className="hide-mobile"> · longest {pores.longest.toFixed(1)} mm</span></>
                   : left || !holes ? (left === 1 ? 'case left' : 'cases left') : holes === 1 ? 'hole to close' : 'holes to close'}
               </span>
               <span className="progress" style={{ height: 5 }}>
