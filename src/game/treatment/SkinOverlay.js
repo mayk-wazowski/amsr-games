@@ -53,6 +53,17 @@ vec2 ppCell(vec3 p){
   }
   return vec2(md,id);
 }
+// the same, with the way to the feature point: xyz = offset, w = cellHash
+vec4 ppCellV(vec3 p){
+  vec3 i=floor(p); vec3 f=fract(p); float md=9.0; vec4 best=vec4(9.0);
+  for(int z=-1;z<=1;z++) for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){
+    vec3 g=vec3(float(x),float(y),float(z));
+    vec3 o=g+vec3(ppHash(i+g), ppHash(i+g+11.3), ppHash(i+g+27.1))-f;
+    float d=dot(o,o);
+    if(d<md){ md=d; best=vec4(o, ppHash(i+g+5.7)); }
+  }
+  return best;
+}
 vec3 ppPerturb(vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float faceDir){
   vec3 vSigmaX = normalize(dFdx(surf_pos)); vec3 vSigmaY = normalize(dFdy(surf_pos));
   vec3 R1 = cross(vSigmaY, surf_norm); vec3 R2 = cross(surf_norm, vSigmaX);
@@ -65,7 +76,21 @@ vec3 ppPerturb(vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float faceDir){
 const GLSL_SURFACE = /* glsl */ `
 float ppRough = 0.0;
 float ppH = 0.0;
+vec3 ppG = vec3(0.0); // slope of the holes and bumps in rest space: smooth, where ppH shows pixel steps up close
 if (uPPS.w > 0.5) {
+  // which way the eye looks into the skin, in rest space: gives the holes real depth
+  vec3 ppIn;
+  {
+    vec3 px = -dFdx(vViewPosition); vec3 py = -dFdy(vViewPosition);
+    vec3 V = normalize(vViewPosition); vec3 N = normalize(cross(px, py));
+    float c = max(dot(V, N), 0.35);
+    vec3 Vt = V - N * dot(V, N);
+    float a = dot(px, px); float b = dot(px, py); float e = dot(py, py);
+    float det = max(a * e - b * b, 1e-24);
+    float ux = (e * dot(Vt, px) - b * dot(Vt, py)) / det;
+    float uy = (a * dot(Vt, py) - b * dot(Vt, px)) / det;
+    ppIn = -(ux * dFdx(vPPRest) + uy * dFdy(vPPRest)) * uPPS.x / c;
+  }
   vec3 ppCol = diffuseColor.rgb;
   float ppScale = uPPS.x;
   int ppCount = int(uPPS.y + 0.5);
@@ -90,19 +115,40 @@ if (uPPS.w > 0.5) {
       // raised bumps: the 3D dome sits on this soft swelling so its edge melts into the skin
       float k = t == 2 ? 0.55 : 1.25;
       float hk = t == 2 ? 0.75 : (t == 3 ? 0.35 : 0.42);
-      ppH += rw * hk * exp(-d * d * k) * (amt * 0.85 + swell * 0.6 + 0.1 * (1.0 - amt) * (1.0 - healed));
-      // the hole a pop leaves: a soft pit with a raised pink edge, which narrows as it is treated
+      vec3 dir = dv / max(length(dv), 1e-7);
+      float mound = hk * exp(-d * d * k) * (amt * 0.85 + swell * 0.6 + 0.1 * (1.0 - amt) * (1.0 - healed));
+      ppG += dir * ppScale * mound * (-2.0 * d * k);
+      // the hole a pop leaves: a deep wet pit with a raised pink edge, which narrows as it is treated
       float open = (1.0 - amt) * ppSS(1.0, 0.7, healed);
-      if (open > 0.01 && d < 1.8) {
-        float R = (t == 2 ? 0.44 : (t == 4 ? 0.42 : 0.56)) * (1.0 - 0.75 * healed);
-        float dh = d + (ppNoise(q * 2.6 + seed * 7.0) - 0.5) * 0.3 * R;
-        float pit = ppSS(R * 1.1, R * 0.45, dh) * open;
-        float lip = (dh - R * 1.3) / (R * 0.42);
+      if (open > 0.01 && d < 2.0) {
+        float R = (t == 2 ? 0.44 : (t == 4 ? 0.36 : 0.52)) * (1.0 - 0.75 * healed);
+        float ragged = (ppNoise(q * 2.6 + seed * 7.0) - 0.5) * 0.34 + (ppNoise(q * 7.0 + seed * 3.0) - 0.5) * 0.12;
+        float dh = d + ragged * R;
+        float lip = (dh - R * 1.32) / (R * 0.42);
         float rim = exp(-lip * lip) * open;
-        ppCol = mix(ppCol, ppCol * vec3(0.4, 0.23, 0.2), pit * 0.92);
-        ppCol = mix(ppCol, ppCol * vec3(1.06, 0.7, 0.66) + vec3(0.02, 0.0, 0.0), rim * 0.6);
-        ppRough -= 0.3 * pit + 0.1 * rim;
-        ppH += rw * (0.13 * rim - 0.5 * pit);
+        ppG += dir * ppScale * 0.17 * rim * (-2.0 * lip) / (R * 0.42);
+        ppCol = mix(ppCol, ppCol * vec3(1.0, 0.5, 0.45) + vec3(0.02, 0.0, 0.0), rim * 0.62);
+        ppRough -= 0.12 * rim;
+        float inside = ppSS(R * 1.06, R * 0.86, dh) * open;
+        if (inside > 0.01) {
+          // walk down the line of sight until it meets the wall or the floor
+          float deep = 1.0; vec3 at = dv / r; vec3 e0 = dv / r;
+          float reach = R * 1.25;
+          for (int s = 1; s <= 7; s++) {
+            float z = float(s) / 7.0;
+            at = e0 + ppIn * reach * z;
+            if (length(at) + ragged * R * 0.6 > R * (1.0 - 0.45 * z * z)) { deep = z - 0.07; break; }
+          }
+          float grain = ppNoise(at / R * 3.1 + seed * 5.0);
+          float rib = ppNoise(vec3(deep * 7.0, at.xy / R * 1.5 + seed));
+          vec3 flesh = mix(ppCol * vec3(0.98, 0.42, 0.36) + vec3(0.03, 0.0, 0.0), vec3(0.17, 0.012, 0.012), ppSS(0.05, 0.75, deep));
+          flesh = mix(flesh, vec3(0.055, 0.004, 0.006), ppSS(0.6, 1.0, deep));
+          flesh *= 0.75 + 0.35 * grain + 0.2 * rib;
+          ppCol = mix(ppCol, flesh, inside * 0.97);
+          ppRough = mix(ppRough, -0.42, inside);
+          vec3 wall = at / max(length(at), 1e-5);
+          ppG = mix(ppG, wall * ppScale * mix(1.7, 0.25, ppSS(0.55, 1.0, deep)) * (0.8 + 0.5 * grain), inside);
+        }
       }
       if (t == 4 && amt > 0.01) {
         // ingrown hair seen through the skin: a dark curl beside the bump
@@ -115,13 +161,20 @@ if (uPPS.w > 0.5) {
         ppCol = mix(ppCol, ppCol * vec3(0.38, 0.33, 0.32), line * 0.75 * amt);
       }
     } else if (t == 5) {
-      float core = ppSS(1.0, 0.45, d + (ppNoise(q * 6.0 + seed) - 0.5) * 0.35) * amt;
-      ppCol = mix(ppCol, vec3(0.03, 0.022, 0.018), core * 0.92);
+      float core = ppSS(0.95, 0.68, d + (ppNoise(q * 1.8 + seed) - 0.5) * 0.3) * amt;
+      float ring = exp(-pow((d - 1.05) / 0.3, 2.0)) * amt;
+      ppCol = mix(ppCol, ppCol * vec3(0.72, 0.5, 0.45), ring * 0.7); // the pore's edge
+      ppCol = mix(ppCol, mix(vec3(0.075, 0.045, 0.026), vec3(0.016, 0.011, 0.009), ppSS(0.95, 0.1, d + (ppNoise(q * 4.0 + seed) - 0.5) * 0.5)), core * 0.96);
       ppRough -= core * 0.25;
-      ppH += rw * 0.18 * exp(-d * d * 2.0) * amt;
-      float pit = ppSS(0.95, 0.25, d) * (1.0 - amt) * (1.0 - healed);
-      ppCol = mix(ppCol, ppCol * vec3(0.42, 0.27, 0.24), pit * 0.9);
-      ppH -= rw * 0.4 * pit;
+      vec3 dir = dv / max(length(dv), 1e-7);
+      ppG += dir * ppScale * 0.18 * exp(-d * d * 2.0) * (-4.0 * d) * amt;
+      float shut = (1.0 - amt) * (1.0 - healed);
+      float pit = ppSS(0.95, 0.55, length(dv / r + ppIn * 0.5) * 0.5 + d * 0.5) * shut;
+      float lip = (d - 1.15) / 0.36;
+      float rim = exp(-lip * lip) * shut;
+      ppCol = mix(ppCol, ppCol * vec3(0.26, 0.12, 0.1), pit * 0.95);
+      ppCol = mix(ppCol, ppCol * vec3(1.06, 0.72, 0.68), rim * 0.45);
+      ppG += dir * ppScale * (0.9 * pit * ppSS(0.2, 0.9, d) + 0.1 * rim * (-2.0 * lip) / 0.36);
     } else if (t == 6) {
       if (d < 1.35) {
         vec2 c = ppCell(vPPRest / (r * 0.2) + seed * 7.0);
@@ -178,14 +231,18 @@ if (uPPS.w > 0.5) {
     ppRough -= 0.38 * res;
     // bits of gunk lying around the hole
     if (residue > 0.01 && t <= 5 && d < 2.6) {
-      vec2 g = ppCell(q * (t == 5 ? 1.5 : 2.3) + seed * 11.0);
-      float where = ppSS(2.4, 0.9, d) * ppSS(0.35, 0.7, d);
-      float big = 0.26 + 0.28 * fract(g.y * 17.0 + seed);
-      float crumb = ppSS(big, big * 0.5, g.x) * step(1.0 - 0.7 * residue * where, g.y);
-      vec3 gunk = t == 5 ? vec3(0.05, 0.036, 0.028) : (t == 3 ? vec3(0.9, 0.86, 0.76) : vec3(0.82, 0.66, 0.32));
-      ppCol = mix(ppCol, gunk * (0.85 + 0.3 * g.y), crumb * 0.95);
-      ppRough -= 0.15 * crumb;
-      ppH += rw * 0.09 * crumb;
+      float fq = t == 5 ? 1.5 : 2.3;
+      vec4 g = ppCellV(q * fq + seed * 11.0);
+      float home = length(dv / r + g.xyz / fq); // how far from the hole this bit lies
+      float gd = length(g.xyz) * (1.0 + 0.55 * (ppNoise(q * fq * 3.3 + g.w * 40.0) - 0.5));
+      float where = ppSS(2.0, 0.9, home) * ppSS(0.45, 0.75, home);
+      float big = 0.12 + 0.3 * pow(fract(g.w * 17.0 + seed), 2.0);
+      float there = step(1.0 - 0.5 * residue * where, g.w);
+      float crumb = ppSS(big, big * 0.7, gd) * there;
+      vec3 gunk = t == 5 ? vec3(0.05, 0.036, 0.028) : (t == 3 ? vec3(0.9, 0.86, 0.76) : vec3(0.84, 0.66, 0.34));
+      ppCol = mix(ppCol, gunk * (0.85 + 0.3 * g.w), crumb * 0.95);
+      ppRough -= 0.3 * crumb;
+      ppG -= g.xyz / max(gd, 1e-4) * ppScale * crumb * ppSS(0.0, big, gd) * -1.1;
     }
     // hover cue: a faint warm lift, the ring does the rest
     ppCol *= 1.0 + 0.06 * hl * exp(-d * d * 0.35);
@@ -242,7 +299,7 @@ if (uPPS.w > 0.5) {
   vec3 ppPos = -vViewPosition;
   float lx = max(length(dFdx(ppPos)), 1e-7);
   float ly = max(length(dFdy(ppPos)), 1e-7);
-  vec2 slope = vec2(dFdx(ppH) / lx, dFdy(ppH) / ly);
+  vec2 slope = vec2((dFdx(ppH) + dot(ppG, dFdx(vPPRest))) / lx, (dFdy(ppH) + dot(ppG, dFdy(vPPRest))) / ly);
   slope = clamp(slope, vec2(-2.5), vec2(2.5));
   if (dot(slope, slope) > 1e-8) normal = ppPerturb(ppPos, normal, slope, faceDirection);
 }
@@ -324,7 +381,7 @@ export class SkinOverlay {
       let r = injectAfter(fs, ['#include <map_fragment>', '#include <color_fragment>'], GLSL_SURFACE);
       if (!r.ok) {
         // unknown layout: declare the outputs so later chunks still compile
-        fs = fs.replace(/void\s+main\s*\(\s*\)\s*\{/, (m) => `${m}\n float ppRough = 0.0; float ppH = 0.0;`);
+        fs = fs.replace(/void\s+main\s*\(\s*\)\s*\{/, (m) => `${m}\n float ppRough = 0.0; float ppH = 0.0; vec3 ppG = vec3(0.0);`);
       } else fs = r.src;
       fs = injectAfter(fs, ['#include <roughnessmap_fragment>'], GLSL_ROUGH).src;
       if (fs.includes('vViewPosition')) fs = injectAfter(fs, ['#include <normal_fragment_maps>'], GLSL_NORMAL).src;
@@ -332,7 +389,7 @@ export class SkinOverlay {
     };
     target.customProgramCacheKey = function key() {
       const base = typeof prevKey === 'function' ? prevKey.call(this) : '';
-      return `${base}|pp-overlay-v2`;
+      return `${base}|pp-overlay-v3`;
     };
     target.userData.__ppOverlay = this;
     target.needsUpdate = true;

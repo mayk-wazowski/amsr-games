@@ -15,6 +15,7 @@ import { MORE_TOOL_MODELS, upgradeGhost, stripTexture, patchTexture, toolTexture
 import { sheetMaterial, sheetTopMaterial } from '../tools/MoreTools.js';
 import { FxSystem, CONTENT_MATERIALS } from './Fx.js';
 import { domeGeometry, domeMaterial } from './Blemishes.js';
+import { beadGeometry, bloodMaterial } from './Blood.js';
 import { Cue } from './Cue.js';
 import { sfx } from './sfx.js';
 
@@ -56,7 +57,7 @@ async function buildItems(items, holder, quality, stopped) {
   const dome = add(new THREE.Group());
   const cue = new Cue();
   cue.mesh.visible = true;
-  dome.add(new THREE.Mesh(domeGeometry(), domeMaterial()), cue.mesh);
+  dome.add(new THREE.Mesh(domeGeometry(), domeMaterial()), new THREE.Mesh(beadGeometry(), bloodMaterial()), cue.mesh);
 }
 
 function texturesOf(root) {

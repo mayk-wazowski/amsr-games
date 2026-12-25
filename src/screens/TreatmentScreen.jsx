@@ -87,6 +87,7 @@ export default function TreatmentScreen() {
   const hudMode = useSettings((s) => s.hud);
   const showHints = useSettings((s) => s.showHints);
   const autoTool = useSettings((s) => s.autoTool);
+  const blood = useSettings((s) => s.blood !== false);
   const toolsReady = useGame((s) => s.toolsReady);
   const master = useSettings((s) => s.master);
 
@@ -823,6 +824,10 @@ export default function TreatmentScreen() {
             <div className="row" style={{ justifyContent: 'space-between' }}>
               <span className="small">Auto tool: press a case, get the right tool</span>
               <Toggle on={autoTool} onChange={(v) => updateSettings({ autoTool: v })} label="Auto tool" />
+            </div>
+            <div className="row" style={{ justifyContent: 'space-between' }}>
+              <span className="small">Blood after some pops</span>
+              <Toggle on={blood} onChange={(v) => updateSettings({ blood: v })} label="Blood" />
             </div>
             <div className="controls-help small">
               {TOUCH ? (

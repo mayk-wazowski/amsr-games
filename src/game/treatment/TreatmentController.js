@@ -12,6 +12,7 @@ import { findFaceMesh, castOnto, guessAreas, placeConditions, spotAreas, Surface
 import { Blemish } from './Blemishes.js';
 import { FxSystem } from './Fx.js';
 import { Cue } from './Cue.js';
+import { BloodSystem } from './Blood.js';
 import { scoreTreatment } from './Scoring.js';
 import { sfx, haptic } from './sfx.js';
 import { treatmentStore } from './store.js';
@@ -79,6 +80,9 @@ export class TreatmentController {
     this.group = new THREE.Group();
     this.group.name = 'TreatmentLayer';
     this.group.matrixAutoUpdate = false;
+    this.skin = new THREE.Group(); // things that lie on the skin: drawn in the face mesh's own space
+    this.skin.name = 'OnSkin';
+    this.skin.matrixAutoUpdate = false;
     this.onEvent = null;
     this.sfx = sfx;
     this.stage = 'treat';
@@ -138,6 +142,8 @@ export class TreatmentController {
     if (!this.fx) {
       this.fx = new FxSystem(this.quality);
       this.group.add(this.fx.group);
+      this.group.add(this.skin);
+      this.blood = new BloodSystem(this);
       this.mainCue = new Cue();
       this.group.add(this.mainCue.mesh);
       this.tools = {
@@ -258,6 +264,7 @@ export class TreatmentController {
   /** The cleanser or serum is on the skin at p: every hole under it gets cleaned out and closes. */
   careAt(p, dt, kind) {
     const near = this.holeAt(p, 1.4);
+    this.blood?.wipe(p, 0.006 * this.scale, dt, 3);
     for (const b of this.blemishes) {
       if (!b.open || (b !== near && b.pos.distanceTo(p) > 0.006 * this.scale)) continue;
       if (b.care(dt)) this.holeClosed(b, kind);
@@ -276,6 +283,7 @@ export class TreatmentController {
   /** The whole face was washed or covered in serum: every hole closes. */
   closeAllHoles() {
     for (const b of this.holes()) b.selfHeal = 0.9;
+    this.blood?.fadeAll();
   }
 
   /** Tells the screen how many holes are open, and goes on once the last one is closed. */
@@ -298,6 +306,7 @@ export class TreatmentController {
       if (i < 0) i = this.blemishes.findIndex((b) => b.done && b.popT > minAge);
       if (i < 0) return false;
       const [old] = this.blemishes.splice(i, 1);
+      old.gone = true;
       old.dome?.removeFromParent();
       old.dispose();
       if (this.hover === old) this.hover = null;
@@ -414,6 +423,7 @@ export class TreatmentController {
       b.dispose();
     }
     this.blemishes = [];
+    this.blood?.clear();
     this.loose.forEach((s) => s.dispose());
     this.loose = [];
     this.removeBlobs();
@@ -700,6 +710,11 @@ export class TreatmentController {
         this.fx.burst(b.pos.clone().addScaledVector(b.normal, b.r * 0.5), b.normal, { count: 8, color: 0xf3e6bd, speed: 0.05 * this.scale, r: b.r * 0.09, spread: 1.1, gravity: -0.6, life: 0.7 });
       }
       this.ripple(b.pos, b.normal, b.r * 2);
+      const blood = this.blood.pop(b);
+      if (blood) {
+        setTimeout(() => sfx.play('bloodBead', { volume: 0.2 + 0.35 * blood, gap: 90 }), 260);
+        if (blood > 0.6) this.fx.burst(b.pos.clone().addScaledVector(b.normal, b.r * 0.4), b.normal, { count: Math.round(3 + blood * 4), color: 0x8c0a10, speed: 0.05 * this.scale, r: Math.min(b.r * 0.07, 0.00045 * this.scale), spread: 1, gravity: -0.7, life: 0.6 });
+      }
     }
     if (b.def.id === 'blackhead' || b.def.id === 'cloggedPore') b.residue = 0.7;
     if (b.def.id === 'inflamedSpot') b.residue = 0.25; // most of it left with the patch
@@ -1144,6 +1159,9 @@ export class TreatmentController {
     for (const z of this.zones) for (const s of z.samples) s.anchor.world(s.pos, s.normal);
     if (this.zones.length) { const z0 = this.zones; z0.forEach((z) => { z.pos.copy(z.samples[0].pos); z.normal.copy(z.samples[0].normal); }); }
 
+    this.skin.matrix.copy(this.faceMesh.matrixWorld);
+    this.skin.matrixWorldNeedsUpdate = true;
+    this.blood.update(dt);
     this.writeOverlay();
     this.updateGhost(dt, usable);
     this.updateCues(dt);
@@ -1433,6 +1451,8 @@ export class TreatmentController {
     this.markers = [];
     (this.ripples || []).forEach((c) => c.cue.dispose());
     this.ripples = [];
+    this.blood?.dispose();
+    this.blood = null;
     this.fx?.dispose();
     this.fx = null;
     this.tools = null;
