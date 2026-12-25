@@ -9,7 +9,7 @@ import { getBlemishType } from '../data/blemishTypes.js';
 import { TOOL_BY_ID, toolUpgrade } from '../data/tools.js';
 import { SkinOverlay, MAX_BLEMISHES, MAX_BLOBS, BLOB_KIND } from './SkinOverlay.js';
 import { findFaceMesh, castOnto, guessAreas, placeConditions, spotAreas, SurfaceAnchor, hitWorldNormal } from './Surface.js';
-import { Blemish } from './Blemishes.js';
+import { Blemish, sampleSkinColor } from './Blemishes.js';
 import { FxSystem } from './Fx.js';
 import { Cue } from './Cue.js';
 import { BloodSystem } from './Blood.js';
@@ -186,8 +186,19 @@ export class TreatmentController {
     this.scale = THREE.MathUtils.clamp(h > 0 ? h / 0.24 : 1, 0.4, 4);
     this.areas = this.readAreas();
     this.spots = spotAreas(this.faceMesh, this.areas, this.scale); // where spots may go: never under the chin
+    this.keepOffHair();
     this.overlay = new SkinOverlay(this.faceMesh, root);
     this.build();
+  }
+
+  /** Hair, brows and beards painted on the skin are far darker than the cheeks: no spots there. */
+  keepOffHair() {
+    const { areas, reach } = this.spots;
+    const light = (hit) => { const c = sampleSkinColor(this.faceMesh, hit); return c.r * 0.3 + c.g * 0.6 + c.b * 0.1; };
+    const cheeks = ['leftCheek', 'rightCheek'].map((k) => areas[k] && castOnto(this.faceMesh, areas[k].point.clone().addScaledVector(areas[k].normal, 0.03 * this.scale), areas[k].normal.clone().negate(), 0.1 * this.scale)).filter((h) => h?.face);
+    if (!cheeks.length) return;
+    const skin = Math.max(...cheeks.map(light));
+    this.spots.reach = (hit, r) => reach(hit, r) && light(hit) > skin * 0.45;
   }
 
   readAreas() {
@@ -466,33 +477,6 @@ export class TreatmentController {
     this.emit({ type: 'casesAdded', added: 1, total: this.cleared + this.blemishes.length, blemishes: this.summary() });
     this.refreshMarkers();
     return true;
-  }
-
-  /** Live: where each viewer's name goes on screen. Small spots show it for a moment, giants keep it. */
-  nameTags() {
-    if (!this.el || !this.camera || !this.ready) return [];
-    const w = this.el.clientWidth;
-    const h = this.el.clientHeight;
-    const out = [];
-    // small spots: only the three newest viewers, once each, so a busy chat doesn't cover the face
-    const latest = new Map();
-    for (let i = this.blemishes.length - 1; i >= 0 && latest.size < 3; i--) {
-      const b = this.blemishes[i];
-      if (b.by && b.typeId !== 'giantPimple' && !latest.has(b.by)) latest.set(b.by, b);
-    }
-    for (const b of this.blemishes) {
-      if (!b.by || (b.done && b.popT > 1.2)) continue;
-      const giant = b.typeId === 'giantPimple';
-      const lift = (b.r * 1.3) / Math.max(1e-6, this.worldPerPx(b.pos));
-      _v.copy(b.pos).project(this.camera);
-      out.push({
-        id: b.id, by: b.by, giant,
-        x: Math.round(((_v.x + 1) / 2) * w),
-        y: Math.round(((1 - _v.y) / 2) * h - lift - 4),
-        show: !b.done && this.facingCamera(b.pos, b.normal) > 0.15 && (giant || b === this.hover || (latest.get(b.by) === b && this.time - b.born < 4)),
-      });
-    }
-    return out;
   }
 
   clearBlemishes() {

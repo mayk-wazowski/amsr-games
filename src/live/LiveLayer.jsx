@@ -21,6 +21,7 @@ const wall = new ChatWall();
 let line = null;
 const theLine = () => (line ||= new LiveQueue(safeStorage));
 
+const NOSE_AGAIN = 60000; // ms a cleaned nose stays clean
 const LAND_GAP = 900; // ms between two landing sounds: soft, and never a rattle over the popping
 
 const FAKE_NAMES = ['Mia', 'Jun', 'Carlo', 'Bea', 'Nico', 'Trish', 'Paolo', 'Kim', 'Ella', 'Migs', 'Aya', 'Ramon'];
@@ -235,6 +236,14 @@ export default function LiveLayer({ running, tucked }) {
   useEffect(() => {
     if (!running) return undefined;
     let empty = 0;
+    // the packed nose is the best part of the picture: a while after it was cleaned, it fills up again
+    let clean = 0;
+    const noseAgain = (layer) => {
+      clean = layer.controller.blemishes.some((b) => b.field && !b.done) ? 0 : clean + STEP;
+      if (clean < NOSE_AGAIN) return;
+      clean = 0;
+      layer.addLiveSpot(spotFor({ type: 'packedNose' }));
+    };
     const id = setInterval(() => {
       const layer = layerRef.current;
       const c = layer?.controller;
@@ -242,6 +251,7 @@ export default function LiveLayer({ running, tucked }) {
       const open = c.blemishes.filter((b) => !b.done);
       const q = queue.current;
       if (!q.length) {
+        noseAgain(layer);
         // nobody is sending: a few of our own, so the face is never empty for long
         empty = open.length ? 0 : empty + STEP;
         if (empty > 3000) {
@@ -251,6 +261,7 @@ export default function LiveLayer({ running, tucked }) {
         return;
       }
       empty = 0;
+      noseAgain(layer);
       if (layer.roomForMore() <= 0) return;
       const item = q.next(open.filter((b) => b.typeId === 'giantPimple').length);
       if (!item) return;
