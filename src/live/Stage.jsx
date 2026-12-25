@@ -153,18 +153,13 @@ function useKeepGoing(game) {
         return;
       }
       // first the page's own ear, then the game goes: so there is no moment without one
-      const { why } = dog;
       listen();
       await Promise.race([ear.opened, new Promise((r) => setTimeout(r, EAR_WAIT))]);
       if (gone) return;
-      const heard = hears && why !== 'stopped';
       starting = false;
       at = Date.now();
-      complete = heard && ear.linked && !whole;
-      if (heard) {
-        saveNow(game.current); // from here to the new game nothing else runs, so each gift is with one of the two
-        ear.fromNow();
-      }
+      complete = hears && dog.why !== 'stopped' && ear.linked && !whole;
+      saveNow(game.current); // the line, and which messages are in it already
       if (whole) {
         try {
           sessionStorage.setItem(KEEP, JSON.stringify({ ...dog.keep(), at, onBreak: wasOnBreak, heard: ear.kept }));

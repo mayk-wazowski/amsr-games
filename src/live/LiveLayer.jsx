@@ -250,10 +250,11 @@ export default function LiveLayer({ running, tucked }) {
   // the real chat
   useEffect(() => {
     if (!session) return undefined;
-    const stop = listenToChat(session, send, setChat);
+    const stop = listenToChat(session, send, setChat, safeStorage);
     feed.current = stop;
     return () => {
       feed.current = null;
+      stop.remember();
       stop();
     };
   }, [session, send, linkTry]);
@@ -261,6 +262,7 @@ export default function LiveLayer({ running, tucked }) {
   // the line and the spots on the face are saved together, so a reload loses neither
   useEffect(() => {
     const save = () => {
+      feed.current?.remember();
       inbox.current.finish();
       queue.current.save();
       keepWall();

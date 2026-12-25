@@ -23,13 +23,18 @@ test('gifts sent while the game starts again reach it once its own link works, e
   const ear = new Ear('abc');
   const [page] = links;
   page.onopen();
-  page.onmessage({ data: gift('Early') });
-  ear.fromNow(); // the old game heard that one and saved it
-  page.onmessage({ data: gift('Mia') });
+  const box = new Map();
+  const store = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, v) };
+  const old = listenToChat('abc', () => {}, () => {}, store);
+  t.after(old);
+  const early = [gift('Early'), JSON.stringify({ type: 'youtube', chatname: 'EarlyNoId', event: 'superchat', hasDonation: '$2.00' })];
+  early.forEach((data) => { page.onmessage({ data }); links[1].onmessage({ data }); });
+  old.remember(); // the old game has those two in its line
+  page.onmessage({ data: gift('Mia') }); // this one came a moment too late for it
   const got = [];
-  const feed = listenToChat('abc', (e) => got.push(e.name), () => {});
+  const feed = listenToChat('abc', (e) => got.push(e.name), () => {}, store);
   t.after(feed);
-  const game = links[1];
+  const game = links[2];
   game.onopen();
   const both = gift('Jun');
   page.onmessage({ data: both });
@@ -42,6 +47,33 @@ test('gifts sent while the game starts again reach it once its own link works, e
   ear.stop();
   assert.ok(page.closed);
   assert.doesNotThrow(() => feed.catchUp([null, 5, 'not json', '{}']));
+});
+
+test('another chat, or one from long ago, starts without old messages', (t) => {
+  const links = withSockets(t);
+  const box = new Map();
+  const store = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, v) };
+  const first = listenToChat('abc', () => {}, () => {}, store);
+  const data = gift('Mia');
+  links[0].onmessage({ data });
+  first.remember();
+  first();
+  const hears = (session) => {
+    let n = 0;
+    const stop = listenToChat(session, () => (n += 1), () => {}, store);
+    links.at(-1).onmessage({ data });
+    stop();
+    return n;
+  };
+  assert.equal(hears('abc'), 0);
+  assert.equal(hears('other'), 1);
+  const [key] = box.keys();
+  store.setItem(key, JSON.stringify({ ...JSON.parse(box.get(key)), at: Date.now() - 3600e3 }));
+  assert.equal(hears('abc'), 1);
+  for (const bad of ['{', '{"session":"abc"}', '5']) {
+    store.setItem(key, bad);
+    assert.equal(hears('abc'), 1);
+  }
 });
 
 test('an older like total heard before does not pull the number back', (t) => {

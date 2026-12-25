@@ -1,6 +1,6 @@
 // Listens to the chat from the page around the game while the game itself can't: when it opens, and when it starts
-// again. What comes in is only kept, word for word, and handed to the game once its own link works (chatFeed.js sorts
-// out what both of them heard). So a gift sent in those seconds is not lost.
+// again. What comes in is only kept, word for word, and handed to the game once its own link works (chatFeed.js knows
+// what the game heard itself, before and after). So a gift sent in those seconds is not lost.
 import { chatLink } from './chatFeed.js';
 
 const MOST = 2000; // messages kept
@@ -43,11 +43,6 @@ export class Ear {
     this.linked = false;
     this.link = null;
     if (!this.stopped) this.timer ??= setTimeout(() => this.open(), AGAIN);
-  }
-
-  /** The game heard everything up to this moment itself. */
-  fromNow() {
-    this.kept = [];
   }
 
   stop() {
