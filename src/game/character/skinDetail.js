@@ -116,6 +116,15 @@ void RE_Direct_Skin(const in IncidentLight directLight, const in vec3 geometryPo
 #define RE_Direct RE_Direct_Skin
 `;
 
+const softShadows = () => THREE.ShaderChunk.lights_fragment_begin.replace(/directLight\.color \*= (\( directLight\.visible && receiveShadow \) \? getShadow\( directionalShadowMap[^;]*);/g, 'directLight.color *= skinShadow($1);');
+
+/** The same soft light for things that sit in the skin, such as pimples, so that they don't stand out from it. Call it in onBeforeCompile. */
+export function softLight(shader) {
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <lights_physical_pars_fragment>', () => `#include <lights_physical_pars_fragment>\nvec3 skinSoftN; const float skinCav = 0.0;\n${LIGHT}`)
+    .replace('#include <lights_fragment_begin>', () => `skinSoftN = normal;\n${softShadows()}`);
+}
+
 const SHADE = /* glsl */ `
 reflectedLight.indirectSpecular *= (1.0 - 0.55 * skinCav) * vPPZone.w;
 reflectedLight.directSpecular *= vPPZone.w;
@@ -156,7 +165,7 @@ export function addSkinDetail(mat, full) {
     f = put(f, '#include <clearcoat_normal_fragment_begin>', `#include <clearcoat_normal_fragment_begin>\n${NORMAL}`);
     f = put(f, '#include <lights_physical_fragment>', `#include <lights_physical_fragment>\n${COAT}`);
     f = put(f, '#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>\n${LIGHT}`);
-    f = put(f, '#include <lights_fragment_begin>', chunk.lights_fragment_begin.replace(/directLight\.color \*= (\( directLight\.visible && receiveShadow \) \? getShadow\( directionalShadowMap[^;]*);/g, 'directLight.color *= skinShadow($1);'));
+    f = put(f, '#include <lights_fragment_begin>', softShadows());
     f = put(f, '#include <aomap_fragment>', `#include <aomap_fragment>\n${SHADE}`);
     shader.fragmentShader = f;
   };

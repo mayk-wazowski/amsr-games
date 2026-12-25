@@ -87,7 +87,10 @@ const FRAG = /* glsl */ `
   // (more than 1: still in its pore, where nearly all that shows is the head)
   float inside = max(0.0, vLook.y - 1.0);
   float head = smoothstep(0.66 - 0.5 * inside, 0.9 - 0.45 * inside, vT) * min(1.0, vLook.y * 1.25);
-  diffuseColor.rgb = mix(body, mix(vec3(0.16, 0.075, 0.028), vec3(0.028, 0.016, 0.01), smoothstep(0.8 - 0.3 * inside, 1.0, vT)), head);
+  // most heads are dark brown, some nearly black and a few still honey
+  float kind = fract(vLook.x * 13.7);
+  vec3 tip = mix(vec3(0.05, 0.024, 0.012), mix(vec3(0.014, 0.008, 0.006), vec3(0.2, 0.095, 0.03), step(0.86, kind)), step(0.62, kind));
+  diffuseColor.rgb = mix(body, mix(tip * 3.0 + vec3(0.03, 0.012, 0.0), tip, smoothstep(0.8 - 0.3 * inside, 1.0, vT)), head);
 }
 `;
 
@@ -104,7 +107,7 @@ export function strandMaterial() {
       .replace('#include <common>', '#include <common>\nvarying float vT; varying vec3 vLook;')
       .replace('#include <color_fragment>', `#include <color_fragment>\n${FRAG}`);
   };
-  m.customProgramCacheKey = () => 'pp-strand-v3';
+  m.customProgramCacheKey = () => 'pp-strand-v4';
   underLamp(m, 'vec3(1.5, 0.4, 0.03) * (0.4 + ppL)');
   _material = m; // shared by every set, so its shader is only built once
   return m;

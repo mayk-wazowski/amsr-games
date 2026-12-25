@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import { underLamp } from './UVLight.js';
+import { softLight } from '../character/skinDetail.js';
 import { SurfaceAnchor } from './Surface.js';
 import { TYPE_CODE } from './SkinOverlay.js';
 
@@ -52,14 +53,14 @@ export function domeMaterial() {
     uHead: { value: new THREE.Color('#f2e3b3') },
     uRedAmt: { value: 0.5 },
     uHeadAmt: { value: 1 },
-    uHeadStart: { value: 0.46 },
+    uHeadStart: { value: 0.7 }, // a small ripe tip on a wide pink mound
     uHL: { value: 0 },
   };
   const mat = new THREE.MeshPhysicalMaterial({
-    color: '#ffffff', roughness: 0.42, clearcoat: 0.3, clearcoatRoughness: 0.42, sheen: 0, envMapIntensity: 0.3,
-    sheenColor: new THREE.Color('#ffd6c9'), sheenRoughness: 0.5, transparent: true,
+    color: '#ffffff', roughness: 0.5, specularIntensity: 0.55, clearcoat: 0.6, clearcoatRoughness: 0.26, ior: 1.4, envMapIntensity: 0.8, transparent: true,
   });
   mat.onBeforeCompile = (shader) => {
+    softLight(shader);
     Object.assign(shader.uniforms, u);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying float vDomeY;')
@@ -72,17 +73,17 @@ export function domeMaterial() {
         // skin at the foot, an angry ring below the head, then the ripe head
         vec3 base = mix(uSkin, uRed, uRedAmt * smoothstep(0.0, 0.55, vDomeY));
         base = mix(base, uRed * vec3(1.0, 0.66, 0.6), 0.7 * uRedAmt * uHeadAmt * smoothstep(uHeadStart - 0.35, uHeadStart, vDomeY));
-        diffuseColor.rgb = mix(base, mix(uHead * vec3(0.88, 0.62, 0.36), uHead * vec3(0.98, 0.86, 0.6), smoothstep(uHeadStart + 0.1, 1.0, vDomeY)), hy);
+        diffuseColor.rgb = mix(base, mix(mix(base, uHead * vec3(0.95, 0.74, 0.5), 0.6), uHead * vec3(1.0, 0.92, 0.76), smoothstep(uHeadStart + 0.06, 0.97, vDomeY)), hy);
         diffuseColor.rgb *= 1.0 + 0.08 * uHL;
-        roughnessFactorFoot = 1.0 - smoothstep(0.1, 0.5, vDomeY);
-        diffuseColor.a *= smoothstep(0.05, 0.3, vDomeY); // the foot melts into the skin`)
+        roughnessFactorFoot = 1.0 - smoothstep(0.35, 0.75, vDomeY);
+        diffuseColor.a *= smoothstep(0.2, 0.6, vDomeY); // the foot melts into the skin, which is already raised there`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(roughnessFactor, 0.36, hy);
         roughnessFactor = mix(roughnessFactor, 0.62, roughnessFactorFoot);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += uHead * 0.03 * hy + uRed * 0.035 * uRedAmt * (1.0 - vDomeY);`);
   };
-  mat.customProgramCacheKey = () => 'pp-dome-v4';
+  mat.customProgramCacheKey = () => 'pp-dome-v5';
   underLamp(mat, 'mix(vec3(0.012, 0.002, 0.055) * (0.25 + 1.5 * ppL) + vec3(0.4, 0.05, 0.03) * uRedAmt * vDomeY, vec3(1.3, 0.42, 0.04), hy)');
   mat.userData.u = u;
   return mat;
@@ -256,7 +257,7 @@ export class Blemish {
         if (this.def.id === 'whitehead' || this.def.id === 'deepBump') {
           const base = this.def.id === 'deepBump' ? 0.35 : 1;
           u.uHeadAmt.value = Math.min(1, base + this.progress * 0.6 + this.press * 0.2);
-          u.uHeadStart.value = this.def.id === 'deepBump' ? 0.8 - this.progress * 0.3 : 0.46 - this.press * 0.16;
+          u.uHeadStart.value = this.def.id === 'deepBump' ? 0.8 - this.progress * 0.3 : 0.7 - this.press * 0.3;
         }
       }
       u.uHL.value = this.highlight;
