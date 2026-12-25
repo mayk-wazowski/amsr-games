@@ -15,6 +15,7 @@
  *   layers  a second sound laid under this one, picked anew each time, so no two pops are the same.
  *   bits    small one-shots played over a loop. They come faster the harder the loop is driven (setLoop's volume),
  *           so a pull or a peel sticks and slips with the hand.
+ *   crowd   how much it steps back when many play at once (0.45 unless given); tiny ones step back less.
  * audio.setSide(-1..1) says where on the screen the hand is; touch sounds lean a little to that ear.
  * Real recordings go in ./recordings.js (add them with generator/add_recordings.py).
  *
@@ -475,7 +476,7 @@ class AudioManager {
 
     const gain = ctx.createGain();
     const volJitter = variation ? 1 + (Math.random() * 2 - 1) * 0.06 : 1;
-    const baseVolume = ((def.volume ?? 1) * volJitter) / Math.sqrt(1 + 0.45 * crowd);
+    const baseVolume = ((def.volume ?? 1) * volJitter) / Math.sqrt(1 + (def.crowd ?? 0.45) * crowd);
     gain.gain.value = Math.max(0, opts.volume ?? 1) * baseVolume;
 
     let tail = gain;
