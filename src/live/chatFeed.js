@@ -6,8 +6,10 @@
 // "Send platform like totals" (YouTube). TikTok says who liked; YouTube gives only the total,
 // where each account can count once; Facebook sends nothing about likes or follows.
 
+import { giftLevel, outranks } from './liveQueue.js';
+
 const KEY = 'poreperfect.live.session';
-const BIG_GIFT = 1; // US dollars (the app counts 100 TikTok coins or 100 Facebook Stars as 1)
+const PAID = new Set(['superchat', 'supersticker', 'jeweldonation', 'donation', 'gift', 'cheer', 'thankyou']); // money, even when the amount is missing
 
 export const cleanSession = (text) => {
   const t = String(text || '').trim();
@@ -34,6 +36,7 @@ const SIGNS = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 /** Text without tags. "don&#39;t" reads "don't". What comes out is only ever shown as text, never as HTML. */
 const plain = (html) =>
   String(html || '')
+    .slice(0, 8000) // nobody reads more, and it would hold up the stream
     .replace(/<[^>]*>/g, ' ')
     .replace(/&(?:#(\d{1,6})|#x([\da-f]{1,5})|(\w+));/gi, (_, dec, hex, name) => {
       const code = dec ? Number(dec) : hex ? parseInt(hex, 16) : 0;
@@ -49,13 +52,11 @@ export function readMessage(m) {
   if (event === 'followed' || event === 'new_follower') return { ...base, kind: 'follow' };
   // on YouTube subscribing is free, so it counts as a follow; paid members come as "sponsorship"
   if (event === 'subscribe') return base.platform === 'youtube' ? { ...base, kind: 'follow' } : { ...base, kind: 'member', sub: true };
+  // five or more memberships given away at once is worth a show of its own
+  if (event === 'giftpurchase' && giftedCount(m) >= 5) return { ...base, kind: 'gift', size: giftLevel(giftedCount(m)) };
   // joining, renewing or giving memberships away is paid; getting one as a gift ("giftredemption") is not
   if (['sponsorship', 'resub', 'giftpurchase', 'subscription_gift', 'new_subscriber'].includes(event)) return { ...base, kind: 'member', sub: base.platform !== 'youtube' || undefined };
-  if (m.hasDonation || event === 'gift') {
-    const usd = Number(m.donoValue);
-    const dollars = Number.isFinite(usd) && m.donoValue !== '' && m.donoValue != null ? usd : guessDollars(m.hasDonation);
-    return { ...base, kind: 'gift', size: dollars >= BIG_GIFT ? 'big' : 'small' };
-  }
+  if (m.hasDonation || PAID.has(event)) return { ...base, kind: 'gift', size: giftLevel(dollarsOf(m)) };
   // a member's milestone message is an ordinary comment with a badge on it
   if ((!event || event === 'membermilestone') && m.chatmessage) return { ...base, kind: 'comment', text: plain(m.chatmessage) };
   return null;
@@ -84,14 +85,43 @@ export function newLikes(m, totals) {
   return top === undefined ? 0 : Math.max(0, n - top);
 }
 
-/** Only for messages that carry no dollar value. Unknown money counts as a small gift. */
-function guessDollars(label) {
-  const t = String(label || '');
-  const n = parseFloat(t.replace(/[^\d.]/g, '')) || 0;
-  if (/coin|star|jewel|bits?\b/i.test(t)) return n / 100;
-  if (/₱|php/i.test(t)) return n / 60;
-  if (/^\s*(CA|A|AU|NZ|S|SG)\$|€|£/i.test(t)) return n * 0.8;
-  return /^\s*(US)?\$|usd/i.test(t) ? n : 0;
+// Rough US dollars for one of each, only to choose what a gift does. Money we don't know counts as a small gift.
+const WORTH = [
+  [/us\s?\$|\busd/i, 1],
+  [/coins?|stars?|jewels?|\bbits?\b/i, 1 / 100],
+  [/₱|php/i, 1 / 60],
+  [/€|eur/i, 1.1],
+  [/£|gbp/i, 1.25],
+  [/(ca|cad|au?|aud|nz|nzd|s|sg|sgd)\s?\$|\b(cad|aud|nzd|sgd)\b/i, 0.7],
+  [/(hk|nt|mx|r|ar|cl|co)\s?\$|\b(hkd|twd|mxn|brl)\b/i, 1 / 15],
+  [/¥|jpy|円/i, 1 / 150],
+  [/₩|krw/i, 1 / 1400],
+  [/₹|inr/i, 1 / 85],
+  [/₫|vnd/i, 1 / 25000],
+  [/฿|thb/i, 1 / 34],
+  [/\brp|idr/i, 1 / 16000],
+  [/\brm|myr/i, 1 / 4.5],
+  [/\$/, 1],
+];
+
+/** How many memberships were given away: the message says "gifted 5 memberships", and nothing else has the number. */
+const giftedCount = (m) => Number(m.meta?.giftCount ?? m.meta?.count ?? /\b(\d{1,3})\b/.exec(plain(`${m.chatmessage || ''} ${m.subtitle || ''}`))?.[1]) || 1;
+
+/** The number in "₱1,250.00", "1.250,00 €", "¥1,000" or "50 coins". */
+function amount(label) {
+  const t = (/\d[\d.,\s\u00a0\u202f]*/.exec(label) || [''])[0].replace(/[\s\u00a0\u202f]/g, '').replace(/[.,]+$/, '');
+  const cents = /[.,]\d{1,2}$/.exec(t); // the last mark with one or two digits after it starts the cents
+  const whole = (cents ? t.slice(0, cents.index) : t).replace(/[.,]/g, '');
+  return Number(cents ? `${whole || 0}.${cents[0].slice(1)}` : whole) || 0;
+}
+
+/** What a gift is worth in dollars. The app's own number wins, unless it says 0 where the message shows an amount. */
+export function dollarsOf(m) {
+  const own = m.donoValue === '' || m.donoValue == null ? 0 : Number(m.donoValue);
+  if (Number.isFinite(own) && own > 0) return own;
+  const t = plain(m.hasDonation === true ? '' : m.hasDonation);
+  const rate = WORTH.find(([sign]) => sign.test(t));
+  return rate ? amount(t) * rate[1] : 0;
 }
 
 const QUIET = 120000; // after this long without a word the link is checked
@@ -141,7 +171,7 @@ export function listenToChat(session, onEvent, onState) {
     if (evt.id != null) {
       const key = `${evt.platform}:${evt.id}`;
       const had = gifts.get(key);
-      if (had && !(had === 'small' && evt.size === 'big')) return;
+      if (had && !(evt.kind === 'gift' && outranks(evt.size, had))) return;
       gifts.set(key, evt.size || 'seen');
       if (gifts.size > 800) gifts.delete(gifts.keys().next().value);
     }

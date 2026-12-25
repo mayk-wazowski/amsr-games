@@ -5,12 +5,13 @@ import { cameraApi } from '../game/scene/cameraApi.js';
 import { sfx } from '../app/modules.js';
 import { Modal } from '../components/common.jsx';
 import { cleanSession, listenToChat, savedSession, saveSession } from './chatFeed.js';
-import { BONUS_TURN, Inbox, LiveQueue, WAITS, spotFor } from './liveQueue.js';
+import { BONUS_TURN, GIFT_LEVELS, Inbox, LiveQueue, WAITS, byHand, spotFor } from './liveQueue.js';
+import { GOAL_KINDS, GOAL_PRIZES, Goal, countsAs } from './goal.js';
+import { startSpecial } from './specials.js';
 import { areaInView, placeTags, tagsOn } from './tags.js';
 import { readJson, safeStorage, writeJson } from '../services/storage.js';
 import { ON_STAGE } from './onStage.js';
 import { ChatWall, WALL_EVERY, sendWall } from './chatWall.js';
-import { FaceBook } from './faceBook.js';
 import { TESTS, pretend } from './tests.js';
 import { facts, offer } from './streamer.js';
 import './live.css';
@@ -26,9 +27,11 @@ const keepWall = () => ON_STAGE && writeJson(WALL_KEY, wall.pack());
 // who waits for a spot, kept the same way: a restarted round goes on with the same line
 let line = null;
 const theLine = () => (line ||= new LiveQueue(safeStorage));
-const onTheFace = new FaceBook(); // viewers' spots that landed and wait to be popped
+let teamGoal = null;
+const theGoal = () => (teamGoal ||= new Goal(safeStorage));
 
 const NOSE_AGAIN = 60000; // ms a cleaned nose stays clean
+const SHOW_GAP = 12000; // ms between two face washes or pimple parties, so each one is seen
 const LAND_GAP = 900; // ms between two landing sounds: soft, and never a rattle over the popping
 
 // What the line at the top tells viewers, for each app that is live.
@@ -41,6 +44,7 @@ const HOW_TO = {
 
 // on the streaming page viewers see everything, so there the test buttons and the state of the chat link stay off
 // the picture: they are on the streamer's own page (/control), and T shows them here
+const GIFT_FROM = Object.fromEntries(GIFT_LEVELS.map((g) => [g.level, g.from]));
 
 const CHAT_STATE = { connecting: 'Connecting to chat…', on: 'Chat linked', retry: 'No chat link yet, trying again…' };
 
@@ -76,6 +80,39 @@ function LinkChat({ session, state, onLink, onClose }) {
   );
 }
 
+function GoalForm({ goal, onSet, onClose }) {
+  const [g, setG] = useState(goal);
+  const pick = (key, list) => (
+    <select value={g[key]} onChange={(e) => setG({ ...g, [key]: e.target.value })}>
+      {Object.entries(list).map(([id, x]) => (
+        <option key={id} value={id}>{x.label}</option>
+      ))}
+    </select>
+  );
+  return (
+    <Modal title="Team goal" onClose={onClose}>
+      <form
+        className="live-link"
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSet({ ...g, on: true });
+        }}
+      >
+        <label>What counts {pick('kind', GOAL_KINDS)}</label>
+        <label>
+          How many
+          <input type="number" min="1" max={GOAL_KINDS[g.kind].most} required value={g.need} onChange={(e) => setG({ ...g, need: e.target.value })} />
+        </label>
+        <label>Then {pick('prize', GOAL_PRIZES)}</label>
+        <button className="btn btn-primary btn-block">Show this goal</button>
+        <button type="button" className="btn btn-block" onClick={() => onSet({ on: false })}>
+          No goal on screen
+        </button>
+      </form>
+    </Modal>
+  );
+}
+
 /** Everything the Live round adds to the screen: viewers' names, the waiting line and the test buttons. */
 export default function LiveLayer({ running, tucked }) {
   const queue = useRef(null);
@@ -91,6 +128,9 @@ export default function LiveLayer({ running, tucked }) {
     return WAITS.includes(saved) ? saved : 30;
   });
   queue.current.wait = wait * 1000;
+  const [goal, setGoal] = useState(() => ({ ...theGoal().status, text: theGoal().text }));
+  const [goalOpen, setGoalOpen] = useState(false);
+  const showGoal = useCallback(() => setGoal({ ...theGoal().status, text: theGoal().text }), []);
   const tags = useRef(null);
   const newsId = useRef(0);
 
@@ -135,9 +175,15 @@ export default function LiveLayer({ running, tucked }) {
     if (said.repeat) said.said = 'did that already: nothing new';
     const l = later.current;
     l.news.push({ ...said, id: ++newsId.current });
+    const counts = !said.repeat && !said.full && countsAs(said.as);
+    if (counts) {
+      const reached = theGoal().add(counts, evt.count || 1, evt.platform === 'test');
+      showGoal();
+      if (reached) prize.current?.(theGoal().state.prize);
+    }
     if (l.news.length > 40) l.news.splice(Math.max(0, l.news.findIndex((x) => !x.big)), 1);
     refresh();
-  }, [refresh]);
+  }, [refresh, showGoal]);
   // everything goes through here, a few at a time
   const inbox = useRef(null);
   inbox.current ||= new Inbox((evt) => inbox.current.take(evt));
@@ -157,8 +203,11 @@ export default function LiveLayer({ running, tucked }) {
   const newStream = useCallback(() => {
     inbox.current.clear();
     feed.current?.newStream();
-    onTheFace.clear(); // what is on the face stays there, but it doesn't come back after a reload
+    show.current?.show.stop();
+    show.current = null;
     queue.current.newStream();
+    theGoal().startOver();
+    showGoal();
     wall.clear();
     keepWall();
     clearTimeout(later.current.timer);
@@ -211,41 +260,35 @@ export default function LiveLayer({ running, tucked }) {
 
   // the line and the spots on the face are saved together, so a reload loses neither
   useEffect(() => {
-    const q = queue.current;
-    q.onFace = () => onTheFace.open();
     const save = () => {
       inbox.current.finish();
-      q.save();
+      queue.current.save();
       keepWall();
     };
     window.addEventListener('pagehide', save);
     return () => window.removeEventListener('pagehide', save);
   }, []);
 
-  // the streamer's own page: its buttons, and what it shows
-  const know = useRef(null);
-  know.current = () => ({ waiting: queue.current.length, onFace: onTheFace.open().length, linked: !!session, chat, heard: lastHeard.current ? Math.round((Date.now() - lastHeard.current) / 1000) : null, wait });
-  useEffect(() => {
-    const undo = [
-      facts('live', () => know.current()),
-      offer('test', ({ id }) => test(id)),
-      offer('wait', ({ seconds }) => (WAITS.includes(seconds) ? pickWait(seconds) : 'Pick 15, 30 or 60 seconds.')),
-      offer('newStream', () => newStream()),
-      offer('clearFree', () => {
-        inbox.current.finish();
-        queue.current.clearFree();
-        refresh();
-      }),
-      offer('link', ({ session: id }) => link(cleanSession(id))),
-    ];
-    return () => undo.forEach((fn) => fn());
-  }, [test, pickWait, newStream, link, refresh]);
+  // the face wash or pimple party going on: { show, c }
+  const show = useRef(null);
+  const nose = useRef(null); // fills the packed nose up again
+  const announce = useCallback((name, said) => {
+    setNews((l) => [{ id: ++newsId.current, name, said, big: true }, ...l.filter((x) => x.big).slice(0, 2)]);
+  }, []);
+  // the team goal was reached
+  const prize = useRef(null);
+  prize.current = (id) => {
+    announce('Goal reached:', GOAL_PRIZES[id].reached);
+    sfx(['stage_complete', 'success_chime']);
+    if (id === 'strip') nose.current?.();
+    else queue.current.addSpecial(id, 'Everyone');
+    refresh();
+  };
 
   // a new spot swells up with a ring around it, and a soft tap (a chime for a giant one)
   const landed = useRef(0);
-  const land = useCallback((c, type, item) => {
+  const land = useCallback((c, type) => {
     const b = c.blemishes[c.blemishes.length - 1];
-    if (b.typeId === type) onTheFace.add(b, item);
     const giant = type === 'giantPimple';
     c.ripple?.(b.pos, b.normal, b.r * (giant ? 1.6 : 2.4));
     if (giant) c.fx?.sparkle?.(b.pos, b.normal, 14, b.r * 1.8, 0xffd98a);
@@ -259,8 +302,12 @@ export default function LiveLayer({ running, tucked }) {
   useEffect(() => {
     if (!running) return undefined;
     let empty = 0;
+    let still = 0; // how long nothing new could land
     // the packed nose is the best part of the picture: a while after it was cleaned, it fills up again
     let clean = 0;
+    nose.current = () => {
+      clean = NOSE_AGAIN;
+    };
     const noseAgain = (layer) => {
       clean = layer.controller.blemishes.some((b) => b.field && !b.done) ? 0 : clean + STEP;
       if (clean < NOSE_AGAIN) return;
@@ -270,15 +317,25 @@ export default function LiveLayer({ running, tucked }) {
     const id = setInterval(() => {
       const layer = layerRef.current;
       const c = layer?.controller;
+      if (!c?.ready) return;
       const q = queue.current;
       // the face was made new: what viewers sent and nobody popped goes to the front of the line
-      const lost = onTheFace.check(c?.ready ? c.blemishes : null);
-      if (lost.length) {
-        q.takeBack(lost);
-        refresh();
-      } else if (onTheFace.changed) q.keep();
-      if (!c?.ready) return;
+      if (q.settle(c.blemishes)) refresh();
+      if (show.current) return; // nothing new lands during a face wash or a party
       const open = c.blemishes.filter((b) => !b.done);
+      still += STEP;
+      if (q.specialWaits() && performance.now() > nextShow.current && (open.length > 5 || still > 5000 || q.items.every((i) => i.type === 'wash' || i.type === 'party'))) {
+        const item = q.takeSpecial();
+        const landed = (type) => {
+          q.landed({ type, by: item.by, kind: item.kind, free: false, test: item.test, show: item.show }, c.blemishes[c.blemishes.length - 1]);
+          land(c, type);
+        };
+        show.current = { c, show: startSpecial(item, c, landed) };
+        q.giveBack(show.current.show.back || []);
+        announce(item.by, item.type === 'wash' ? 'gets everyone a face wash!' : 'throws a pimple party!');
+        refresh();
+        return;
+      }
       if (!q.length) {
         noseAgain(layer);
         // nobody is sending: a few of our own, so the face is never empty for long
@@ -294,12 +351,108 @@ export default function LiveLayer({ running, tucked }) {
       if (layer.roomForMore() <= 0) return;
       const item = q.next(open.filter((b) => b.typeId === 'giantPimple').length);
       if (!item) return;
-      if (layer.addLiveSpot(spotFor(item, (area) => areaInView(c, area)), item.by)) land(c, item.type, item);
+      if (layer.addLiveSpot(spotFor(item, (area) => areaInView(c, area)), item.by)) {
+        still = 0;
+        q.landed(item, c.blemishes[c.blemishes.length - 1]);
+        land(c, item.type);
+      }
       else q.putBack(item);
       refresh();
     }, STEP);
     return () => clearInterval(id);
-  }, [running, refresh, land]);
+  }, [running, refresh, land, announce]);
+
+  // a face wash or a pimple party, step by step; a restart or another face in the middle of it starts it over
+  const nextShow = useRef(0);
+  const endShow = useCallback((again) => {
+    const s = show.current;
+    if (!s) return;
+    show.current = null;
+    s.show.stop();
+    queue.current.specialDone(again);
+    if (!again) nextShow.current = performance.now() + SHOW_GAP;
+    refresh();
+  }, [refresh]);
+  useEffect(() => {
+    if (!running) return undefined;
+    let last = performance.now();
+    const id = setInterval(() => {
+      const now = performance.now();
+      const dt = Math.min(0.12, (now - last) / 1000);
+      last = now;
+      const s = show.current;
+      if (!s) return;
+      const layer = layerRef.current;
+      let over = false;
+      try {
+        if (layer?.controller !== s.c || !s.c.ready) return void endShow(true);
+        over = s.show.step(dt, layer);
+      } catch (e) {
+        console.error('[live] a gift stopped early', e); // never let one gift stop the stream
+        over = true;
+      }
+      if (over) endShow(false);
+    }, 50);
+    return () => {
+      clearInterval(id);
+      show.current?.show.quiet?.(); // no foam sound on the pause screen
+    };
+  }, [running, endShow]);
+  useEffect(() => () => endShow(true), [endShow]);
+
+  // when the chat link was down: gifts sent then never came in, so the controls can say "look in YouTube Studio"
+  const gaps = useRef([]);
+  useEffect(() => {
+    const now = Date.now();
+    const last = gaps.current[0];
+    if (chat === 'retry' && (!last || last.to)) gaps.current = [{ from: now, to: null }, ...gaps.current].slice(0, 5);
+    else if (chat === 'on' && last && !last.to) last.to = now;
+  }, [chat]);
+
+  // the streamer's own page: its buttons, and what it shows
+  const know = useRef(null);
+  know.current = () => ({
+    waiting: queue.current.length,
+    onFace: queue.current.onFace,
+    linked: !!session,
+    chat,
+    heard: lastHeard.current ? Math.round((Date.now() - lastHeard.current) / 1000) : null,
+    wait,
+    gaps: session ? gaps.current : [],
+    gifts: queue.current.giftLog(),
+    goal: theGoal().status,
+  });
+  const changeGoal = useCallback((g) => {
+    theGoal().set(g);
+    showGoal();
+  }, [showGoal]);
+  useEffect(() => {
+    const undo = [
+      facts('live', () => know.current()),
+      offer('test', ({ id }) => test(id)),
+      // a real gift, member or subscriber the chat didn't tell us about, for example while the link was down
+      offer('add', (cmd) => {
+        const evt = byHand(cmd);
+        if (!evt) return 'Pick what to add.';
+        send(evt);
+        return '';
+      }),
+      offer('goal', ({ goal: g }) => {
+        if (!g || typeof g !== 'object') return 'Pick a goal.';
+        changeGoal(g);
+        return '';
+      }),
+      offer('wait', ({ seconds }) => (WAITS.includes(seconds) ? pickWait(seconds) : 'Pick 15, 30 or 60 seconds.')),
+      offer('newStream', () => newStream()),
+      offer('clearFree', () => {
+        inbox.current.finish();
+        queue.current.clearFree();
+        refresh();
+      }),
+      offer('link', ({ session: id }) => link(cleanSession(id))),
+    ];
+    return () => undo.forEach((fn) => fn());
+  }, [test, send, changeGoal, pickWait, newStream, link, refresh]);
 
   // messages, one after the other (faster when many are waiting)
   useEffect(() => {
@@ -389,6 +542,7 @@ export default function LiveLayer({ running, tucked }) {
     ...apps.map((a) => HOW_TO[a]),
     <>Comment <b>pimple</b> or <b>blackhead</b> to add one!</>,
     <>Stay with us: your {BONUS_TURN}th pimple is a <b>giant</b>!</>,
+    <>Super Chat from ${GIFT_FROM.wash} for a <b>face wash</b>, ${GIFT_FROM.party} for a <b>pimple party</b>!</>,
     <>This game is <b>Pore Perfect</b></>,
   ];
 
@@ -407,6 +561,12 @@ export default function LiveLayer({ running, tucked }) {
       </div>
       {!tucked && (
         <div className="live-low">
+          {goal.on && (
+            <p className="live-goal" role="status">
+              <span className="live-goal-fill" style={{ transform: `scaleX(${goal.have / goal.need})` }} />
+              <span className="live-goal-text">{goal.text}</span>
+            </p>
+          )}
           {waiting > 0 && (
             <p className="live-line">
               <b>+{waiting.toLocaleString()}</b> waiting
@@ -431,12 +591,25 @@ export default function LiveLayer({ running, tucked }) {
               <button className="btn" onClick={newStream}>
                 New stream
               </button>
+              <button className="btn" onClick={() => setGoalOpen(true)}>
+                Team goal
+              </button>
               <button className="btn btn-primary" onClick={() => setLinking(true)}>
                 {session ? CHAT_STATE[chat] : 'Link real chat'}
               </button>
             </div>
           )}
         </div>
+      )}
+      {goalOpen && (
+        <GoalForm
+          goal={goal}
+          onClose={() => setGoalOpen(false)}
+          onSet={(g) => {
+            changeGoal(g);
+            setGoalOpen(false);
+          }}
+        />
       )}
       {linking && (
         <LinkChat

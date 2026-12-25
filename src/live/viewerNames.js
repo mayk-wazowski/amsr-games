@@ -53,9 +53,10 @@ export const oneLine = (text) =>
 
 /** Tidy, short and safe to show on a stream. */
 export function nameOnScreen(name) {
-  const tidy = oneLine(String(name || '').slice(0, 300));
+  const raw = String(name || '').slice(0, 300); // a name of a whole page would hold up the stream
+  const tidy = oneLine(raw);
   if (!tidy) return 'Someone';
-  if (isRude(tidy) || isRude(name)) return HIDDEN; // both: a hidden character can split a rude word in two
+  if (isRude(tidy) || isRude(raw)) return HIDDEN; // both: a hidden character can split a rude word in two
   // whole letters only: an emoji made of several parts, or a letter with its accents, is never cut in half
   const letters = split(tidy);
   if (letters.length <= MAX) return letters.map(calm).join('');

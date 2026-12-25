@@ -13,13 +13,28 @@ export const LIVE_RULES = {
   comment: { pimple: { juicyPimple: 1 }, blackhead: { blackhead: 1 } },
   like: { juicyPimple: 1 }, // once per viewer per stream
   follow: { giantPimple: 1 }, // once per viewer per stream
-  gift: { small: { juicyPimple: 2, blackhead: 2 }, big: { giantPimple: 1, juicyPimple: 4, blackhead: 4 } },
+  // a face wash and a pimple party are shows of their own (specials.js), not spots
+  gift: { small: { juicyPimple: 2, blackhead: 2 }, big: { giantPimple: 1, juicyPimple: 4, blackhead: 4 }, wash: { wash: 1 }, party: { party: 1 } },
   member: { giantPimple: 1, noseCongestion: 1 },
 };
+/** What a gift does, by its worth in US dollars. Change the amounts here: the game, the hints on screen and the admin page follow. */
+export const GIFT_LEVELS = [
+  { level: 'small', from: 0, label: 'A handful of pimples' },
+  { level: 'big', from: 1, label: 'A giant one and a whole batch' },
+  { level: 'wash', from: 5, label: 'Face wash' },
+  { level: 'party', from: 10, label: 'Pimple party' },
+];
+const RANK = GIFT_LEVELS.map((g) => g.level);
+export const giftLevel = (dollars) => GIFT_LEVELS.filter((g) => dollars >= g.from).at(-1)?.level || 'small';
+/** Is `a` worth more than `b`? (A TikTok gift can grow while it is being sent.) */
+export const outranks = (a, b) => RANK.indexOf(a) > RANK.indexOf(b);
+const SPECIAL = new Set(['wash', 'party']);
+const GIFT_SAID = { small: 'sent a handful!', big: 'sent a giant one and a whole batch!', wash: 'sent a face wash!', party: 'sent a pimple party!' };
 export const WAITS = [15, 30, 60]; // seconds a viewer waits between two comment turns; the streamer picks one
 export const BONUS_TURN = 5; // every 5th comment turn is a giant pimple, for viewers who stay
 const COMMENT_LINE = 30; // comments waiting at most
-const PAID_LINE = 150; // spots from gifts, follows and members waiting at most
+const PAID_LINE = 150; // spots waiting at most before a subscribe is only thanked (it can be claimed later)
+const GIFT_LINE = 3000; // spots from gifts and members: paid for, so there is always room (this only stops a runaway)
 const LIKE_LINE = 200; // likes waiting at most
 const LIKES_OWED = 5000; // likes from a total that wait for a place in that line
 const MAX_GIANTS = 3;
@@ -29,12 +44,15 @@ const USED_KEY = 'poreperfect.live.used';
 const SAME_STREAM = 3 * 3600e3; // after this long without a new like or follow it's a new stream
 const LINE_KEY = 'poreperfect.live.line';
 const SAME_LINE = 15 * 60e3; // a line this old is not picked up again after a reload
-const SHARE = 3; // one viewer's next spot comes after the first spots of this many newer viewers
 // Whose turn it is. Gifts and subscribes come first, but never hold up everyone who comments, and a pile of
 // likes from a total (nobody's name on them) never holds up a viewer who is waiting to see their own name.
 const TURNS = ['paid', 'paid', 'named', 'paid', 'named', 'counted'];
 /** The name on a spot from a like total: YouTube doesn't say who liked. */
 export const LIKE_TAG = '❤️ Like';
+
+const GIFTS_SHOWN = 20;
+const partOf = (i) => (!i.free ? 'paid' : i.counted ? 'counted' : 'named');
+const SPOT_TYPES = { juicyPimple: 1, blackhead: 1, giantPimple: 1, noseCongestion: 1 };
 
 /** Who already used their like and their follow. Kept through a reload, so a restart mid-stream is not a second chance. */
 class UsedOnce {
@@ -104,8 +122,15 @@ export function readComment(text) {
 export class LiveQueue {
   constructor(store = null) {
     this.store = store;
-    this.items = []; // { type, by, kind, free, counted?, test?, due }
-    this.events = 0;
+    this.items = []; // { type, by, kind, free, counted?, test?, gift?, due }
+    this.face = new Map(); // spot on the face -> its item, until it is popped
+    this.playing = null; // the face wash or pimple party going on now
+    this.gifts = []; // the newest gifts, for the admin page: { id, name, level, at }
+    this.giftId = Date.now() % 1e9;
+    // Sharing the line: every viewer's first spot goes on soon, and a batch is spread out behind the others.
+    this.clock = { paid: 0, named: 0, counted: 0 };
+    this.even = {};
+    this.booked = new Map(); // viewer -> the turn after their last spot
     this.turn = 0;
     this.testing = false;
     this.used = new UsedOnce(store);
@@ -113,55 +138,142 @@ export class LiveQueue {
     this.wait = 30000;
     this.lastComment = new Map(); // viewer -> { at, turns }
     this.owed = []; // likes from totals that have no place in the line yet: { name, n }
-    this.onFace = null; // () => places of the spots that landed but aren't popped yet (faceBook.js)
     this.pickUp();
   }
 
-  /** After a reload mid-stream the line goes on where it was: a subscribe is used up, so its spot must not get lost. */
+  /**
+   * After a reload mid-stream the line goes on where it was. A gift is paid and a subscribe is used up, so what
+   * was still on the face, or playing, waits in front again.
+   */
   pickUp() {
     try {
       const saved = JSON.parse(this.store?.getItem(LINE_KEY) || 'null');
       if (!saved || Date.now() - saved.at > SAME_LINE) return;
-      this.items = saved.items.filter((i) => i && typeof i.type === 'string' && typeof i.by === 'string').slice(0, 600).map((i) => ({ ...i, due: Number(i.due) || 0 }));
+      const known = (i) => i && typeof i.by === 'string' && (SPECIAL.has(i.type) || Object.hasOwn(SPOT_TYPES, i.type));
+      this.items = saved.items.filter(known).slice(0, GIFT_LINE + 1000).map((i) => ({ ...i, due: Number(i.due) || 0, tries: 0, rest: 0 }));
       this.owed = saved.owed.filter((o) => o?.n > 0 && o.n <= LIKES_OWED).slice(0, 5);
-      this.events = this.items.reduce((m, i) => Math.max(m, i.due), 0);
+      this.gifts = Array.isArray(saved.gifts) ? saved.gifts.slice(0, GIFTS_SHOWN) : [];
+      for (const i of this.items) {
+        const part = partOf(i);
+        this.clock[part] = this.items.reduce((m, x) => (partOf(x) === part ? Math.min(m, x.due) : m), i.due);
+      }
     } catch {
-      /* start empty */
+      this.items = [];
+      this.owed = [];
     }
   }
 
   /** Saves the line soon, not on every change. */
   keep() {
     if (!this.store) return;
-    this.saving ??= setTimeout(() => this.save(), 2000);
+    this.saving ??= setTimeout(() => this.save(), 1000);
     this.saving.unref?.();
   }
 
   save() {
     clearTimeout(this.saving);
     this.saving = undefined;
-    this.used.save(); // the two belong together: a saved spot whose subscribe isn't marked could be asked for twice
+    if (this.used.timer) this.used.save(); // the two belong together: a saved spot whose subscribe isn't marked could be asked for twice
+    const unpopped = [...this.face].filter(([b, i]) => !b.done && !this.replays(i)).map(([, i]) => ({ ...i, due: 0 }));
+    const items = [...(this.playing ? [this.playing] : []), ...unpopped, ...this.items].filter((i) => !i.test);
     try {
-      this.store?.setItem(LINE_KEY, JSON.stringify({ at: Date.now(), items: [...(this.onFace?.() || []).map((i) => ({ ...i, due: 0 })), ...this.items].filter((i) => !i.test), owed: this.owed }));
+      this.store?.setItem(LINE_KEY, JSON.stringify({ at: Date.now(), items, owed: this.owed, gifts: this.gifts }));
     } catch {
       /* optional */
     }
+  }
+
+  /** A spot is on the face now. It is kept in mind until it is popped. */
+  landed(item, spot) {
+    this.face.set(spot, item);
+    this.keep();
+  }
+
+  /**
+   * The spots there are on the face. One that vanished without being popped (a restart, another face) waits in front
+   * again. Returns how many did.
+   */
+  settle(spots) {
+    if (!this.face.size) return 0;
+    const here = new Set(spots);
+    const back = [];
+    for (const [spot, item] of this.face) {
+      if (!spot.done && here.has(spot)) continue;
+      this.face.delete(spot);
+      if (!spot.done && !this.replays(item)) back.push(item);
+      this.keep(); // a popped one must not come back after a reload
+    }
+    if (back.length) this.putFront(back);
+    return back.length;
+  }
+
+  /** How many viewers' spots are on the face, still to be popped. */
+  get onFace() {
+    return [...this.face.keys()].filter((b) => !b.done).length;
+  }
+
+  /** These spots make way for a pimple party, unpopped: their viewers are next in line again. */
+  giveBack(spots) {
+    const back = spots.map((b) => this.face.get(b)).filter(Boolean);
+    spots.forEach((b) => this.face.delete(b));
+    this.putFront(back);
+  }
+
+  /** A face wash or a pimple party that nobody paid for: the team goal's. */
+  addSpecial(type, by) {
+    this.items.push({ type, by, kind: 'goal', free: false, due: this.clock.paid });
+    this.keep();
+  }
+
+  putFront(items) {
+    this.items.unshift(...items.filter((i) => !i.test || this.testing).map((i) => ({ ...i, tries: 0, rest: 0, due: this.clock[partOf(i)] })));
+    this.keep();
+  }
+
+  /** The next face wash or pimple party, if one is waiting. It stays ours until done() is called. */
+  takeSpecial() {
+    const at = this.playing ? -1 : this.items.findIndex((i) => SPECIAL.has(i.type));
+    if (at < 0) return null;
+    [this.playing] = this.items.splice(at, 1);
+    this.playing.show = ++this.giftId; // the party's own spots carry this too
+    this.keep();
+    return this.playing;
+  }
+
+  specialWaits() {
+    return !this.playing && this.items.some((i) => SPECIAL.has(i.type));
+  }
+
+  /** A spot of the party that is still going on: if the party has to start over, it brings this one again itself. */
+  replays(item) {
+    return !!this.playing && item.show === this.playing.show;
+  }
+
+  /** The show is over, or (with `again`) it was cut short and has to start over. */
+  specialDone(again = false) {
+    if (again && this.playing) {
+      for (const [spot, item] of this.face) if (this.replays(item)) this.face.delete(spot);
+      this.putFront([this.playing]);
+    }
+    this.playing = null;
+    this.keep();
+  }
+
+  /** The newest gifts and whether everything they bring is on the face already. */
+  giftLog() {
+    const open = new Set([...(this.playing ? [this.playing] : []), ...this.items].map((i) => i.gift));
+    return this.gifts.map((g) => ({ ...g, state: open.has(g.id) ? 'waiting' : 'done' }));
   }
 
   /** The first real viewer never waits behind the pretend ones. */
   dropTests() {
     this.testing = false;
     this.items = this.items.filter((i) => !i.test);
+    this.gifts = this.gifts.filter((g) => !g.test);
   }
 
   get length() {
     return this.items.length + this.owed.reduce((sum, o) => sum + o.n, 0);
-  }
-
-  /** Spots that landed but were never popped, because the face was made new: they go first. */
-  takeBack(items) {
-    this.items.unshift(...items.filter((i) => !i.test || this.testing).map((i) => ({ ...i, due: 0, tries: 0, rest: 0 })));
-    this.keep();
   }
 
   /** The streamer clears the line: comments and likes go, gifts and subscribes keep their place. */
@@ -178,6 +290,10 @@ export class LiveQueue {
     this.likesCounted.clear();
     this.owed = [];
     this.items = [];
+    this.face.clear();
+    this.playing = null;
+    this.gifts = [];
+    this.booked.clear();
     this.save();
   }
 
@@ -207,7 +323,7 @@ export class LiveQueue {
     while (room > 0 && this.owed.length) {
       const o = this.owed[0];
       const n = Math.min(room, o.n);
-      for (let i = 0; i < n; i++) for (const type of Object.keys(LIVE_RULES.like)) this.items.push({ type, by: LIKE_TAG, kind: 'like', free: true, counted: true, due: ++this.events });
+      for (let i = 0; i < n; i++) for (const type of Object.keys(LIVE_RULES.like)) this.items.push({ type, by: LIKE_TAG, kind: 'like', free: true, counted: true, due: this.clock.counted });
       room -= n;
       o.n -= n;
       if (!o.n) this.owed.shift();
@@ -257,7 +373,7 @@ export class LiveQueue {
       else this.owed.push({ name, n });
       this.payLikes();
       this.keep();
-      return n > 1 ? { name: `${n} viewers`, said: `liked: ${n} pimples!`, big: false } : { name, said: 'liked: a pimple!', big: false };
+      return { ...(n > 1 ? { name: `${n} viewers`, said: `liked: ${n} pimples!` } : { name, said: 'liked: a pimple!' }), big: false, as: 'like' };
     } else if (evt.kind === 'like' || evt.kind === 'follow') {
       // a typed "subbed" and YouTube's own alert, minutes later, are the same subscribe.
       // Where subscribing is the paid kind (Twitch, TikTok), typing "subbed" after it is too.
@@ -269,23 +385,29 @@ export class LiveQueue {
       give = LIVE_RULES[evt.kind];
       said = evt.kind === 'like' ? 'liked: a pimple!' : `${subs ? 'subscribed' : 'followed'}: a giant pimple!`;
     } else if (evt.kind === 'gift') {
-      if (paidFull()) return { name, said: 'sent a gift. Thank you!', big: true, full: true };
-      const big = evt.size === 'big';
-      give = LIVE_RULES.gift[big ? 'big' : 'small'];
-      said = big ? 'sent a giant one and a whole batch!' : 'sent a handful!';
+      if (this.items.length >= GIFT_LINE) return { name, said: 'sent a gift. Thank you!', big: true, full: true };
+      const level = Object.hasOwn(LIVE_RULES.gift, evt.size) ? evt.size : 'small';
+      give = LIVE_RULES.gift[level];
+      said = GIFT_SAID[level];
+      this.gifts = [{ id: ++this.giftId, name, level, at: now, test: evt.platform === 'test' || undefined }, ...this.gifts].slice(0, GIFTS_SHOWN);
     } else if (evt.kind === 'member') {
       if (evt.sub) this.note('paidsub', evt);
-      if (paidFull()) return { name, said: 'joined. Thank you!', big: true, full: true };
+      if (this.items.length >= GIFT_LINE) return { name, said: 'joined. Thank you!', big: true, full: true };
       give = LIVE_RULES.member;
       said = 'joined: a giant one and a cluster!';
     } else return null;
     const free = evt.kind === 'comment' || evt.kind === 'like';
     const test = evt.platform === 'test' || undefined;
-    this.events += 1;
-    let nth = 0;
-    for (const [type, n] of Object.entries(give)) for (let i = 0; i < n; i++) this.items.push({ type, by: name, kind: evt.kind, free, test, due: this.events + nth++ * SHARE });
+    const gift = evt.kind === 'gift' ? this.giftId : undefined;
+    const part = free ? 'named' : 'paid';
+    const who = `${part}:${evt.platform || ''}:${accountId(evt) || nameKey(evt.name)}`;
+    let due = Math.max(this.clock[part], this.booked.get(who) || 0);
+    for (const [type, n] of Object.entries(give)) for (let i = 0; i < n; i++) this.items.push({ type, by: name, kind: evt.kind, free, test, gift, due: due++ });
+    this.booked.delete(who);
+    this.booked.set(who, due);
+    if (this.booked.size > 2000) this.booked.delete(this.booked.keys().next().value);
     this.keep();
-    return { name, said, big: !!give.giantPimple };
+    return { name, said, big: evt.kind === 'gift' || !!give.giantPimple, as: evt.kind };
   }
 
   /**
@@ -294,17 +416,25 @@ export class LiveQueue {
    */
   next(giantsOnFace) {
     this.payLikes();
-    const first = {}; // the next one in each part of the line
+    const first = {}; // the next one in each part of the line: who has had the least so far
+    const oldest = {}; // and who came first
     this.items.forEach((i, at) => {
+      if (SPECIAL.has(i.type)) return;
       if (i.rest > 0) i.rest -= 1;
       else if (i.type !== 'giantPimple' || giantsOnFace < MAX_GIANTS) {
-        const part = !i.free ? 'paid' : i.counted ? 'counted' : 'named';
+        const part = partOf(i);
+        oldest[part] ||= { at };
         if (!first[part] || i.due < first[part].due) first[part] = { at, due: i.due };
       }
     });
     for (let k = 0; k < TURNS.length; k++) {
-      const pick = first[TURNS[(this.turn + k) % TURNS.length]];
+      const part = TURNS[(this.turn + k) % TURNS.length];
+      let pick = first[part];
       if (!pick) continue;
+      // every other turn goes to whoever came first, so new viewers can't keep the rest of a batch waiting for ever
+      this.even[part] = !this.even[part];
+      if (this.even[part]) this.clock[part] = Math.max(this.clock[part], pick.due);
+      else pick = oldest[part];
       this.turn = (this.turn + k + 1) % TURNS.length;
       this.keep();
       return this.items.splice(pick.at, 1)[0];
@@ -356,6 +486,14 @@ export class Inbox {
     this.timer = 0;
     this.waiting = [];
   }
+}
+
+/** What the streamer adds by hand: { kind: 'gift' | 'member' | 'follow', size?, name? } as an event, or null when it makes no sense. */
+let hand = 0;
+export function byHand(cmd) {
+  const { kind, size, name } = cmd || {};
+  if (!['gift', 'member', 'follow'].includes(kind) || (kind === 'gift' && !RANK.includes(size))) return null;
+  return { kind, name: String(name || '').slice(0, 100).trim() || 'A viewer', who: `hand-${Date.now()}-${++hand}`, platform: 'studio', ...(kind === 'gift' && { size }) };
 }
 
 /** Where a spot goes. `inView(area)` tells which parts of the face the viewers can see, so nobody's pimple lands out of the picture. */
