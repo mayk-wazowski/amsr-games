@@ -365,6 +365,8 @@ test('it says when gifts can have been missed, until the streamer looked', () =>
   const gaps = [{ from: 900000, to: 960000 }, { from: 100000, to: 200000 }, { from: 50000, to: 50500 }];
   assert.equal(missedTimes(st({ gaps })).length, 2, 'a blink of the link is not worth a word');
   assert.equal(missedTimes(st({ gaps }), 500000).length, 1);
+  const short = missedTimes(st({ gaps: [{ from: 900000, to: 901600 }] }));
+  assert.match(short[0]?.text || '', /was down for 2 seconds at /, 'the shortest real drop can cost a gift, so it is told');
   assert.deepEqual(missedTimes(st({ gaps }), 970000), []);
   const open = missedTimes(st({ gaps: [{ from: 900000, to: null }] }), 990000, 1000000);
   assert.ok(open[0].open && /is down since/.test(open[0].text), 'still down: it stays');
