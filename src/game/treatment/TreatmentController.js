@@ -194,14 +194,27 @@ export class TreatmentController {
     this.build();
   }
 
-  /** Hair, brows and beards painted on the skin are far darker than the cheeks: no spots there. */
+  /** No spots in the hair, brows or beard: painted ones are darker than the cheeks, and hair of its own lies in front. */
   keepOffHair() {
     const { areas, reach } = this.spots;
-    const light = (hit) => { const c = sampleSkinColor(this.faceMesh, hit); return c.r * 0.3 + c.g * 0.6 + c.b * 0.1; };
-    const cheeks = ['leftCheek', 'rightCheek'].map((k) => areas[k] && castOnto(this.faceMesh, areas[k].point.clone().addScaledVector(areas[k].normal, 0.03 * this.scale), areas[k].normal.clone().negate(), 0.1 * this.scale)).filter((h) => h?.face);
+    const mesh = this.faceMesh;
+    const hair = [];
+    this.root.traverse((o) => { if (o.isMesh && o !== mesh && /hair/i.test(o.name)) hair.push(o); });
+    const light = (hit) => { const c = sampleSkinColor(mesh, hit); return c.r * 0.3 + c.g * 0.6 + c.b * 0.1; };
+    const cheeks = ['leftCheek', 'rightCheek'].map((k) => areas[k] && castOnto(mesh, areas[k].point.clone().addScaledVector(areas[k].normal, 0.03 * this.scale), areas[k].normal.clone().negate(), 0.1 * this.scale)).filter((h) => h?.face);
     if (!cheeks.length) return;
     const skin = Math.max(...cheeks.map(light));
-    this.spots.reach = (hit, r) => reach(hit, r) && light(hit) > skin * 0.45;
+    const from = new THREE.Vector3();
+    const back = new THREE.Vector3(0, 0, -1);
+    const far = 0.08 * this.scale;
+    const bare = (p) => !hair.some((h) => castOnto(h, from.copy(p).setZ(p.z + far), back, far * 0.98));
+    this.spots.reach = (hit, r = 0) => {
+      if (!reach(hit, r) || light(hit) < skin * 0.5 || !bare(hit.point)) return false;
+      if (r < 0.005 * this.scale) return true;
+      // a big one needs clear skin above it too, not a hairline
+      const top = castOnto(mesh, from.copy(hit.point).setY(hit.point.y + r).setZ(hit.point.z + far), back, far * 2);
+      return !!top?.face && light(top) > skin * 0.6 && bare(top.point);
+    };
   }
 
   readAreas() {

@@ -27,6 +27,23 @@ The left side shows the newest comments, the newest subscribers, the number of l
 
 **How the two pages talk:** `server/live/relay.js`, a small relay inside the server that Start Live starts. It answers only pages opened from this computer. What the controls page says is decided in `src/live/checks.js`, when the game is started again in `src/live/watchdog.js`, and the pretend viewers are in `src/live/tests.js`.
 
+**What viewers can do.** The rules are in `src/live/liveQueue.js`, the amounts in its `GIFT_LEVELS` and `LIVE_RULES`.
+
+| Viewer | On the face |
+|---|---|
+| Comments “pimple”, “blackhead” or “tigyawat” | one of it; every 5th turn is a giant pimple |
+| Likes | a pimple |
+| Subscribes, or types “subbed” | a giant pimple, once |
+| Joins, renews or gives memberships | a giant pimple and a blackhead cluster (5 or more given at once: a show like the gifts below) |
+| Gift under $1 / from $1 | a handful / a giant one and a whole batch |
+| Gift from $5 | **Face wash**: foam covers the face, everything under it pops and closes |
+| Gift from $10 | **Pimple party**: the face fills up at once |
+
+- A name shows when the pimple lands and again when it is popped. **Next case** goes to the viewer who has waited longest.
+- What waits, what is on the face and a show in progress survive a restarted round and a reloaded page. Gifts sent while the chat link is down never reach the game: add those by hand.
+- The **team goal** bar (“10 more subs and we rip the strip off”) is set on `/control`, or with the Team goal button behind the T key.
+- `/control` can do all of this without showing it on the stream.
+
 Update the copy you stream from the day before, never on the day itself, and try it once with a test chat.
 
 ### Your admin login (Mac, one-time setup)

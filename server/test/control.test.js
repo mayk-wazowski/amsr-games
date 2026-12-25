@@ -5,7 +5,6 @@ import http from 'node:http';
 import { createRelay, fromHere } from '../live/relay.js';
 import { Watchdog } from '../../src/live/watchdog.js';
 import { checklist, headline, lastTrouble, sessionLooksRight } from '../../src/live/checks.js';
-import { FaceBook } from '../../src/live/faceBook.js';
 import { LiveQueue } from '../../src/live/liveQueue.js';
 import { ChatWall } from '../../src/live/chatWall.js';
 import { TESTS, pretend } from '../../src/live/tests.js';
@@ -217,25 +216,24 @@ const gift = (name) => ({ kind: 'gift', size: 'big', name, platform: 'youtube' }
 
 test('a new face gives viewers’ unpopped spots back, to the front of the line, and popped ones not', () => {
   const q = new LiveQueue(box());
-  const face = new FaceBook();
   q.push(gift('Mia'));
   const total = q.length;
   const spots = [];
   for (let i = 0; i < 4; i++) {
     const b = spot();
-    face.add(b, q.next(0));
+    q.landed(q.next(0), b);
     spots.push(b);
   }
-  assert.deepEqual(face.check(spots), [], 'all of them are still there');
+  assert.equal(q.settle(spots), 0, 'all of them are still there');
   spots[0].done = true;
-  assert.deepEqual(face.check(spots), []);
-  assert.ok(face.changed);
+  assert.equal(q.settle(spots), 0);
+  assert.equal(q.onFace, 3);
   q.push(gift('Jun'));
   const waiting = q.length;
-  q.takeBack(face.check([spot(), spot()])); // Restart, or another face
+  q.settle([spot(), spot()]); // Restart, or another face
   assert.equal(q.length, waiting + 3);
   assert.equal(q.next(0).by, 'Mia', 'she was first and is first again');
-  assert.deepEqual(face.check(null), [], 'given back once, not twice');
+  assert.equal(q.settle([]), 0, 'given back once, not twice');
   assert.equal(total, 9);
   clearTimeout(q.saving);
 });
@@ -243,13 +241,11 @@ test('a new face gives viewers’ unpopped spots back, to the front of the line,
 test('a reload in the middle of a stream keeps the line and what was still on the face', () => {
   const store = box();
   const q = new LiveQueue(store);
-  const face = new FaceBook();
-  q.onFace = () => face.open();
   q.push(gift('Mia'));
   const b = spot();
-  face.add(b, q.next(0));
+  q.landed(q.next(0), b);
   const popped = spot(true);
-  face.add(popped, q.next(0));
+  q.landed(q.next(0), popped);
   q.push({ ...gift('Test12'), platform: 'test' });
   q.save();
   const after = new LiveQueue(store);
@@ -265,7 +261,7 @@ test('pretend spots don’t come back after a real viewer arrived', () => {
   const item = q.next(0);
   q.push(gift('Mia'));
   const n = q.length;
-  q.takeBack([item]);
+  q.putFront([item]);
   assert.equal(q.length, n);
 });
 

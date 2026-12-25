@@ -47,7 +47,7 @@ test('every YouTube way in', (t) => {
   assert.equal(adds({ event: 'new_follower', chatname: 'A and 4 others', meta: { grouped: true, count: 5, others: 4, subscribers: [6, 7, 8, 9, 5].map((n) => ({ channelId: UC(n), title: n === 5 ? 'Nico' : `Fan${n}` })) } }), 'giantPimple 4');
   assert.equal(adds({ event: 'superchat', chatname: 'Gia', userid: UC(10), chatmessage: 'nice', hasDonation: '₱25.00' }), SMALL);
   assert.equal(adds({ event: 'superchat', chatname: 'Gia', userid: UC(10), chatmessage: 'nice', hasDonation: '₱250.00' }), BIG);
-  assert.equal(adds({ event: 'superchat', chatname: 'Eva', userid: UC(11), chatmessage: '', hasDonation: '€5.00' }), BIG);
+  assert.equal(adds({ event: 'superchat', chatname: 'Eva', userid: UC(11), chatmessage: '', hasDonation: '€5.00' }), 'wash 1');
   assert.equal(adds({ event: 'supersticker', chatname: 'Gus', userid: UC(12), chatmessage: '', contentimg: 'https://img.example/s.png', hasDonation: '$1.99' }), BIG);
   assert.equal(adds({ event: 'jeweldonation', chatname: 'Joy', userid: UC(13), hasDonation: '30 Jewels' }), SMALL);
   assert.equal(adds({ event: 'jeweldonation', chatname: 'Joy', userid: UC(13), hasDonation: '1 YouTube Gift' }), SMALL);
@@ -70,7 +70,9 @@ test('every TikTok and Facebook way in, and Twitch', (t) => {
   assert.equal(adds({ ...tt, event: 'followed', chatname: 'Mia', userid: '71' }), 'giantPimple 1');
   assert.equal(adds({ ...tt, event: 'subscribe', chatname: 'Mia', userid: '71', membership: 'SUBSCRIBER' }), MEMBER);
   assert.equal(adds({ ...tt, event: 'gift', chatname: 'Jun', userid: '72', hasDonation: '1 coin' }), SMALL);
-  assert.equal(adds({ ...tt, event: 'gift', chatname: 'Jun', userid: '72', hasDonation: '500 coins' }), BIG);
+  assert.equal(adds({ ...tt, event: 'gift', chatname: 'Jun', userid: '72', hasDonation: '500 coins' }), 'wash 1');
+  assert.equal(adds({ ...tt, event: 'gift', chatname: 'Jun', userid: '72', hasDonation: '1000 coins' }), 'party 1');
+  assert.equal(adds({ ...tt, event: 'gift', chatname: 'Jun', userid: '72', hasDonation: '150 coins' }), BIG);
   const fb = { type: 'facebook' };
   assert.equal(adds({ ...fb, chatname: 'Lola Remy', userid: '9', chatmessage: 'pimple po' }), 'juicyPimple 1');
   assert.equal(adds({ ...fb, chatname: 'Lola Remy', userid: '9', chatmessage: 'liked' }), 'juicyPimple 1');
@@ -86,6 +88,10 @@ test('a TikTok gift sent many times in a row is one gift that grows, not a new o
   for (let n = 2; n < 100; n++) assert.equal(adds(gift(n)), '');
   assert.equal(adds(gift(100)), BIG, 'it became a big one');
   assert.equal(adds(gift(101)), '');
+  assert.equal(adds(gift(500)), 'wash 1');
+  assert.equal(adds(gift(700)), '');
+  assert.equal(adds(gift(1000)), 'party 1');
+  for (let n = 1001; n < 1100; n++) assert.equal(adds(gift(n)), '');
 });
 
 test('the chat app starting again, and counting from 1 again, loses nobody', (t) => {
@@ -94,7 +100,7 @@ test('the chat app starting again, and counting from 1 again, loses nobody', (t)
   restartIds();
   for (let i = 0; i < 20; i++) assert.equal(adds({ chatname: `Late${i}`, userid: UC(100 + i), chatmessage: 'pimple' }), 'juicyPimple 1');
   // the very same message a second time still counts once
-  const same = { id: 777, chatname: 'Twice', userid: UC(200), event: 'superchat', hasDonation: '$5.00' };
+  const same = { id: 777, chatname: 'Twice', userid: UC(200), event: 'superchat', hasDonation: '$2.00' };
   assert.equal(adds(same), BIG);
   assert.equal(adds(same), '');
 });
