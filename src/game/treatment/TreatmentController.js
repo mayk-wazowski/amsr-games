@@ -826,11 +826,26 @@ export class TreatmentController {
     const pearl = b.def.content === 'pearl';
     const down = _v.set(b.pullDir.x || Math.random() - 0.5, Math.min(b.pullDir.y, 0.2) - 0.35, b.pullDir.z);
     const it = this.yard.add({
-      anchor: b.anchor, state: 'rise', owner: b, dark: 0, pale: 0.75 + Math.random() * 0.25, side: down,
+      anchor: b.anchor, state: 'rise', owner: b, dark: 0, pale: 0.45 + Math.random() * 0.4, side: down,
       len: pearl ? b.r * 0.9 : Math.min(b.r * (2.1 + Math.random() * 1.1), 0.019 * this.scale),
       rad: pearl ? b.r * 0.42 : Math.min(b.r * 0.2, 0.0013 * this.scale), curl: 1.1 + Math.random(),
     });
     if (!it) return;
+    if (b.typeId === 'giantPimple') {
+      // a big one keeps coming: a pile of paste, one length after the other
+      for (let i = 0; i < 6; i++) {
+        const a = -Math.PI / 2 + (i - 2.5) * 0.55 + Math.random() * 0.3;
+        const more = this.yard.add({
+          anchor: b.anchor, state: 'rise', owner: b, dark: 0, pale: 0.35 + Math.random() * 0.4, side: _v.set(Math.cos(a), Math.sin(a), 0),
+          len: (0.013 + Math.random() * 0.011) * this.scale, rad: (0.0016 + Math.random() * 0.0007) * this.scale, curl: 0.8 + Math.random(),
+        });
+        if (!more) break;
+        more.t = -0.12 - i * 0.16;
+        more.speed = 0.75;
+        more.shift = b.r * (0.35 + Math.random() * 0.3) * more.unit;
+        setTimeout(() => this.root && sfx.play('strandLong', { volume: 0.5, rate: 0.85 + Math.random() * 0.2, gap: 90 }), 120 + i * 160);
+      }
+    }
     it.t = 0.16; // it was already halfway out
     it.speed = 0.9;
     it.shift = b.r * 0.75 * it.unit; // and it lies next to the hole, not in it

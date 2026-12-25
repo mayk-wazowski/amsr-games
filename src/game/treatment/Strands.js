@@ -69,7 +69,7 @@ vec3 ref = normalize(mix(across, aUp, aShape.w) + aSide * 0.01);
 vec3 bx = normalize(cross(along, ref)); vec3 bz = cross(bx, along);
 vec3 ring = bx * position.x + bz * position.z;
 float ends = sqrt(clamp(min(tt, 1.0 - tt) / 0.07, 0.0, 1.0));
-float lumps = 1.0 + 0.16 * sin(tt * 13.0 + aLook.x * 40.0) + 0.1 * sin(tt * 29.0 + aLook.x * 70.0);
+float lumps = 1.0 + clamp(aShape.x / (aShape.y * 7.0), 0.0, 1.0) * (0.16 * sin(tt * 13.0 + aLook.x * 40.0) + 0.1 * sin(tt * 29.0 + aLook.x * 70.0));
 // thin where it was held deep in the pore, thick near the head
 float rad = aShape.y * ends * lumps * mix(0.62, 1.0, smoothstep(0.0, 0.75, tt));
 vec3 objectNormal = normalize(ring + along * 1.6 * (smoothstep(0.9, 1.0, tt) - 1.0 + smoothstep(0.0, 0.1, tt)));
@@ -93,7 +93,7 @@ const FRAG = /* glsl */ `
 let _material = null;
 export function strandMaterial() {
   if (_material) return _material;
-  const m = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.42, clearcoat: 0.3, clearcoatRoughness: 0.35, envMapIntensity: 0.5 });
+  const m = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.42, clearcoat: 0.3, clearcoatRoughness: 0.35, envMapIntensity: 0.32 });
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>\n${VERT}`)
@@ -103,7 +103,7 @@ export function strandMaterial() {
       .replace('#include <common>', '#include <common>\nvarying float vT; varying vec3 vLook;')
       .replace('#include <color_fragment>', `#include <color_fragment>\n${FRAG}`);
   };
-  m.customProgramCacheKey = () => 'pp-strand-v2';
+  m.customProgramCacheKey = () => 'pp-strand-v3';
   _material = m; // shared by every set, so its shader is only built once
   return m;
 }
@@ -283,6 +283,8 @@ export class StrandYard {
         case 'rise': {
           move = true;
           const T = (0.34 + Math.min(0.5, it.mm * 0.07)) / it.speed;
+          if (it.t < 0) { it.grow = 0; break; } // its turn comes later
+          it.grow = 1;
           it.out = ease(it.t / T) ** 0.8;
           it.lay = ease((it.t - T * 0.8) / 0.3);
           if (it.lay >= 1) { it.state = 'lie'; it.out = 1; }

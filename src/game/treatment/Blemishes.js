@@ -17,17 +17,29 @@ const _ax = new THREE.Vector3();
 let _domeGeo = null;
 export function domeGeometry() {
   if (_domeGeo) return _domeGeo;
-  const g = new THREE.SphereGeometry(1, 40, 18, 0, Math.PI * 2, 0, Math.PI / 2);
-  // soften the profile: rounded top, gentle flare at the base
-  const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    const rr = Math.sqrt(x * x + z * z);
-    const flare = 1 + 0.25 * (1 - y) ** 3;
-    p.setXYZ(i, x * flare, y ** 1.15, z * flare);
-    void rr;
+  // a mound that runs out into the skin, with the ripe head sitting on top of it
+  const profile = [];
+  const N = 26;
+  for (let i = N; i >= 0; i--) {
+    const r = (i / N) ** 1.15 * 1.5;
+    const mound = 0.7 * Math.exp(-((r / 0.78) ** 2) * 1.2);
+    const head = r < 0.56 ? 0.3 * (1 - (r / 0.56) ** 2) ** 0.85 : 0;
+    profile.push(new THREE.Vector2(r, mound + head));
   }
-  g.computeVertexNormals();
+  const g = new THREE.LatheGeometry(profile, 44);
+  // smooth normals from the shape itself: the ones Lathe makes leave a crease at the top
+  const p = g.attributes.position;
+  const slope = (r) => {
+    const f = (x) => 0.7 * Math.exp(-((x / 0.78) ** 2) * 1.2) + (x < 0.56 ? 0.3 * (1 - (x / 0.56) ** 2) ** 0.85 : 0);
+    return (f(r + 0.02) - f(Math.max(0, r - 0.02))) / (0.02 + Math.min(0.02, r));
+  };
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i);
+    const r = Math.hypot(x, z);
+    const k = r > 1e-3 ? -slope(r) / r : 0;
+    _p.set(x * k, 1, z * k).normalize();
+    g.attributes.normal.setXYZ(i, _p.x, _p.y, _p.z);
+  }
   _domeGeo = g;
   return g;
 }
@@ -39,11 +51,11 @@ export function domeMaterial() {
     uHead: { value: new THREE.Color('#f2e3b3') },
     uRedAmt: { value: 0.5 },
     uHeadAmt: { value: 1 },
-    uHeadStart: { value: 0.58 },
+    uHeadStart: { value: 0.46 },
     uHL: { value: 0 },
   };
   const mat = new THREE.MeshPhysicalMaterial({
-    color: '#ffffff', roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.35, sheen: 0.4,
+    color: '#ffffff', roughness: 0.42, clearcoat: 0.3, clearcoatRoughness: 0.42, sheen: 0, envMapIntensity: 0.3,
     sheenColor: new THREE.Color('#ffd6c9'), sheenRoughness: 0.5, transparent: true,
   });
   mat.onBeforeCompile = (shader) => {
@@ -52,21 +64,24 @@ export function domeMaterial() {
       .replace('#include <common>', '#include <common>\nvarying float vDomeY;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDomeY = position.y;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vDomeY;\nuniform vec3 uSkin; uniform vec3 uRed; uniform vec3 uHead; uniform float uRedAmt; uniform float uHeadAmt; uniform float uHeadStart; uniform float uHL;')
+      .replace('#include <common>', '#include <common>\nvarying float vDomeY;\nuniform vec3 uSkin; uniform vec3 uRed; uniform vec3 uHead; uniform float uRedAmt; uniform float uHeadAmt; uniform float uHeadStart; uniform float uHL;\nfloat roughnessFactorFoot = 0.0;')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= 1.0 - roughnessFactorFoot; // no wet shine at the foot, or its edge shows\n#endif')
       .replace('#include <map_fragment>', `#include <map_fragment>
-        float hy = smoothstep(uHeadStart, mix(1.0, uHeadStart, 0.35), vDomeY) * uHeadAmt;
+        float hy = smoothstep(uHeadStart, mix(1.0, uHeadStart, 0.45), vDomeY) * uHeadAmt;
         // skin at the foot, an angry ring below the head, then the ripe head
         vec3 base = mix(uSkin, uRed, uRedAmt * smoothstep(0.0, 0.55, vDomeY));
-        base = mix(base, uRed * vec3(1.05, 0.72, 0.68), 0.55 * uRedAmt * uHeadAmt * smoothstep(uHeadStart - 0.35, uHeadStart, vDomeY));
-        diffuseColor.rgb = mix(base, mix(uHead * vec3(0.98, 0.74, 0.5), uHead * vec3(1.0, 0.93, 0.76), smoothstep(uHeadStart + 0.12, 1.0, vDomeY)), hy);
+        base = mix(base, uRed * vec3(1.0, 0.66, 0.6), 0.7 * uRedAmt * uHeadAmt * smoothstep(uHeadStart - 0.35, uHeadStart, vDomeY));
+        diffuseColor.rgb = mix(base, mix(uHead * vec3(0.88, 0.62, 0.36), uHead * vec3(0.98, 0.86, 0.6), smoothstep(uHeadStart + 0.1, 1.0, vDomeY)), hy);
         diffuseColor.rgb *= 1.0 + 0.08 * uHL;
-        diffuseColor.a *= smoothstep(0.0, 0.2, vDomeY); // the foot melts into the skin`)
+        roughnessFactorFoot = 1.0 - smoothstep(0.1, 0.5, vDomeY);
+        diffuseColor.a *= smoothstep(0.05, 0.3, vDomeY); // the foot melts into the skin`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        roughnessFactor = mix(roughnessFactor, 0.2, hy);`)
+        roughnessFactor = mix(roughnessFactor, 0.36, hy);
+        roughnessFactor = mix(roughnessFactor, 0.62, roughnessFactorFoot);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += uHead * 0.03 * hy + uRed * 0.035 * uRedAmt * (1.0 - vDomeY);`);
   };
-  mat.customProgramCacheKey = () => 'pp-dome-v2';
+  mat.customProgramCacheKey = () => 'pp-dome-v4';
   mat.userData.u = u;
   return mat;
 }
@@ -160,12 +175,12 @@ export class Blemish {
       u.uRed.value.copy(u.uSkin.value).multiply(new THREE.Color(1.0, 0.55, 0.5)).lerp(new THREE.Color('#c4554a'), 0.35);
       u.uHead.value.set(def.colors?.head || '#f2e3b3');
       if (def.id === 'deepBump') { u.uHeadAmt.value = 0.35; u.uHeadStart.value = 0.8; }
-      if (def.id === 'milia') { u.uHeadAmt.value = 1; u.uHeadStart.value = 0.0; u.uRedAmt.value = 0.1; }
+      if (def.id === 'milia') { u.uHeadAmt.value = 0.95; u.uHeadStart.value = 0.3; u.uRedAmt.value = 0.1; }
       if (def.id === 'ingrownHair') { u.uHeadAmt.value = 0.2; u.uHeadStart.value = 0.75; }
       this.dome = new THREE.Mesh(domeGeometry(), m);
       this.dome.name = `blemish-${def.id}`;
       this.dome.frustumCulled = false;
-      this.domeH = { whitehead: 0.62, deepBump: 0.34, milia: 0.7, ingrownHair: 0.45 }[def.id] || 0.5;
+      this.domeH = { whitehead: 0.56, deepBump: 0.32, milia: 0.6, ingrownHair: 0.42 }[def.id] || 0.48;
     }
     const content = def.content;
     if (content && fx) {
@@ -239,7 +254,7 @@ export class Blemish {
         if (this.def.id === 'whitehead' || this.def.id === 'deepBump') {
           const base = this.def.id === 'deepBump' ? 0.35 : 1;
           u.uHeadAmt.value = Math.min(1, base + this.progress * 0.6 + this.press * 0.2);
-          u.uHeadStart.value = this.def.id === 'deepBump' ? 0.8 - this.progress * 0.3 : 0.58 - this.press * 0.14;
+          u.uHeadStart.value = this.def.id === 'deepBump' ? 0.8 - this.progress * 0.3 : 0.46 - this.press * 0.16;
         }
       }
       u.uHL.value = this.highlight;
@@ -252,7 +267,7 @@ export class Blemish {
         _q.premultiply(_q2);
       }
       d.quaternion.copy(_q);
-      d.position.copy(this.pos).addScaledVector(this.normal, -R * h * 0.22);
+      d.position.copy(this.pos).addScaledVector(this.normal, -R * h * 0.07);
       d.scale.set(R * rx, R * h, R * rx);
       d.updateMatrixWorld();
     }
