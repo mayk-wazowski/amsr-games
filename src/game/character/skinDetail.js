@@ -201,7 +201,7 @@ function warmSkin(mesh, picks) {
 }
 
 /** Works out where the pores, the oil and the redness are on this face. Call it once the face is in place. */
-export function setSkinZones(mesh, areas, headHeight) {
+export function setSkinZones(mesh, areas, headHeight, paleNostrils = false) {
   const g = mesh.geometry;
   mesh.updateWorldMatrix(true, false);
   const world = mesh.getWorldScale(_v).x || 1;
@@ -242,6 +242,15 @@ export function setSkinZones(mesh, areas, headHeight) {
         const d = _v.distanceTo(z.pos) / z.r;
         if (z.id === 'nostril') {
           if (_n.y < 0.1) open = Math.min(open, THREE.MathUtils.smoothstep(d, 0.55, 1.25));
+          if (paleNostrils) {
+            // the photo scan has skin-colored walls inside: darken what faces the middle of the opening
+            const x = (z.pos.x - _v.x) / s;
+            const y = (z.pos.y + 0.004 * s - _v.y) / s;
+            const deep = (z.pos.z - 0.001 * s - _v.z) / s;
+            const inward = (x * _n.x + y * _n.y + deep * _n.z) / (Math.hypot(x, y, deep) || 1);
+            const near = 1 - THREE.MathUtils.smoothstep(Math.hypot(x / 0.0075, y / 0.008, deep / 0.016), 0.75, 1.1);
+            open = Math.min(open, 1 - near * THREE.MathUtils.smoothstep(inward, 0, 0.35));
+          }
         } else {
           const keep = z.id === 'eye' ? THREE.MathUtils.smoothstep(d, 0.75, 1.25) : THREE.MathUtils.smoothstep(d, 0.8, 1.3);
           pores *= z.id === 'eye' ? (ball ? 0 : 0.35 + 0.65 * keep) : 0.25 + 0.75 * keep;

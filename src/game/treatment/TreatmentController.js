@@ -1389,7 +1389,8 @@ export class TreatmentController {
     const sc = s * (0.98 + 0.02 * this.ghostVisible);
     g.scale.setScalar(sc);
     // see-through while working, so the case under it stays visible
-    setGhostAlpha(g, id === 'tissue' ? 0.88 : pressed ? 0.28 : 0.75);
+    // (the loop is thin and open, so it stays solid)
+    setGhostAlpha(g, id === 'extractor' ? 1 : id === 'tissue' ? 0.88 : pressed ? 0.28 : 0.75);
     g.updateMatrixWorld(true);
     if (id === 'vacuum') this.mouth.copy(g.userData.mouth).applyMatrix4(g.matrixWorld);
   }

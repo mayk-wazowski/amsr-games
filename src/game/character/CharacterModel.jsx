@@ -89,7 +89,7 @@ function finalize(root, entry, quality, shadows, isPlaceholder) {
   const fromFace = fh && ch ? (fh.y - ch.y) / 0.62 : 0;
   root.userData.headHeight = entry?.headHeight || (fromFace > 0.12 && fromFace < 0.4 ? fromFace : Math.min(box.getSize(new THREE.Vector3()).y, 0.26));
   if (!isPlaceholder) {
-    skinMeshes.forEach((m) => setSkinZones(m, areas, root.userData.headHeight));
+    skinMeshes.forEach((m) => setSkinZones(m, areas, root.userData.headHeight, !!entry?.paleNostrils));
   }
   root.userData.isPlaceholder = !!isPlaceholder;
   root.userData.manifestEntry = entry || null;
