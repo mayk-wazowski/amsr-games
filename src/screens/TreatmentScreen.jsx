@@ -19,6 +19,8 @@ import RoundGuide, { guideWanted } from './RoundGuide.jsx';
 import LiveLayer from '../live/LiveLayer.jsx';
 import { loadCharacters } from '../game/character/characters.js';
 import { isAdmin } from '../services/admin.js';
+import { ON_STAGE, ON_TALL } from '../live/onStage.js';
+import { offer } from '../live/streamer.js';
 
 const DEFAULT_LINES = {
   greeting: ['Hi! I have heard great things about this clinic.', 'Hello. Please be gentle with me today.'],
@@ -78,13 +80,18 @@ const TOOL_KEYS = ['extractor', 'swabs', 'tweezers', 'vacuum', 'strip', 'brush',
 const TOUCH = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
 const OPTIONAL_TOOLS = new Set(['towel', 'tissue', 'cleanser', 'serum']);
 
+const pauseStream = (on) => treatmentStore.setState((s) => {
+  const next = typeof on === 'function' ? on(!!s.between) : on;
+  return { between: next ? s.between || 'break' : null };
+});
+
 export default function TreatmentScreen() {
   const customer = useGame((s) => s.customer);
   const mode = useGame((s) => s.mode);
   const profile = useGame((s) => s.profile);
   const root = useGame((s) => s.character.root);
   const isPlaceholder = useGame((s) => s.character.isPlaceholder);
-  const { activeTool } = useTreatment();
+  const { activeTool, between } = useTreatment();
   const hudMode = useSettings((s) => s.hud);
   const showHints = useSettings((s) => s.showHints);
   const autoTool = useSettings((s) => s.autoTool);
@@ -93,7 +100,10 @@ export default function TreatmentScreen() {
   const master = useSettings((s) => s.master);
 
   const [hidden, setHidden] = useState(false);
-  const [paused, setPaused] = useState(false);
+  const [pausedHere, setPausedHere] = useState(false);
+  // on a stream viewers see everything: a pause is a calm card there, and the settings are on the streamer's page
+  const paused = pausedHere && !ON_STAGE;
+  const setPaused = ON_STAGE ? pauseStream : setPausedHere;
   const [confirmFinish, setConfirmFinish] = useState(false);
   const [adding, setAdding] = useState(null); // Freeplay: null, 'add' or 'clear' (the face is done)
   const [more, setMore] = useState({});
@@ -114,7 +124,7 @@ export default function TreatmentScreen() {
   const [pores, setPores] = useState(null); // a packed nose being worked on: { out, total, longest }
   const poresTimer = useRef();
   const [streak, setStreak] = useState(0); // cases cleared in a row without a mistake
-  const [guide, setGuide] = useState(() => (guideWanted() ? 0 : -1)); // how-to step, -1 = off
+  const [guide, setGuide] = useState(() => (guideWanted() && !ON_STAGE ? 0 : -1)); // how-to step, -1 = off
   const [toolsOpen, setToolsOpen] = useState(false); // the tray and the view buttons are tucked behind the arrow
   const stats = useRef({ mistakes: 0, completed: 0, total: 0, startedAt: 0, treatStats: null, streak: 0, bestStreak: 0 });
   const speechTimer = useRef();
@@ -167,6 +177,7 @@ export default function TreatmentScreen() {
     Promise.resolve(progress.startTreatment(customer.id, mode)).then(
       (t) => (treatmentId.current = t?.treatmentId || null),
       (e) => {
+        if (customer.live) return; // a stream needs no saving, so nothing about it can end the round
         toast(e?.message || 'This customer is not available yet.', 'bad', 3200);
         go('select');
       }
@@ -186,7 +197,7 @@ export default function TreatmentScreen() {
   useEffect(() => cameraApi.onLockChange(() => setCamLocked(cameraApi.isLocked())), []);
 
   // time on the pause or "Finish now?" screen doesn't count
-  const stopped = paused || confirmFinish || !!adding;
+  const stopped = paused || confirmFinish || !!adding || !!between;
   useEffect(() => {
     if (!stopped) return undefined;
     const from = performance.now();
@@ -434,6 +445,10 @@ export default function TreatmentScreen() {
     setGuide((g) => (g === 2 ? 3 : g));
   };
 
+  const nextRef = useRef();
+  nextRef.current = nextCase;
+  useEffect(() => offer('next', () => nextRef.current()), []);
+
   /* ---------- Freeplay: more cases mid-round ---------- */
   const openAdd = () => {
     const room = layerRef.current?.roomForMore?.() ?? 0;
@@ -514,6 +529,7 @@ export default function TreatmentScreen() {
     else setPaused(true);
   };
   useEffect(() => {
+    if (ON_STAGE) return undefined; // a swipe back must not stop a stream
     const onBack = () => backRef.current();
     window.addEventListener('pp:back', onBack);
     return () => window.removeEventListener('pp:back', onBack);
@@ -628,7 +644,8 @@ export default function TreatmentScreen() {
   return (
     <div className="hud">
       <div className="hud-top">
-        {!minimal && (
+        {ON_TALL && <div className="hud-customer for-name" aria-hidden="true" />}
+        {!minimal && !ON_TALL && (
           <div className="hud-customer panel">
             <Avatar customer={customer} size={40} />
             <div className="col" style={{ gap: 1, minWidth: 0 }}>

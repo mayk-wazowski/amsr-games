@@ -10,8 +10,8 @@ import { ADMIN_POSSIBLE, canStream, useAdmin } from './services/admin.js';
 
 // Routes: "/" is the game hub (no 3D code), "/privacy", "/about", "/contact" are plain
 // pages, and each game lives on its own path (see src/hub/games.js), loaded only there.
-// "/stream" is the Live round laid out for streaming from a computer: open to anyone on that computer,
-// and to the admin login anywhere else. "/admin" exists only where an account server can answer.
+// "/stream" is the Live round laid out for streaming from a computer ("/stream/tall" in phone shape) and "/control"
+// the streamer's own page beside it: open to anyone on that computer, and to the admin login anywhere else. "/admin" exists only where an account server can answer.
 // (A page that can't have its own addresses, such as a private test page, names the route itself.)
 const path = (window.__route || window.location.pathname).replace(/\/+$/, '') || '/';
 const PAGES = { '/': Hub, '/privacy': Privacy, '/about': About, '/contact': Contact };
@@ -36,9 +36,11 @@ function GameLoading() {
 }
 
 const StreamPage = lazy(() => import('./live/Stage.jsx'));
+const ControlPage = lazy(() => import('./live/Control.jsx'));
+const STREAM = { '/stream': <StreamPage />, '/stream/tall': <StreamPage tall />, '/control': <ControlPage /> };
 function Stream() {
   const who = useAdmin();
-  if (canStream(who)) return <StreamPage />;
+  if (canStream(who)) return STREAM[path];
   return who.known ? <NotFound /> : <GameLoading />;
 }
 if (ADMIN_POSSIBLE) PAGES['/admin'] = lazy(() => import('./hub/Admin.jsx'));
@@ -51,7 +53,7 @@ if (game) {
     /* optional */
   }
 }
-const Page = game ? lazy(game.load) : path === '/stream' ? Stream : PAGES[path] || NotFound;
+const Page = game ? lazy(game.load) : STREAM[path] ? Stream : PAGES[path] || NotFound;
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

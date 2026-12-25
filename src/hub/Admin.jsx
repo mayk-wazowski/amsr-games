@@ -46,7 +46,7 @@ function SignIn() {
         <h2>Sign-in isn’t running</h2>
         <p>{HERE ? 'Close the game and the Start Live window, then double-click Start Live again. Streaming works without signing in.' : 'The account server can’t be reached right now. Try again in a minute.'}</p>
         <button type="button" className="admin-btn" onClick={look}>Try again</button>
-        {HERE && <a className="admin-btn quiet" href="/stream">Open the stream page</a>}
+        {HERE && <a className="admin-btn quiet" href="/control">Open the stream controls</a>}
       </div>
     );
   }
@@ -88,7 +88,7 @@ export default function Admin() {
             <p>You’re signed in as the admin, so no page shows you ads.</p>
             <nav className="admin-tiles" aria-label="Admin">
               <a href="/pore-perfect" style={{ background: '#ffb99f' }}><strong>Freeplay</strong>Straight into popping</a>
-              <a href="/stream" style={{ background: '#ffd76e' }}><strong>Go live</strong>Stream page, real chat and test buttons</a>
+              <a href="/control" style={{ background: '#ffd76e' }}><strong>Stream controls</strong>Chat link, pretend gifts, breaks and checks</a>
               <a href="/pore-perfect?screen=menu" style={{ background: '#d3c1ff' }}><strong>All modes</strong>Campaign, daily, shop, clinic and Live</a>
               <a href="/pore-perfect?screen=profile" style={{ background: '#b5e1ff' }}><strong>Account</strong>Change your password</a>
             </nav>

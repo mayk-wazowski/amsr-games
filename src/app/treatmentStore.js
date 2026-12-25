@@ -7,6 +7,7 @@ export const treatmentStore = createStore({
   sessionKey: 0, // bump to restart the layer
   onEvent: null,
   watch: false, // "Just watch": the game plays itself
+  between: null, // on the stream page: 'break' or 'face' while the round waits (src/live/StageLink.jsx)
 });
 // The mounted 3D layer (nextCase, shiftClock, setAutoTool); null outside a round.
 export const layerRef = { current: null };

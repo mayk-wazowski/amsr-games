@@ -10,6 +10,7 @@ const NAMES = 4; // in each of the two lists of names
 const WAITING = 6; // the newest ones kept while others are being shown
 const LONGEST = 90; // letters in one comment
 const REMEMBER = 5000; // viewers whose like was already counted
+const SAME_WALL = 15 * 60e3; // older than this it was another stream (the same as the waiting line)
 
 const LINK = /https?:|www\.|\S@\S+\.\S|[\p{L}\p{N}-]+\s?(?:\.|\(?\bdot\b\)?)\s?(?:com|net|org|io|gg|tv|co|me|ly|xyz|info|biz|app|link|live|shop|site|online|club|top|ru|ph|uk|us|be|cc|gl|to)(?![\p{L}\p{N}])|\w\.\w+\/\S/iu;
 const PHONE = /(?:\d[\s().+-]*){8,}/;
@@ -129,6 +130,28 @@ export class ChatWall {
       }
     }
     return this.changed ? this.show() : null;
+  }
+
+  /** What to keep for a reload in the middle of a stream (without the pretend viewers). */
+  pack(now = Date.now()) {
+    const real = (list) => list.filter((x) => !x.test);
+    const { test: _test, ...total } = this.total;
+    const liked = [...this.liked];
+    const pretend = liked.filter((who) => who.startsWith('test:')).length;
+    return { at: now, comments: real(this.comments), subs: real(this.subs), likers: real(this.likers), liked: liked.filter((who) => !who.startsWith('test:')), named: this.named - pretend, total };
+  }
+
+  /** Goes on from what pack() kept, unless it is from another stream. */
+  unpack(saved, now = Date.now()) {
+    if (!saved || !(now - saved.at < SAME_WALL)) return;
+    for (const k of LISTS) {
+      const list = Array.isArray(saved[k]) ? saved[k].filter((x) => x && typeof x.name === 'string') : [];
+      this[k] = list.map((x) => ({ ...x, id: ++this.id }));
+    }
+    this.liked = new Set(Array.isArray(saved.liked) ? saved.liked : []);
+    this.named = Number.isInteger(saved.named) && saved.named > 0 ? saved.named : 0;
+    for (const [app, n] of Object.entries(saved.total || {})) if (Number.isInteger(n) && n >= 0) this.total[app] = n;
+    this.changed = true;
   }
 
   show() {

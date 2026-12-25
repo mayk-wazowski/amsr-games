@@ -37,3 +37,11 @@
   .live-tests .btn { min-height: 34px; }
 }
 @media (prefers-reduced-motion: reduce) { .live-news, .live-tag > span, .live-tag.popped > span { animation: none; } }
+
+/* what viewers of a stream see while the round waits (StageLink.jsx) */
+.live-between { position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; background: #12332e; color: #fff; text-align: center; pointer-events: auto; }
+.live-between strong { font: 400 36px/1.1 var(--font-display); color: var(--mint); }
+.live-between span { max-width: 300px; font-size: 18px; font-weight: 700; line-height: 1.4; }
+.live-between .btn { margin-top: 12px; }
+/* the stream page around the game puts its name here */
+.hud-customer.for-name { width: 132px; height: 48px; padding: 0; pointer-events: none; }

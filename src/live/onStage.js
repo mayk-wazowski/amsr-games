@@ -1,2 +1,23 @@
+const q = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
 /** True inside the streaming page (/stream), where viewers see everything. */
-export const ON_STAGE = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('stage');
+export const ON_STAGE = q.has('stage');
+/** The tall page for phones (/stream/tall): the page around the game shows its name, so the customer's name leaves. */
+export const ON_TALL = q.get('stage') === 'tall';
+
+// Between the game (an iframe on the stream page) and the page around it: signs of life one way, the streamer's
+// buttons the other way. Only the two of them listen to each other, and only on the same address.
+const BEAT = 'pore-perfect-beat';
+const DO = 'pore-perfect-do';
+const post = (to, data) => to?.postMessage(data, window.location.origin);
+const hear = (type, from, take) => {
+  const on = (e) => {
+    if (e.origin === window.location.origin && e.data?.type === type && e.source && e.source === from()) take(e.data);
+  };
+  window.addEventListener('message', on);
+  return () => window.removeEventListener('message', on);
+};
+
+export const sendBeat = (beat) => window.parent !== window && post(window.parent, { type: BEAT, beat });
+export const onOrder = (take) => hear(DO, () => window.parent, (d) => take(d.cmd));
+export const onBeat = (frame, take) => hear(BEAT, () => frame()?.contentWindow, (d) => take(d.beat));
+export const sendOrder = (frame, cmd) => post(frame()?.contentWindow, { type: DO, cmd });

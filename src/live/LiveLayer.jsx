@@ -7,9 +7,12 @@ import { Modal } from '../components/common.jsx';
 import { cleanSession, listenToChat, savedSession, saveSession } from './chatFeed.js';
 import { BONUS_TURN, Inbox, LiveQueue, WAITS, spotFor } from './liveQueue.js';
 import { areaInView, placeTags, tagsOn } from './tags.js';
-import { safeStorage } from '../services/storage.js';
+import { readJson, safeStorage, writeJson } from '../services/storage.js';
 import { ON_STAGE } from './onStage.js';
 import { ChatWall, WALL_EVERY, sendWall } from './chatWall.js';
+import { FaceBook } from './faceBook.js';
+import { TESTS, pretend } from './tests.js';
+import { facts, offer } from './streamer.js';
 import './live.css';
 
 const STEP = 450; // ms between two new spots
@@ -17,38 +20,16 @@ const SHOW = 2600; // ms a viewer's message stays up
 
 // the comments and names on the left of the streaming page; kept while the player goes in and out of a round
 const wall = new ChatWall();
+const WALL_KEY = 'poreperfect.live.wall';
+if (ON_STAGE) wall.unpack(readJson(WALL_KEY));
+const keepWall = () => ON_STAGE && writeJson(WALL_KEY, wall.pack());
 // who waits for a spot, kept the same way: a restarted round goes on with the same line
 let line = null;
 const theLine = () => (line ||= new LiveQueue(safeStorage));
+const onTheFace = new FaceBook(); // viewers' spots that landed and wait to be popped
 
 const NOSE_AGAIN = 60000; // ms a cleaned nose stays clean
 const LAND_GAP = 900; // ms between two landing sounds: soft, and never a rattle over the popping
-
-const FAKE_NAMES = ['Mia', 'Jun', 'Carlo', 'Bea', 'Nico', 'Trish', 'Paolo', 'Kim', 'Ella', 'Migs', 'Aya', 'Ramon'];
-const any = (list) => list[Math.floor(Math.random() * list.length)];
-const fakeName = () => `${any(FAKE_NAMES)}${Math.floor(Math.random() * 900) + 100}`;
-const HELLOS = ['hello from Cebu!', 'that one was so satisfying', 'do the nose next', 'first time here, hi!', 'the sound is so good', 'who else is watching at 2 am', 'pop the big one please', 'so relaxing'];
-const TESTS = [
-  { label: 'Say hello', make: () => [{ kind: 'comment', text: any(HELLOS) }] },
-  { label: 'Like', make: () => [{ kind: 'like' }] },
-  // YouTube gives only a number, no names
-  { label: '+25 likes', make: () => [{ kind: 'likesCounted', total: (wall.total.test || 0) + 25 }] },
-  { label: 'Subscribe', make: () => [{ kind: 'follow' }] },
-  { label: 'Say “subbed”', make: () => [{ kind: 'comment', text: 'subbed' }] },
-  { label: 'Say “pimple”', make: () => [{ kind: 'comment', text: 'pimple' }] },
-  { label: 'Say “blackhead”', make: () => [{ kind: 'comment', text: 'blackhead' }] },
-  { label: 'Small gift', make: () => [{ kind: 'gift', size: 'small' }] },
-  { label: 'Big gift', make: () => [{ kind: 'gift', size: 'big' }] },
-  { label: 'Paid sub', make: () => [{ kind: 'member' }] },
-  // 250 comments, 120 likes, 80 subscribes and 50 gifts, all at once
-  { label: '500 viewers', make: () => Array.from({ length: 500 }, (_, i) => {
-    const k = i % 50;
-    if (k < 25) return { kind: 'comment', text: any(['pimple', 'blackhead']), name: `Fan${i}` };
-    if (k < 37) return { kind: 'like', name: `Fan${i}` };
-    if (k < 45) return { kind: 'follow', name: `Fan${i}` };
-    return { kind: 'gift', size: k === 49 ? 'big' : 'small', name: `Fan${i}` };
-  }) },
-];
 
 // What the line at the top tells viewers, for each app that is live.
 // YouTube tells us about subscribers late or not at all, and Facebook never about likes and follows, so there they type it.
@@ -58,7 +39,8 @@ const HOW_TO = {
   tiktok: <>TikTok: like for a <b>pimple</b>. Follow for a <b>giant</b> one!</>,
 };
 
-// on the streaming page viewers see everything, so the test buttons hide once chat is linked (T shows them)
+// on the streaming page viewers see everything, so there the test buttons and the state of the chat link stay off
+// the picture: they are on the streamer's own page (/control), and T shows them here
 
 const CHAT_STATE = { connecting: 'Connecting to chat…', on: 'Chat linked', retry: 'No chat link yet, trying again…' };
 
@@ -103,7 +85,7 @@ export default function LiveLayer({ running, tucked }) {
   const [session, setSession] = useState(savedSession);
   const [chat, setChat] = useState('connecting');
   const [linking, setLinking] = useState(false);
-  const [testing, setTesting] = useState(!session);
+  const [testing, setTesting] = useState(!session && !ON_STAGE);
   const [wait, setWait] = useState(() => {
     const saved = Number(safeStorage.getItem('poreperfect.live.wait'));
     return WAITS.includes(saved) ? saved : 30;
@@ -138,7 +120,9 @@ export default function LiveLayer({ running, tucked }) {
   }, []);
 
   const [apps, setApps] = useState(['youtube']); // which on-screen lines to show
+  const lastHeard = useRef(0); // when something last came in from the real chat
   const take = useCallback((evt) => {
+    if (evt.platform !== 'test') lastHeard.current = Date.now();
     if (HOW_TO[evt.platform]) setApps((l) => (l.includes(evt.platform) ? l : [...l, evt.platform]));
     if (ON_STAGE) wall.add(evt);
     if (evt.kind === 'likesCounted') {
@@ -162,33 +146,33 @@ export default function LiveLayer({ running, tucked }) {
   const send = useCallback((evt) => inbox.current.add(evt), []);
   const feed = useRef(null); // the link to the real chat
 
-  // test: the same viewer likes and follows twice, and only the first of each counts
-  const sameViewer = () => {
-    const name = fakeName();
-    for (const kind of ['like', 'like', 'follow', 'follow']) send({ kind, name, platform: 'test' });
-  };
-  // test: one viewer who stays for five turns
-  const fiveTurns = () => {
-    const name = fakeName();
-    const end = Date.now();
-    for (let i = 4; i >= 0; i--) send({ kind: 'comment', text: 'pimple', name, platform: 'test', at: end - i * queue.current.wait });
-  };
-  const nextWait = () => {
-    const w = WAITS[(WAITS.indexOf(wait) + 1) % WAITS.length];
+  const test = useCallback((id) => {
+    pretend(id, { likes: wall.total.test || 0, wait: queue.current.wait }).forEach(send);
+  }, [send]);
+  const pickWait = useCallback((w) => {
     safeStorage.setItem('poreperfect.live.wait', String(w));
     setWait(w);
-  };
-  const newStream = () => {
+  }, []);
+  const nextWait = () => pickWait(WAITS[(WAITS.indexOf(wait) + 1) % WAITS.length]);
+  const newStream = useCallback(() => {
     inbox.current.clear();
     feed.current?.newStream();
+    onTheFace.clear(); // what is on the face stays there, but it doesn't come back after a reload
     queue.current.newStream();
     wall.clear();
+    keepWall();
     clearTimeout(later.current.timer);
     later.current = { timer: 0, news: [] };
     setNews([]);
     refresh();
-    toast('New stream: everyone can like and follow again.', 'info', 2600);
-  };
+    if (!ON_STAGE) toast('New stream: everyone can like and follow again.', 'info', 2600);
+  }, [refresh]);
+  const link = useCallback((id) => {
+    saveSession(id);
+    lastHeard.current = 0;
+    setChat('connecting');
+    setSession(id);
+  }, []);
 
   useEffect(() => {
     if (!ON_STAGE) return undefined;
@@ -205,7 +189,11 @@ export default function LiveLayer({ running, tucked }) {
     if (!ON_STAGE) return undefined;
     sendWall(wall.show());
     const id = setInterval(() => sendWall(wall.tick()), WALL_EVERY);
-    return () => clearInterval(id);
+    const keep = setInterval(keepWall, 5000);
+    return () => {
+      clearInterval(id);
+      clearInterval(keep);
+    };
   }, []);
 
   // the real chat
@@ -219,10 +207,43 @@ export default function LiveLayer({ running, tucked }) {
     };
   }, [session, send]);
 
+  // the line and the spots on the face are saved together, so a reload loses neither
+  useEffect(() => {
+    const q = queue.current;
+    q.onFace = () => onTheFace.open();
+    const save = () => {
+      inbox.current.finish();
+      q.save();
+      keepWall();
+    };
+    window.addEventListener('pagehide', save);
+    return () => window.removeEventListener('pagehide', save);
+  }, []);
+
+  // the streamer's own page: its buttons, and what it shows
+  const know = useRef(null);
+  know.current = () => ({ waiting: queue.current.length, onFace: onTheFace.open().length, linked: !!session, chat, heard: lastHeard.current ? Math.round((Date.now() - lastHeard.current) / 1000) : null, wait });
+  useEffect(() => {
+    const undo = [
+      facts('live', () => know.current()),
+      offer('test', ({ id }) => test(id)),
+      offer('wait', ({ seconds }) => (WAITS.includes(seconds) ? pickWait(seconds) : 'Pick 15, 30 or 60 seconds.')),
+      offer('newStream', () => newStream()),
+      offer('clearFree', () => {
+        inbox.current.finish();
+        queue.current.clearFree();
+        refresh();
+      }),
+      offer('link', ({ session: id }) => link(cleanSession(id))),
+    ];
+    return () => undo.forEach((fn) => fn());
+  }, [test, pickWait, newStream, link, refresh]);
+
   // a new spot swells up with a ring around it, and a soft tap (a chime for a giant one)
   const landed = useRef(0);
-  const land = useCallback((c, type) => {
+  const land = useCallback((c, type, item) => {
     const b = c.blemishes[c.blemishes.length - 1];
+    if (b.typeId === type) onTheFace.add(b, item);
     const giant = type === 'giantPimple';
     c.ripple?.(b.pos, b.normal, b.r * (giant ? 1.6 : 2.4));
     if (giant) c.fx?.sparkle?.(b.pos, b.normal, 14, b.r * 1.8, 0xffd98a);
@@ -247,9 +268,15 @@ export default function LiveLayer({ running, tucked }) {
     const id = setInterval(() => {
       const layer = layerRef.current;
       const c = layer?.controller;
+      const q = queue.current;
+      // the face was made new: what viewers sent and nobody popped goes to the front of the line
+      const lost = onTheFace.check(c?.ready ? c.blemishes : null);
+      if (lost.length) {
+        q.takeBack(lost);
+        refresh();
+      } else if (onTheFace.changed) q.keep();
       if (!c?.ready) return;
       const open = c.blemishes.filter((b) => !b.done);
-      const q = queue.current;
       if (!q.length) {
         noseAgain(layer);
         // nobody is sending: a few of our own, so the face is never empty for long
@@ -265,7 +292,7 @@ export default function LiveLayer({ running, tucked }) {
       if (layer.roomForMore() <= 0) return;
       const item = q.next(open.filter((b) => b.typeId === 'giantPimple').length);
       if (!item) return;
-      if (layer.addLiveSpot(spotFor(item, (area) => areaInView(c, area)), item.by)) land(c, item.type);
+      if (layer.addLiveSpot(spotFor(item, (area) => areaInView(c, area)), item.by)) land(c, item.type, item);
       else q.putBack(item);
       refresh();
     }, STEP);
@@ -383,8 +410,8 @@ export default function LiveLayer({ running, tucked }) {
               <b>+{waiting.toLocaleString()}</b> waiting
             </p>
           )}
-          {session && chat !== 'on' && <p className="live-line">{CHAT_STATE[chat]}</p>}
-          {(testing || !ON_STAGE || chat !== 'on') && (
+          {session && chat !== 'on' && !ON_STAGE && <p className="live-line">{CHAT_STATE[chat]}</p>}
+          {(testing || !ON_STAGE) && (
             <button className="btn live-test-btn" onClick={() => setTesting((t) => !t)} aria-expanded={testing}>
               {testing ? 'Hide test' : 'Test'}
             </button>
@@ -392,16 +419,10 @@ export default function LiveLayer({ running, tucked }) {
           {testing && (
             <div className="live-tests" role="group" aria-label="Pretend to be a viewer">
               {TESTS.map((t) => (
-                <button key={t.label} className="btn" onClick={() => t.make().forEach((e) => send({ name: fakeName(), ...e, platform: 'test' }))}>
+                <button key={t.id} className="btn" onClick={() => test(t.id)}>
                   {t.label}
                 </button>
               ))}
-              <button className="btn" onClick={sameViewer}>
-                Like twice
-              </button>
-              <button className="btn" onClick={fiveTurns}>
-                5 comments
-              </button>
               <button className="btn" onClick={nextWait}>
                 Wait: {wait}s
               </button>
@@ -420,9 +441,7 @@ export default function LiveLayer({ running, tucked }) {
           session={session}
           state={chat}
           onLink={(id) => {
-            saveSession(id);
-            setChat('connecting');
-            setSession(id);
+            link(id);
             if (!id) setLinking(false);
           }}
           onClose={() => setLinking(false)}

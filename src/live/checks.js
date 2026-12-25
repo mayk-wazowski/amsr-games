@@ -1,0 +1,92 @@
+// What the streamer's page says: one headline that names the most important thing, and the short list to look at
+// before going live. Plain rules, in everyday words. `relay` is the link's state (see link.js), `stages` the open
+// stream pages with their last status (see Stage.jsx and StageLink.jsx).
+
+const WHY = {
+  graphics: 'It lost its picture',
+  stopped: 'It stopped',
+  start: 'It didn’t open',
+  stuck: 'It got stuck',
+  slow: 'It took too long to open',
+  face: 'The face didn’t load',
+  asked: 'You restarted it',
+};
+const QUIET = 10 * 60; // seconds without a word from the chat before it is worth a look
+
+/** "12 seconds", "3 minutes" */
+export function ago(seconds) {
+  if (seconds < 60) return seconds < 5 ? 'just now' : `${seconds} seconds ago`;
+  const m = Math.round(seconds / 60);
+  if (m < 60) return m === 1 ? '1 minute ago' : `${m} minutes ago`;
+  const h = Math.round(m / 60);
+  return h === 1 ? '1 hour ago' : `${h} hours ago`;
+}
+
+/** The stream page to show: the one that runs, or the newest. */
+export const mainStage = (stages) => stages.find((s) => s.status?.state === 'ok') || stages[stages.length - 1] || null;
+
+/** Does this look like a session ID, or a link that holds one? */
+export function sessionLooksRight(text) {
+  const t = String(text || '').trim();
+  if (/[?&](?:session|s|id)=[\w-]{4,}/.test(t)) return true;
+  return /^[\w-]{5,80}$/.test(t);
+}
+
+/** { tone: 'ok' | 'wait' | 'bad', title, help, open?: true } */
+export function headline({ relay, stages }) {
+  if (relay === 'none') return { tone: 'bad', title: 'This page works with Start Live', help: 'Double-click Start Live in the game’s folder, then open this page at localhost:4173/control.' };
+  if (relay === 'off') return { tone: 'bad', title: 'Start Live isn’t answering', help: 'Keep the stream page as it is, it goes on by itself. Look at the Start Live window: if it closed, double-click Start Live again.' };
+  if (relay !== 'on') return { tone: 'wait', title: 'One moment…', help: '' };
+  const stage = mainStage(stages);
+  if (!stage) return { tone: 'bad', title: 'The stream page isn’t open', help: 'Viewers who were waiting keep their place for 15 minutes.', open: true };
+  const s = stage.status;
+  if (!s) return { tone: 'wait', title: 'The stream page is opening', help: '' };
+  if (s.state === 'down') return { tone: 'bad', title: 'The game is starting again', help: `${WHY[s.why] || 'It stopped'}. Viewers see “Back in a moment”, and the waiting line is safe.` };
+  if (s.state !== 'ok') return { tone: 'wait', title: 'The game is getting ready', help: 'The first start can take a minute.' };
+  if (stages.length > 1) return { tone: 'bad', title: 'The stream page is open twice', help: 'Close one of them, or viewers’ pimples go to both.' };
+  if (s.fps === 0) return { tone: 'bad', title: 'The picture stands still', help: 'Is the stream window minimized or on another desktop? Bring it back to the front once.' };
+  if (s.linked && s.chat !== 'on') return { tone: 'bad', title: 'The chat link dropped', help: 'It tries again by itself. If this stays, check your internet and that Social Stream Ninja is open.' };
+  if (s.sound === 'waiting') return { tone: 'bad', title: 'The sound hasn’t started', help: 'Click once on the game in the stream window.' };
+  if (s.between === 'break') return { tone: 'wait', title: 'You’re on a break', help: 'Viewers see “Back in a moment”. Their pimples wait in line.' };
+  if (!s.linked) return { tone: 'wait', title: 'The game runs, the chat isn’t linked yet', help: 'Link it below, or try things out with pretend viewers first.' };
+  if (s.heard == null) return { tone: 'wait', title: 'Now test your chat', help: 'Type hello in your own chat. If nothing comes in, the session ID is wrong or a setting in Social Stream Ninja is off.' };
+  if (s.sound === 'off') return { tone: 'wait', title: 'The sound is off', help: 'Everything else is running.' };
+  return { tone: 'ok', title: 'Everything is running', help: '' };
+}
+
+/** The list for before going live: { id, label, state: 'ok' | 'wait' | 'bad', text } */
+export function checklist({ relay, stages }) {
+  const stage = relay === 'on' ? mainStage(stages) : null;
+  const s = stage?.status;
+  const up = s?.state === 'ok';
+  const row = (id, label, state, text) => ({ id, label, state, text });
+  const out = [];
+  if (!stage) out.push(row('page', 'Stream page', 'bad', 'Not open'));
+  else if (stages.length > 1) out.push(row('page', 'Stream page', 'bad', `Open ${stages.length} times`));
+  else out.push(row('page', 'Stream page', 'ok', s?.tall ? 'Open, tall' : 'Open, wide'));
+
+  if (!s) out.push(row('game', 'Game', 'wait', '–'));
+  else if (!up) out.push(row('game', 'Game', s.state === 'down' ? 'bad' : 'wait', s.state === 'down' ? 'Starting again' : 'Getting ready'));
+  else if (s.fps == null) out.push(row('game', 'Game', 'ok', 'Running'));
+  else if (s.fps === 0) out.push(row('game', 'Game', 'bad', 'Standing still'));
+  else out.push(row('game', 'Game', s.fps < 24 ? 'wait' : 'ok', s.fps < 24 ? `Slow, ${s.fps} pictures a second` : `Smooth, ${s.fps} pictures a second`));
+
+  if (!up) out.push(row('sound', 'Sound', 'wait', '–'));
+  else if (s.sound === 'waiting') out.push(row('sound', 'Sound', 'bad', 'Click once on the game'));
+  else if (s.sound === 'off' || !s.volume) out.push(row('sound', 'Sound', 'wait', 'Off'));
+  else out.push(row('sound', 'Sound', 'ok', `On, ${s.volume}%`));
+
+  if (!up) out.push(row('chat', 'Chat', 'wait', '–'));
+  else if (!s.linked) out.push(row('chat', 'Chat', 'wait', 'Not linked'));
+  else if (s.chat !== 'on') out.push(row('chat', 'Chat', 'bad', s.chat === 'connecting' ? 'Linking…' : 'Trying again…'));
+  else if (s.heard == null) out.push(row('chat', 'Chat', 'wait', 'Linked, nothing came in yet'));
+  else out.push(row('chat', 'Chat', s.heard > QUIET ? 'wait' : 'ok', `Last heard ${ago(s.heard)}`));
+  return out;
+}
+
+/** One line about the last restart, or ''. */
+export function lastTrouble(stage, now = Date.now()) {
+  const s = stage?.status;
+  if (!s?.at || s.why === 'asked' || !s.restarts) return '';
+  return `${WHY[s.why] || 'It stopped'} and started again by itself, ${ago(Math.max(0, Math.round((now - s.at) / 1000)))}.`;
+}

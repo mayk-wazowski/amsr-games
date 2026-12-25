@@ -113,6 +113,7 @@ export class LiveQueue {
     this.wait = 30000;
     this.lastComment = new Map(); // viewer -> { at, turns }
     this.owed = []; // likes from totals that have no place in the line yet: { name, n }
+    this.onFace = null; // () => places of the spots that landed but aren't popped yet (faceBook.js)
     this.pickUp();
   }
 
@@ -140,7 +141,7 @@ export class LiveQueue {
     clearTimeout(this.saving);
     this.saving = undefined;
     try {
-      this.store?.setItem(LINE_KEY, JSON.stringify({ at: Date.now(), items: this.items.filter((i) => !i.test), owed: this.owed }));
+      this.store?.setItem(LINE_KEY, JSON.stringify({ at: Date.now(), items: [...(this.onFace?.() || []).map((i) => ({ ...i, due: 0 })), ...this.items].filter((i) => !i.test), owed: this.owed }));
     } catch {
       /* optional */
     }
@@ -154,6 +155,19 @@ export class LiveQueue {
 
   get length() {
     return this.items.length + this.owed.reduce((sum, o) => sum + o.n, 0);
+  }
+
+  /** Spots that landed but were never popped, because the face was made new: they go first. */
+  takeBack(items) {
+    this.items.unshift(...items.filter((i) => !i.test || this.testing).map((i) => ({ ...i, due: 0, tries: 0, rest: 0 })));
+    this.keep();
+  }
+
+  /** The streamer clears the line: comments and likes go, gifts and subscribes keep their place. */
+  clearFree() {
+    this.owed = [];
+    this.items = this.items.filter((i) => !i.free);
+    this.save();
   }
 
   /** Everyone can like and follow for a spot again. */

@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { liveRelay } from './server/live/relay.js';
 
 // The account server (server/, port 8787) is reached through /api on the same origin,
 // so its cookies and same-origin checks just work. Keep the browser's Host header.
@@ -10,7 +11,7 @@ const api = { '/api': { target: 'http://127.0.0.1:8787', changeOrigin: false, xf
 // server does; wrangler.jsonc, vercel.json and public/.htaccess cover common hosts).
 export default defineConfig({
   base: '/',
-  plugins: [react()],
+  plugins: [react(), liveRelay()],
   server: {
     host: true,
     proxy: api,

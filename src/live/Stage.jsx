@@ -2,8 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import './stage.css';
 import { CommentIcon, GiantIcon, GiftIcon, LikeIcon, LogoO, SubIcon } from './StageArt.jsx';
 import { onWall } from './chatWall.js';
+import { onBeat, sendOrder } from './onStage.js';
+import { joinRelay } from './link.js';
+import { Watchdog } from './watchdog.js';
 
 const EMPTY = { comments: [], subs: [], likers: [], likes: 0 };
+const KEEP = 'poreperfect.stage'; // the watchdog's memory, when the whole page opens again
 const ICONS = { like: LikeIcon, sub: SubIcon, gift: GiftIcon };
 
 function Names({ list, empty }) {
@@ -57,29 +61,195 @@ export function Wall({ comments, subs, likers, likes }) {
   );
 }
 
+/** The phone page has room for less: the two newest comments, the newest subscriber and the likes. */
+export function SmallWall({ comments, subs, likes }) {
+  const sub = subs[0];
+  return (
+    <>
+      <div className="tall-comments">
+        {comments.length ? (
+          <ul>
+            {comments.slice(-2).map((c) => (
+              <li key={c.id}>
+                <b>{c.name}</b> {c.text}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="stage-empty">Say hi! Your comment shows up here.</p>
+        )}
+      </div>
+      <div className="tall-names">
+        <p key={sub?.id}>
+          <SubIcon /> <span>{sub ? sub.name : 'Type “subbed”'}</span>
+        </p>
+        <p>
+          <LikeIcon /> <span>{likes > 0 ? likes.toLocaleString('en-US') : 'Like'}</span>
+        </p>
+      </div>
+    </>
+  );
+}
+
+const Logo = () => (
+  <span className="stage-logo" role="img" aria-label="Pore Perfect">
+    P<LogoO />re Perfect
+  </span>
+);
+
+const remembered = () => {
+  try {
+    const before = JSON.parse(sessionStorage.getItem(KEEP) || 'null');
+    return before && Date.now() - before.at < 5 * 60e3 ? before : null;
+  } catch {
+    return null;
+  }
+};
+const serverIsUp = () => fetch('/', { method: 'HEAD', cache: 'no-store' }).then((r) => r.ok, () => false);
+
+/**
+ * Watches the game, starts it again when it stops or loses its picture, and links the page to the streamer's own
+ * page (/control). Returns { attempt, covered }: a new number opens the game again, and `covered` hides the opening from viewers.
+ */
+function useKeepGoing(game) {
+  const [attempt, setAttempt] = useState(0);
+  const [covered, setCovered] = useState(false);
+  useEffect(() => {
+    const before = remembered();
+    const dog = new Watchdog(before);
+    let wasOnBreak = !!before?.onBreak;
+    let at = before?.at || null; // when it was last started again
+    let starting = false;
+    const cover = () => setCovered(dog.state === 'down');
+    cover();
+    const restart = async (whole) => {
+      if (starting) return;
+      starting = true;
+      const up = await serverIsUp();
+      starting = false;
+      if (!up) {
+        dog.later(); // opening it now would only show an error page
+        return;
+      }
+      at = Date.now();
+      if (whole) {
+        try {
+          sessionStorage.setItem(KEEP, JSON.stringify({ ...dog.keep(), at, onBreak: wasOnBreak }));
+        } catch {
+          /* optional */
+        }
+        window.location.reload();
+        return;
+      }
+      dog.begin();
+      cover();
+      report();
+      setAttempt((n) => n + 1);
+    };
+    const report = () => {
+      const { faces, ...b } = dog.last || {};
+      relay.say({ status: { ...b, faces, state: dog.state, restarts: dog.count, why: dog.why, at, tall: window.location.pathname.includes('/tall') } });
+    };
+    let asked = false;
+    let looked = '';
+    let lastNote = 0;
+    const relay = joinRelay({
+      as: 'stage',
+      onState: (s) => s === 'on' && report(),
+      onEvent: ({ cmd }) => {
+        if (cmd?.do === 'restart') {
+          dog.count += 1;
+          dog.why = 'asked';
+          restart(false);
+        } else if (cmd) {
+          asked = true; // the next sign of life goes to the streamer's page at once
+          sendOrder(() => game.current, cmd);
+        }
+      },
+    });
+    let wasUp = false;
+    const deaf = onBeat(() => game.current, (b) => {
+      dog.beat(b);
+      if (b.up && !wasUp && wasOnBreak) sendOrder(() => game.current, { do: 'pause', on: true }); // still on the break
+      else if (b.up) wasOnBreak = b.between === 'break';
+      wasUp = !!b.up;
+      const looks = `${b.up}${b.between}${b.sound}${b.chat}`;
+      if (asked || looks !== looked || (b.note?.id || 0) !== lastNote) {
+        asked = false;
+        looked = looks;
+        lastNote = b.note?.id || 0;
+        report();
+      }
+    });
+    let n = 0;
+    const id = setInterval(() => {
+      const go = dog.tick();
+      cover();
+      if (go) {
+        wasUp = false;
+        restart(go.whole);
+      }
+      n += 1;
+      if (n % 2 === 0) report();
+    }, 1000);
+    return () => {
+      clearInterval(id);
+      deaf();
+      relay.stop();
+    };
+  }, [game]);
+  return { attempt, covered };
+}
+
+/** Over the game while it starts again. It says nothing about errors: viewers see this. */
+const Cover = () => (
+  <div className="stage-cover">
+    <Logo />
+    <p>Back in a moment!</p>
+  </div>
+);
+
 /**
  * The page to stream from a computer (/stream). The Live round sits in the middle in phone shape,
  * which is the part YouTube cuts out for people watching on phones. The sides are for computer viewers,
  * and stay calm so the eyes go to the game: comments, subscribers and likes on the left, what to do on the right.
  * The space above "Pop with us" stays plain, for a camera put over the page in OBS.
+ * With `tall` (/stream/tall) the whole page is phone shape: the game, its name, and a strip under it.
  * The game holds the one link to the chat and passes on what to show here.
  */
-export default function Stage() {
+export default function Stage({ tall = false }) {
   const game = useRef(null);
   const [wall, setWall] = useState(EMPTY);
   useEffect(() => onWall(() => game.current, (w) => setWall({ ...EMPTY, ...w })), []);
+  const { attempt, covered } = useKeepGoing(game);
+  const frame = (
+    <iframe key={attempt} ref={game} className="stage-game" title="Pore Perfect Live" src={`/pore-perfect?screen=live&stage=${tall ? 'tall' : '1'}`} allow="autoplay; fullscreen" />
+  );
+  if (tall) {
+    return (
+      <main className="stage stage-tall">
+        <div className="tall-box">
+          {frame}
+          <p className="tall-name"><Logo /></p>
+          {covered && <Cover />}
+          <section className="tall-low" aria-label="Live comments, newest subscriber and likes">
+            <SmallWall {...wall} />
+          </section>
+        </div>
+      </main>
+    );
+  }
   return (
     <main className="stage">
       <aside className="stage-side" aria-label="Live comments, new subscribers and likes">
         <h1>
-          <span className="stage-logo" role="img" aria-label="Pore Perfect">
-            P<LogoO />re Perfect
-          </span>
+          <Logo />
           <span className="stage-live">Live</span>
         </h1>
         <Wall {...wall} />
       </aside>
-      <iframe ref={game} className="stage-game" title="Pore Perfect Live" src="/pore-perfect?screen=live&stage=1" allow="autoplay; fullscreen" />
+      {frame}
+      {covered && <Cover />}
       <aside className="stage-side stage-how">
         <section className="stage-panel">
           <h2>Pop with us!</h2>

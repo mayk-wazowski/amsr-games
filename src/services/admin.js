@@ -68,6 +68,6 @@ export const homeScreen = (s = state) => (s.admin ? 'menu' : 'freeplay');
 
 /** No ads for the admin, on the admin page or on the stream. Until we know who it is, none either. */
 export function adsAllowed(s = state, path = typeof window !== 'undefined' ? window.location.pathname + window.location.search : '') {
-  if (/^\/(admin|stream)\b/.test(path) || /[?&]stage\b/.test(path)) return false;
+  if (/^\/(admin|stream|control)\b/.test(path) || /[?&]stage\b/.test(path)) return false;
   return s.known && !s.admin && !safeStorage.getItem(NO_ADS);
 }

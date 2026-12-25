@@ -7,6 +7,8 @@ import { rememberFace, startFreeplay } from './freeplay.js';
 import { canStream, checkAdmin, homeScreen, screenAllowed, useAdmin } from '../services/admin.js';
 import { applyAudioSettings } from './settings.js';
 import { startLive } from '../live/startLive.js';
+import StageLink from '../live/StageLink.jsx';
+import { ON_STAGE } from '../live/onStage.js';
 import { nextCampaignCustomer } from '../screens/customerLogic.js';
 import LoadingScreen from '../screens/LoadingScreen.jsx';
 import MainMenu from '../screens/MainMenu.jsx';
@@ -82,9 +84,11 @@ function useAudioBoot(screen) {
 /** The phone's Back button goes to the first screen (Freeplay's setup, or the admin's menu), or pauses a round, before it leaves the game. */
 function useBackButton(screen) {
   useEffect(() => {
+    if (ON_STAGE) return; // the stream page has nowhere to go back to
     if (screen !== homeScreen() && screen !== 'loading' && !window.history.state?.pp) window.history.pushState({ pp: true }, '');
   }, [screen]);
   useEffect(() => {
+    if (ON_STAGE) return undefined;
     const onBack = () => {
       const now = gameStore.getState().screen;
       if (now === homeScreen() || now === 'loading') window.history.back(); // the step we added is used up: leave as asked
@@ -118,7 +122,10 @@ export default function App() {
     // Another first screen (?screen=menu) waits until we know who is signed in. Live on this computer never waits for that.
     const goLive = START_SCREEN === 'live';
     const asked = goLive ? !canStream() : START_SCREEN && SCREENS[START_SCREEN] && !['treatment', 'results'].includes(START_SCREEN);
-    Promise.all([refreshProfile(), asked && checkAdmin()]).then(([profile]) => {
+    // a stream never waits for the account server: it only picks the first face with it
+    const ready = Promise.all([refreshProfile(), asked && checkAdmin()]);
+    const soon = goLive && canStream() ? Promise.race([ready, new Promise((r) => setTimeout(() => r([null]), 2500))]) : ready;
+    soon.then(([profile]) => {
       if (gameStore.getState().screen !== 'loading') return;
       if (goLive && canStream()) startLive(nextCampaignCustomer(CUSTOMERS, profile));
       else if (asked && !goLive && screenAllowed(START_SCREEN)) gameStore.setState({ screen: START_SCREEN });
@@ -157,7 +164,8 @@ export default function App() {
         {Screen && <Screen key={screen} />}
         <LoadingScreen />
         <Toasts />
-        {graphicsLost && (
+        {ON_STAGE && <StageLink />}
+        {graphicsLost && !ON_STAGE && (
           <Modal title="The picture stopped">
             <p style={{ lineHeight: 1.5, marginBottom: 14 }}>Your phone ran low on graphics memory. Your coins and level are safe.</p>
             <button className="btn btn-primary btn-lg btn-block" onClick={() => window.location.reload()}>

@@ -1,0 +1,58 @@
+/* The streamer's own page. Sized for a narrow window beside the stream, and two columns when there is room. */
+html:has(body.ctl-body) { background: #8ee8cd; }
+body.ctl-body { margin: 0; background: #8ee8cd; color: #0b2e28; font: 600 16px/1.4 'Nunito Variable', system-ui, sans-serif; }
+.ctl { box-sizing: border-box; max-width: 980px; margin: 0 auto; padding: 14px; display: grid; gap: 12px; align-items: start; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); }
+.ctl h1, .ctl h2, .ctl h3, .ctl p, .ctl ul { margin: 0; }
+.ctl h1, .ctl h2 { font-family: 'Bagel Fat One', system-ui, sans-serif; font-weight: 400; line-height: 1.15; }
+.ctl h1 { font-size: 25px; }
+.ctl h2 { font-size: 20px; }
+.ctl h3 { font-size: 15px; font-weight: 800; }
+
+.ctl-head, .ctl-checks, .ctl-note, .ctl-said { grid-column: 1 / -1; }
+.ctl-head { display: flex; gap: 14px; padding: 16px; border-radius: 26px; background: #0b2e28; color: #fff; }
+.ctl-head > div { display: grid; gap: 6px; flex: 1; min-width: 0; }
+.ctl-head.bad { background: #ffd2c8; color: #4a120b; }
+.ctl-head.wait { background: #ffe39a; color: #3d2c00; }
+.ctl-mark { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: #8ee8cd; color: #0b2e28; font-weight: 900; line-height: 1; }
+.bad > .ctl-mark { background: #c3372a; color: #fff; }
+.wait > .ctl-mark { background: #f3b62e; color: #3d2c00; }
+
+.ctl-checks { list-style: none; padding: 6px 14px; border-radius: 26px; background: #f1faf6; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); column-gap: 28px; }
+.ctl-checks li { display: flex; align-items: center; gap: 10px; min-height: 42px; }
+.ctl-checks .ctl-mark { width: 22px; height: 22px; font-size: 13px; }
+.ctl-checks b { font-weight: 850; }
+.ctl-checks li > span:last-child { margin-left: auto; text-align: right; }
+.ctl-note { padding: 0 6px; }
+.ctl-said:empty { display: none; }
+.ctl-said { position: sticky; bottom: 12px; z-index: 2; order: 9; padding: 12px 16px; border-radius: 18px; background: #0b2e28; color: #fff; }
+
+.ctl-card { display: grid; gap: 10px; padding: 16px; border-radius: 26px; background: #f1faf6; }
+.ctl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ctl-row > p { flex: 1; }
+.ctl-row > .big, .ctl-row > input { flex: 1; }
+.ctl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.ctl-line { font-size: 17px; }
+.ctl-line b { font: 400 26px/1 'Bagel Fat One', system-ui, sans-serif; }
+.ctl-small { font-size: 14px; color: #33594f; }
+.ctl-error { color: #a3222b; }
+
+.ctl-btn { min-height: 44px; padding: 8px 16px; border: 0; border-radius: 16px; background: #0b2e28; color: #fff; font: 800 15px/1.2 'Nunito Variable', system-ui, sans-serif; cursor: pointer; }
+.ctl-btn.big { min-height: 58px; font: 400 20px/1.1 'Bagel Fat One', system-ui, sans-serif; }
+.ctl-btn.quiet { background: #cfeee3; color: #0b2e28; }
+.ctl-btn.sure { background: #c3372a; color: #fff; }
+.ctl-btn:disabled { background: #dfe8e4; color: #6b817a; cursor: default; }
+.ctl input[type='password'], .ctl select { box-sizing: border-box; min-width: 0; min-height: 44px; padding: 6px 12px; border: 2px solid #6fd3b6; border-radius: 14px; background: #fff; color: #0b2e28; font: inherit; }
+.ctl-field { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 44px; }
+.ctl-field input[type='range'] { flex: 1; max-width: 200px; accent-color: #14735c; }
+.ctl-switch { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ctl-switch i { position: relative; flex: none; width: 50px; height: 30px; border-radius: 15px; background: #a9bfb8; }
+.ctl-switch i::after { content: ''; position: absolute; top: 4px; left: 4px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+.ctl-switch[aria-checked='true'] i { background: #14735c; }
+.ctl-switch[aria-checked='true'] i::after { transform: translateX(20px); }
+.ctl-switch:disabled { opacity: 0.55; cursor: default; }
+.ctl form { display: grid; gap: 8px; }
+.ctl form label { font-weight: 800; }
+.ctl summary { min-height: 34px; cursor: pointer; font-weight: 800; }
+.ctl ol { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 6px; font-size: 15px; }
+.ctl :is(button, input, select, summary):focus-visible { outline: 3px solid #14735c; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .ctl-switch i::after { transition: none; } }
