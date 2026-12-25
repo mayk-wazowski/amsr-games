@@ -207,7 +207,7 @@ export function spotAreas(mesh, areas, scale = 1) {
  * Places blemishes for a customer's conditions. Returns [{typeId, areaId, hit}].
  * Every spot is a real raycast hit on the face, scattered inside its area.
  */
-export function placeConditions(mesh, areas, conditions, { scale = 1, rng = Math.random, radiusOf, avoid = [], reach = () => true }) {
+export function placeConditions(mesh, areas, conditions, { scale = 1, rng = Math.random, radiusOf, avoid = [], reach = () => true, stop = () => false }) {
   const placed = [];
   // keep cases off the eyes, lips and nostrils
   // (seen from the front: skin at an eye's corner lies further back, which must not count as distance)
@@ -232,7 +232,7 @@ export function placeConditions(mesh, areas, conditions, { scale = 1, rng = Math
       t1.crossVectors(t2, n).normalize();
       const r = radiusOf(cond.type) * scale;
       let best = null;
-      for (let tries = 0; tries < 40; tries++) {
+      for (let tries = 0; tries < 40 && !stop(); tries++) {
         const ang = rng() * Math.PI * 2;
         const rad = (tries === 0 && i === 0 && count === 1 ? 0.2 : Math.sqrt(rng())) * spread * (tries > 25 ? 1.4 : 1);
         tmpO.copy(area.point).addScaledVector(t1, Math.cos(ang) * rad * (areaId === 'nose' ? 0.8 : 1))
@@ -256,7 +256,7 @@ export function placeConditions(mesh, areas, conditions, { scale = 1, rng = Math
         for (const other of others) {
           const oa = areas[other];
           const os = (FACE_AREAS[other]?.spread || 0.015) * scale;
-          for (let tries = 0; tries < 20 && !best; tries++) {
+          for (let tries = 0; tries < 20 && !best && !stop(); tries++) {
             const ang = rng() * Math.PI * 2;
             const rad = Math.sqrt(rng()) * os;
             const on = oa.normal.clone().normalize();
@@ -272,7 +272,7 @@ export function placeConditions(mesh, areas, conditions, { scale = 1, rng = Math
           if (best) { placed.push({ typeId: cond.type, areaId: other, hit: best, r }); break; }
         }
         // last resort: tighter spacing anywhere on the face, so the case count always matches
-        for (let tries = 0; tries < 60 && !best; tries++) {
+        for (let tries = 0; tries < 60 && !best && !stop(); tries++) {
           const ids = Object.keys(areas);
           const oid = ids[Math.floor(rng() * ids.length)];
           const oa = areas[oid];

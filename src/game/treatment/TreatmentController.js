@@ -32,6 +32,7 @@ import { TissueTool } from '../tools/TissueTool.js';
 import { MORE_TOOL_MODELS, upgradeGhost } from '../tools/MoreToolModels.js';
 import { sensitiveZones, OUCH_LINES } from './sensitive.js';
 
+const SEARCH_MS = 6; // ms a viewer's spot may look for its place in one go
 const cameraMod = Object.values(import.meta.glob('../scene/cameraApi.js', { eager: true }))[0] || null;
 const cameraApi = cameraMod?.cameraApi || null;
 
@@ -464,7 +465,11 @@ export class TreatmentController {
     const size = (t) => getBlemishType(t).radius * (t === 'giantPimple' ? 1.2 : getBlemishType(t).category === 'bump' ? 1.7 : 1.1);
     const open = this.blemishes.filter((b) => !b.done);
     const holes = this.holes().map((b) => ({ pos: b.pos, r: b.r * 0.6 }));
+    // Looking for a free place on a busy face must never hold the picture up. No place in time: the line, or the party, tries again.
+    const until = performance.now() + SEARCH_MS;
+    const stop = () => performance.now() > until;
     const search = (keepOff) => placeConditions(this.faceMesh, this.spots.areas, conditions, {
+      stop,
       scale: this.scale,
       rng: Math.random,
       reach: this.spots.reach,
@@ -476,7 +481,7 @@ export class TreatmentController {
     let p = find();
     // a giant one should face the viewers, not sit on the edge of the face
     if (p && conditions[0].type === 'giantPimple') {
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < 5 && !stop(); i++) {
         const q = find();
         if ((q?.hit.wn?.z ?? -1) > (p.hit.wn?.z ?? -1)) p = q;
       }

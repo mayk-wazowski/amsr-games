@@ -115,7 +115,7 @@ class FaceWash {
 
 class PimpleParty {
   constructor(c, by, land) {
-    Object.assign(this, { c, by, land, t: 0, at: 0 });
+    Object.assign(this, { c, by, land, t: 0, at: 0, tries: 0 });
     this.back = []; // spots that make way; the line gets them back
     const off = idle(c);
     const room = PARTY_ON_FACE - (c.blemishes.filter((b) => !b.done).length - off.length);
@@ -133,11 +133,15 @@ class PimpleParty {
   step(dt, layer) {
     this.t += dt;
     if (this.t > 0.35 + this.at * 0.09 && this.at < this.list.length) {
-      const type = this.list[this.at];
-      this.at += 1;
-      const spot = (kind) => layer.addLiveSpot(spotFor({ type: kind, tries: 1 }), this.by);
-      if (spot(type)) this.land(type);
-      else if (type === 'giantPimple' && spot('juicyPimple')) this.land('juicyPimple');
+      // one search in a step: a place that isn't found is looked for again in the next one, and a giant becomes a small one
+      const type = this.tries && this.list[this.at] === 'giantPimple' ? 'juicyPimple' : this.list[this.at];
+      const landed = layer.addLiveSpot(spotFor({ type, tries: 1 }), this.by);
+      if (landed) this.land(type);
+      this.tries = landed ? 0 : this.tries + 1;
+      if (landed || this.tries > 4) {
+        this.at += 1;
+        this.tries = 0;
+      }
     }
     return this.at >= this.list.length && this.t > 2.6;
   }
