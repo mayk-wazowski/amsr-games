@@ -212,7 +212,7 @@ src/app/            Pore Perfect app shell, stores, module joins (CORE); GameRou
 src/screens/        all screens: loading, menu, customers, treatment, results, profile, clinic, shop, settings
 src/components/     shared UI, icons, character picker
 src/game/scene/     canvas, lighting, room, camera controls
-src/game/character/ head loading, skin materials, face areas, expressions, outfits
+src/game/character/ head loading, skin (skinDetail.js: pores, oil, soft light), rounder heads, eyelids, face areas, expressions, outfits
 src/game/treatment/ blemishes, treatment steps, scoring, effects   (see its README for events)
 src/game/tools/     the eleven tools (MoreTools.js: tweezers, swabs, strip, clay mask, patch)
 src/game/audio/     AudioManager, sound list, settings panel, sound generator (recordings.js: real recordings, see AUDIO_LICENSES.md)

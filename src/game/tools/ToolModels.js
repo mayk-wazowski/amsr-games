@@ -32,10 +32,16 @@ export function makeExtractor() {
   const neck = lean(new THREE.Mesh(new THREE.CylinderGeometry(0.0006, 0.00042, 0.026, 12), m), start, dir, 0.026);
   g.add(neck);
   const hStart = start.clone().addScaledVector(dir, 0.026);
-  const handle = lean(new THREE.Mesh(new THREE.CylinderGeometry(0.0029, 0.0022, 0.075, 24), m), hStart, dir, 0.075);
+  // the neck and handle draw a little in front of the face, so lips and cheeks never cut through them
+  const front = m.clone();
+  neck.material = front;
+  const handle = lean(new THREE.Mesh(new THREE.CylinderGeometry(0.0029, 0.0022, 0.075, 24), front), hStart, dir, 0.075);
   g.add(handle);
   // grip rings
   const gripMat = new THREE.MeshPhysicalMaterial({ color: '#9aa3ad', metalness: 0.85, roughness: 0.5 });
+  // and the far side of the ring stays above the skin on a curved nose
+  Object.assign(m, { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -9000 });
+  for (const f of [front, gripMat]) Object.assign(f, { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -200000 });
   for (let i = 0; i < 7; i++) {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0028, 0.00032, 6, 24), gripMat);
     const p = hStart.clone().addScaledVector(dir, 0.02 + i * 0.0045);
@@ -43,7 +49,7 @@ export function makeExtractor() {
     ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
     g.add(ring);
   }
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.0029, 16, 10), m);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.0029, 16, 10), front);
   cap.position.copy(hStart).addScaledVector(dir, 0.075);
   g.add(cap);
   g.userData.parts = { loop };

@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import { underLamp } from './UVLight.js';
+import { softLight } from '../character/skinDetail.js';
 import { SurfaceAnchor } from './Surface.js';
 import { TYPE_CODE } from './SkinOverlay.js';
 
@@ -16,24 +17,20 @@ const _up = new THREE.Vector3(0, 1, 0);
 const _ax = new THREE.Vector3();
 
 let _domeGeo = null;
+// a mound that runs out into the skin and rises into a soft ripe tip, with no edge between the two
+const domeShape = (r) => 0.76 * Math.exp(-((r / 0.78) ** 2) * 1.2) + (r < 0.62 ? 0.24 * (1 - (r / 0.62) ** 2) ** 2 : 0);
 export function domeGeometry() {
   if (_domeGeo) return _domeGeo;
-  // a mound that runs out into the skin, with the ripe head sitting on top of it
   const profile = [];
   const N = 26;
   for (let i = N; i >= 0; i--) {
     const r = (i / N) ** 1.15 * 1.5;
-    const mound = 0.7 * Math.exp(-((r / 0.78) ** 2) * 1.2);
-    const head = r < 0.56 ? 0.3 * (1 - (r / 0.56) ** 2) ** 0.85 : 0;
-    profile.push(new THREE.Vector2(r, mound + head));
+    profile.push(new THREE.Vector2(r, domeShape(r)));
   }
   const g = new THREE.LatheGeometry(profile, 44);
   // smooth normals from the shape itself: the ones Lathe makes leave a crease at the top
   const p = g.attributes.position;
-  const slope = (r) => {
-    const f = (x) => 0.7 * Math.exp(-((x / 0.78) ** 2) * 1.2) + (x < 0.56 ? 0.3 * (1 - (x / 0.56) ** 2) ** 0.85 : 0);
-    return (f(r + 0.02) - f(Math.max(0, r - 0.02))) / (0.02 + Math.min(0.02, r));
-  };
+  const slope = (r) => (domeShape(r + 0.02) - domeShape(Math.max(0, r - 0.02))) / (0.02 + Math.min(0.02, r));
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i);
     const r = Math.hypot(x, z);
@@ -52,14 +49,14 @@ export function domeMaterial() {
     uHead: { value: new THREE.Color('#f2e3b3') },
     uRedAmt: { value: 0.5 },
     uHeadAmt: { value: 1 },
-    uHeadStart: { value: 0.46 },
+    uHeadStart: { value: 0.6 }, // a small ripe tip on a wide pink mound
     uHL: { value: 0 },
   };
   const mat = new THREE.MeshPhysicalMaterial({
-    color: '#ffffff', roughness: 0.42, clearcoat: 0.3, clearcoatRoughness: 0.42, sheen: 0, envMapIntensity: 0.3,
-    sheenColor: new THREE.Color('#ffd6c9'), sheenRoughness: 0.5, transparent: true,
+    color: '#ffffff', roughness: 0.5, specularIntensity: 0.55, clearcoat: 0.6, clearcoatRoughness: 0.26, ior: 1.4, envMapIntensity: 0.8, transparent: true,
   });
   mat.onBeforeCompile = (shader) => {
+    softLight(shader);
     Object.assign(shader.uniforms, u);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying float vDomeY;')
@@ -68,21 +65,21 @@ export function domeMaterial() {
       .replace('#include <common>', '#include <common>\nvarying float vDomeY;\nuniform vec3 uSkin; uniform vec3 uRed; uniform vec3 uHead; uniform float uRedAmt; uniform float uHeadAmt; uniform float uHeadStart; uniform float uHL;\nfloat roughnessFactorFoot = 0.0;')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= 1.0 - roughnessFactorFoot; // no wet shine at the foot, or its edge shows\n#endif')
       .replace('#include <map_fragment>', `#include <map_fragment>
-        float hy = smoothstep(uHeadStart, mix(1.0, uHeadStart, 0.45), vDomeY) * uHeadAmt;
+        float hy = smoothstep(uHeadStart, mix(1.0, uHeadStart, 0.08), vDomeY) * uHeadAmt * 0.92; // a little of the skin shows through
         // skin at the foot, an angry ring below the head, then the ripe head
         vec3 base = mix(uSkin, uRed, uRedAmt * smoothstep(0.0, 0.55, vDomeY));
         base = mix(base, uRed * vec3(1.0, 0.66, 0.6), 0.7 * uRedAmt * uHeadAmt * smoothstep(uHeadStart - 0.35, uHeadStart, vDomeY));
-        diffuseColor.rgb = mix(base, mix(uHead * vec3(0.88, 0.62, 0.36), uHead * vec3(0.98, 0.86, 0.6), smoothstep(uHeadStart + 0.1, 1.0, vDomeY)), hy);
+        diffuseColor.rgb = mix(base, mix(mix(base, uHead * vec3(0.95, 0.74, 0.5), 0.6), uHead * vec3(1.0, 0.92, 0.76), smoothstep(uHeadStart + 0.06, 0.97, vDomeY)), hy);
         diffuseColor.rgb *= 1.0 + 0.08 * uHL;
-        roughnessFactorFoot = 1.0 - smoothstep(0.1, 0.5, vDomeY);
-        diffuseColor.a *= smoothstep(0.05, 0.3, vDomeY); // the foot melts into the skin`)
+        roughnessFactorFoot = 1.0 - smoothstep(0.35, 0.75, vDomeY);
+        diffuseColor.a *= smoothstep(0.1, 0.62, vDomeY); // the foot melts into the skin, which is already raised there`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(roughnessFactor, 0.36, hy);
         roughnessFactor = mix(roughnessFactor, 0.62, roughnessFactorFoot);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += uHead * 0.03 * hy + uRed * 0.035 * uRedAmt * (1.0 - vDomeY);`);
   };
-  mat.customProgramCacheKey = () => 'pp-dome-v4';
+  mat.customProgramCacheKey = () => 'pp-dome-v6';
   underLamp(mat, 'mix(vec3(0.012, 0.002, 0.055) * (0.25 + 1.5 * ppL) + vec3(0.4, 0.05, 0.03) * uRedAmt * vDomeY, vec3(1.3, 0.42, 0.04), hy)');
   mat.userData.u = u;
   return mat;
@@ -182,7 +179,7 @@ export class Blemish {
       this.dome = new THREE.Mesh(domeGeometry(), m);
       this.dome.name = `blemish-${def.id}`;
       this.dome.frustumCulled = false;
-      this.domeH = { whitehead: 0.56, deepBump: 0.32, milia: 0.6, ingrownHair: 0.42 }[def.id] || 0.48;
+      this.domeH = { whitehead: 0.42, deepBump: 0.3, milia: 0.46, ingrownHair: 0.36 }[def.id] || 0.4;
     }
     const content = def.content;
     if (content && fx && def.id !== 'giantPimple') { // a giant one squeezes out a rope (Paste.js)
@@ -256,7 +253,7 @@ export class Blemish {
         if (this.def.id === 'whitehead' || this.def.id === 'deepBump') {
           const base = this.def.id === 'deepBump' ? 0.35 : 1;
           u.uHeadAmt.value = Math.min(1, base + this.progress * 0.6 + this.press * 0.2);
-          u.uHeadStart.value = this.def.id === 'deepBump' ? 0.8 - this.progress * 0.3 : 0.46 - this.press * 0.16;
+          u.uHeadStart.value = this.def.id === 'deepBump' ? 0.8 - this.progress * 0.3 : 0.6 - this.press * 0.24;
         }
       }
       u.uHL.value = this.highlight;

@@ -22,7 +22,7 @@
     "dryFlake": "blemishes/patch_dryflakes_normal.png"
   },
   "tiling": {
-    "skinPoreDetailNormal": "skin_pore_detail_normal.webp",
+    "skinDetail": "skin_detail.webp",
     "terryNormal": "terry_normal.webp",
     "leatherNormal": "leather_normal.webp",
     "plasterNormal": "plaster_normal.webp",

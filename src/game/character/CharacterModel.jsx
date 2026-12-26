@@ -10,6 +10,8 @@ import { useOutfitChoice, resolveOutfit } from './outfits.js';
 import { setupCharacterMaterials } from './skinMaterials.js';
 import { computeFaceAreas, skinBox } from './faceAreas.js';
 import { smoothHead } from './smoothHead.js';
+import { fitEyelids } from './eyelids.js';
+import { setSkinZones } from './skinDetail.js';
 
 import { assetUrl } from '../../app/assetUrl.js';
 
@@ -86,6 +88,9 @@ function finalize(root, entry, quality, shadows, isPlaceholder) {
   const ch = areas.chin?.point;
   const fromFace = fh && ch ? (fh.y - ch.y) / 0.62 : 0;
   root.userData.headHeight = entry?.headHeight || (fromFace > 0.12 && fromFace < 0.4 ? fromFace : Math.min(box.getSize(new THREE.Vector3()).y, 0.26));
+  if (!isPlaceholder) {
+    skinMeshes.forEach((m) => setSkinZones(m, areas, root.userData.headHeight, !!entry?.paleNostrils));
+  }
   root.userData.isPlaceholder = !!isPlaceholder;
   root.userData.manifestEntry = entry || null;
   return root;
@@ -105,6 +110,7 @@ function GLBHead({ entry, quality, shadows, onReady }) {
   const model = useMemo(() => {
     const obj = skeletonClone(gltf.scene);
     smoothHead(obj, entry);
+    fitEyelids(obj.getObjectByName(entry.faceMeshName), obj.getObjectByName('Hair'));
     // Fit the model: manifest values win, otherwise scale the head to ~24 cm and center it.
     if (entry.rotation) obj.rotation.set(...entry.rotation.map((d) => (Math.abs(d) > 6.3 ? THREE.MathUtils.degToRad(d) : d)));
     obj.updateMatrixWorld(true);
