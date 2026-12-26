@@ -67,7 +67,7 @@ export class SmileEngine {
     this.lite = lite; // phones: cheaper surfaces, and shadows drawn every other frame
     this.shadowEvery = lite ? 2 : 1;
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    this.gl.toneMapping = THREE.ACESFilmicToneMapping;
+    this.gl.toneMapping = THREE.NeutralToneMapping;
     this.gl.toneMappingExposure = 1.05;
     this.gl.shadowMap.enabled = true;
     this.gl.shadowMap.type = THREE.PCFShadowMap;

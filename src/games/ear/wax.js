@@ -4,12 +4,12 @@ import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferG
 import { fbm, noise3, rng, clamp, smooth } from './noise.js';
 
 export const LOOKS = {
-  sticky: { deep: '#6e2f05', mid: '#bb6610', light: '#e39a30', film: '#c27a1e', rough: 0.36, coat: 0.75, glow: '#6b2d00', bump: 0.6 },
-  flaky: { deep: '#a87432', mid: '#d6ab60', light: '#f2dca6', film: '#cda055', rough: 0.86, coat: 0.05, glow: '#4a2c08', bump: 0.7 },
+  sticky: { deep: '#6e2f05', mid: '#bf7418', light: '#edb14c', film: '#d2a052', rough: 0.36, coat: 0.75, glow: '#6b2d00', bump: 0.6 },
+  flaky: { deep: '#a87432', mid: '#d6ab60', light: '#f2dca6', film: '#d2b078', rough: 0.86, coat: 0.05, glow: '#4a2c08', bump: 0.7 },
   rock: { deep: '#1c0d05', mid: '#40200d', light: '#6b3a16', film: '#6e3c14', rough: 0.6, coat: 0.15, glow: '#240d02', bump: 0.8 },
-  layered: { deep: '#4a1d06', mid: '#a8581a', light: '#f0bd62', film: '#a8641f', rough: 0.5, coat: 0.35, glow: '#4a1c02', bump: 0.5 },
-  peel: { deep: '#8e4f22', mid: '#c98847', light: '#e9bd7c', film: '#c98f52', rough: 0.5, coat: 0.4, glow: '#5a2a0a', bump: 0.45 },
-  gum: { deep: '#d9508f', mid: '#f58bb8', light: '#ffc4dc', film: '#f0a0c0', rough: 0.24, coat: 0.95, glow: '#7a1c48', bump: 0.25 },
+  layered: { deep: '#4a1d06', mid: '#a8581a', light: '#f0bd62', film: '#ae7434', rough: 0.5, coat: 0.35, glow: '#4a1c02', bump: 0.5 },
+  peel: { deep: '#8e4f22', mid: '#c98847', light: '#e9bd7c', film: '#cfa070', rough: 0.5, coat: 0.4, glow: '#5a2a0a', bump: 0.45 },
+  gum: { deep: '#d9508f', mid: '#f58bb8', light: '#ffc4dc', film: '#f2b4cc', rough: 0.24, coat: 0.95, glow: '#7a1c48', bump: 0.25 },
 };
 
 function plugGeometry(kind, seed) {
@@ -100,12 +100,48 @@ function crumbGeometry(seed) {
   return g;
 }
 
+/** Wax that gives: the rim clings to the walls while the middle is drawn out, and light shines a little way through it. */
+function softWax(mat, shape, look) {
+  const glow = new THREE.Color(look.light).multiply(new THREE.Color(look.mid));
+  const clear = 0.25 + look.coat * 0.75;
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uStretch = shape.stretch;
+    sh.uniforms.uPinch = shape.pinch;
+    sh.uniforms.uGlow = { value: glow };
+    sh.uniforms.uClear = { value: clear };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uStretch; uniform float uPinch;').replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>
+      {
+        float r = length(position.xy);
+        float a = atan(position.y, position.x);
+        // some parts of the rim hold longer than others
+        float hold = 0.62 + 0.38 * sin(a * 3.0 + 1.0) * sin(a * 5.0 + 2.0);
+        float rim = smoothstep(0.38, 1.0, r) * hold;
+        transformed.z -= uStretch * rim * 0.95;
+        transformed.xy *= 1.0 + uStretch * (rim * 0.16 - (1.0 - smoothstep(0.0, 0.6, r)) * 0.12);
+        // the tweezers pinch up a little peak
+        transformed.z += uPinch * exp(-r * r * 9.0) * 0.3 * step(0.0, position.z);
+      }`
+    );
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uGlow; uniform float uClear;').replace(
+      '#include <emissivemap_fragment>',
+      `#include <emissivemap_fragment>
+      // thin edges glow, the way honey does with a lamp near it
+      float edge = 1.0 - saturate(dot(normal, normalize(vViewPosition)));
+      totalEmissiveRadiance += uGlow * diffuseColor.rgb * uClear * (0.10 + 0.95 * edge * edge);`
+    );
+  };
+  mat.customProgramCacheKey = () => 'soft-wax';
+}
+
 /** Shared shapes and one plug per kind, built once while the game loads. */
 export class WaxSet {
   constructor(grains) {
     this.group = new THREE.Group();
     this.group.name = 'Plug';
     this.plugs = {};
+    this.shape = { stretch: { value: 0 }, pinch: { value: 0 }, wet: { value: 0 } }; // shared: only one plug shows at a time
     for (const kind of Object.keys(LOOKS)) {
       const look = LOOKS[kind];
       const mat = new THREE.MeshPhysicalMaterial({
@@ -121,6 +157,7 @@ export class WaxSet {
         sheenColor: new THREE.Color('#ffdca0'),
         envMapIntensity: 0.6,
       });
+      softWax(mat, this.shape, look);
       const mesh = new THREE.Mesh(plugGeometry(kind, kind.length * 3.7), mat);
       mesh.castShadow = mesh.receiveShadow = true;
       mesh.visible = false;
@@ -169,6 +206,14 @@ export class WaxSet {
     this.kind = kind;
     for (const [k, m] of Object.entries(this.plugs)) m.visible = k === kind;
     this.setSoft(0);
+  }
+
+  /** How far the middle is drawn out while the rim still holds, and whether tweezers pinch it. */
+  setStretch(k, pinch, dt) {
+    const s = this.shape;
+    const f = dt ? 1 - Math.exp(-dt * 12) : 1;
+    s.stretch.value += (k - s.stretch.value) * f;
+    s.pinch.value += (pinch - s.pinch.value) * f;
   }
 
   /** 0 = as found, 1 = fully softened: wetter, darker, a little saggy. */

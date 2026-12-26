@@ -1,5 +1,6 @@
 // The inside of the ear: a gently bending tunnel along -Z that ends at the eardrum.
 import * as THREE from 'three';
+import { assetUrl } from '../../app/assetUrl.js';
 import { fbm, noise3, rng, smooth, clamp } from './noise.js';
 
 export const LENGTH = 10;
@@ -123,7 +124,7 @@ export function grainTexture({ size = 256, freq = 5, strength = 2.2, ridged = fa
 /** Skin colour along the tunnel: the customer's own tone outside, thin rosy skin with fine vessels inside. */
 function skinMap(tone, seed, size = 512) {
   const outer = new THREE.Color(tone).convertLinearToSRGB();
-  const deep = new THREE.Color('#d98a78').convertLinearToSRGB();
+  const deep = new THREE.Color('#e0a090').convertLinearToSRGB();
   const drum = new THREE.Color('#d9a295').convertLinearToSRGB();
   const d = new Uint8Array(size * size * 4);
   const c = new THREE.Color();
@@ -151,7 +152,7 @@ function skinMap(tone, seed, size = 512) {
 
 // ------------------------------------------------------------------ wax film and water on the walls
 
-const FILM = 192;
+const FILM = 256;
 /** Wax film (red) and water (green) painted on the tunnel walls. x = around, y = depth. */
 export class Film {
   constructor() {
@@ -179,7 +180,65 @@ export class Film {
       }
     }
     this.tex.needsUpdate = true;
+    this.mark();
+  }
+  /** From here on, progress counts from what is on the walls now. */
+  mark() {
     this.start = Math.max(1, this.total(0));
+  }
+  /** How much wax is on the wall there, 0 to 1. */
+  at(uv) {
+    const y = clamp(Math.round(uv.y * FILM), 0, FILM - 1);
+    return this.data[(y * FILM + (((Math.round(uv.x * FILM) % FILM) + FILM) % FILM)) * 4] / 255;
+  }
+  /** Shaves wax off in a small circle. Some of it is pushed aside into a soft ridge. Returns how much came off, 1 = a whole circle full. */
+  scrape(uv, strength, reach) {
+    const ry = Math.max(2, (reach * FILM) / LENGTH);
+    const rx = Math.max(2, (reach * FILM) / TAU);
+    const cx = Math.round(uv.x * FILM);
+    const cy = Math.round(uv.y * FILM);
+    const rim = [];
+    let got = 0;
+    let area = 0;
+    const [ax, ay] = [Math.ceil(rx * 1.45), Math.ceil(ry * 1.45)];
+    for (let y = -ay; y <= ay; y++) {
+      const yy = cy + y;
+      if (yy < 0 || yy >= FILM) continue;
+      for (let x = -ax; x <= ax; x++) {
+        const d = (x * x) / (rx * rx) + (y * y) / (ry * ry);
+        if (d > 2.1) continue;
+        const i = (yy * FILM + ((cx + x + FILM * 2) % FILM)) * 4;
+        if (d > 1.1) {
+          if (this.data[i] > 24) rim.push(i);
+          continue;
+        }
+        area += 1;
+        const take = Math.min(this.data[i], 255 * strength * (1.15 - d * 0.6));
+        this.data[i] -= take;
+        got += take;
+      }
+    }
+    if (rim.length) {
+      const each = (got * 0.22) / rim.length;
+      for (const i of rim) this.data[i] = Math.min(255, this.data[i] + each);
+    }
+    this.tex.needsUpdate = true;
+    return got / (255 * area || 1);
+  }
+  /** What the plug leaves behind where it was stuck: a broken ring of wax. v is the depth, 0 to 1. */
+  smear(v) {
+    for (let y = 0; y < FILM; y++) {
+      const s = ((y + 0.5) / FILM - v) * LENGTH;
+      const near = smooth(1.5, 0.3, Math.abs(s));
+      if (near <= 0) continue;
+      for (let x = 0; x < FILM; x++) {
+        const a = (x / FILM) * TAU;
+        const n = fbm(Math.cos(a) * 3.2 + 7, Math.sin(a) * 3.2, s * 0.9, 3) + 0.25 * (noise3(Math.cos(a) * 9, Math.sin(a) * 9, s * 0.8) - 0.5);
+        const i = (y * FILM + x) * 4;
+        this.data[i] = Math.max(this.data[i], near * smooth(0.42, 0.66, n) * 245);
+      }
+    }
+    this.tex.needsUpdate = true;
   }
   total(ch) {
     let t = 0;
@@ -241,39 +300,111 @@ export class Film {
   }
 }
 
+let poreTex = null;
+/** Pore Perfect's own skin picture: slopes in red and green, how deep the pores are in blue. */
+function pores() {
+  poreTex ||= new THREE.TextureLoader().load(assetUrl('assets/textures/skin_detail.webp'));
+  poreTex.wrapS = poreTex.wrapT = THREE.RepeatWrapping;
+  poreTex.colorSpace = THREE.NoColorSpace;
+  poreTex.anisotropy = 4;
+  return poreTex;
+}
+
 export function canalMaterial(grain, film) {
   const m = new THREE.MeshPhysicalMaterial({
-    roughness: 0.62,
+    roughness: 0.56,
     normalMap: grain,
-    normalScale: new THREE.Vector2(0.4, 0.4),
-    sheen: 0.35,
+    normalScale: new THREE.Vector2(0.3, 0.3),
+    sheen: 0.3,
     sheenColor: new THREE.Color('#ff9f8a'),
     sheenRoughness: 0.6,
-    specularIntensity: 0.5,
+    specularIntensity: 0.6,
     emissive: new THREE.Color('#5a1410'),
     emissiveIntensity: 0.16,
-    envMapIntensity: 0.35,
+    envMapIntensity: 0.4,
   });
   m.userData.wax = { value: new THREE.Color('#b9741f') };
+  m.userData.waxDeep = { value: new THREE.Color('#6b3208') };
+  m.userData.waxWet = { value: 0.7 };
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uFilm = { value: film.tex };
     sh.uniforms.uWax = m.userData.wax;
+    sh.uniforms.uWaxDeep = m.userData.waxDeep;
+    sh.uniforms.uWaxWet = m.userData.waxWet;
+    sh.uniforms.uPores = { value: pores() };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vEarUv;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvEarUv = uv;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vEarUv;\nuniform sampler2D uFilm;\nuniform vec3 uWax;')
+      .replace(
+        '#include <common>',
+        `#include <common>
+        varying vec2 vEarUv;
+        uniform sampler2D uFilm; uniform sampler2D uPores;
+        uniform vec3 uWax; uniform vec3 uWaxDeep; uniform float uWaxWet;`
+      )
+      .replace(
+        '#include <normalmap_pars_fragment>',
+        `#include <normalmap_pars_fragment>
+        // the film picture is small: round it off between its dots, so that no squares show close up
+        float filmAt(vec2 uv) {
+          vec2 p = uv * ${FILM}.0 - 0.5;
+          vec2 f = fract(p), q = 1.0 - f;
+          p -= f;
+          vec2 w0 = q * q * q, w1 = 4.0 - 3.0 * f * f * (2.0 - f), w3 = f * f * f, w2 = 6.0 - w0 - w1 - w3;
+          vec2 a = w0 + w1, b = w2 + w3;
+          vec2 lo = (p + w1 / a - 0.5) / ${FILM}.0, hi = (p + w3 / b + 1.5) / ${FILM}.0;
+          return (a.y * (a.x * texture2D(uFilm, lo).r + b.x * texture2D(uFilm, vec2(hi.x, lo.y)).r) + b.y * (a.x * texture2D(uFilm, vec2(lo.x, hi.y)).r + b.x * texture2D(uFilm, hi).r)) / 36.0;
+        }
+        // how thick the wax is: dry wax has a torn edge, wet wax a round one
+        float waxAt(vec2 uv, float grain) {
+          float f = filmAt(uv);
+          return smoothstep(0.2, 0.8, f + (grain - 0.5) * mix(0.8, 0.3, uWaxWet) * step(0.02, f));
+        }
+        float waxHigh(vec2 uv, vec2 guv) {
+          float g = texture2D(normalMap, guv).a;
+          float w = waxAt(uv, g);
+          return w * (0.6 + g * mix(0.8, 0.4, uWaxWet)) * 0.075;
+        }
+        vec3 bumped(vec3 n, vec2 d) {
+          vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
+          vec3 r1 = cross(sy, n), r2 = cross(n, sx);
+          float det = dot(sx, r1) * (gl_FrontFacing ? 1.0 : -1.0);
+          return normalize(abs(det) * n - sign(det) * (d.x * r1 + d.y * r2));
+        }`
+      )
       .replace(
         '#include <map_fragment>',
         `#include <map_fragment>
         vec4 film = texture2D(uFilm, vEarUv);
         float grainH = texture2D(normalMap, vNormalMapUv).a;
-        float waxAmt = smoothstep(0.3, 0.72, film.r + (grainH - 0.5) * 0.75 * step(0.03, film.r));
-        diffuseColor.rgb = mix(diffuseColor.rgb, uWax * (0.55 + grainH * 0.8), waxAmt * 0.88);`
+        vec2 poreUv = vEarUv * vec2(4.0, 6.0);
+        vec3 pore = texture2D(uPores, poreUv).xyz;
+        float waxAmt = waxAt(vEarUv, grainH);
+        float bare = 1.0 - waxAmt;
+        diffuseColor.rgb *= 1.0 - vec3(0.20, 0.34, 0.36) * pore.z * bare;
+        // thin wax lets the skin show through, thick wax is darker and richer
+        vec3 waxColor = mix(uWax * 1.3, uWaxDeep, smoothstep(0.3, 0.95, waxAmt * (0.3 + grainH * 0.8)) * 0.5) * (0.85 + grainH * 0.4);
+        diffuseColor.rgb = mix(diffuseColor.rgb, waxColor, smoothstep(0.0, 0.7, waxAmt) * 0.93);`
       )
       .replace(
         '#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>
-        roughnessFactor = mix(roughnessFactor, 0.34, waxAmt * 0.8);
-        roughnessFactor = mix(roughnessFactor, 0.16, film.g * 0.9);`
+        roughnessFactor += (grainH - 0.5) * 0.35 * bare;
+        roughnessFactor = mix(roughnessFactor, mix(0.75, 0.2, uWaxWet), waxAmt * 0.85);
+        roughnessFactor = clamp(mix(roughnessFactor, 0.2, film.g * 0.9), 0.08, 1.0);`
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+        {
+          // water fills the small dents
+          normal = normalize(mix(normal, nonPerturbedNormal, film.g * 0.65));
+          vec2 ux = dFdx(vEarUv), uy = dFdy(vEarUv), gx = dFdx(vNormalMapUv), gy = dFdy(vNormalMapUv);
+          float h = waxHigh(vEarUv, vNormalMapUv);
+          normal = bumped(normal, vec2(waxHigh(vEarUv + ux, vNormalMapUv + gx) - h, waxHigh(vEarUv + uy, vNormalMapUv + gy) - h));
+          // the pores of the bare skin, laid along the wall
+          vec2 g = (pore.xy - 0.502) * 0.62 * bare * (1.0 - 0.7 * film.g);
+          normal = normalize(normal + vec3(g, 0.0));
+        }`
       );
   };
   return m;
@@ -360,9 +491,9 @@ export function makeDrum() {
   return m;
 }
 
-export function makeHairs(count = 95) {
+export function makeHairs(count = 230) {
   const pts = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.02, 0.16, 0.03), new THREE.Vector3(0.09, 0.3, 0.12), new THREE.Vector3(0.2, 0.38, 0.24)];
-  const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 8, 0.0055, 4);
+  const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 8, 0.006, 4);
   const p = geo.attributes.position;
   const c = new THREE.CatmullRomCurve3(pts);
   const mid = new THREE.Vector3();
@@ -372,7 +503,7 @@ export function makeHairs(count = 95) {
     const k = 1 - t * 0.85;
     p.setXYZ(i, mid.x + (p.getX(i) - mid.x) * k, mid.y + (p.getY(i) - mid.y) * k, mid.z + (p.getZ(i) - mid.z) * k);
   }
-  const mat = new THREE.MeshStandardMaterial({ color: '#4a3122', roughness: 0.55, envMapIntensity: 0.3 });
+  const mat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.6, envMapIntensity: 0.3 });
   const mesh = new THREE.InstancedMesh(geo, mat, count);
   mesh.name = 'Hairs';
   mesh.frustumCulled = false;
@@ -396,11 +527,15 @@ export function placeHairs(mesh, mirror, seed) {
     m.makeBasis(x, y, z);
     o.quaternion.setFromRotationMatrix(m);
     o.rotateY((r() - 0.5) * 1.6);
-    o.scale.setScalar(0.45 + r() * 0.75);
+    // a few real hairs, and between them short fine fuzz
+    const long = i % 4 === 0;
+    o.scale.setScalar(long ? 0.5 + r() * 0.8 : 0.2 + r() * 0.3);
+    mesh.setColorAt(i, new THREE.Color(long ? '#5b3d2b' : '#b98a6c'));
     o.updateMatrix();
     mesh.setMatrixAt(i, o.matrix);
   }
   mesh.instanceMatrix.needsUpdate = true;
+  mesh.instanceColor.needsUpdate = true;
 }
 
 export function skinTexture(tone, seed) {

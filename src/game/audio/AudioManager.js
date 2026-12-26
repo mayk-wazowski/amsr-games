@@ -544,7 +544,7 @@ class AudioManager {
   // ----------------------------------------------------------------- loops
   /**
    * Starts a looping sound (idempotent: calling again just updates volume/rate).
-   * Options: key (to run two copies), volume, rate, fadeIn (s, default 0.15).
+   * Options: key (to run two copies), volume, rate, pan (-1..1), fadeIn (s, default 0.15), bits (true: a loop with its own key plays its small one-shots too).
    * Loops requested before audio is unlocked start automatically once it is.
    */
   loop(id, opts = {}) {
@@ -556,7 +556,7 @@ class AudioManager {
     const key = opts.key || id;
     const existing = this._loops.get(key);
     if (existing && !existing.stopping) {
-      this.setLoop(key, { volume: opts.volume, rate: opts.rate });
+      this.setLoop(key, { volume: opts.volume, rate: opts.rate, pan: opts.pan });
       return existing.handle;
     }
     const rec = {
@@ -565,7 +565,8 @@ class AudioManager {
       def,
       volume: opts.volume ?? 1,
       rate: opts.rate ?? 1,
-      pan: opts.pan ?? 0,
+      pan: opts.pan ?? null,
+      panner: null,
       fadeIn: opts.fadeIn ?? 0.15,
       src: null,
       gain: null,
@@ -582,7 +583,7 @@ class AudioManager {
         return rec.started && !rec.stopping;
       },
     };
-    if (def.bits && key === id) rec.bits = { at: now(), due: Math.random() };
+    if (def.bits && (key === id || opts.bits)) rec.bits = { at: now(), due: Math.random() };
     this._loops.set(key, rec);
     if (this.unlocked) this._startLoop(rec);
     return rec.handle;
@@ -612,11 +613,12 @@ class AudioManager {
       gain.gain.linearRampToValueAtTime(target, ctx.currentTime + Math.max(0.01, rec.fadeIn));
       src.connect(gain);
       let tail = gain;
-      if (rec.pan && ctx.createStereoPanner) {
+      if (rec.pan != null && ctx.createStereoPanner) {
         const p = ctx.createStereoPanner();
         p.pan.value = Math.max(-1, Math.min(1, rec.pan));
         gain.connect(p);
         tail = p;
+        rec.panner = p;
       }
       tail.connect(this._catNodes[rec.def.category].vol);
       // long loops (music/ambience) start at a random point so repeated visits feel fresh
@@ -636,16 +638,18 @@ class AudioManager {
   }
 
   /** Changes a running loop smoothly, e.g. vacuum strength: setLoop('vacuum_loop', { volume, rate }). */
-  setLoop(key, { volume, rate, ramp = 0.08 } = {}) {
+  setLoop(key, { volume, rate, pan, ramp = 0.08 } = {}) {
     const rec = this._loops.get(key);
     if (!rec) return;
     if (volume != null) rec.volume = volume;
     if (rate != null) rec.rate = rate;
+    if (pan != null && rec.pan != null) rec.pan = Math.max(-1, Math.min(1, pan));
     if (rec.bits && volume != null) this._playBits(rec);
     if (!this.ctx || !rec.gain) return;
     const t = this.ctx.currentTime;
     if (volume != null) rec.gain.gain.setTargetAtTime(Math.max(0, volume) * (rec.def.volume ?? 1), t, ramp / 3);
     if (rate != null) rec.src.playbackRate.setTargetAtTime(Math.max(0.05, rate), t, ramp / 3);
+    if (pan != null && rec.panner) rec.panner.pan.setTargetAtTime(rec.pan, t, ramp / 2);
   }
 
   /** The small slips over a loop. Called as the hand moves; the harder it goes, the sooner the next one is due. */
@@ -660,7 +664,7 @@ class AudioManager {
     bits.due -= dt * (b.rate[0] + (b.rate[1] - b.rate[0]) * push);
     if (bits.due > 0) return;
     bits.due = 0.35 + Math.random() * 1.3; // uneven, as real glue is
-    this.play(b.id, { volume: (b.volume[0] + (b.volume[1] - b.volume[0]) * push) * (0.7 + Math.random() * 0.45), rate, extra: true });
+    this.play(b.id, { volume: (b.volume[0] + (b.volume[1] - b.volume[0]) * push) * (0.7 + Math.random() * 0.45), rate, pan: rec.pan == null ? undefined : Math.max(-1, Math.min(1, rec.pan + (Math.random() - 0.5) * 0.3)), extra: true });
   }
 
   stopLoop(key, { fadeOut = 0.25 } = {}) {

@@ -49,7 +49,7 @@ export function makeEar(side, want = 'any', seed = (Math.random() * 0xffffffff) 
 
 export const TOOLS = [
   { id: 'drops', name: 'Drops', icon: 'drop', how: 'Tap the wax to drip on softening drops' },
-  { id: 'pick', name: 'Pick', icon: 'pick', how: 'Rub around the edge of the wax to loosen it' },
+  { id: 'pick', name: 'Pick', icon: 'pick', how: 'Loosen the edge of the wax, or scrape the walls' },
   { id: 'tweezers', name: 'Tweezers', icon: 'tweezers', how: 'Hold the wax and drag down, slowly' },
   { id: 'suction', name: 'Suction', icon: 'suction', how: 'Press and hold on wax' },
   { id: 'rinse', name: 'Rinse', icon: 'rinse', how: 'Hold and sweep the water over the walls' },
@@ -64,7 +64,7 @@ export const STAGE_INFO = {
   drops: { label: 'Soften', tool: 'drops', hint: 'Tap the wax to drip on softening drops' },
   loosen: { label: 'Loosen', tool: 'pick', hint: 'Rub all around the edge of the wax' },
   pull: { label: 'Pull it out', tool: 'tweezers', hint: 'Hold the wax and drag down, slowly' },
-  crumbs: { label: 'Crumbs', tool: 'pick', hint: 'Touch each leftover crumb' },
+  crumbs: { label: 'Scrape', tool: 'pick', hint: 'Pick up the crumbs, then scrape the walls' },
   rinse: { label: 'Rinse', tool: 'rinse', hint: 'Hold and sweep the water over the walls' },
   dry: { label: 'Dry', tool: 'swab', hint: 'Wipe the walls until the shine is gone' },
   fluff: { label: 'Brush', tool: 'brush', hint: 'Glide the soft brush around, slowly' },

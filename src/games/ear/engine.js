@@ -5,12 +5,14 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { assetUrl } from '../../app/assetUrl.js';
-import { setupCharacterMaterials } from '../../game/character/skinMaterials.js';
+import { dressHead, calmHair, lightHead } from '../../game/character/dressHead.js';
 import { center, wall, radius, LENGTH, canalGeometry, canalMaterial, grainTexture, skinTexture, Film, makeDrum, makeHairs, placeHairs, DRUM_S, PLUG_S } from './canal.js';
 import { WaxSet, LOOKS, makeSurprises } from './wax.js';
 import { makeTools } from './tools3d.js';
 import { KINDS, STAGES, STAGE_INFO } from './cases.js';
 import { rng, clamp, smooth } from './noise.js';
+import { Touch } from '../touch.js';
+import { warmUp } from '../warm.js';
 
 const TAU = Math.PI * 2;
 const damp = THREE.MathUtils.damp;
@@ -22,9 +24,11 @@ const HAIR_OVER_EARS = new Set(['customer_f03', 'customer_f05']);
 const VIEW = { drops: 2.0, loosen: 2.75, pull: 1.9, crumbs: 2.3, rinse: 2.9, dry: 2.9, fluff: 2.6, done: 1.9 };
 const PHOTO_S = 1.9;
 const FIT = 1.2; // a stuck plug is a little wider than the tunnel
-const STRANDS = 6;
+const STRINGS = { sticky: 22, gum: 20, peel: 12, layered: 10, flaky: 5, rock: 0 }; // sticky strings between the plug and the wall
+const STRANDS = 22;
 const LIFT = 46;
 const CRUMB_TOOLS = new Set(['pick', 'tweezers', 'suction']);
+const SCRAPED = 0.42; // how much of the wax on the walls may be left for the water
 
 const v1 = new THREE.Vector3();
 const v2 = new THREE.Vector3();
@@ -52,9 +56,10 @@ export class EarEngine {
     this.onState = onState;
     this.onEvent = onEvent;
     this.fx = fx;
+    this.touch = new Touch(fx);
     this.reduceMotion = reduceMotion;
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    this.gl.toneMapping = THREE.ACESFilmicToneMapping;
+    this.gl.toneMapping = THREE.NeutralToneMapping;
     this.gl.toneMappingExposure = 1.05;
     this.gl.shadowMap.enabled = true;
     this.gl.shadowMap.type = THREE.PCFShadowMap;
@@ -98,56 +103,20 @@ export class EarEngine {
     await breathe();
     this._prepareEar({ side: 'left', kind: 'sticky', surprise: null, seed: 7 }, TONES.medium);
     await breathe();
-    await this._warm();
-    onProgress?.(0.9);
+    await this._warm(breathe, (k) => onProgress?.(0.6 + k * 0.35));
     this.resize();
   }
 
   /** Builds every shader and sends every texture to the graphics chip now, so no tool stutters on first use. */
-  async _warm() {
-    const hidden = [];
-    this.canal.traverse((o) => {
-      if (!o.visible) {
-        o.visible = true;
-        hidden.push(o);
-      }
-    });
+  async _warm(breathe, onStep) {
     this.camera.position.set(0, 0, 0);
-    try {
-      await this.gl.compileAsync(this.canal, this.camera);
-    } catch {
-      this.gl.compile(this.canal, this.camera);
-    }
-    const cull = [];
-    this.canal.traverse((o) => {
-      if (o.frustumCulled) {
-        o.frustumCulled = false;
-        cull.push(o);
-      }
-    });
-    // straight to the screen: a side picture would need a second set of shaders, all built at once (seconds)
-    this.gl.render(this.canal, this.camera);
-    cull.forEach((o) => (o.frustumCulled = true));
-    hidden.forEach((o) => (o.visible = false));
+    await warmUp(this.gl, this.canal, this.camera, breathe, onStep);
   }
 
   _buildHeadScene() {
     const s = (this.head = new THREE.Scene());
-    s.background = new THREE.Color('#16302f');
     s.environment = this.env;
-    s.environmentIntensity = 0.35;
-    const key = new THREE.DirectionalLight('#fff0df', 2.6);
-    key.position.set(0.9, 0.8, 1);
-    key.castShadow = true;
-    key.shadow.mapSize.set(1024, 1024);
-    Object.assign(key.shadow.camera, { left: -0.35, right: 0.35, top: 0.35, bottom: -0.35, near: 0.1, far: 3 });
-    key.shadow.normalBias = 0.01;
-    key.shadow.radius = 5;
-    const fill = new THREE.DirectionalLight('#cfe6ff', 0.8);
-    fill.position.set(-1, 0.2, 0.7);
-    const rim = new THREE.DirectionalLight('#8ff0da', 2.4);
-    rim.position.set(-0.6, 0.6, -1);
-    s.add(key, fill, rim, new THREE.HemisphereLight('#fff4ea', '#23403c', 0.5));
+    lightHead(s, { back: '#16302f', edge: '#8ff0da' });
     this.headRoot = new THREE.Group();
     s.add(this.headRoot);
     const draco = new DRACOLoader().setDecoderPath(assetUrl('/draco/'));
@@ -161,9 +130,9 @@ export class EarEngine {
     s.fog = new THREE.Fog('#2a0c08', 5, 15);
     s.environment = this.env;
     s.environmentIntensity = 0.3;
-    s.add(new THREE.HemisphereLight('#ffd9c8', '#7a3226', 0.4));
+    s.add(new THREE.HemisphereLight('#ffe6dc', '#8a4a3c', 0.5));
     s.add(this.camera);
-    const lamp = new THREE.SpotLight('#fff1e0', 6.2, 20, 1.2, 0.85, 0.85);
+    const lamp = new THREE.SpotLight('#fff6ec', 6.8, 20, 1.2, 0.85, 0.85);
     lamp.position.set(0.22, 0.4, 0.15);
     lamp.target.position.set(0, 0, -5);
     lamp.castShadow = true;
@@ -217,6 +186,12 @@ export class EarEngine {
       return m;
     });
     this.strands = Array.from({ length: STRANDS }, () => new THREE.Mesh(threadGeo, this.threadMat));
+    // what the pick has gathered: it grows on the loop until it falls off
+    this.scoop = new THREE.Mesh(this.wax.crumbGeos[1], this.wax.crumbMats.sticky);
+    this.scoop.castShadow = true;
+    this.scoop.visible = false;
+    this.gathered = 0;
+    s.add(this.scoop);
     s.add(...this.bridges, ...this.strands);
 
     this.tools = makeTools();
@@ -279,22 +254,8 @@ export class EarEngine {
         if (this.disposed || this.customerId !== customer.id) return;
         this._disposeHead();
         const obj = g.scene;
-        if (entry.scale == null) {
-          const h = new THREE.Box3().setFromObject(obj).getSize(v1).y || 1;
-          obj.scale.setScalar(0.24 / h);
-          obj.updateMatrixWorld(true);
-          obj.position.sub(new THREE.Box3().setFromObject(obj).getCenter(v1));
-        }
-        const skins = setupCharacterMaterials(obj, { faceMeshName: entry.faceMeshName, quality: 'medium', shadows: true });
-        // seen from the side under a strong light the hair turns pale and red: calm it down
-        obj.traverse((o) => {
-          if (!o.isMesh || !/hair/i.test(`${o.name} ${o.material?.name || ''}`)) return;
-          for (const mat of [].concat(o.material)) {
-            mat.color?.multiplyScalar(0.42);
-            mat.envMapIntensity = 0.25;
-            mat.roughness = 0.8;
-          }
-        });
+        const skins = dressHead(obj, entry);
+        calmHair(obj);
         this.headRoot.add(obj);
         this.headRoot.updateMatrixWorld(true);
         this.modelId = id;
@@ -385,6 +346,8 @@ export class EarEngine {
     this.wallMat.map?.dispose();
     this.wallMat.map = skinTexture(tone, seed);
     this.wallMat.userData.wax.value.set(LOOKS[def.kind].film);
+    this.wallMat.userData.waxDeep.value.set(LOOKS[def.kind].deep).lerp(this.wallMat.userData.wax.value, 0.35);
+    this.wallMat.userData.waxWet.value = Math.max(0.2, LOOKS[def.kind].coat);
     this.film.reset(seed);
     placeHairs(this.hairs, this.mirror, seed);
     center(DRUM_S, this.mirror, this.drum.position);
@@ -392,6 +355,7 @@ export class EarEngine {
     center(7.6, this.mirror, this.glow.position).y += 0.3;
 
     this.wax.show(def.kind);
+    this.wax.setStretch(0, 0, 0);
     this.wax.group.visible = true;
     this.wax.group.scale.setScalar(radius(PLUG_S) * FIT);
     this.wax.group.rotation.set(0, 0, 0);
@@ -415,7 +379,7 @@ export class EarEngine {
       wall(s, a, this.mirror, 0.06, mesh.position);
       mesh.rotation.set(0, 0, a);
       this.crumbGroup.add(mesh);
-      this.crumbs.push({ mesh, size, hp: 2, out: 0, next: 0, wob: 0 });
+      this.crumbs.push({ mesh, size, hp: 2, out: 0, next: 0, wob: 0, rub: 0 });
     }
     this.sectors = Array.from({ length: this.kind.sectors }, () => 0);
     this.bridges.forEach((b, i) => {
@@ -424,8 +388,15 @@ export class EarEngine {
     });
     this.strandSnap = this.strands.map((m, i) => {
       m.visible = false;
-      return { a: (i / STRANDS) * TAU + r(), at: 0.22 + r() * 0.42, gone: false };
+      return { a: (i / Math.max(1, STRINGS[def.kind])) * TAU + r() * 0.5, at: 0.16 + r() ** 1.4 * 0.62, thick: 0.5 + r() ** 2 * 0.9, up: r() * 0.75, skew: (r() - 0.5) * 0.8, gone: i >= STRINGS[def.kind], back: 1 };
     });
+    this.wet = def.kind === 'sticky' || def.kind === 'gum';
+    this.scoop.material = this.wax.crumbMats[def.kind];
+    this.scoop.visible = false;
+    this.gathered = 0;
+    this.slow = 0;
+    this.kick = 0;
+    this.rate = 0;
     this.soft = 0;
     this.softShown = 0;
     this.pull = 0;
@@ -484,6 +455,7 @@ export class EarEngine {
         c.out = 1;
         c.mesh.visible = false;
       });
+      this.film.fade(0, SCRAPED);
     }
     if (at > STAGES.indexOf('rinse')) this.film.fade(0, 0);
     this.fluff = 0;
@@ -497,7 +469,11 @@ export class EarEngine {
     this.aside = null;
     const info = STAGE_INFO[stage];
     if (info) this.setTool(info.tool);
-    if (stage === 'rinse') this.zoom = 0;
+    if (stage === 'crumbs') this.film.mark();
+    if (stage === 'rinse') {
+      this.zoom = 0;
+      this.film.mark();
+    }
     if (stage === 'dry') this.film.wetAll();
     this._report(0, true);
   }
@@ -578,7 +554,8 @@ export class EarEngine {
   }
 
   _stopLoops() {
-    for (const id of ['suction', 'rinse', 'scrape', 'stretch', 'wipe']) this.fx.stop(id);
+    this.touch.stop();
+    this.fx.stop('suction');
   }
 
   // ---------------------------------------------------------------- helpers
@@ -682,9 +659,11 @@ export class EarEngine {
     }
     const aim = this._aim();
     this.aim = aim;
+    if (!p.down) this.rate = 0;
     if (!p.down || this.trophyT >= 0 || this.stage === 'done') return;
     const h = this.canvas.clientHeight || 1;
     const move = moved / Math.min(h, this.canvas.clientWidth || h);
+    this.rate = damp(this.rate, move / Math.max(dt, 0.004), 14, dt); // screens a second: the same on any screen and at any frame rate
 
     if (this.tool === 'drops') {
       if (!fresh && !this._every('drip', 0.55)) return;
@@ -705,18 +684,22 @@ export class EarEngine {
       const busy = this.grabbed || (this.stage === 'loosen' && this.tool === 'pick' && aim.plug) || (this.stage === 'pull' && aim.plug);
       if (c && !busy) {
         aim.point.copy(c.mesh.position);
-        if (this.time > c.next && (fresh || move > 0.002 || this.tool === 'suction')) {
+        c.rub += move;
+        if (this.tool === 'pick') this.touch.play('ear_scrape_loop', this._hand(0.7), 1.05, this.pan);
+        if (this.time > c.next && (fresh || c.rub > 0.005 || this.tool === 'suction')) {
           c.next = this.time + 0.14;
+          c.rub = 0;
           c.hp -= this.tool === 'pick' ? 1 : 2;
           c.wob = 1;
           if (c.hp <= 0) {
             c.out = 0.001;
             this.last.crumb = this.time;
             c.from = c.mesh.position.clone();
-            this.fx.play(this.tool === 'suction' ? 'vacuum_slurp' : 'ear_crumb', { pan: this.pan });
+            this.fx.play('ear_crumb', { pan: this.pan, rate: 1.12 - c.size * 1.4 });
+            if (this.tool === 'suction') this.fx.play('pore_suck', { pan: this.pan, delay: 0.06 });
             this._buzz(10);
-            this._burst(c.mesh.position, 4, 0.5);
-          } else this.fx.play('ear_scrape', { volume: 0.7, pan: this.pan });
+            this._burst(c.mesh.position, 5, 0.5);
+          } else this.fx.play('ear_scrape', { volume: 0.8, pan: this.pan });
         }
         return;
       }
@@ -727,10 +710,7 @@ export class EarEngine {
     if (this.plugGone && aim.drum && CRUMB_TOOLS.has(this.tool)) return this._hurt('Ouch! That’s my eardrum!');
 
     if (this.tool === 'pick') {
-      if (this.plugGone) {
-        if (move > 0.004) this.fx.play('ear_scrape', { volume: 0.25, pan: this.pan });
-        return;
-      }
+      if (this.plugGone) return this._shave(aim, move);
       if (this.soft < 0.99) return this._hint('Too stiff. Soften it with drops first.');
       if (this.stage !== 'loosen' || !aim.plane) return;
       const c = this.wax.group.position;
@@ -738,11 +718,11 @@ export class EarEngine {
       const y = aim.plane.y - c.y;
       const r = Math.hypot(x, y) / radius(PLUG_S);
       if (r < 0.42) return this._hint('Work around the edge, not the middle.');
-      if (r > 1.7) return;
+      if (r > 1.35) return this._shave(aim, move);
       const n = this.sectors.length;
       const i = Math.floor(((Math.atan2(y, x) / TAU + 1) % 1) * n) % n;
-      if (move < 0.0008) return;
-      this.fx.play('ear_scrape', { volume: clamp(0.35 + move * 14, 0.3, 0.9), pan: this.pan });
+      if (!move) return;
+      this.touch.play(this.sectors[i] < 1 && !this.wet ? 'ear_peel_loop' : 'ear_scrape_loop', this._hand(), 0.95, this.pan);
       this.wobble = Math.min(1, this.wobble + move * 3);
       this.lean.lerp(v1.set(-x, -y, 0), 0.05);
       if (this.sectors[i] >= 1) return;
@@ -750,13 +730,15 @@ export class EarEngine {
       if (this.sectors[i] >= 1) {
         wall(PLUG_S - 0.4, ((i + 0.5) / n) * TAU, this.mirror, 0.12, v2);
         this._burst(v2, this.def.kind === 'sticky' ? 5 : 11);
-        this.fx.play(this.def.kind === 'sticky' ? 'squelch' : 'ear_crackle', { pan: this.pan });
+        this.fx.play(this.wet ? 'squelch' : 'ear_crackle', { pan: this.pan, rate: this.wet ? 0.9 : 1 });
+        if (this.wet) this.fx.play('ear_snap', { volume: 0.8, pan: this.pan, delay: 0.09 });
+        this.wobble = 1;
         this._buzz(14);
       }
       const done = this.sectors.reduce((a, b) => a + b, 0) / n;
       this._report(done);
       if (this.sectors.every((s) => s >= 1)) {
-        this.fx.play('success_chime', { volume: 0.5 });
+        this.fx.play('count_milestone', { volume: 0.8 });
         this._setStage('pull');
       }
       return;
@@ -770,7 +752,8 @@ export class EarEngine {
       if (this.tool === 'suction') {
         if (!near) return;
         if (!this.kind.suction) return this._hint('Too hard for suction. Use the tweezers.');
-        this.fx.loop('suction', 'vacuum_loop', { volume: 0.6, rate: 0.85 + this.pull * 0.3, pan: this.pan });
+        this.touch.play('vacuum_loop', 0.6, 0.85 + this.pull * 0.3, this.pan);
+        this.touch.play(this.wet ? 'stretch_loop' : 'ear_peel_loop', 0.35 + this.pull * 0.3, 0.85 + this.pull * 0.3, this.pan);
         this.pull = Math.min(1, this.pull + dt * (0.1 + 0.16 * this.pull));
         this.wobble = Math.max(this.wobble, 0.35);
       } else {
@@ -789,14 +772,14 @@ export class EarEngine {
           p.down = false;
           this.pull = Math.max(0, this.pull - 0.14);
           this.fx.play('hair_slip', { pan: this.pan });
-          this.fx.stop('stretch');
+          this.fx.play('ear_snap', { pan: this.pan });
           return this._hurt('Too fast! Slowly, please.', 'wince');
         }
         this.pull = clamp(this.pull + (dy / h) * (p.touch ? 1.6 : 1.15) * this.kind.pullSpeed);
-        this.fx.loop('stretch', 'squeeze_loop', { volume: clamp(Math.abs(this.speed) * 1.6, 0.05, 0.8), rate: 0.8 + this.pull * 0.35, pan: this.pan });
-        if (dy > 0 && this._every('ooze', 0.5)) {
-          const wet = this.def.kind === 'sticky' || this.def.kind === 'gum';
-          this.fx.play(wet && Math.random() < 0.6 ? 'gunk_ooze' : 'ear_peel', { volume: wet ? 0.55 : 0.8, pan: this.pan });
+        // the slower the pull, the fewer strings let go: you can almost count them
+        this.touch.play(this.wet ? 'stretch_loop' : 'ear_peel_loop', clamp(Math.abs(this.speed) * 2.6, 0, 1), (this.wet ? 0.82 : 0.9) + this.pull * 0.35, this.pan);
+        if (dy > 0 && this._every('ooze', this.wet ? 0.9 : 1.3)) {
+          this.fx.play(this.wet ? 'gunk_ooze' : 'ear_crackle', { volume: this.wet ? 0.7 : 0.3 + this.pull * 0.3, pan: this.pan, rate: 0.9 });
           this._buzz(9);
         }
       }
@@ -807,7 +790,7 @@ export class EarEngine {
 
     if (this.tool === 'rinse') {
       if (!this.plugGone) return this._hint('Take the big piece out first.');
-      this.fx.loop('rinse', 'rinse_loop', { volume: 0.8, pan: this.pan });
+      this.touch.play('ear_rinse_loop', 0.9, 1, this.pan);
       this._spray(aim.point, dt);
       if (!aim.uv || this.stage !== 'rinse') return;
       this.film.brush(aim.uv, 0, -760 * dt, 0.95);
@@ -817,8 +800,9 @@ export class EarEngine {
       this._report(clamp((1 - left) / 0.82));
       if (left < 0.18) {
         this.film.fade(0, 0);
-        this.fx.stop('rinse');
-        this.fx.play('sparkle', { volume: 0.6 });
+        this.touch.stop();
+        this.fx.play('ear_drain', { pan: this.pan });
+        this.fx.play('count_milestone', { volume: 0.7 });
         this._setStage('dry');
       }
       return;
@@ -826,8 +810,8 @@ export class EarEngine {
 
     if (this.tool === 'swab') {
       if (this.stage !== 'dry') return this._hint(this.plugGone ? 'Rinse first, then dry.' : 'Take the big piece out first.');
-      if (!aim.uv || move < 0.0006) return;
-      this.fx.play('swab_roll', { volume: 0.75, pan: this.pan });
+      if (!aim.uv || !move) return;
+      this.touch.play('ear_swab_loop', this._hand(), 1, this.pan);
       this.film.brush(aim.uv, 1, -move * 1500 - 60 * dt, 0.8);
       if (!this._every('measure', 0.12)) return;
       const left = this.film.total(1) / this.film.wetStart;
@@ -835,24 +819,45 @@ export class EarEngine {
       if (left < 0.16) {
         this.film.fade(1, 0);
         this.fluff = 0;
-        this.fx.play('success_chime', { volume: 0.4 });
+        this.fx.play('count_milestone', { volume: 0.7 });
         this._setStage('fluff');
       }
       return;
     }
 
     if (this.tool === 'brush') {
-      if (move < 0.0006) return;
-      if (this._every('brush', 0.42)) {
-        // the stroke is heard where the brush is: a little further left or right
-        const side = clamp((this.pointer.x / (this.canvas.clientWidth || 1) - 0.5) * 0.7, -0.35, 0.35);
-        this.fx.play('ear_brush', { volume: clamp(0.5 + move * 12, 0.5, 1), pan: clamp(this.pan * 0.75 + side, -1, 1) });
-      }
+      if (!move) return;
+      // the stroke is heard where the brush is: a little further left or right
+      const side = clamp((this.pointer.x / (this.canvas.clientWidth || 1) - 0.5) * 0.9, -0.45, 0.45);
+      this.touch.play('ear_brush_loop', this._hand(1.15), 0.95 + this._hand() * 0.1, clamp(this.pan * 0.7 + side, -1, 1));
       if (this._every('fluffbit', 0.16)) this._burst(aim.point, 1, 0.25);
       if (this.stage !== 'fluff') return;
       this.fluff = Math.min(1, this.fluff + Math.min(move, 0.03) / 5);
       this._report(this.fluff);
       if (this.fluff >= 1) this._finish();
+    }
+  }
+
+  /** How fast the hand goes, as loudness: 0 at rest, 1 for a quick rub. */
+  _hand(k = 1) {
+    return clamp(Math.pow(this.rate * 0.9, 0.6) * k);
+  }
+
+  /** The pick over the walls: it shaves the wax off, and what comes off gathers on the loop. */
+  _shave(aim, move) {
+    if (!move) return;
+    const wax = aim.uv && !aim.drum ? this.film.at(aim.uv) : 0;
+    this.touch.play('ear_scrape_loop', this._hand(wax > 0.1 ? 1 : 0.45), wax > 0.1 ? 0.92 : 1.15, this.pan);
+    if (wax < 0.04) return;
+    const got = this.film.scrape(aim.uv, Math.min(1, move * 26), 0.4);
+    this.gathered += got / 2.6;
+    if (this._every('shavebit', 0.07) && got > 0.004) this._burst(aim.point, 1, 0.35);
+    if (this.gathered > 1) {
+      // the loop is full: the lump drops off
+      this.gathered = 0;
+      this.fx.play(this.wet ? 'ear_snap' : 'ear_crumb', { pan: this.pan, rate: 0.85 });
+      this._burst(this.tools.pick.position, 9, 0.8);
+      this._buzz(10);
     }
   }
 
@@ -884,8 +889,12 @@ export class EarEngine {
     this.trophyT = 0;
     this.trophy.visible = true;
     this.trophyFrom = this.wax.group.position.clone();
+    this.wax.setStretch(0, 0, 0);
     this.fx.play('ear_plug_pop', { pan: this.pan * 0.6, force: true });
-    this.fx.play('extract_complete', { volume: 0.7, pan: this.pan * 0.6 });
+    if (this.wet) this.fx.play('gunk_ooze', { volume: 0.8, pan: this.pan * 0.6, delay: 0.75 });
+    this.slow = this.reduceMotion ? 0 : 0.3;
+    this.kick = this.reduceMotion ? 0 : 1;
+    this.film.smear(PLUG_S / LENGTH);
     this.toolShown = false;
     this.tools[this.tool].visible = false;
     this.onEvent('pop', { ...this.def, kindName: this.kind.name });
@@ -908,6 +917,7 @@ export class EarEngine {
         surprise.visible = true;
         this._burst(inFront, 26, 1.3);
         this.fx.play('ear_crackle', { force: true });
+        this.fx.play('ear_plug_pop', { volume: 0.5, rate: 1.35, force: true });
         this.fx.play('sparkle');
         this.onEvent('surprise', this.def.surprise);
       }
@@ -925,7 +935,7 @@ export class EarEngine {
       this.trophy.position.y = 0.02;
       if (surprise) surprise.visible = false;
       g.visible = false;
-      this._setStage(this.crumbs.some((c) => !c.out) ? 'crumbs' : 'rinse');
+      this._setStage('crumbs');
     }
   }
 
@@ -978,19 +988,32 @@ export class EarEngine {
       b.scale.set(k * 0.8, k * 1.45, k);
       b.rotation.set(j * 0.4, 0, a);
     });
-    // long strings that stretch and snap while it slides out
+    // the rim stays stuck to the walls for a while and the middle is drawn out, then it all lets go
+    const hold = smooth(0, 0.18, this.pullShown) * (1 - smooth(0.3, 0.62, this.pullShown));
+    this.wax.setStretch(hold * (this.def.kind === 'rock' ? 0.15 : this.wet ? 1 : 0.6), this.grabbed ? smooth(0, 0.1, this.pullShown + 0.03) : 0, dt);
+    // strings that stretch, thin out and snap back to the wall while it slides out
     this.strands.forEach((m, i) => {
       const st = this.strandSnap[i];
-      m.visible = !this.plugGone && !st.gone && this.pullShown > 0.015 && this.def.kind !== 'rock';
+      if (st.back < 1) st.back = Math.min(1, st.back + dt * 5);
+      m.visible = !this.plugGone && (st.gone ? st.back < 1 : this.pullShown > 0.015);
       if (!m.visible) return;
-      wall(PLUG_S - 0.1, st.a, this.mirror, -0.02, v1);
-      v2.set(Math.cos(st.a) * 0.62, Math.sin(st.a) * 0.66, 0.1).multiplyScalar(base).add(g.position);
+      // from the wall around the plug to its front edge, a little askew, so that the strings cross
+      wall(PLUG_S - 0.15 - st.up, st.a + st.skew, this.mirror, -0.02, v1);
+      v2.set(Math.cos(st.a) * 0.6, Math.sin(st.a) * 0.64, 0.34).multiplyScalar(base).add(g.position);
       const k = this.pullShown / st.at;
-      this._thread(m, v1, v2, 0.075 * Math.pow(Math.max(0, 1 - k), 0.7) + 0.006);
+      if (st.gone) {
+        v2.lerp(v1, smooth(0, 1, st.back) * 0.94);
+        this._thread(m, v1, v2, 0.012 + 0.03 * st.back);
+        return;
+      }
+      v2.y -= Math.sin(this.time * 9 + i * 2) * 0.012 * this.wobble;
+      this._thread(m, v1, v2, 0.06 * st.thick * Math.pow(Math.max(0, 1 - k), 0.8) + 0.006);
       if (k >= 1) {
         st.gone = true;
-        this.fx.play('pop_small', { volume: 0.7, pan: this.pan });
+        st.back = 0;
+        this.fx.play(this.wet || this.def.kind === 'peel' ? 'ear_snap' : 'ear_peel_bit', { volume: 0.55 + st.thick * 0.4, pan: clamp(this.pan + Math.cos(st.a) * 0.25, -1, 1), rate: 1.15 - st.thick * 0.25 });
         this._burst(v2, 3, 0.4);
+        this.wobble = Math.max(this.wobble, 0.5);
       }
     });
   }
@@ -1037,6 +1060,8 @@ export class EarEngine {
       v1.y += this.look.y + this.turned.y;
       cam.position.x += Math.sin(this.time * 0.7) * 0.012 * m;
       cam.position.y += Math.sin(this.time * 0.9 + 1) * 0.014 * m;
+      this.kick = damp(this.kick || 0, 0, 4, dt);
+      cam.position.z += this.kick * 0.16 * m;
       this.shake = damp(this.shake, 0, 5, dt);
       cam.position.x += Math.sin(this.time * 47) * 0.05 * this.shake * m;
       v1.y += Math.sin(this.time * 39) * 0.16 * this.shake * m;
@@ -1048,7 +1073,10 @@ export class EarEngine {
 
   _placeTool(dt) {
     const t = this.tools[this.tool];
-    if (!t?.visible || !this.aim) return;
+    if (!t?.visible || !this.aim) {
+      this.scoop.visible = false;
+      return;
+    }
     const target = v1.copy(this.aim.point);
     if (this.tool === 'brush' && target.z > this.camera.position.z - 1.7) {
       // keep the big brush a little way in, never right up against the camera
@@ -1071,6 +1099,12 @@ export class EarEngine {
     // the handle leaves at the lower right, like a hand holding it
     v3.set(this.aspect < 1 ? 0.42 : 0.8, -0.72, 0.1).applyMatrix4(this.camera.matrixWorld).sub(t.position).normalize();
     t.quaternion.setFromUnitVectors(Z, v3);
+    this.scoop.visible = this.tool === 'pick' && this.gathered > 0.02;
+    if (this.scoop.visible) {
+      this.scoop.position.copy(t.position).addScaledVector(v3, 0.06);
+      this.scoop.quaternion.copy(t.quaternion);
+      this.scoop.scale.setScalar(0.03 + 0.085 * Math.cbrt(this.gathered));
+    }
     if (this.tool === 'tweezers') {
       this.jaw = damp(this.jaw ?? 1, this.pointer.down ? (this.grabbed ? 0.75 : 0.05) : 1, 14, dt);
       t.userData.setOpen(this.jaw);
@@ -1098,6 +1132,10 @@ export class EarEngine {
       else if (this.stage === 'crumbs' && CRUMB_TOOLS.has(this.tool)) {
         const c = this.crumbs.find((x) => !x.out);
         if (c) at = v1.copy(c.mesh.position);
+        else {
+          if (!this.spot || this._every('spot', 0.8)) this.spot = this.film.worst(0, this.spot?.x ?? 0);
+          at = wall(this.spot.y * LENGTH, this.spot.x * TAU, this.mirror, 0.08, v1);
+        }
       } else if ((this.stage === 'rinse' && this.tool === 'rinse') || (this.stage === 'dry' && this.tool === 'swab')) {
         // after a while, show what is still dirty or wet
         if (this.time - this.stageAt > 7) {
@@ -1152,12 +1190,11 @@ export class EarEngine {
         b.p.copy(local).add(v1.set((Math.random() - 0.5) * 0.5, (Math.random() - 0.7) * 0.5, Math.random() * 0.06));
       }
       if (this.stage === 'drops') {
-        this.fx.play('foam_lather', { volume: 0.25, pan: this.pan });
-        this.fx.play('ear_fizz', { volume: 0.8, pan: this.pan });
+        this.fx.play('ear_fizz', { pan: this.pan, delay: 0.08 });
         this._report(this.soft);
         if (this.soft > 0.99) {
           this.soft = 1;
-          this.fx.play('success_chime', { volume: 0.5 });
+          this.fx.play('count_milestone', { volume: 0.8 });
           this._setStage('loosen');
         }
       }
@@ -1227,9 +1264,13 @@ export class EarEngine {
       if (c.out >= 1) c.mesh.visible = false;
     }
     if (this.stage === 'crumbs' && this.trophyT < 0) {
-      this._report(1 - left / this.crumbs.length);
-      if (!left && this.crumbs.every((c) => c.out >= 1)) {
-        this.fx.play('success_chime', { volume: 0.5 });
+      // half of the step is the crumbs, the other half is shaving the walls
+      if (this._every('film', 0.15)) this.filmLeft = this.film.total(0) / this.film.start;
+      const wall_ = clamp((1 - (this.filmLeft ?? 1)) / (1 - SCRAPED));
+      this._report((1 - left / this.crumbs.length) * 0.5 + wall_ * 0.5);
+      if (!left && wall_ >= 1 && this.crumbs.every((c) => c.out >= 1)) {
+        this.filmLeft = 1;
+        this.fx.play('count_milestone', { volume: 0.8 });
         this._setStage('rinse');
       }
     }
@@ -1272,6 +1313,7 @@ export class EarEngine {
     if (portrait) cam.setViewOffset(w, h, 0, h * 0.2 * shift, w, h);
     else cam.setViewOffset(w, h, -w * 0.2 * shift, 0, w, h);
     cam.updateProjectionMatrix();
+    cam.updateMatrixWorld(true); // it hangs in the ear's scene, so this one doesn't move it
     const breath = this.reduceMotion ? 0 : Math.sin(this.time * 0.9) * 0.0012;
     this.headRoot.position.y = breath;
     const blink = this.time % 4.3 < 0.16 ? 1 : 0;
@@ -1339,6 +1381,16 @@ export class EarEngine {
       if (p.down) this.pointerUp();
     }
     a.wait -= dt;
+    // to the spot with the most wax or water left, rubbing back and forth
+    const sweep = (ch, pace, wide) => {
+      a.turn += dt;
+      if (!a.uv || a.turn > (ch || pace > 2 ? 0.7 : 1.3)) {
+        a.turn = 0;
+        a.uv = this.film.worst(ch, a.uv?.x ?? 0);
+        this.zoom = clamp(a.uv.y * LENGTH - 1.9 - VIEW[this.stage], -1.6, 1.2);
+      }
+      return screen(wall(a.uv.y * LENGTH + Math.sin(this.time * pace * 1.3) * wide * 0.6, a.uv.x * TAU + Math.sin(this.time * pace) * wide, this.mirror, 0.05, v1));
+    };
     let to = null; // where the hand wants to be
     let press = a.wait <= 0;
     const g = this.wax.group;
@@ -1362,27 +1414,21 @@ export class EarEngine {
       }
     } else if (this.stage === 'crumbs') {
       const c = this.crumbs.find((x) => !x.out);
-      if (c) {
+      if (!c) to = sweep(0, 1.6, 0.42);
+      else {
         this.zoom = clamp(-c.mesh.position.z - 1.9 - VIEW.crumbs, -1.6, 1); // move so the crumb is in view
         to = screen(v1.copy(c.mesh.position));
         const near = Math.hypot(to[0] - a.x, to[1] - a.y) < 14;
         press &&= near;
-        if (near) to[0] += Math.sin(this.time * 14) * 6;
-      } else press = false;
+        if (near) to[0] += Math.sin(this.time * 14) * 12;
+      }
     } else if (this.stage === 'fluff') {
       if (press) a.turn += dt * 1.1;
       const r = Math.min(w, h) * (0.22 + 0.3 * (0.5 + 0.5 * Math.sin(a.turn * 0.23)));
       to = [w / 2 + Math.cos(a.turn) * r, h * 0.47 + Math.sin(a.turn) * r];
     } else {
       // rinse and dry: go to the dirtiest or wettest spot nearby, in small sweeps
-      a.turn += dt;
-      if (!a.uv || a.turn > 0.7) {
-        a.turn = 0;
-        a.uv = this.film.worst(this.stage === 'rinse' ? 0 : 1, a.uv?.x ?? 0);
-        this.zoom = clamp(a.uv.y * LENGTH - 1.9 - VIEW[this.stage], -1.6, 1.2);
-      }
-      wall(a.uv.y * LENGTH, a.uv.x * TAU + Math.sin(this.time * 5) * 0.3, this.mirror, 0.05, v1);
-      to = screen(v1);
+      to = sweep(this.stage === 'rinse' ? 0 : 1, 5, 0.3);
     }
     if (to) {
       const k = this.stage === 'pull' && p.down ? 1 : 1 - Math.exp(-dt * 5);
@@ -1401,6 +1447,10 @@ export class EarEngine {
   }
 
   step(dt) {
+    if (this.slow > 0) {
+      this.slow -= dt;
+      dt *= 0.35;
+    }
     this.time += dt;
     if (this.mode === 'canal') {
       this._placeCamera(dt);
@@ -1414,6 +1464,7 @@ export class EarEngine {
       this._placeCue();
       this._particles(dt);
     } else this._stepHead(dt);
+    this.touch.step(dt);
   }
 
   render() {

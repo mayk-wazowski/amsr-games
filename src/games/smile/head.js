@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { assetUrl } from '../../app/assetUrl.js';
-import { setupCharacterMaterials } from '../../game/character/skinMaterials.js';
+import { dressHead, calmHair, lightHead } from '../../game/character/dressHead.js';
 import { smooth } from '../ear/noise.js';
 
 const lerp = THREE.MathUtils.lerp;
@@ -16,21 +16,8 @@ export class HeadStage {
     this.lite = lite;
     this.reduceMotion = reduceMotion;
     const s = (this.scene = new THREE.Scene());
-    s.background = new THREE.Color('#17303c');
     s.environment = env;
-    s.environmentIntensity = 0.35;
-    const key = new THREE.DirectionalLight('#fff0df', 2.6);
-    key.position.set(0.9, 0.8, 1);
-    key.castShadow = true;
-    key.shadow.mapSize.set(1024, 1024);
-    Object.assign(key.shadow.camera, { left: -0.35, right: 0.35, top: 0.35, bottom: -0.35, near: 0.1, far: 3 });
-    key.shadow.normalBias = 0.01;
-    key.shadow.radius = 5;
-    const fill = new THREE.DirectionalLight('#cfe6ff', 0.8);
-    fill.position.set(-1, 0.2, 0.7);
-    const rim = new THREE.DirectionalLight('#9fdcff', 2.4);
-    rim.position.set(-0.6, 0.6, -1);
-    s.add(key, fill, rim, new THREE.HemisphereLight('#fff4ea', '#23383f', 0.5));
+    lightHead(s, { back: '#17303c', edge: '#9fdcff' });
     this.root = new THREE.Group();
     s.add(this.root);
     this.draco = new DRACOLoader().setDecoderPath(assetUrl('/draco/'));
@@ -54,21 +41,9 @@ export class HeadStage {
       if (this.disposed || this.customerId !== customer.id) return;
       this._clear();
       const obj = g.scene;
-      if (entry.scale == null) {
-        obj.scale.setScalar(0.24 / (new THREE.Box3().setFromObject(obj).getSize(v).y || 1));
-        obj.updateMatrixWorld(true);
-        obj.position.sub(new THREE.Box3().setFromObject(obj).getCenter(v));
-      }
-      setupCharacterMaterials(obj, { faceMeshName: entry.faceMeshName, quality: 'medium', shadows: true });
-      obj.traverse((o) => {
-        if (o.morphTargetDictionary) this.morphs.push(o);
-        if (!o.isMesh || !/hair/i.test(`${o.name} ${o.material?.name || ''}`)) return;
-        for (const mat of [].concat(o.material)) {
-          mat.color?.multiplyScalar(0.42);
-          mat.envMapIntensity = 0.25;
-          mat.roughness = 0.8;
-        }
-      });
+      dressHead(obj, entry);
+      calmHair(obj);
+      obj.traverse((o) => o.morphTargetDictionary && this.morphs.push(o));
       this.root.add(obj);
       this.root.updateMatrixWorld(true);
       this.modelId = id;
@@ -137,6 +112,7 @@ export class HeadStage {
     if (portrait) cam.setViewOffset(w, h, 0, h * 0.2 * shift, w, h);
     else cam.setViewOffset(w, h, -w * 0.2 * shift, 0, w, h);
     cam.updateProjectionMatrix();
+    cam.updateMatrixWorld(true);
     this.root.position.y = this.reduceMotion ? 0 : Math.sin(time * 0.9) * 0.0012;
     this._express('blink', !this.trip && time % 4.3 < 0.16 ? 1 : 0);
     this._express('jawOpen', open);
