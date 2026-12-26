@@ -400,7 +400,7 @@ ${NOISE}`
         diffuseColor.rgb *= 1.0 - 0.09 * hair * (1.0 - uWhite * 0.7);
         diffuseColor.rgb *= 0.965 + 0.07 * sNoise(vec3(vAt.x * 2.0, vAt.y * 9.0, vAt.z * 2.0));
         float speck = sNoise(vAt * 13.0) * 0.6 + sNoise(vAt * 31.0) * 0.4;
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.93, 0.9) * (0.72 + 0.28 * diffuseColor.g), uWhite);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.88, 0.9) * (0.76 + 0.24 * diffuseColor.g), uWhite);
         float stainAmt = smoothstep(0.08, 0.95, paint.r * (0.72 + speck * 0.6));
         // it soaks into the enamel first, then lies on it as a crust with small brown spots
         vec3 soaked = diffuseColor.rgb * uStain * 1.45;
