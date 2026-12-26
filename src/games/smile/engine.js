@@ -3,10 +3,12 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { grainTexture } from '../ear/canal.js';
+import { Touch } from '../touch.js';
+import { warmUp } from '../warm.js';
 import { makeTools as makeEarTools } from '../ear/tools3d.js';
 import { rng, clamp, smooth } from '../ear/noise.js';
 import { HeadStage } from './head.js';
-import { makeTeeth, toothPoint, toothNormal, archAt, Paint, teethGeometry, teethMaterial, gumGeometry, gumMaterial, tongueGeometry, faceGeometry, drapeGeometry, makeThroat } from './mouth.js';
+import { makeTeeth, toothPoint, toothNormal, archAt, Paint, teethGeometry, teethMaterial, gumGeometry, gumMaterial, faceMaterial, tongueGeometry, faceGeometry, drapeGeometry, makeThroat } from './mouth.js';
 import { TartarSet, LOOKS, makeFood, pickFood, makeSurprises, makeSmileTools } from './tartar.js';
 import { KINDS, STAGES, STAGE_INFO, FREE_MAX, pickSurprise } from './cases.js';
 
@@ -14,7 +16,7 @@ const damp = THREE.MathUtils.damp;
 const lerp = THREE.MathUtils.lerp;
 const TONES = { light: '#f0c9b0', 'light-medium': '#e6b697', 'medium-light': '#e2b08e', medium: '#d9a27e', tan: '#c98f68', 'medium-deep': '#b67c57', deep: '#8a573b' };
 /** Per step: how much of the mouth is in view (in centimetres) and how high the camera sits. */
-const VIEW = { scrape: [5.0, 0], food: [4.4, 0], polish: [5.6, 0], rinse: [6.6, 1.2], suction: [7.2, 3.4], done: [7.4, 0.2] };
+const VIEW = { scrape: [3.3, 0], food: [3.3, 0], polish: [4.3, 0], rinse: [6.0, 1.0], suction: [7.2, 3.4], done: [7.4, 0.2] };
 const POOL_LOW = -3.0;
 const POOL_HIGH = -1.62;
 const BUBBLES = 420;
@@ -63,6 +65,7 @@ export class SmileEngine {
     this.onState = onState;
     this.onEvent = onEvent;
     this.fx = fx;
+    this.touch = new Touch(fx);
     this.reduceMotion = reduceMotion;
     this.lite = lite; // phones: cheaper surfaces, and shadows drawn every other frame
     this.shadowEvery = lite ? 2 : 1;
@@ -115,7 +118,7 @@ export class SmileEngine {
     this._prepare({ kind: 'crusty', surprise: null, seed: 7, lengthMm: 10 }, TONES.medium);
     onProgress?.(0.75);
     await breathe();
-    await this._warm();
+    await this._warm(breathe, (k) => onProgress?.(0.75 + k * 0.2));
     onProgress?.(0.95);
     this.resize();
   }
@@ -129,33 +132,16 @@ export class SmileEngine {
   }
 
   /** Builds every shader and sends every texture to the graphics chip now, so no tool stutters on first use. */
-  async _warm() {
-    const hidden = [];
-    const cull = [];
+  async _warm(breathe, onStep) {
     const samples = Object.keys(LOOKS).map((k) => this.tartar.make(k, 0));
     const bits = ['leaf', 'hull', 'seed', 'berry'].map((k) => this.food.make(k));
     this.scene.add(...samples, ...bits);
-    this.scene.traverse((o) => {
-      if (!o.visible) {
-        o.visible = true;
-        hidden.push(o);
-      }
-      if (o.frustumCulled) {
-        o.frustumCulled = false;
-        cull.push(o);
-      }
-    });
     this.camera.position.set(0, 0, 14);
     try {
-      await this.gl.compileAsync(this.scene, this.camera);
-    } catch {
-      this.gl.compile(this.scene, this.camera);
+      await warmUp(this.gl, this.scene, this.camera, breathe, onStep);
+    } finally {
+      this.scene.remove(...samples, ...bits);
     }
-    this.gl.shadowMap.needsUpdate = true;
-    this.gl.render(this.scene, this.camera);
-    this.scene.remove(...samples, ...bits);
-    cull.forEach((o) => (o.frustumCulled = true));
-    hidden.forEach((o) => (o.visible = false));
   }
 
   _buildMouth() {
@@ -196,7 +182,7 @@ export class SmileEngine {
     const empty = () => new THREE.BufferGeometry();
     this.teethMesh = add(empty(), this.teethMat);
     this.goldMesh = add(empty(), new THREE.MeshPhysicalMaterial({ color: '#f0b429', metalness: 1, roughness: 0.16, clearcoat: 1, envMapIntensity: 2, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-    this.gumMat = gumMaterial(this.grain.soft);
+    this.gumMat = gumMaterial(this.grain.soft, !this.lite);
     this.gums = ['upper', 'lower'].map((which) => {
       const m = add(empty(), this.gumMat);
       m.userData.which = which;
@@ -205,8 +191,8 @@ export class SmileEngine {
     const wet = { vertexColors: true, clearcoat: 0.7, clearcoatRoughness: 0.25, normalMap: this.grain.soft, envMapIntensity: 0.4 };
     this.tongue = add(tongueGeometry(), new THREE.MeshPhysicalMaterial({ ...wet, roughness: 0.55, normalScale: new THREE.Vector2(0.9, 0.9), sheen: 0.4, sheenColor: new THREE.Color('#ff9c90'), emissive: new THREE.Color('#5a1010'), emissiveIntensity: 0.15 }));
     this.tongue.position.set(0, -2.1, -3.5);
-    this.face = add(empty(), new THREE.MeshPhysicalMaterial({ ...wet, roughness: 0.5, clearcoat: 0.28, clearcoatRoughness: 0.4, normalScale: new THREE.Vector2(0.35, 0.35), side: THREE.DoubleSide, sheen: 0.3, sheenColor: new THREE.Color('#ffb09c'), emissive: new THREE.Color('#5a1a14'), emissiveIntensity: 0.12 }));
-    this.drape = add(drapeGeometry(), new THREE.MeshPhysicalMaterial({ color: '#7fc8b8', roughness: 0.92, normalMap: this.grain.rough, normalScale: new THREE.Vector2(0.35, 0.35), sheen: 0.5, sheenColor: new THREE.Color('#d8fff4'), side: THREE.DoubleSide }));
+    this.face = add(empty(), faceMaterial(this.grain.soft, !this.lite));
+    this.drape = add(drapeGeometry(), new THREE.MeshPhysicalMaterial({ color: '#9ccbc0', roughness: 0.95, normalMap: this.grain.rough, normalScale: new THREE.Vector2(0.35, 0.35), sheen: 0.5, sheenColor: new THREE.Color('#d8fff4'), side: THREE.DoubleSide }));
 
     s.add(makeThroat());
 
@@ -349,6 +335,9 @@ export class SmileEngine {
     this.puffs.forEach((m) => (m.visible = false));
     this.slow = 0;
     this.streak = 0;
+    this.rate = 0;
+    this.kick = 0;
+    this.shaved = 0;
     this.shine = null;
     this.glints.forEach((g) => (g.userData.once = false));
     this.level = 0;
@@ -566,7 +555,7 @@ export class SmileEngine {
   }
 
   _nextStage() {
-    this.fx.play('success_chime', { volume: 0.5 });
+    this.fx.play('count_milestone', { volume: 0.7 });
     this._setStage(STAGES[STAGES.indexOf(this.stage) + 1]);
   }
 
@@ -644,7 +633,7 @@ export class SmileEngine {
   }
 
   _stopLoops() {
-    for (const id of ['suction', 'rinse', 'polish', 'stretch', 'foam']) this.fx.stop(id);
+    this.touch.stop();
   }
 
   // ---------------------------------------------------------------- helpers
@@ -724,10 +713,12 @@ export class SmileEngine {
     if (this.streak > 1) this.onEvent('streak', this.streak + 1);
     const rate = 1 + Math.min(8, this.streak) * 0.035; // pieces broken one after the other ring a little higher
     const soft = c.kind === 'plaque';
+    const glass = LOOKS[c.kind].coat === 1;
     if (this.dust.material !== this.tartar.mats[c.kind]) this._dustLook(c.kind);
-    this.fx.play(soft ? 'squelch' : 'smile_crack', { pan: this.pan, rate });
-    this.fx.play('smile_chip', { volume: 0.7, pan: this.pan, delay: 0.12, rate: rate * (LOOKS[c.kind].coat === 1 ? 1.25 : 1) });
-    if (c.size > 0.22 && !soft) this.fx.play('smile_chip', { volume: 0.45, pan: this.pan, delay: 0.24, rate: rate * 0.9 });
+    this.fx.play(soft ? 'squelch' : glass ? 'smile_glass' : 'smile_crack', { pan: this.pan, rate: rate * (c.kind === 'stone' || c.kind === 'boulder' ? 0.86 : 1) });
+    if (!soft) this.fx.play('smile_chip', { volume: 0.6, pan: clamp(this.pan + (Math.random() - 0.5) * 0.5, -1, 1), delay: 0.14, rate: rate * (glass ? 1.2 : 1) });
+    else this.fx.play('wet_tail', { volume: 0.5, pan: this.pan, delay: 0.08 });
+    if (c.size > 0.22 && !soft) this.fx.play('smile_chip', { volume: 0.4, pan: clamp(this.pan + (Math.random() - 0.5) * 0.7, -1, 1), delay: 0.3, rate: rate * 0.9 });
     this._burst(c.mesh.position, 6);
     if (!soft) this._burst(c.mesh.position, 5, 0.9, true);
     this._puff(c.mesh.position, c.kind, c.size * 4.5);
@@ -741,8 +732,8 @@ export class SmileEngine {
     }
   }
 
-  _cracked(c) {
-    this.tartar.crack(c.mesh, c.kind, c.kind === 'plaque' ? 0 : clamp(1 - c.hp));
+  _cracked(c, amount = clamp(1 - c.hp)) {
+    this.tartar.crack(c.mesh, c.kind, amount, !c.big);
   }
 
   _puff(at, kind, size) {
@@ -774,11 +765,28 @@ export class SmileEngine {
     p.dx = p.dy = 0;
     const aim = (this.aim = this._aim());
     this.pan = clamp(aim.point.x / 3, -0.85, 0.85);
-    if (!p.down || this.stage === 'done') return;
     // finger travel in centimetres, so rubbing feels the same on any screen
     const move = (moved / (this.canvas.clientWidth || 1)) * this._across();
+    this.rate = p.down ? damp(this.rate, move / Math.max(dt, 0.004), 14, dt) : 0; // centimetres a second, for the sounds
+    if (!p.down || this.stage === 'done') return;
     const work = { scaler: '_scrape', tweezers: '_pick', polish: '_polish', rinse: '_rinse', suction: '_suck' }[this.tool];
     this[work](aim, move, dt, fresh);
+  }
+
+  /** How lively the hand is, 0 to 1. */
+  _hand(k = 1) {
+    return clamp(Math.pow(this.rate * 0.16, 0.6) * k);
+  }
+
+  /** The hook on a tooth: shaves the yellow film off in thin curls. */
+  _shave(aim, move) {
+    const film = move > 0.002 ? this.paint.shave(aim.point, 9 * move, 0.17) : 0;
+    this.touch.play('smile_clean_loop', this._hand(film > 0 ? 1 : 0.5), film > 0 ? 0.94 : 1.12, this.pan);
+    if (!film) return;
+    this.shaved += film;
+    if (this.shaved < 1.5) return;
+    this.shaved = 0;
+    this._burst(aim.point, 2, 0.3);
   }
 
   _scrape(aim, move) {
@@ -789,7 +797,7 @@ export class SmileEngine {
       const core = this._near(this.pieces.filter((x) => x.big), 0);
       if (core && move > 0.01) {
         core.wob = Math.max(core.wob, 0.25);
-        if (this._every('scr', 0.16)) this.fx.play('smile_scrape', { volume: 0.4, pan: this.pan });
+        this.touch.play('smile_scrape_loop', this._hand(0.6), 0.8, this.pan);
         return this._hint('It’s stuck. Clear the small pieces round its edge first.');
       }
       if (aim.on === 'gum') {
@@ -798,24 +806,30 @@ export class SmileEngine {
           this.gumRub = 0;
           this._hurt('Ouch! Careful with my gums!');
         }
-      } else if (aim.on === 'tooth' && move > 0.02 && this._every('scr', 0.16)) this.fx.play('smile_scrape', { volume: 0.2, pan: this.pan });
+      } else if (aim.on === 'tooth') this._shave(aim, move);
       return;
     }
     this.gumRub = Math.max(0, this.gumRub - move);
-    aim.point.copy(c.mesh.position).addScaledVector(c.n, c.mesh.scale.z * 0.7);
+    // the hook rides over the piece under the finger instead of sitting still on its middle
+    v3.subVectors(aim.point, c.mesh.position);
+    v3.addScaledVector(c.n, -v3.dot(c.n)).clampLength(0, c.size * 0.75);
+    aim.point.copy(c.mesh.position).add(v3).addScaledVector(c.n, c.mesh.scale.z * 0.62 * (1 - (v3.length() / c.size) ** 2 * 0.6));
     aim.piece = c;
-    if (move < 0.004) return;
+    const paste = c.kind === 'plaque';
+    const glass = LOOKS[c.kind].coat === 1;
+    const heavy = c.kind === 'stone' || c.kind === 'boulder' || c.big;
+    if (paste) this.touch.play('smile_clean_loop', this._hand(), 0.78, this.pan);
+    else this.touch.play('smile_scrape_loop', this._hand(), (glass ? 1.16 : heavy ? 0.84 : 1) + (1 - c.hp) * 0.08, this.pan);
+    if (move < 0.0005) return;
     c.wob = Math.min(1, c.wob + move * 1.2);
     c.hp -= (move * 0.52) / c.hard;
     this._cracked(c);
-    if (this._every('scr', 0.12)) {
-      this.fx.play('smile_scrape', { volume: clamp(0.4 + move * 2, 0.4, 0.95), pan: this.pan });
-      this._burst(aim.point, 1, 0.45);
-    }
+    if (this.rate > 0.5 && this._every('scr', 0.09)) this._burst(aim.point, 1, 0.4);
+    if (paste && this.rate > 0.5 && this._every('wet', 0.42)) this.fx.play('squelch', { volume: 0.3, rate: 1.15, pan: this.pan });
     // a sharp little snap each time the cracks jump further
     if (c.hp > 0 && c.hp < c.next - 0.001 && c.kind !== 'plaque') {
-      this.fx.play('smile_crack', { volume: c.big ? 0.7 : 0.35, pan: this.pan, rate: c.big ? 0.9 : 1.2 });
-      this._burst(aim.point, c.big ? 6 : 2, 0.8, c.big);
+      this.fx.play(glass ? 'smile_glass' : 'smile_crack', { volume: c.big ? 0.75 : 0.4, pan: this.pan, rate: c.big ? 0.84 : 1.2 });
+      this._burst(aim.point, c.big ? 6 : 3, 0.7, true);
       c.wob = 1;
       if (c.big) {
         this.shake = Math.max(this.shake, 0.12);
@@ -840,7 +854,7 @@ export class SmileEngine {
     if (left || this.trophyT >= 0) return;
     if (!this.def.free) return this._nextStage();
     this.pointer.down = false;
-    this.fx.play('success_chime', { volume: 0.5 });
+    this.fx.play('count_milestone', { volume: 0.7 });
     this.onEvent('clear');
   }
 
@@ -870,16 +884,15 @@ export class SmileEngine {
     b.pull = Math.min(want, b.pull + dt * 1.15);
     b.lead = b.lead || new THREE.Vector2();
     b.lead.set((this.pointer.x - b.grabX) * scale, -(this.pointer.y - b.grab) * scale).clampLength(0, 1.2);
-    this.fx.loop('stretch', 'squeeze_loop', { volume: clamp(move * 5, 0.05, 0.6), rate: 0.9 + b.pull * 0.5, pan: this.pan });
+    this.touch.play('stretch_loop', Math.max(this._hand(0.8), b.pull < want - 0.02 ? 0.35 : 0), 0.9 + b.pull * 0.4, this.pan);
     const out = this.bits.filter((x) => x.out).length;
     if (this.stage === 'food') this._report((out + b.pull) / this.bits.length);
     if (b.pull < 1) return;
     b.out = 0.001;
     b.from = b.mesh.position.clone();
     this.held = null;
-    this.fx.stop('stretch');
+    this.touch.stop();
     this.fx.play('smile_pluck', { pan: this.pan });
-    this.fx.play('pop_small', { volume: 0.6, pan: this.pan });
     navigator.vibrate?.(20);
     if (b.id === 'hull' && this.def.surprise === 'popcorn') this.onEvent('surprise', 'popcorn');
     this._fed();
@@ -889,7 +902,7 @@ export class SmileEngine {
     if (this.stage === 'food' && this.bits.every((x) => x.out)) this._nextStage();
   }
 
-  /** Each tooth that comes clean gets a glint and a little ting, higher every time. */
+  /** Each tooth that comes clean gets a glint and a small rubbery squeak, a little higher every time. */
   _shine(ch) {
     if (!this.shine || this.shine.ch !== ch) {
       this.shine = { ch, n: 0, todo: this.teeth.filter((t) => t.i < 5).map((t) => ({ t, from: this.paint.left(t, ch) })).filter((q) => q.from > 200) };
@@ -902,7 +915,7 @@ export class SmileEngine {
     toothPoint(q.t, 0.45, 0.4, g.position).addScaledVector(v1.set(q.t.nx, 0, q.t.nz), 0.2);
     g.userData.t = 0;
     g.userData.once = true;
-    this.fx.play('sparkle', { volume: 0.3, rate: 1 + Math.min(12, this.shine.n) * 0.04, pan: clamp(g.position.x / 3, -0.8, 0.8), force: true });
+    this.fx.play('smile_squeak', { volume: 0.7, rate: 0.94 + Math.min(12, this.shine.n) * 0.015, pan: clamp(g.position.x / 3, -0.8, 0.8), force: true });
     navigator.vibrate?.(6);
     this.shine.n += 1;
   }
@@ -911,9 +924,10 @@ export class SmileEngine {
     if (this.stage === 'scrape') return this._hint('Scrape off the tartar first.');
     if (this.stage === 'food') return this._hint('Pick out the food first.');
     if (this.stage !== 'polish') return this._hint('Polished already. Rinse the foam away.');
-    this.fx.loop('polish', 'smile_polish', { volume: aim.on === 'tooth' ? 0.75 : 0.4, rate: aim.on === 'tooth' ? 1 : 1.08, pan: this.pan });
+    const onTooth = aim.on === 'tooth';
+    this.touch.play('smile_polish', (onTooth ? 0.6 : 0.3) + this._hand(0.4), (onTooth ? 0.95 : 1.08) + this._hand(0.08), this.pan);
     if (aim.on !== 'tooth' && aim.on !== 'gum') return;
-    if (this._every('lather', 0.45)) this.fx.play('foam_lather', { volume: 0.4, pan: this.pan });
+    if (this._every('lather', 0.8)) this.fx.play('foam_lather', { volume: 0.3, pan: this.pan });
     const k = dt * (1 + Math.min(1, move * 6));
     this.paint.brush(aim.point, [-330 * k, 60 * k, 300 * k], 0.74);
     this.froth = (this.froth || 0) + dt * 34;
@@ -957,7 +971,7 @@ export class SmileEngine {
   _rinse(aim, move, dt) {
     if (STAGES.indexOf(this.stage) < 3) return this._hint('Save the water for after the polish.');
     if (this.stage === 'suction') return this._hint('Enough water. Suction it out.');
-    this.fx.loop('rinse', 'rinse_loop', { volume: 0.8, pan: this.pan });
+    this.touch.play('smile_rinse_loop', 0.85, aim.on === 'tooth' ? 1 : 0.9, this.pan);
     this._spray(aim.point, dt);
     this.level = Math.min(1, this.level + dt * 0.12);
     this.paint.brush(aim.point, [0, 500 * dt, -620 * dt], 1);
@@ -997,10 +1011,10 @@ export class SmileEngine {
   _suck(aim, move, dt) {
     if (this.stage !== 'suction') return this._hint('Suction is for the water, after the rinse.');
     const close = aim.on === 'pool' || Math.hypot(aim.point.x, (aim.point.y + 1.8) * 1.2) < 2.6;
-    this.fx.loop('suction', 'vacuum_loop', { volume: 0.55, rate: close ? 0.88 : 1.05, pan: this.pan });
+    this.touch.play('smile_suck_loop', close ? 0.85 : 0.35, close ? 1.1 - this.level * 0.18 : 1.2, this.pan);
     if (!close) return;
     this.level = Math.max(0, this.level - dt * 0.2);
-    if (this._every('slurp', this.level < 0.25 ? 0.4 : 0.9)) this.fx.play('vacuum_slurp', { volume: 0.7, pan: this.pan });
+    if (this.level < 0.25 && this._every('slurp', 0.38)) this.fx.play('smile_slurp', { volume: 0.7, pan: this.pan });
     const start = this.levelStart || 1;
     this._report(1 - this.level / start);
     if (this.level <= 0) this._finish();
@@ -1017,7 +1031,10 @@ export class SmileEngine {
     this.trophyTurn = core.mesh.quaternion.clone();
     this.trophyScale = core.mesh.scale.clone();
     this.fx.play('smile_big_crack', { pan: this.pan * 0.6, force: true });
-    this.fx.play('extract_complete', { volume: 0.7 });
+    this.fx.play('smile_chip', { volume: 0.7, pan: this.pan * 0.6, delay: 0.42, rate: 0.8 });
+    this.fx.play('smile_chip', { volume: 0.5, pan: -this.pan * 0.6, delay: 0.66, rate: 0.95 });
+    this.kick = this.reduceMotion ? 0 : 1;
+    this._cracked(core, 0.3); // the lines stay fine while it turns in front of the camera
     this._burst(core.mesh.position, 34, 1.2);
     this._burst(core.mesh.position, 22, 1.1, true);
     this._puff(core.mesh.position, core.kind, 2.6);
@@ -1049,8 +1066,8 @@ export class SmileEngine {
         this._burst(front, 26, 0.7);
         this._burst(front, 12, 0.7, true);
         this._puff(front, this.core.kind, size * 0.7);
-        this.fx.play('smile_crack', { force: true });
-        this.fx.play('sparkle');
+        this.fx.play(LOOKS[this.core.kind].coat === 1 ? 'smile_glass' : 'smile_crack', { force: true });
+        this.fx.play('sparkle', { volume: 0.5 });
         this.onEvent('surprise', this.def.surprise);
       }
       const g = smooth(1.5, 1.85, t);
@@ -1164,6 +1181,8 @@ export class SmileEngine {
       cam.position.x += Math.sin(this.time * 0.6) * 0.05 * m;
       cam.position.y += Math.sin(this.time * 0.8 + 1) * 0.05 * m;
       this.shake = damp(this.shake, 0, 5, dt);
+      this.kick = damp(this.kick || 0, 0, 4, dt);
+      cam.position.addScaledVector(v2.subVectors(cam.position, this.focus).normalize(), this.kick * 0.5);
       v1.x += Math.sin(this.time * 47) * 0.07 * this.shake * m;
       v1.y += Math.sin(this.time * 39) * 0.09 * this.shake * m;
       // keep the work clear of the tool buttons at the bottom
@@ -1293,7 +1312,7 @@ export class SmileEngine {
         if (before < 0 && u.t >= 0) {
           const t = this.teeth.filter((q) => q.i < 5)[Math.floor(Math.random() * 20)];
           toothPoint(t, 0.44, 0.35, g.position).addScaledVector(v1.set(t.nx, 0, t.nz), 0.15);
-          if (this._every('glint', 0.3)) this.fx.play('sparkle', { volume: 0.35, pan: clamp(g.position.x / 3, -0.8, 0.8) });
+          if (this._every('glint', 0.3)) this.fx.play('sparkle', { volume: 0.2, pan: clamp(g.position.x / 3, -0.8, 0.8) });
         }
         g.visible = u.t >= 0 && u.t < 0.8;
         if (u.t > 0.8) u.t = -Math.random() * 1.2;
@@ -1445,11 +1464,13 @@ export class SmileEngine {
   }
 
   step(dt) {
+    const real = dt; // sounds don't slow down with the picture
     if (this.slow > 0) {
       this.slow -= dt;
       dt *= 0.3;
     }
     this.time += dt;
+    this.touch.step(real);
     if (this.mode === 'head') {
       this.headStage.step(dt, this.time, this.camera, this.canvas.clientWidth || 1, this.canvas.clientHeight || 1);
       return;
@@ -1506,6 +1527,7 @@ export class SmileEngine {
     this.aimTeeth?.geometry.dispose();
     this.aimGums?.forEach((m) => m.geometry.dispose());
     this.paint?.tex.dispose();
+    this.face?.material.userData.pores.dispose();
     this.env?.dispose();
     this.gl.dispose();
   }

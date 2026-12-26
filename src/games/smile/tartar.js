@@ -15,37 +15,48 @@ export const LOOKS = {
 
 /** Cracks that spread over a piece while it is scraped. Every copy has its own amount, but they share one shader. */
 const CRACKS = `
-uniform float uCrack;
+uniform float uCrack; uniform float uChip;
 varying vec3 vCrackAt;
 vec3 crackHash(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
-// 0 on the line between two broken faces, more inside a face
-float crackLine(vec3 x) {
-  vec3 n = floor(x), f = x - n;
+// x: 0 on the line between two broken faces, more inside a face. y: a number of its own for each face
+vec2 crackLine(vec3 x) {
+  vec3 n = floor(x), f = x - n, id = vec3(0.0);
   float a = 9.0, b = 9.0;
   for (int k = -1; k <= 1; k++) for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
     vec3 g = vec3(float(i), float(j), float(k));
     vec3 d = g + crackHash(n + g + 40.0) - f;
     float s = dot(d, d);
-    if (s < a) { b = a; a = s; } else if (s < b) b = s;
+    if (s < a) { b = a; a = s; id = n + g; } else if (s < b) b = s;
   }
-  return sqrt(b) - sqrt(a);
-}`;
+  return vec2(sqrt(b) - sqrt(a), crackHash(id + 11.0).x);
+}
+float crackWarp(vec3 p) { return sin(p.x * 3.1 + sin(p.y * 4.3)) * sin(p.y * 3.7 + 1.3 * sin(p.z * 5.1)) + 0.5 * sin(p.x * 8.3 + p.y * 7.1 + 2.0 * sin(p.z * 6.0)); }`;
 function addCracks(m) {
   m.userData.crack = { value: 0 };
+  m.userData.chip = { value: 0 };
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uCrack = m.userData.crack;
+    sh.uniforms.uChip = m.userData.chip;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCrackAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCrackAt = position;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${CRACKS}`).replace('#include <color_fragment>', `#include <color_fragment>
 if (uCrack > 0.01) {
   // they start in the middle and reach the edge as the piece gives way
   float reach = 1.0 - smoothstep(uCrack * 1.7 - 0.35, uCrack * 1.7, length(vCrackAt.xy));
-  float line = crackLine(vCrackAt * 2.1 + 5.0);
-  float wide = 0.05 + 0.09 * uCrack;
-  diffuseColor.rgb *= 1.0 - 0.88 * reach * (1.0 - smoothstep(wide * 0.45, wide, line));
-  diffuseColor.rgb += 0.16 * reach * smoothstep(wide, wide * 1.3, line) * (1.0 - smoothstep(wide * 1.3, wide * 2.4, line));
+  // bent, so that they wander the way real cracks do
+  vec3 at = vCrackAt * 2.4 + 5.0 + 0.24 * vec3(crackWarp(vCrackAt * 1.6), crackWarp(vCrackAt.yzx * 1.6 + 4.0), 0.0);
+  vec2 cell = crackLine(at);
+  // small flakes drop off one by one, the ones at the edge first
+  float edge = smoothstep(0.2, 1.0, length(vCrackAt.xy));
+  if (uChip > 0.5 && uCrack > 0.18 + 0.95 * (cell.y * 0.75 + 0.25 * (1.0 - edge))) discard;
+  // some lines stay fine and others open up
+  float wide = (0.018 + 0.05 * uCrack) * (0.45 + 1.1 * cell.y);
+  float line = 1.0 - smoothstep(wide * 0.3, wide, cell.x);
+  diffuseColor.rgb *= 1.0 - 0.8 * reach * line;
+  // pale powder along the break
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.25 + 0.05, reach * (1.0 - line) * (1.0 - smoothstep(wide, wide * 5.0, cell.x)));
 }`);
   };
-  m.customProgramCacheKey = () => 'smile-cracks';
+  m.customProgramCacheKey = () => 'smile-cracks-2';
   return m;
 }
 
@@ -100,9 +111,10 @@ export class TartarSet {
     return m;
   }
   /** How cracked one piece looks, 0 to 1. It gets its own copy of the material the first time. */
-  crack(mesh, kind, amount) {
+  crack(mesh, kind, amount, chip = false) {
     if (mesh.material === this.mats[kind]) mesh.material = addCracks(this.mats[kind].clone());
     mesh.material.userData.crack.value = amount;
+    mesh.material.userData.chip.value = chip ? 1 : 0; // small pieces lose flakes, the big one stays whole for its close-up
   }
   /** Lets go of a piece's own material once it is gone. */
   drop(mesh, kind) {

@@ -1,6 +1,7 @@
 // The open mouth: teeth, gums, tongue, cheeks and lips. One unit is about a centimetre.
 // The front teeth sit at z = 0 and the throat is towards -z.
 import * as THREE from 'three';
+import { assetUrl } from '../../app/assetUrl.js';
 import { fbm, rng, smooth, clamp } from '../ear/noise.js';
 
 const TAU = Math.PI * 2;
@@ -242,6 +243,32 @@ export class Paint {
     this.tex.needsUpdate = true;
   }
 
+  /** The scraper's edge takes stain off in a small spot. Returns how much came off. */
+  shave(at, amount, reach) {
+    let got = 0;
+    for (const t of this.teeth) {
+      if (Math.hypot(t.x - at.x, t.z - at.z) > reach + 0.8) continue;
+      const ox = (t.id % COLS) * CELL;
+      const oy = Math.floor(t.id / COLS) * CELL;
+      for (let y = 0; y < CELL; y++)
+        for (let x = 0; x < CELL; x++) {
+          const i = (oy + y) * W + ox + x;
+          const had = this.data[i * 4];
+          if (!had) continue;
+          const dx = this.pos[i * 3] - at.x;
+          const dy = this.pos[i * 3 + 1] - at.y;
+          const dz = this.pos[i * 3 + 2] - at.z;
+          const d = (dx * dx + dy * dy + dz * dz) / (reach * reach);
+          if (d > 1) continue;
+          const take = Math.min(had, amount * 255 * (1 - d * 0.6));
+          this.data[i * 4] = had - take;
+          got += take / 255;
+        }
+    }
+    if (got) this.tex.needsUpdate = true;
+    return got;
+  }
+
   fill(ch, value) {
     for (let i = ch; i < this.data.length; i += 4) this.data[i] = value;
     this.tex.needsUpdate = true;
@@ -323,6 +350,21 @@ float sNoise(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
           return mix(mix(mix(sHash(i),sHash(i+vec3(1,0,0)),f.x),mix(sHash(i+vec3(0,1,0)),sHash(i+vec3(1,1,0)),f.x),f.y),
                      mix(mix(sHash(i+vec3(0,0,1)),sHash(i+vec3(1,0,1)),f.x),mix(sHash(i+vec3(0,1,1)),sHash(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
 
+// Small dents and creases: the height is read at three places, so the slope is smooth and nothing looks blocky
+const BUMP = `
+vec3 sBumped(vec3 n, vec2 d) {
+  vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
+  vec3 r1 = cross(sy, n), r2 = cross(n, sx);
+  float det = dot(sx, r1);
+  return normalize(abs(det) * n - sign(det) * (d.x * r1 + d.y * r2));
+}`;
+const bumpBy = (high) => `
+#ifdef FINE
+  vec3 atX = dFdx(vAt), atY = dFdy(vAt);
+  float h0 = ${high}(vAt);
+  normal = sBumped(normal, vec2(${high}(vAt + atX) - h0, ${high}(vAt + atY) - h0));
+#endif`;
+
 export function teethMaterial(paint) {
   const m = new THREE.MeshPhysicalMaterial({
     vertexColors: true,
@@ -361,7 +403,10 @@ ${NOISE}`
         float speck = sNoise(vAt * 13.0) * 0.6 + sNoise(vAt * 31.0) * 0.4;
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.93, 0.9) * (0.72 + 0.28 * diffuseColor.g), uWhite);
         float stainAmt = smoothstep(0.08, 0.95, paint.r * (0.72 + speck * 0.6));
-        diffuseColor.rgb = mix(diffuseColor.rgb, uStain * (0.65 + speck * 0.6), stainAmt * 0.9);
+        // it soaks into the enamel first, then lies on it as a crust with small brown spots
+        vec3 soaked = diffuseColor.rgb * uStain * 1.45;
+        vec3 crust = uStain * (0.55 + speck * 0.7) * (1.0 - 0.3 * smoothstep(0.62, 0.8, sNoise(vAt * 9.0 + 4.0)));
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(soaked, crust, smoothstep(0.35, 1.0, stainAmt)), stainAmt * 0.92);
         float foamAmt = smoothstep(0.18, 0.6, paint.b * (0.7 + speck * 0.6));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.95, 0.89) * (0.86 + speck * 0.16), foamAmt * 0.94);`
       )
@@ -413,9 +458,9 @@ export function gumGeometry(teeth, which, seed, fine = true) {
   const col = [];
   const idx = [];
   const c = new THREE.Color();
-  const pink = new THREE.Color('#cf6d6a');
-  const rim = new THREE.Color('#c95753'); // a little sore where it meets the teeth
-  const deep = new THREE.Color('#972f33');
+  const pink = new THREE.Color('#d48f88');
+  const rim = new THREE.Color('#c86a64'); // a little sore where it meets the teeth
+  const deep = new THREE.Color('#a2484a');
   for (let i = 0; i <= ns; i++) {
     const s = -L + (i / ns) * L * 2;
     const at = archAt(which, s);
@@ -453,21 +498,82 @@ export function gumGeometry(teeth, which, seed, fine = true) {
   return geo;
 }
 
-export function gumMaterial(grain) {
+export function gumMaterial(grain, fine = true) {
   const m = new THREE.MeshPhysicalMaterial({
-    vertexColors: true, side: THREE.DoubleSide, roughness: 0.42, normalMap: grain, normalScale: new THREE.Vector2(0.28, 0.28),
-    clearcoat: 0.75, clearcoatRoughness: 0.22, sheen: 0.4, sheenColor: new THREE.Color('#ff9a8c'),
-    emissive: new THREE.Color('#6a1410'), emissiveIntensity: 0.16, envMapIntensity: 0.5,
+    vertexColors: true, side: THREE.DoubleSide, roughness: 0.46, normalMap: grain, normalScale: new THREE.Vector2(0.12, 0.12),
+    clearcoat: 0.6, clearcoatRoughness: 0.26, sheen: 0.35, sheenColor: new THREE.Color('#ffb3a6'),
+    emissive: new THREE.Color('#5a1814'), emissiveIntensity: 0.14, envMapIntensity: 0.5,
   });
-  // tiny dimples like orange peel, and thin blood vessels
+  if (fine) m.defines.FINE = 1;
+  // tiny dimples like orange peel, soft lumps under them, and thin blood vessels
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vAt;\n${NOISE}`).replace('#include <color_fragment>', `#include <color_fragment>
-      float dimple = smoothstep(0.62, 0.8, sNoise(vAt * 24.0));
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>\nvarying vec3 vAt;\n${NOISE}`)
+      .replace('#include <normalmap_pars_fragment>', `#include <normalmap_pars_fragment>\n${BUMP}
+      float gumHigh(vec3 p) { return sNoise(p * 3.4) * 0.016 - smoothstep(0.45, 0.95, sNoise(p * 17.0 + sNoise(p * 9.0))) * 0.0042; }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${bumpBy('gumHigh')}`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      roughnessFactor *= 0.75 + 0.5 * sNoise(vAt * 2.6 + 3.0);`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      float dimple = smoothstep(0.45, 0.95, sNoise(vAt * 17.0 + sNoise(vAt * 9.0)));
       vec3 bend = vAt * vec3(4.2, 1.5, 4.2) + sNoise(vAt * 3.0) * 1.6;
       float vein = 1.0 - smoothstep(0.0, 0.035, abs(sNoise(bend) - 0.5));
-      diffuseColor.rgb *= 1.0 - 0.16 * dimple;
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5, 0.06, 0.08), vein * 0.3 * smoothstep(0.35, 0.65, sNoise(vAt * 1.3 + 9.0)));`);
+      diffuseColor.rgb *= 1.0 - vec3(0.06, 0.12, 0.11) * dimple;
+      // paler where the gum is stretched over a root, redder in between
+      diffuseColor.rgb *= mix(vec3(0.93, 0.8, 0.8), vec3(1.06, 1.12, 1.1), sNoise(vAt * vec3(1.5, 0.8, 1.5) + 2.0));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5, 0.07, 0.09), vein * 0.34 * smoothstep(0.35, 0.65, sNoise(vAt * 1.3 + 9.0)));`);
+  };
+  return m;
+}
+
+/** Lips, cheeks and the skin round the mouth: one material, with creases on the lips and pores on the skin. */
+export function faceMaterial(grain, fine = true) {
+  const m = new THREE.MeshPhysicalMaterial({
+    vertexColors: true, side: THREE.DoubleSide, roughness: 0.52, clearcoat: 0.6, clearcoatRoughness: 0.3, normalMap: grain, normalScale: new THREE.Vector2(0.18, 0.18),
+    envMapIntensity: 0.4, sheen: 0.3, sheenColor: new THREE.Color('#ffc0ae'), emissive: new THREE.Color('#5a1a14'), emissiveIntensity: 0.1,
+  });
+  const pores = new THREE.TextureLoader().load(assetUrl('assets/textures/skin_detail.webp'));
+  pores.wrapS = pores.wrapT = THREE.RepeatWrapping;
+  pores.anisotropy = 4;
+  m.userData.pores = pores;
+  if (fine) m.defines.FINE = 1;
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uPores = { value: pores };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt; varying float vRow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position; vRow = uv.y * 2.0;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>\nvarying vec3 vAt; varying float vRow; uniform sampler2D uPores;\n${NOISE}`)
+      .replace('#include <normalmap_pars_fragment>', `#include <normalmap_pars_fragment>\n${BUMP}
+      // fine creases run across the lips, from the mouth outwards
+      float lipHigh(vec3 p) {
+        float a = atan(p.y, p.x) * 34.0;
+        float r = length(p.xy);
+        float big = sNoise(vec3(a, r * 1.4, 1.0));
+        float small = sNoise(vec3(a * 2.6 + big * 2.0, r * 3.0, 5.0));
+        float some = 0.25 + 0.9 * sNoise(vec3(a * 0.21, r * 1.1, 9.0));
+        return -(smoothstep(0.55, 0.15, big) * 0.02 * some + smoothstep(0.5, 0.15, small) * 0.006) + sNoise(p * 2.2) * 0.02;
+      }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      float lip = smoothstep(8.4, 9.4, vRow) * smoothstep(15.0, 14.0, vRow);
+      float skin = smoothstep(14.4, 15.6, vRow);
+      vec3 pore = texture2D(uPores, vAt.xy * 0.42).xyz;
+      diffuseColor.rgb *= 1.0 - vec3(0.12, 0.2, 0.22) * pore.z * skin;
+      diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.94, 0.86, 0.86), vec3(1.05, 1.06, 1.05), sNoise(vAt * 1.7)), max(lip, skin));
+      float vein = 1.0 - smoothstep(0.0, 0.03, abs(sNoise(vAt * vec3(1.6, 1.6, 1.1) + sNoise(vAt * 2.3) * 1.4) - 0.5));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.32, 0.03, 0.05), vein * 0.3 * (1.0 - smoothstep(7.6, 8.8, vRow)));`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      roughnessFactor = mix(roughnessFactor, 0.4 + 0.2 * sNoise(vAt * 3.0), lip);
+      roughnessFactor = mix(roughnessFactor, 0.62, skin);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      normal = normalize(normal + vec3((pore.xy - 0.502) * 0.9 * skin, 0.0));
+#ifdef FINE
+      if (lip > 0.01) {
+        vec3 atX = dFdx(vAt), atY = dFdy(vAt);
+        float h0 = lipHigh(vAt);
+        normal = sBumped(normal, vec2(lipHigh(vAt + atX) - h0, lipHigh(vAt + atY) - h0) * lip);
+      }
+#endif`)
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat *= 1.0 - 0.9 * skin;');
   };
   return m;
 }
@@ -476,8 +582,8 @@ export function tongueGeometry() {
   const g = new THREE.SphereGeometry(1, 80, 56);
   const p = g.attributes.position;
   const col = new Float32Array(p.count * 3);
-  const a = new THREE.Color('#cf6f6c');
-  const b = new THREE.Color('#a93f42');
+  const a = new THREE.Color('#d08580');
+  const b = new THREE.Color('#ab5250');
   const c = new THREE.Color();
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i);
@@ -499,9 +605,9 @@ export function tongueGeometry() {
 /** Cheeks, lips and the skin around them: one surface that runs from the throat out to the face. */
 export function faceGeometry(tone, seed) {
   const skin = new THREE.Color(tone);
-  const lipC = new THREE.Color('#a03a44').lerp(skin, 0.16);
-  const wet = new THREE.Color('#b04a48');
-  const cheek = new THREE.Color('#9c3535');
+  const lipC = new THREE.Color('#b05a5c').lerp(skin, 0.2);
+  const wet = new THREE.Color('#b65f5a');
+  const cheek = new THREE.Color('#a04a46');
   const throat = new THREE.Color('#140303');
   // half width, half height, z, colour, how round the outline is, how much it wraps round the face
   const rows = [
