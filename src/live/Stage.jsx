@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import './stage.css';
 import { CommentIcon, GiantIcon, GiftIcon, LikeIcon, LogoO, SubIcon } from './StageArt.jsx';
 import { onWall } from './chatWall.js';
 import { onBeat, sendOrder } from './onStage.js';
 import { joinRelay } from './link.js';
 import { Watchdog } from './watchdog.js';
+import { Ear } from './ear.js';
+import { savedSession } from './chatFeed.js';
 
 const EMPTY = { comments: [], subs: [], likers: [], likes: 0 };
 const KEEP = 'poreperfect.stage'; // the watchdog's memory, when the whole page opens again
+const EAR_WAIT = 1500; // ms a restart waits at most for the page's own link to the chat
 const ICONS = { like: LikeIcon, sub: SubIcon, gift: GiftIcon };
 
 function Names({ list, empty }) {
@@ -109,6 +113,15 @@ const remembered = () => {
 const before = remembered(); // once for each time the page opens
 const serverIsUp = () => fetch('/', { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout?.(3000) }).then((r) => r.ok, () => false);
 
+/** The game writes down its line, as it does when a page closes. */
+const saveNow = (frame) => {
+  try {
+    frame.contentWindow.dispatchEvent(new Event('pagehide'));
+  } catch {
+    /* it is gone already */
+  }
+};
+
 /**
  * Watches the game, starts it again when it stops or loses its picture, and links the page to the streamer's own
  * page (/control). Returns { attempt, covered }: a new number opens the game again, and `covered` hides the opening from viewers.
@@ -117,39 +130,54 @@ function useKeepGoing(game) {
   const [attempt, setAttempt] = useState(0);
   const [covered, setCovered] = useState(false);
   useEffect(() => {
+    // the chat goes to this page while the game can't listen: from now until the game's own link works
+    let ear = new Ear(savedSession(), before?.heard);
+    let hears = false; // the game is listening itself
+    let complete = false; // nothing can have been missed in the last restart
+    const listen = () => (ear ||= new Ear(savedSession()));
     const dog = new Watchdog(before);
     let wasOnBreak = !!before?.onBreak;
     let at = before?.at || null; // when it was last started again
     let starting = false;
+    let gone = false;
     const cover = () => setCovered(dog.state === 'down');
     cover();
     const restart = async (whole) => {
       if (starting) return;
       starting = true;
       const up = await serverIsUp();
-      starting = false;
+      if (gone) return;
       if (!up) {
+        starting = false;
         dog.later(); // opening it now would only show an error page
         return;
       }
+      // first the page's own ear, then the game goes: so there is no moment without one
+      listen();
+      await Promise.race([ear.opened, new Promise((r) => setTimeout(r, EAR_WAIT))]);
+      if (gone) return;
+      starting = false;
       at = Date.now();
+      complete = hears && dog.why !== 'stopped' && ear.linked && !whole;
+      saveNow(game.current); // the line, and which messages are in it already
       if (whole) {
         try {
-          sessionStorage.setItem(KEEP, JSON.stringify({ ...dog.keep(), at, onBreak: wasOnBreak }));
+          sessionStorage.setItem(KEEP, JSON.stringify({ ...dog.keep(), at, onBreak: wasOnBreak, heard: ear.kept }));
         } catch {
           /* optional */
         }
         window.location.reload();
         return;
       }
+      hears = false;
       dog.begin();
+      flushSync(() => setAttempt((n) => n + 1));
       cover();
       report();
-      setAttempt((n) => n + 1);
     };
     const report = () => {
       const { faces, ...b } = dog.last || {};
-      relay.say({ status: { ...b, faces, state: dog.state, restarts: dog.count, why: dog.why, at, tall: window.location.pathname.includes('/tall') } });
+      relay.say({ status: { ...b, faces, state: dog.state, restarts: dog.count, why: dog.why, at, complete, tall: window.location.pathname.includes('/tall') } });
     };
     let asked = false;
     let looked = '';
@@ -163,6 +191,10 @@ function useKeepGoing(game) {
           dog.why = 'asked';
           restart(false);
         } else if (cmd) {
+          if (cmd.do === 'link' || cmd.do === 'newStream') {
+            ear?.stop(); // another chat, or a fresh start: what was kept is not for it
+            ear = null;
+          }
           asked = true; // the next sign of life goes to the streamer's page at once
           sendOrder(() => game.current, cmd);
         }
@@ -171,6 +203,17 @@ function useKeepGoing(game) {
     let wasUp = false;
     const deaf = onBeat(() => game.current, (b) => {
       dog.beat(b);
+      if (b.died) hears = false;
+      else if ('chat' in b) hears = b.chat === 'on';
+      if (b.died) listen(); // from now on nobody else does
+      else if (ear && b.linked === false) {
+        ear.stop();
+        ear = null;
+      } else if (ear && !starting && b.chat === 'on') {
+        if (ear.kept.length) sendOrder(() => game.current, { do: 'heard', messages: ear.kept });
+        ear.stop();
+        ear = null;
+      }
       if (b.up && !wasUp && wasOnBreak) sendOrder(() => game.current, { do: 'pause', on: true }); // still on the break
       else if (b.up) wasOnBreak = b.between === 'break';
       wasUp = !!b.up;
@@ -195,8 +238,10 @@ function useKeepGoing(game) {
       if (n % 2 === 0) report();
     }, 1000);
     return () => {
+      gone = true;
       clearInterval(id);
       deaf();
+      ear?.stop();
       relay.stop();
     };
   }, [game]);

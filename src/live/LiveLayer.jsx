@@ -250,10 +250,11 @@ export default function LiveLayer({ running, tucked }) {
   // the real chat
   useEffect(() => {
     if (!session) return undefined;
-    const stop = listenToChat(session, send, setChat);
+    const stop = listenToChat(session, send, setChat, safeStorage);
     feed.current = stop;
     return () => {
       feed.current = null;
+      stop.remember();
       stop();
     };
   }, [session, send, linkTry]);
@@ -261,6 +262,7 @@ export default function LiveLayer({ running, tucked }) {
   // the line and the spots on the face are saved together, so a reload loses neither
   useEffect(() => {
     const save = () => {
+      feed.current?.remember();
       inbox.current.finish();
       queue.current.save();
       keepWall();
@@ -449,6 +451,11 @@ export default function LiveLayer({ running, tucked }) {
         queue.current.clearFree();
         refresh();
       }),
+      // what the page around the game heard in the chat while the game was starting (ear.js)
+      offer('heard', ({ messages }) => {
+        if (Array.isArray(messages)) feed.current?.catchUp(messages);
+        return '';
+      }),
       offer('link', ({ session: id }) => link(cleanSession(id))),
     ];
     return () => undo.forEach((fn) => fn());
@@ -532,6 +539,9 @@ export default function LiveLayer({ running, tucked }) {
       box.replaceChildren();
     };
   }, []);
+
+  // the last thing when the game stops: a new one may start before the line is saved by itself (keep this under endShow)
+  useEffect(() => () => queue.current.save(), []);
 
   const [turn, setTurn] = useState(0);
   useEffect(() => {

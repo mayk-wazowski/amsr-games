@@ -207,11 +207,13 @@ export function spotAreas(mesh, areas, scale = 1) {
  * Places blemishes for a customer's conditions. Returns [{typeId, areaId, hit}].
  * Every spot is a real raycast hit on the face, scattered inside its area.
  */
-export function placeConditions(mesh, areas, conditions, { scale = 1, rng = Math.random, radiusOf, avoid = [], reach = () => true }) {
+export function placeConditions(mesh, areas, conditions, { scale = 1, rng = Math.random, radiusOf, avoid = [], reach = () => true, stop = () => false }) {
   const placed = [];
   // keep cases off the eyes, lips and nostrils
   // (seen from the front: skin at an eye's corner lies further back, which must not count as distance)
   const clear = (pt, r) => avoid.every((z) => Math.hypot(z.pos.x - pt.x, z.pos.y - pt.y, (z.pos.z - pt.z) * (z.id ? 0.3 : 1)) > z.r + r);
+  // Deep inside a taken place nothing can fit, wherever exactly the skin is there: no need to look for it.
+  const hopeless = (pt, r) => avoid.some((z) => pt.distanceTo(z.pos) < z.r + r - 0.012 * scale);
   const tmpO = new THREE.Vector3();
   const tmpD = new THREE.Vector3();
   const t1 = new THREE.Vector3();
@@ -232,11 +234,12 @@ export function placeConditions(mesh, areas, conditions, { scale = 1, rng = Math
       t1.crossVectors(t2, n).normalize();
       const r = radiusOf(cond.type) * scale;
       let best = null;
-      for (let tries = 0; tries < 40; tries++) {
+      for (let tries = 0; tries < 40 && !stop(); tries++) {
         const ang = rng() * Math.PI * 2;
         const rad = (tries === 0 && i === 0 && count === 1 ? 0.2 : Math.sqrt(rng())) * spread * (tries > 25 ? 1.4 : 1);
         tmpO.copy(area.point).addScaledVector(t1, Math.cos(ang) * rad * (areaId === 'nose' ? 0.8 : 1))
           .addScaledVector(t2, Math.sin(ang) * rad);
+        if (hopeless(tmpO, r)) continue;
         tmpO.addScaledVector(n, 0.05 * scale);
         tmpD.copy(n).negate();
         const hit = castOnto(mesh, tmpO, tmpD, 0.12 * scale);
@@ -256,7 +259,7 @@ export function placeConditions(mesh, areas, conditions, { scale = 1, rng = Math
         for (const other of others) {
           const oa = areas[other];
           const os = (FACE_AREAS[other]?.spread || 0.015) * scale;
-          for (let tries = 0; tries < 20 && !best; tries++) {
+          for (let tries = 0; tries < 20 && !best && !stop(); tries++) {
             const ang = rng() * Math.PI * 2;
             const rad = Math.sqrt(rng()) * os;
             const on = oa.normal.clone().normalize();
@@ -264,7 +267,9 @@ export function placeConditions(mesh, areas, conditions, { scale = 1, rng = Math
             if (Math.abs(on.dot(u)) > 0.9) u.set(1, 0, 0);
             const v = new THREE.Vector3().crossVectors(on, u).normalize();
             u.crossVectors(v, on).normalize();
-            tmpO.copy(oa.point).addScaledVector(u, Math.cos(ang) * rad).addScaledVector(v, Math.sin(ang) * rad).addScaledVector(on, 0.05 * scale);
+            tmpO.copy(oa.point).addScaledVector(u, Math.cos(ang) * rad).addScaledVector(v, Math.sin(ang) * rad);
+            if (hopeless(tmpO, r)) continue;
+            tmpO.addScaledVector(on, 0.05 * scale);
             const hit = castOnto(mesh, tmpO, on.clone().negate(), 0.12 * scale);
             if (!hit || !hit.face || (hit.wn && hit.wn.dot(on) < 0.45) || !reach(hit, r)) continue;
             if (placed.every((p) => p.hit.point.distanceTo(hit.point) > (p.r + r) * 1.35 + 0.0012 * scale) && clear(hit.point, r)) best = hit;
@@ -272,7 +277,7 @@ export function placeConditions(mesh, areas, conditions, { scale = 1, rng = Math
           if (best) { placed.push({ typeId: cond.type, areaId: other, hit: best, r }); break; }
         }
         // last resort: tighter spacing anywhere on the face, so the case count always matches
-        for (let tries = 0; tries < 60 && !best; tries++) {
+        for (let tries = 0; tries < 60 && !best && !stop(); tries++) {
           const ids = Object.keys(areas);
           const oid = ids[Math.floor(rng() * ids.length)];
           const oa = areas[oid];
@@ -284,7 +289,9 @@ export function placeConditions(mesh, areas, conditions, { scale = 1, rng = Math
           u.crossVectors(v, on).normalize();
           const ang = rng() * Math.PI * 2;
           const rad = Math.sqrt(rng()) * os;
-          tmpO.copy(oa.point).addScaledVector(u, Math.cos(ang) * rad).addScaledVector(v, Math.sin(ang) * rad).addScaledVector(on, 0.05 * scale);
+          tmpO.copy(oa.point).addScaledVector(u, Math.cos(ang) * rad).addScaledVector(v, Math.sin(ang) * rad);
+          if (hopeless(tmpO, r * 0.5)) continue;
+          tmpO.addScaledVector(on, 0.05 * scale);
           const hit = castOnto(mesh, tmpO, on.clone().negate(), 0.12 * scale);
           if (!hit || !hit.face || (hit.wn && hit.wn.dot(on) < 0.3) || !reach(hit, r * 0.5)) continue;
           if (placed.every((p) => p.hit.point.distanceTo(hit.point) > (p.r + r) * 1.05) && clear(hit.point, r * 0.5)) {

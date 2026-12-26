@@ -124,13 +124,20 @@ export function dollarsOf(m) {
   return rate ? amount(t) * rate[1] : 0;
 }
 
+const RECENT = 'poreperfect.live.recent';
+const SAME_CHAT = 5 * 60e3; // ms: longer ago, and the app may have started counting its messages again
 const QUIET = 120000; // after this long without a word the link is checked
 
+/** One link to the app's chat messages. */
+export const chatLink = (session) => new WebSocket(`wss://io.socialstream.ninja/join/${session}/4`);
+
 /**
- * Stays connected until the returned function is called. Its newStream() starts the like totals over.
+ * Stays connected until the returned function is called. Its newStream() starts the like totals over, and its
+ * catchUp(messages) takes in what the page around the game heard while the game started (ear.js). What was heard before
+ * counts once: remember() writes down the newest messages, and the next link to the same chat knows them.
  * onState: 'connecting' | 'on' | 'retry'
  */
-export function listenToChat(session, onEvent, onState) {
+export function listenToChat(session, onEvent, onState, store = null) {
   let ws = null; // the link we listen to
   let spare = null; // a second one, being opened to check on a silent link
   let timer = 0;
@@ -142,11 +149,22 @@ export function listenToChat(session, onEvent, onState) {
 
   const totals = new Map(); // the most likes seen on each YouTube live
   const shown = new Map(); // the likes each one has now
+  let bare = []; // the newest messages that have no id of their own, as they came: catchUp() knows them by their text
+  try {
+    const was = JSON.parse(store?.getItem(RECENT) || 'null');
+    if (was?.session === session && Date.now() - was.at < SAME_CHAT) {
+      for (const [key, size] of was.seen) gifts.set(key, size);
+      bare = was.bare.filter((raw) => typeof raw === 'string');
+    }
+  } catch {
+    /* start empty */
+  }
 
   const take = (raw) => {
     let evt = null;
     try {
       const m = JSON.parse(raw);
+      if (onceKey(m) == null || m.event === 'new_follower' || m.event === 'likes_update') bare = [...bare, raw].slice(-50);
       // several new YouTube subscribers can come as one message
       if (m?.event === 'new_follower' && Array.isArray(m.meta?.subscribers) && m.meta.subscribers.length > 1) {
         for (const s of m.meta.subscribers) {
@@ -177,7 +195,7 @@ export function listenToChat(session, onEvent, onState) {
     }
     onEvent(evt);
   };
-  const connect = () => new WebSocket(`wss://io.socialstream.ninja/join/${session}/4`);
+  const connect = () => chatLink(session);
   const drop = (link) => {
     if (!link) return;
     link.onopen = link.onmessage = link.onclose = null;
@@ -254,6 +272,21 @@ export function listenToChat(session, onEvent, onState) {
     clearTimeout(timer);
     drop(spare);
     drop(ws);
+  };
+  stop.catchUp = (messages) => {
+    const known = new Set(bare);
+    for (const m of messages) {
+      if (typeof m !== 'string' || known.has(m)) continue;
+      if (totals.size && m.includes('"likes_update"')) continue; // an older total than the one we have
+      take(m);
+    }
+  };
+  stop.remember = () => {
+    try {
+      store?.setItem(RECENT, JSON.stringify({ at: Date.now(), session, seen: [...gifts], bare }));
+    } catch {
+      /* optional */
+    }
   };
   stop.newStream = () => {
     totals.clear();
