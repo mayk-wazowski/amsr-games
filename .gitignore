@@ -7,3 +7,4 @@ server/data/*.db
 .wrangler
 .needs-build
 .made-from
+__pycache__
