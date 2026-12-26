@@ -122,10 +122,11 @@ Upload the contents of `dist/` to the site root (not a sub-folder).
 
 ## Ear Perfect
 
-The second game, at `/ear-perfect`. A visit cleans the left ear, then the right: soften the wax with drops, loosen the edge with the pick, pull it out slowly, pick up the crumbs, rinse, dry, then brush. **Freeplay** on its menu is one ear after another with no stars, ouches, coins or timer, and you pick the wax; **Just watch** cleans the ears by itself until you tap. Things found inside ears are kept on a little shelf (saved in the browser). Keys: **1** to **6** pick a tool, scroll or pinch (or **+** / **-**) moves the camera deeper.
+The second game, at `/ear-perfect`. A visit cleans the left ear, then the right: soften the wax with drops, loosen the edge with the pick, pull it out slowly, pick up the crumbs and scrape the walls, rinse, dry, then brush. **Freeplay** on its menu is one ear after another with no stars, ouches, coins or timer, and you pick the wax; **Just watch** cleans the ears by itself until you tap. Things found inside ears are kept on a little shelf (saved in the browser). Keys: **1** to **6** pick a tool, scroll or pinch (or **+** / **-**) moves the camera deeper.
 
 - Code: `src/games/ear/`. `cases.js` has the kinds of wax, the surprises and the steps; `engine.js` is the 3D game; `EarGame.jsx` is the screens.
-- Sounds: `public/assets/audio/ear/`, made by `src/games/ear/audio/generate_ear_sounds.py`.
+- Look: the face is dressed by `src/game/character/dressHead.js`, with the same skin as Pore Perfect. `film.js` is the wax on the walls, a small picture that the pick, the water and the swab paint on.
+- Sounds: `public/assets/audio/ear/`, made by `src/games/ear/audio/generate_ear_sounds.py`, which also writes the list in `sounds.js`. Sounds that follow the hand go through `src/games/touch.js`: louder the faster it moves, silent while it rests.
 - Coins and XP are shared with Pore Perfect (mode `ear` in `src/game/progression/`). It doesn't touch Pore Perfect's campaign, achievements or leaderboard.
 - Online accounts: restart the account server after updating, so it knows the new mode.
 
@@ -135,7 +136,8 @@ The third game, at `/smile-perfect`. One visit cleans a whole mouth: scrape off 
 
 - Code: `src/games/smile/`. `cases.js` has the kinds of tartar, the surprises and the steps; `mouth.js` builds the 3D mouth; `engine.js` is the game; `SmileGame.jsx` is the screens. It shares styles, noise helpers and three tools with `src/games/ear/`.
 - **Freeplay** puts the player's own mix on the teeth (up to 20 patches, no coins or XP). **Just watch** in Freeplay cleans by itself until the first touch. Treasures found are kept on the device.
-- Sounds: `public/assets/audio/smile/`, made by `src/games/smile/audio/generate_smile_sounds.py`.
+- The scraper also shaves the yellow film off the teeth (`Paint.shave` in `mouth.js`), and tartar loses flakes before a piece breaks off (the cracks in `tartar.js`).
+- Sounds: `public/assets/audio/smile/`, made by `src/games/smile/audio/generate_smile_sounds.py`, the same way as Ear Perfect's.
 - Coins and XP are shared (mode `smile`), with the same rules as Ear Perfect. Restart the account server after updating.
 
 ## Pop Perfect
@@ -206,7 +208,7 @@ Graphics Auto / Low / Medium / High. **Auto** (the default) starts from a guess 
 src/main.jsx        routes: / hub, /privacy, /about, /contact, each game's path
 src/hub/            the game hub: site.js (site name, contact email), games.js (the game list), pages
 src/ads/            Google AdSense: config.js (all switches), slots, rewarded ads, cookie banner
-src/games/          Ear Perfect, Smile Perfect and Pop Perfect, one folder each
+src/games/          Ear Perfect, Smile Perfect and Pop Perfect, one folder each; what Ear and Smile share is beside them (touch.js, fx.js, warm.js, audio/render.py)
 src/live/           the Live screen: chat feed, viewer line, name checks
 src/app/            Pore Perfect app shell, stores, module joins (CORE); GameRoute.jsx is its entry
 src/screens/        all screens: loading, menu, customers, treatment, results, profile, clinic, shop, settings

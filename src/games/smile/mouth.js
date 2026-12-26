@@ -350,7 +350,7 @@ float sNoise(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
           return mix(mix(mix(sHash(i),sHash(i+vec3(1,0,0)),f.x),mix(sHash(i+vec3(0,1,0)),sHash(i+vec3(1,1,0)),f.x),f.y),
                      mix(mix(sHash(i+vec3(0,0,1)),sHash(i+vec3(1,0,1)),f.x),mix(sHash(i+vec3(0,1,1)),sHash(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
 
-// Small dents and creases: the height is read at three places, so the slope is smooth and nothing looks blocky
+// Small dents and creases, from a height worked out at each point
 const BUMP = `
 vec3 sBumped(vec3 n, vec2 d) {
   vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
@@ -360,9 +360,8 @@ vec3 sBumped(vec3 n, vec2 d) {
 }`;
 const bumpBy = (high) => `
 #ifdef FINE
-  vec3 atX = dFdx(vAt), atY = dFdy(vAt);
   float h0 = ${high}(vAt);
-  normal = sBumped(normal, vec2(${high}(vAt + atX) - h0, ${high}(vAt + atY) - h0));
+  normal = sBumped(normal, vec2(dFdx(h0), dFdy(h0)));
 #endif`;
 
 export function teethMaterial(paint) {
@@ -405,7 +404,7 @@ ${NOISE}`
         float stainAmt = smoothstep(0.08, 0.95, paint.r * (0.72 + speck * 0.6));
         // it soaks into the enamel first, then lies on it as a crust with small brown spots
         vec3 soaked = diffuseColor.rgb * uStain * 1.45;
-        vec3 crust = uStain * (0.55 + speck * 0.7) * (1.0 - 0.3 * smoothstep(0.62, 0.8, sNoise(vAt * 9.0 + 4.0)));
+        vec3 crust = uStain * (0.55 + speck * 0.7) * (1.0 - 0.16 * smoothstep(0.42, 0.26, speck));
         diffuseColor.rgb = mix(diffuseColor.rgb, mix(soaked, crust, smoothstep(0.35, 1.0, stainAmt)), stainAmt * 0.92);
         float foamAmt = smoothstep(0.18, 0.6, paint.b * (0.7 + speck * 0.6));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.95, 0.89) * (0.86 + speck * 0.16), foamAmt * 0.94);`
@@ -417,7 +416,7 @@ ${NOISE}`
         roughnessFactor = mix(roughnessFactor, 0.12, paint.g * 0.8 * (1.0 - stainAmt));
         roughnessFactor = mix(roughnessFactor, 0.6, foamAmt);`
       )
-      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat *= 1.0 - 0.85 * max(stainAmt, foamAmt);');
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= 1.0 - 0.85 * max(stainAmt, foamAmt);\n#endif');
   };
   return m;
 }
@@ -511,18 +510,21 @@ export function gumMaterial(grain, fine = true) {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vAt;\n${NOISE}`)
       .replace('#include <normalmap_pars_fragment>', `#include <normalmap_pars_fragment>\n${BUMP}
-      float gumHigh(vec3 p) { return sNoise(p * 3.4) * 0.016 - smoothstep(0.45, 0.95, sNoise(p * 17.0 + sNoise(p * 9.0))) * 0.0042; }`)
+      float gumHigh(vec3 p) { return sNoise(p * 3.4) * 0.016 - smoothstep(0.45, 0.95, sNoise(p * 17.0)) * 0.0042; }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${bumpBy('gumHigh')}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       roughnessFactor *= 0.75 + 0.5 * sNoise(vAt * 2.6 + 3.0);`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-      float dimple = smoothstep(0.45, 0.95, sNoise(vAt * 17.0 + sNoise(vAt * 9.0)));
-      vec3 bend = vAt * vec3(4.2, 1.5, 4.2) + sNoise(vAt * 3.0) * 1.6;
-      float vein = 1.0 - smoothstep(0.0, 0.035, abs(sNoise(bend) - 0.5));
+      float dimple = smoothstep(0.45, 0.95, sNoise(vAt * 17.0));
       diffuseColor.rgb *= 1.0 - vec3(0.06, 0.12, 0.11) * dimple;
       // paler where the gum is stretched over a root, redder in between
       diffuseColor.rgb *= mix(vec3(0.93, 0.8, 0.8), vec3(1.06, 1.12, 1.1), sNoise(vAt * vec3(1.5, 0.8, 1.5) + 2.0));
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5, 0.07, 0.09), vein * 0.34 * smoothstep(0.35, 0.65, sNoise(vAt * 1.3 + 9.0)));`);
+      float veiny = smoothstep(0.35, 0.65, sNoise(vAt * 1.3 + 9.0));
+      if (veiny > 0.0) {
+        vec3 bend = vAt * vec3(4.2, 1.5, 4.2) + sNoise(vAt * 3.0) * 1.6;
+        float vein = 1.0 - smoothstep(0.0, 0.035, abs(sNoise(bend) - 0.5));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5, 0.07, 0.09), vein * 0.34 * veiny);
+      }`);
   };
   return m;
 }
@@ -558,22 +560,19 @@ export function faceMaterial(grain, fine = true) {
       float skin = smoothstep(14.4, 15.6, vRow);
       vec3 pore = texture2D(uPores, vAt.xy * 0.42).xyz;
       diffuseColor.rgb *= 1.0 - vec3(0.12, 0.2, 0.22) * pore.z * skin;
-      diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.94, 0.86, 0.86), vec3(1.05, 1.06, 1.05), sNoise(vAt * 1.7)), max(lip, skin));
-      float vein = 1.0 - smoothstep(0.0, 0.03, abs(sNoise(vAt * vec3(1.6, 1.6, 1.1) + sNoise(vAt * 2.3) * 1.4) - 0.5));
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.32, 0.03, 0.05), vein * 0.3 * (1.0 - smoothstep(7.6, 8.8, vRow)));`)
+      if (vRow > 8.4) diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.94, 0.86, 0.86), vec3(1.05, 1.06, 1.05), sNoise(vAt * 1.7)), max(lip, skin));`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-      roughnessFactor = mix(roughnessFactor, 0.4 + 0.2 * sNoise(vAt * 3.0), lip);
+      roughnessFactor = mix(roughnessFactor, 0.5, lip);
       roughnessFactor = mix(roughnessFactor, 0.62, skin);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       normal = normalize(normal + vec3((pore.xy - 0.502) * 0.9 * skin, 0.0));
 #ifdef FINE
       if (lip > 0.01) {
-        vec3 atX = dFdx(vAt), atY = dFdy(vAt);
         float h0 = lipHigh(vAt);
-        normal = sBumped(normal, vec2(lipHigh(vAt + atX) - h0, lipHigh(vAt + atY) - h0) * lip);
+        normal = sBumped(normal, vec2(dFdx(h0), dFdy(h0)) * lip);
       }
 #endif`)
-      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat *= 1.0 - 0.9 * skin;');
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= 1.0 - 0.9 * skin;\n#endif');
   };
   return m;
 }
