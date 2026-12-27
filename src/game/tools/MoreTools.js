@@ -29,12 +29,21 @@ function tangentFrame(n, t1, t2) {
 export const sheetMaterial = ({ map, opacity = 1, round = false }) => new THREE.MeshStandardMaterial({ map, roughness: 0.8, side: THREE.DoubleSide, transparent: opacity < 1 || round, opacity, polygonOffset: true, polygonOffsetFactor: -4, depthWrite: !round });
 export const sheetTopMaterial = (map) => new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5 });
 
+// a sheet starts with a picture drawn for it alone, until the shared one is there
+const dropMap = (mat) => { if (mat.map && !mat.map.userData?.shared) mat.map.dispose(); };
+/** Puts the shared picture on a sheet and gives back the one it had. */
+export function wear(mat, map) {
+  dropMap(mat);
+  mat.map = map;
+  mat.needsUpdate = true;
+}
+
 /**
  * A soft sheet laid onto the skin (pore strip, pimple patch). Every vertex is
  * glued to the face with a SurfaceAnchor, so it follows the head when it moves.
  * peel (0..1) lifts it off from one edge.
  */
-class SkinSheet {
+export class SkinSheet {
   constructor(ctx, centre, normal, { w, h, sx = 10, sy = 4, round = false, map, map2 = null, opacity = 1 }) {
     this.ctx = ctx;
     const t1 = new THREE.Vector3();
@@ -191,8 +200,9 @@ class SkinSheet {
     this.disposed = true;
     this.mesh.removeFromParent();
     this.geo.dispose();
-    if (this.mat.map && !this.mat.map.userData?.shared) this.mat.map.dispose?.();
+    dropMap(this.mat);
     this.mat.dispose();
+    if (this.mat2) dropMap(this.mat2);
     this.mat2?.dispose();
   }
 }
@@ -358,8 +368,8 @@ export class StripTool {
     const sheet = new SkinSheet(ctx, this.centre, facing, { w: this.size * 1.7, h: this.size * 0.75, sx: pack ? 20 : 12, sy: pack ? 8 : 4, map: stripTexture(), map2: stripDotsTexture(Math.floor(b.seed * 1000)) });
     if (!sheet.ok) { sheet.dispose(); ctx.hint('Put the strip on the nose.', 'strip-place'); return false; }
     this.sheet = sheet;
-    toolTexture(SHEET_TEXTURES.stripClean).then((t) => { if (t && !sheet.disposed) { sheet.mat.map = t; sheet.mat.needsUpdate = true; } });
-    toolTexture(SHEET_TEXTURES.stripUsed).then((t) => { if (t && !sheet.disposed && sheet.mat2) { sheet.mat2.map = t; sheet.mat2.needsUpdate = true; } });
+    toolTexture(SHEET_TEXTURES.stripClean).then((t) => { if (t && !sheet.disposed) wear(sheet.mat, t); });
+    toolTexture(SHEET_TEXTURES.stripUsed).then((t) => { if (t && !sheet.disposed && sheet.mat2) wear(sheet.mat2, t); });
     sheet.mat.color.set('#dfe8ea');
     sheet.mat.transparent = true;
     sheet.mat.opacity = 0.82;
@@ -684,8 +694,8 @@ export class PatchTool {
     const sheet = new SkinSheet(ctx, b.pos, b.normal, { w: b.r * 3.4, h: b.r * 3.4, sx: 14, sy: 14, round: true, map: patchTexture(), map2: gunkTexture(), opacity: 1 });
     if (!sheet.ok) { sheet.dispose(); return false; }
     sheet.mat.roughness = 0.25;
-    toolTexture(SHEET_TEXTURES.patchClean).then((t) => { if (t && !sheet.disposed) { sheet.mat.map = t; sheet.mat.needsUpdate = true; } });
-    toolTexture(SHEET_TEXTURES.patchUsed).then((t) => { if (t && !sheet.disposed && sheet.mat2) { sheet.mat2.map = t; sheet.mat2.needsUpdate = true; } });
+    toolTexture(SHEET_TEXTURES.patchClean).then((t) => { if (t && !sheet.disposed) wear(sheet.mat, t); });
+    toolTexture(SHEET_TEXTURES.patchUsed).then((t) => { if (t && !sheet.disposed && sheet.mat2) wear(sheet.mat2, t); });
     this.on.set(b, { sheet, t: 0 });
     b.state = 'working';
     b.inspected = true;

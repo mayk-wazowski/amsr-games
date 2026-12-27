@@ -110,9 +110,10 @@ export class PoreField {
   find() {
     const { ctx } = this;
     const s = ctx.scale;
-    // finding the places takes a moment, so a face keeps them for its next packed nose
+    // Finding the places takes a moment, so a face keeps them for its next packed nose. Also when the game got simpler
+    // since then: a computer that falls behind is the last one that should look for them again in the middle of a round.
     const kept = ctx.faceMesh.userData.ppPores;
-    if (kept?.quality === ctx.quality) { this.pores = kept.anchors.map((a) => this.pore(a)); return; }
+    if (kept) { this.pores = kept.map((a) => this.pore(a)); return; }
     const nose = ctx.spots?.areas?.nose || ctx.areas.nose;
     const want = PORES[ctx.quality] || PORES.medium;
     const gap = 0.00108 * s * Math.sqrt(PORES.high / want);
@@ -158,7 +159,7 @@ export class PoreField {
       if (Math.random() < edge) continue;
       this.pores.push(this.pore(new SurfaceAnchor(ctx.faceMesh, hit)));
     }
-    ctx.faceMesh.userData.ppPores = { quality: ctx.quality, anchors: this.pores.map((x) => x.anchor) };
+    ctx.faceMesh.userData.ppPores = this.pores.map((x) => x.anchor);
   }
 
   pore(anchor) {

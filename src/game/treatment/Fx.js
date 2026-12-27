@@ -411,6 +411,7 @@ export class FxSystem {
   }
   dispose() {
     this.group.traverse((o) => {
+      o.dispose?.(); // the places of the copies
       o.geometry?.dispose?.();
       if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m.dispose());
     });

@@ -119,7 +119,7 @@ function Scene({ graphics }) {
           />
         )}
       </CharacterRig>
-      <ToolWarmup ready={!!root} quality={graphics} />
+      <ToolWarmup ready={!!root} soft={screen === 'treatment' || screen === 'results'} quality={graphics} />
       <CameraController />
       <SnapshotBridge />
       <TouchLens />
@@ -163,6 +163,8 @@ export default function GameCanvas() {
       <PerformanceMonitor
         bounds={(refresh) => (refresh > 90 ? [50, 90] : [45, 58])}
         onDecline={() => {
+          // Loading is slow on any computer and says nothing about playing: three of these would keep the picture blurry for the whole stream
+          if (!gameStore.getState().toolsReady) return;
           declines.current += 1;
           if (setting === 'auto' && dprScale <= 0.8 && autoLevel !== 'low') { step(-1); setDprScale(1); } else setDprScale((s) => Math.max(0.6, s - 0.15));
         }}
