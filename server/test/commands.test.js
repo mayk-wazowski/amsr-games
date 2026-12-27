@@ -2,11 +2,11 @@
 // Every event is made up here; nothing talks to a real stream.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COOLDOWN, Inbox, LiveQueue, cleanCooldown, inWords, readCommand, viewerId } from '../../src/live/liveQueue.js';
+import { COOLDOWN, Inbox, LiveQueue, accountOf, cleanCooldown, inWords, readCommand } from '../../src/live/liveQueue.js';
 import { likeTotal, listenToChat, readMessage } from '../../src/live/chatFeed.js';
 import { ChatWall, commentOnScreen } from '../../src/live/chatWall.js';
 import { nameOnScreen } from '../../src/live/viewerNames.js';
-import { headline } from '../../src/live/checks.js';
+import { headline, whoIsWho } from '../../src/live/checks.js';
 import { TESTS, pretend } from '../../src/live/tests.js';
 
 const UC = (n) => `UC${String(n).padStart(22, '0')}`;
@@ -93,23 +93,140 @@ test('viewers are told apart by their account, not by their name', () => {
   assert.equal(q.length, 3);
 });
 
-test('a command without an account ID is left out, unless the streamer lets names in', () => {
+test('a plain name is not an account: such a command is left out, unless the streamer lets names in', () => {
   const q = new LiveQueue();
   for (const who of [undefined, null, '', '  ', 'Mia', 'UCshort', UC(1).slice(0, 20)]) assert.deepEqual(q.push(say('pimple', 1, { who, name: 'Mia' }), T), { ignored: 'noid' }, String(who));
+  for (const name of ['mia@santos', '@', '@ mia', '@mia santos', '@@mia', '@-mia', 'mia-santos', '@<b>']) assert.deepEqual(q.push(say('pimple', 1, { who: '', name }), T), { ignored: 'noid' }, name);
   assert.equal(q.length, 0);
-  assert.equal(viewerId({ platform: 'youtube', who: '@mia-santos' }), '@mia-santos');
-  assert.equal(viewerId({ platform: 'tiktok', who: 'mia' }), 'mia');
+  assert.deepEqual(accountOf({ platform: 'tiktok', who: 'mia', name: '@mia' }), { id: 'mia', handle: '' }, 'a handle says something on YouTube only');
+  assert.deepEqual(accountOf({ platform: 'facebook', name: '@mia' }), { id: '', handle: '' });
   q.byName = true;
-  assert.ok(q.push(say('pimple', 1, { who: '', name: '@Mia-Santos' }), T).said);
-  assert.equal(q.push(say('giant', 1, { who: '', name: 'mia santos' }), T + 1).ignored, 'cooldown');
-  assert.ok(q.push(say('pimple', 7, { name: '@Mia-Santos' }), T).said, 'someone with an ID is never held up by a name');
+  assert.ok(q.push(say('pimple', 1, { who: '', name: 'Mia Santos' }), T).said);
+  assert.equal(q.push(say('giant', 1, { who: '', name: 'mia  santos' }), T + 1).ignored, 'cooldown');
+  assert.ok(q.push(say('pimple', 7, { name: 'Mia Santos' }), T).said, 'someone with an ID is never held up by a name');
 });
 
-test('the controls say so when the chat sends no account IDs', () => {
-  const at = (more) => headline({ relay: 'on', stages: [{ id: 'a', seen: 0, status: { state: 'ok', fps: 60, sound: 'on', linked: true, chat: 'on', heard: 1, ...more } }] });
-  assert.match(at({ told: { with: 0, without: 1 } }).title, /no account IDs/);
-  for (const fine of [{}, { told: { with: 0, without: 0 } }, { told: { with: 3, without: 1 } }, { told: { with: 0, without: 9 }, byName: true }]) assert.equal(at(fine).tone, 'ok', JSON.stringify(fine));
+// ---- the two ways Social Stream Ninja reads YouTube, with messages shaped like its own code makes them
+/** sources/youtube.js, the open chat page: no userid, the name is the @handle, YouTube's message ID in meta. */
+const pageMode = (chatname, chatmessage, messageId, more) => ({ chatname, nameColor: '', chatbadges: '', backgroundColor: '', textColor: '', chatmessage, chatimg: 'https://yt4.example/a.jpg', hasDonation: '', membership: '', contentimg: '', textonly: false, type: 'youtube', videoid: 'abcdefghijk', event: '', meta: { messageId }, ...more });
+/** sources/websocket/youtube.html, the YouTube API mode: the channel ID as userid. */
+const apiMode = (chatname, userid, chatmessage, messageId, more) => ({ chatname, userid, chatmessage, chatimg: 'https://yt4.example/a.jpg', chatbadges: '', hasDonation: '', membership: '', textonly: false, type: 'youtube', videoid: 'abcdefghijk', event: '', meta: { messageId, youtubeApi: true, plainText: chatmessage }, ...more });
+function live(t) {
+  const { send } = chat(t);
+  const q = new LiveQueue();
+  const now = { at: T };
+  const said = [];
+  t.after(listenToChat('abc', (e) => said.push(q.push(e, now.at)), () => {}));
+  return { q, now, said, send };
+}
+
+test('the usual way, the open chat page: the @handle is the account', (t) => {
+  const { q, now, said, send } = live(t);
+  send(pageMode('@mia-santos', 'pimple', 'ChwKGkNL1'));
+  assert.equal(said.at(-1).said, 'added a pimple!');
+  send(pageMode('@mia-santos', 'pimple', 'ChwKGkNL1'));
+  assert.equal(said.length, 1, 'the same message again never gets as far as the line');
+  send(pageMode('@Mia-Santos', 'giant', 'ChwKGkNL2'));
+  assert.equal(said.at(-1).ignored, 'cooldown', 'capital letters make no other handle');
+  for (const [i, other] of ['@mia_santos', '@miasantos', '@mia.santos', '@mia-santos1', '@ミア', '@миа', '@jo'].entries()) {
+    send(pageMode(other, 'blackhead', `other-${i}`));
+    assert.ok(said.at(-1).said, `${other} is somebody else`);
+  }
+  now.at += 30_000;
+  send(pageMode('@mia-santos', 'giant', 'ChwKGkNL3', { type: 'youtubeshorts' }));
+  assert.ok(said.at(-1).said);
+  now.at += 59_999;
+  send(pageMode('@mia-santos', 'pimple', 'ChwKGkNL4'));
+  assert.equal(said.at(-1).ignored, 'cooldown');
+  now.at += 1;
+  send(pageMode('@mia-santos', 'pimple', 'ChwKGkNL5'));
+  assert.ok(said.at(-1).said);
+  now.at += 3600e3;
+  send(pageMode('@mia-santos', 'pimple', 'ChwKGkNL5'));
+  assert.equal(q.length, 10, 'an old message that comes again after a reload adds nothing');
+  send(pageMode('Mia Santos', 'pimple', 'ChwKGkNL6'));
+  assert.equal(said.at(-1).ignored, 'noid');
 });
+
+test('the YouTube API mode: the channel ID is the account, whatever the name', (t) => {
+  const { q, now, said, send } = live(t);
+  send(apiMode('Mia Santos', UC(1), 'giant', 'LCC.1'));
+  assert.ok(said.at(-1).said);
+  send(apiMode('Mia Santos', UC(1), 'giant', 'LCC.1'));
+  assert.equal(said.length, 1);
+  send(apiMode('Mia renamed', UC(1), 'pimple', 'LCC.2'));
+  assert.equal(said.at(-1).ignored, 'cooldown');
+  send(apiMode('Mia Santos', UC(2), 'pimple', 'LCC.3'));
+  assert.ok(said.at(-1).said, 'another channel with the same name');
+  now.at += 60_000;
+  send(apiMode('Mia Santos', UC(1), 'pimple', 'LCC.4'));
+  assert.ok(said.at(-1).said);
+  assert.equal(q.length, 3);
+});
+
+test('one viewer seen both ways gets one turn, in either order', (t) => {
+  for (const order of ['page', 'api']) {
+    const { q, now, said, send } = live(t);
+    const two = [() => send(pageMode('@mia', 'pimple', `p-${order}`)), () => send(apiMode('@Mia', UC(1), 'pimple', `a-${order}`))];
+    if (order === 'api') two.reverse();
+    two.forEach((go) => go());
+    assert.deepEqual([q.length, said.at(-1).ignored], [1, 'cooldown'], order);
+    // from now on they are one viewer: also when a later turn starts on the other side
+    now.at += 30_000;
+    two.reverse();
+    send(order === 'api' ? pageMode('@mia', 'giant', 'p2') : apiMode('@mia', UC(1), 'giant', 'a2'));
+    assert.equal(q.length, 2);
+    now.at += 59_000;
+    send(order === 'api' ? apiMode('@mia', UC(1), 'pimple', 'a3') : pageMode('@mia', 'pimple', 'p3'));
+    assert.equal(said.at(-1).ignored, 'cooldown');
+  }
+});
+
+test('a username with the handle in it links the two as well, and a copied @name can’t hold up another channel', () => {
+  const q = new LiveQueue();
+  assert.ok(q.push(readMessage(apiMode('Mia Santos', UC(1), 'pimple', 'a', { username: '@mia' })), T).said);
+  assert.equal(q.push(readMessage(pageMode('@mia', 'pimple', 'b')), T + 1).ignored, 'cooldown');
+  assert.ok(q.push(readMessage(apiMode('@mia', UC(2), 'pimple', 'c')), T + 2).said, 'another channel ID is another viewer');
+  assert.equal(q.push(readMessage(apiMode('@mia', UC(1), 'pimple', 'd')), T + 3).ignored, 'cooldown');
+});
+
+test('the cooldown by handle and the link between the two survive a restart', () => {
+  const store = memory();
+  const now = Date.now();
+  const q = new LiveQueue(store);
+  q.push(readMessage(apiMode('@mia', UC(1), 'giant', 'a')), now);
+  q.save();
+  const again = new LiveQueue(store);
+  assert.equal(again.push(readMessage(pageMode('@mia', 'pimple', 'b')), now + 1000).ignored, 'cooldown');
+  assert.ok(again.push(readMessage(apiMode('@mia', UC(2), 'pimple', 'c')), now + 1000).said);
+  clearTimeout(q.saving);
+  clearTimeout(again.saving);
+});
+
+test('a burst from the open chat page: 5,000 handles, and the line keeps its cap', (t) => {
+  const { q, said, send } = live(t);
+  for (let i = 0; i < 5000; i++) send(pageMode(`@fan-${i % 2500}`, 'pimple', `m${i}`));
+  assert.equal(q.length, 30);
+  assert.equal(said.filter((x) => x.said).length, 30);
+  assert.equal(said.filter((x) => x.ignored === 'noid').length, 0);
+});
+
+
+test('the controls say how viewers are told apart, and warn only when nothing tells', () => {
+  const none = { id: 0, handle: 0, other: 0, none: 0 };
+  const st = (told, more) => ({ state: 'ok', fps: 60, sound: 'on', linked: true, chat: 'on', heard: 1, told: { ...none, ...told }, ...more });
+  const at = (s) => headline({ relay: 'on', stages: [{ id: 'a', seen: 0, status: s }] });
+  assert.match(at(st({ none: 1 })).title, /without an account/);
+  assert.equal(whoIsWho(st({ none: 1 })).tone, 'bad');
+  for (const fine of [{}, { id: 3 }, { handle: 3 }, { other: 2 }, { handle: 5, none: 1 }]) assert.equal(at(st(fine)).tone, 'ok', JSON.stringify(fine));
+  assert.equal(at(st({ none: 9 }, { byName: true })).tone, 'ok');
+  assert.match(whoIsWho(st({ id: 3 })).text, /channel ID/);
+  assert.match(whoIsWho(st({ handle: 3, none: 1 })).text, /@handle. That works/);
+  assert.match(whoIsWho(st({ id: 3, handle: 1 })).text, /two ways at once/);
+  assert.match(whoIsWho(st({ none: 3 }, { byName: true })).text, /By name only/);
+  for (const nothing of [null, {}, st({})]) assert.equal(whoIsWho(nothing).tone, 'wait');
+});
+
 
 test('duplicate events count once, also after the cooldown and with the app’s own number changed', (t) => {
   const { send, pack } = chat(t);

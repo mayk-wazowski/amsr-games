@@ -2,6 +2,8 @@
 // TikTok, YouTube, Facebook and others, and turns its messages into Live events.
 // In the app: Global settings > Mechanics, turn on "Enable remote API control of extension"
 // and "Send chat messages to API server". Its messages come in on channel 4.
+// It reads YouTube in two ways. From the open chat page (the usual one) a message has no account ID, only the viewer's
+// @handle as the name. In its YouTube API mode, where the streamer signs in with Google, the channel ID comes along as `userid`.
 // Likes are only shown beside the game, never rewarded. They need "Include individual likes in the event feed"
 // (TikTok) and "Send platform like totals" (YouTube). TikTok says who liked; YouTube gives only the total;
 // Facebook sends nothing about likes or follows.
@@ -51,7 +53,7 @@ export const isBot = (m) => !!m.bot || [m.chatname, m.username].some((n) => BOTS
 export function readMessage(m) {
   if (!m || typeof m !== 'object' || !m.chatname || m.bot) return null;
   const event = typeof m.event === 'string' ? m.event.toLowerCase() : m.event ? 'other' : '';
-  const base = { name: plain(m.chatname), platform: String(m.type || '').replace(/^youtube.*/, 'youtube'), who: String(m.userid || m.meta?.channelId || ''), id: onceKey(m) };
+  const base = { name: plain(m.chatname), platform: String(m.type || '').replace(/^youtube.*/, 'youtube'), who: String(m.userid || m.meta?.channelId || ''), user: String(m.username || ''), id: onceKey(m) };
   if (event === 'liked' || event === 'like') return { ...base, kind: 'like' };
   if (event === 'followed' || event === 'new_follower') return { ...base, kind: 'follow' };
   // on YouTube subscribing is free, so it counts as a follow; paid members come as "sponsorship"

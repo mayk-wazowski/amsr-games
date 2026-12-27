@@ -1,8 +1,8 @@
 // Turns what stream viewers type and send into spots on the face, and keeps the ones that don't fit
 // yet in a waiting line. Plain data and rules, no React and no 3D.
 //
-// An event: { kind: 'comment' | 'like' | 'follow' | 'gift' | 'member', name, who?, platform?, text?, size?: 'small' | 'big' }
-// `who` is the viewer's account on that platform. Commands need it, because two people can have the same name.
+// An event: { kind: 'comment' | 'like' | 'follow' | 'gift' | 'member', name, who?, user?, platform?, text?, size?: 'small' | 'big' }
+// `who` is the viewer's account ID on that platform, `user` their username (see accountOf). Commands need it, because two people can have the same name.
 // Likes and follows never put anything on the face: YouTube's spam policy doesn't allow rewards for them.
 // They are only counted and shown beside the game (chatWall.js).
 
@@ -46,7 +46,7 @@ const COMMENT_LINE = 30; // commands waiting at most
 const GIANT_LINE = 6; // giant ones among them: few fit on the face at once, and they must not crowd out the rest
 const GIFT_LINE = 3000; // spots from gifts and members: paid for, so there is always room (this only stops a runaway)
 const MAX_GIANTS = 3;
-const MAX_ASKED = 20000; // viewers whose cooldown is remembered; past it the oldest are forgotten
+const MAX_ASKED = 40000; // accounts whose cooldown is remembered; past it the oldest are forgotten
 const TRIES = 3; // a spot that didn't fit this many times lets others go first
 const LINE_KEY = 'poreperfect.live.line';
 const SAME_LINE = 15 * 60e3; // a line this old is not picked up again after a reload
@@ -63,13 +63,21 @@ const nameKey = (name) => {
   const t = String(name || '').trim().toLowerCase();
   return t.replace(/[^\p{L}\p{N}]/gu, '') || t;
 };
+// a handle belongs to one channel only, and capital letters make no difference (support.google.com/youtube/answer/11585688)
+const HANDLE = /^@[\p{L}\p{N}](?:[\p{L}\p{M}\p{N}_.·-]{0,40})$/u;
+const handleIn = (text) => {
+  const t = String(text ?? '').trim().slice(0, 80).normalize('NFC').toLowerCase();
+  return HANDLE.test(t) ? t : '';
+};
 /**
- * The viewer's own account on the platform, or '' when the message doesn't tell. On YouTube that is the channel ID, or
- * the @handle where the message gives that as the account: anything else could be a display name, which others can copy.
+ * Whose account a message comes from: { id, handle }, each '' when the message doesn't tell. On YouTube, Social Stream
+ * Ninja sends the channel ID only in its YouTube API mode. Reading the open chat page it sends no ID, and the name there
+ * is the viewer's @handle. A plain name is never an account: others can copy it.
  */
-export function viewerId({ who, platform }) {
+export function accountOf({ who, user, name, platform }) {
   const id = String(who ?? '').trim().slice(0, 120);
-  return platform !== 'youtube' || /^(?:UC[\w-]{22}|@[^\s@]{3,60})$/.test(id) ? id : '';
+  if (platform !== 'youtube') return { id, handle: '' };
+  return { id: /^UC[\w-]{22}$/.test(id) ? id : '', handle: handleIn(id) || handleIn(user) || handleIn(name) };
 }
 
 const COMMANDS = { pimple: 'pimple', blackhead: 'blackhead', giant: 'giant' };
@@ -99,8 +107,8 @@ export class LiveQueue {
     this.turn = 0;
     this.testing = false;
     this.cooldown = { ...COOLDOWN };
-    this.byName = false; // the streamer can let viewers without an account ID in, by their name
-    this.asked = new Map(); // viewer -> { at, want }: their last command that counted
+    this.byName = false; // the streamer can let viewers in whose message has no account at all, by their name
+    this.asked = new Map(); // viewer -> { at, want, id? }: their last command that counted (see keysOf)
     this.pickUp();
   }
 
@@ -116,7 +124,7 @@ export class LiveQueue {
       this.items = saved.items.filter(known).slice(0, GIFT_LINE + 1000).map((i) => ({ ...i, due: Number(i.due) || 0, tries: 0, rest: 0 }));
       const asked = Array.isArray(saved.asked) ? saved.asked : [];
       for (const a of asked.slice(-MAX_ASKED)) {
-        if (typeof a?.[0] === 'string' && Number.isFinite(a[1]?.at) && Object.hasOwn(COMMANDS, a[1].want)) this.asked.set(a[0], { at: a[1].at, want: a[1].want });
+        if (typeof a?.[0] === 'string' && Number.isFinite(a[1]?.at) && Object.hasOwn(COMMANDS, a[1].want)) this.asked.set(a[0], { at: a[1].at, want: a[1].want, ...(typeof a[1].id === 'string' && { id: a[1].id }) });
       }
       this.gifts = Array.isArray(saved.gifts) ? saved.gifts.slice(0, GIFTS_SHOWN) : [];
       for (const i of this.items) {
@@ -265,11 +273,16 @@ export class LiveQueue {
     return passed >= 0 && passed < 1000 * (last.want === 'giant' ? this.cooldown.giant : this.cooldown.regular);
   }
 
-  /** Who sent this command, as one key, or '' when nobody can tell. */
-  viewerOf(evt) {
-    const id = viewerId(evt);
-    if (id) return `${evt.platform || ''}:id:${id}`;
-    return this.byName && evt.name ? `${evt.platform || ''}:name:${nameKey(evt.name)}` : '';
+  /**
+   * The keys this viewer's cooldown is kept under. Most have one; someone whose message has both a channel ID and a
+   * handle gets both, so they are the same viewer when their next message has only the handle.
+   */
+  keysOf(evt) {
+    const at = evt.platform || '';
+    const { id, handle } = accountOf(evt);
+    const keys = [id && `${at}:id:${id}`, handle && `${at}:handle:${handle}`].filter(Boolean);
+    if (!keys.length && this.byName && evt.name) keys.push(`${at}:name:${nameKey(evt.name)}`);
+    return keys;
   }
 
   /**
@@ -287,15 +300,21 @@ export class LiveQueue {
     if (evt.kind === 'comment') {
       const want = readCommand(evt.text);
       if (!want) return null;
-      const id = this.viewerOf(evt);
-      if (!id) return { ignored: 'noid' };
-      const last = this.asked.get(id);
-      if (last && this.cooling(last, now)) return { ignored: 'cooldown' };
+      const keys = this.keysOf(evt);
+      if (!keys.length) return { ignored: 'noid' };
+      const { id } = accountOf(evt);
+      for (const key of keys) {
+        const last = this.asked.get(key);
+        // a channel ID counts for more than a handle: with another ID on it, it was somebody else
+        if (last && this.cooling(last, now) && !(id && last.id && last.id !== id)) return { ignored: 'cooldown' };
+      }
       const line = this.items.filter((i) => i.kind === 'comment');
       if (line.length >= COMMENT_LINE || (want === 'giant' && line.filter((i) => i.type === 'giantPimple').length >= GIANT_LINE)) return { ignored: 'full' };
-      this.asked.delete(id); // newest last
-      this.asked.set(id, { at: now, want });
-      if (this.asked.size > MAX_ASKED) this.asked.delete(this.asked.keys().next().value);
+      for (const key of keys) {
+        this.asked.delete(key); // newest last
+        this.asked.set(key, { at: now, want, ...(id && { id }) });
+      }
+      while (this.asked.size > MAX_ASKED) this.asked.delete(this.asked.keys().next().value);
       give = LIVE_RULES.comment[want];
       said = want === 'giant' ? 'added a giant pimple!' : `added a ${want}!`;
     } else if (evt.kind === 'gift') {
@@ -313,7 +332,8 @@ export class LiveQueue {
     const test = evt.platform === 'test' || undefined;
     const gift = evt.kind === 'gift' ? this.giftId : undefined;
     const part = free ? 'named' : 'paid';
-    const who = `${part}:${evt.platform || ''}:${viewerId(evt) || nameKey(evt.name)}`;
+    const { id, handle } = accountOf(evt);
+    const who = `${part}:${evt.platform || ''}:${id || handle || nameKey(evt.name)}`;
     let due = Math.max(this.clock[part], this.booked.get(who) || 0);
     for (const [type, n] of Object.entries(give)) for (let i = 0; i < n; i++) this.items.push({ type, by: name, kind: evt.kind, free, test, gift, due: due++ });
     this.booked.delete(who);

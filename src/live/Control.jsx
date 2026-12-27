@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import './control.css';
 import { joinRelay } from './link.js';
-import { checklist, clock, frozen, headline, lastTrouble, mainStage, missedTimes, sessionLooksRight } from './checks.js';
+import { checklist, clock, frozen, headline, lastTrouble, mainStage, missedTimes, sessionLooksRight, whoIsWho } from './checks.js';
 import { COOLDOWN, COOLDOWN_CHOICES, GIFT_LEVELS, inWords } from './liveQueue.js';
 import { GOAL_KINDS, GOAL_PRIZES } from './goal.js';
 import { TESTS } from './tests.js';
@@ -129,6 +129,7 @@ function ChatLink({ s, ready, press }) {
               <li>In its global settings, under Mechanics, turn on “Enable remote API control”, “Send chat messages to API server”, “Include individual likes in the event feed” and “Send platform like totals”.</li>
               <li>Copy its session ID and paste it here. Never show it on your stream.</li>
             </ol>
+            <p>For YouTube, opening the chat page in it is enough: viewers are told apart by their @handle. Its YouTube API mode gives their real channel IDs instead. For that you sign in there with the Google account of your channel and allow it to read your YouTube. Use one of the two, not both.</p>
           </details>
           {linked && (
             <div className="ctl-row">
@@ -296,6 +297,7 @@ export default function Control() {
   const ready = s?.state === 'ok' && !frozen(stage, now);
   const head = headline({ relay, stages, now, linkedAt });
   const cooldown = s?.cooldown || COOLDOWN;
+  const who = whoIsWho(s);
   const trouble = lastTrouble(stage);
   const gifts = TESTS.filter((t) => t.group === 'gifts');
   const chat = TESTS.filter((t) => t.group === 'chat');
@@ -387,8 +389,10 @@ export default function Control() {
           <p className="ctl-small">Viewers type pimple, blackhead or giant. After one that counts, the same viewer waits:</p>
           <Cooldown label="After a pimple or blackhead" value={cooldown.regular} disabled={!ready} onPick={(regular) => press({ do: 'cooldown', cooldown: { regular } })} />
           <Cooldown label="After a giant" value={cooldown.giant} disabled={!ready} onPick={(giant) => press({ do: 'cooldown', cooldown: { giant } })} />
-          <Switch label="Let viewers without an account ID in" on={ready && s.byName} disabled={!ready} onChange={(on) => press({ do: 'byName', on })} />
-          <p className="ctl-small">Keep this off unless the top of this page says that IDs are missing. It then tells viewers apart by name, which others can copy.</p>
+          <h3>How viewers are told apart</h3>
+          <p className={who.tone === 'bad' ? 'ctl-error' : 'ctl-small'}>{who.text}</p>
+          <Switch label="Let viewers in by name" on={ready && s.byName} disabled={!ready} onChange={(on) => press({ do: 'byName', on })} />
+          <p className="ctl-small">Only for comments that have no channel ID and no @handle. Keep it off unless the top of this page says so, because others can copy a name.</p>
         </section>
 
         <section className="ctl-card">

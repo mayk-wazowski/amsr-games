@@ -5,7 +5,7 @@ import { cameraApi } from '../game/scene/cameraApi.js';
 import { sfx } from '../app/modules.js';
 import { Modal } from '../components/common.jsx';
 import { cleanSession, listenToChat, savedSession, saveSession } from './chatFeed.js';
-import { COOLDOWN_CHOICES, GIFT_LEVELS, Inbox, LiveQueue, byHand, cleanCooldown, inWords, spotFor, viewerId } from './liveQueue.js';
+import { COOLDOWN_CHOICES, accountOf, GIFT_LEVELS, Inbox, LiveQueue, byHand, cleanCooldown, inWords, spotFor } from './liveQueue.js';
 import { GOAL_KINDS, GOAL_PRIZES, Goal, countsAs } from './goal.js';
 import { startSpecial } from './specials.js';
 import { areaInView, placeTags, tagsOn } from './tags.js';
@@ -35,6 +35,7 @@ const SHOW_GAP = 12000; // ms between two face washes or pimple parties, so each
 const LAND_GAP = 900; // ms between two landing sounds: soft, and never a rattle over the popping
 
 const COOLDOWN_KEY = 'poreperfect.live.cooldown';
+const NOBODY = { id: 0, handle: 0, other: 0, none: 0 }; // YouTube channel IDs, YouTube @handles, other platforms' IDs, neither
 const BY_NAME_KEY = 'poreperfect.live.byname';
 const nextChoice = (n) => COOLDOWN_CHOICES.find((c) => c > n) || COOLDOWN_CHOICES[0];
 
@@ -118,7 +119,7 @@ export default function LiveLayer({ running, tucked }) {
   const [chat, setChat] = useState('connecting');
   const [linking, setLinking] = useState(false);
   const [testing, setTesting] = useState(!session && !ON_STAGE);
-  // how long one viewer waits between two commands, and whether a viewer without an account ID may join in
+  // how long one viewer waits between two commands, and whether a viewer without any account may join in
   const [cooldown, setCooldown] = useState(() => cleanCooldown(readJson(COOLDOWN_KEY)));
   const [byName, setByName] = useState(() => safeStorage.getItem(BY_NAME_KEY) === 'on');
   queue.current.cooldown = cooldown;
@@ -156,10 +157,13 @@ export default function LiveLayer({ running, tucked }) {
   }, []);
 
   const lastHeard = useRef(0); // when something last came in from the real chat
-  const told = useRef({ with: 0, without: 0 }); // real comments that came with an account ID, and without one
+  const told = useRef({ ...NOBODY }); // how the real comments say whose they are
   const take = useCallback((evt) => {
     if (evt.platform !== 'test') lastHeard.current = Date.now();
-    if (evt.kind === 'comment' && evt.platform !== 'test') told.current[viewerId(evt) ? 'with' : 'without'] += 1;
+    if (evt.kind === 'comment' && evt.platform !== 'test') {
+      const { id, handle } = accountOf(evt);
+      told.current[id ? (evt.platform === 'youtube' ? 'id' : 'other') : handle ? 'handle' : 'none'] += 1;
+    }
     const said = queue.current.push(evt, evt.at);
     // the same viewer's next command came too soon: it does nothing, also not on the list of comments
     if (ON_STAGE && said?.ignored !== 'cooldown') wall.add(evt);
@@ -214,7 +218,7 @@ export default function LiveLayer({ running, tucked }) {
   const link = useCallback((id) => {
     saveSession(id);
     lastHeard.current = 0;
-    told.current = { with: 0, without: 0 };
+    told.current = { ...NOBODY };
     setChat('connecting');
     setSession(id);
     setTry((n) => n + 1); // the same ID again links again too

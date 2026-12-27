@@ -39,7 +39,18 @@ export function sessionLooksRight(text) {
 }
 
 /** Real comments come in, and not one of them says whose account it is. */
-const noIds = (s) => !s.byName && s.told?.without > 0 && !s.told.with;
+const noAccounts = (s) => s.told?.none > 0 && !s.told.id && !s.told.handle && !s.told.other;
+
+/** How the game tells viewers apart right now, in one line: { tone, text }. */
+export function whoIsWho(s) {
+  const t = s?.told;
+  if (!t || !(t.id || t.handle || t.other || t.none)) return { tone: 'wait', text: 'Not known yet. It shows here after the first comment.' };
+  if (t.id && t.handle) return { tone: 'bad', text: 'YouTube comes in two ways at once, with channel IDs and with @handles. Keep only one of the two open in Social Stream Ninja, or a comment can count twice.' };
+  if (t.id) return { tone: 'ok', text: 'By YouTube channel ID, the surest way.' };
+  if (t.handle) return { tone: 'ok', text: 'By YouTube @handle. That works: each handle belongs to one channel.' };
+  if (t.other) return { tone: 'ok', text: 'By account ID.' };
+  return s.byName ? { tone: 'wait', text: 'By name only. Others can copy a name.' } : { tone: 'bad', text: 'Not at all: comments come without an account.' };
+}
 
 /** { tone: 'ok' | 'wait' | 'bad', title, help, open?: true }. `linkedAt`: when this page found Start Live. */
 export function headline({ relay, stages, now = 0, linkedAt = -Infinity }) {
@@ -61,7 +72,7 @@ export function headline({ relay, stages, now = 0, linkedAt = -Infinity }) {
   if (s.between === 'break') return { tone: 'wait', title: 'You’re on a break', help: 'Viewers see “Back in a moment”. Their pimples wait in line.' };
   if (!s.linked) return { tone: 'wait', title: 'The game runs, the chat isn’t linked yet', help: 'Link it below, or try things out with pretend viewers first.' };
   if (s.heard == null) return { tone: 'wait', title: 'Now test your chat', help: 'Type hello in your own chat. If nothing comes in, the session ID is wrong or a setting in Social Stream Ninja is off.' };
-  if (noIds(s)) return { tone: 'bad', title: 'Commands can’t work: the chat sends no account IDs', help: 'Without them the game can’t tell viewers apart, so it leaves their commands out. Update Social Stream Ninja first. If it stays, turn on “Let viewers without an account ID in” below.' };
+  if (noAccounts(s) && !s.byName) return { tone: 'bad', title: 'Commands can’t work: comments come without an account', help: 'They have no channel ID and no @handle, so the game can’t tell viewers apart. Update Social Stream Ninja, or use its YouTube API mode. In a hurry, turn on “Let viewers in by name” below.' };
   if (s.sound === 'off') return { tone: 'wait', title: 'The sound is off', help: 'Everything else is running.' };
   return { tone: 'ok', title: 'Everything is running', help: '' };
 }

@@ -25,6 +25,11 @@ The left side shows the newest comments, the newest subscribers, the number of l
 
 **To link your chat:** open the stream controls and paste the session ID from Social Stream Ninja there, never in the stream window. The link also opens with a wrong ID, so type hello in your own chat: the controls say “Everything is running” once it arrives.
 
+**Two ways to read YouTube in Social Stream Ninja.** Use one of them, not both, or a comment can count twice.
+
+- **The open chat page** (the usual way): nothing to sign in to. Messages have the viewer's @handle and no channel ID. If someone changes their handle, they look new until the next stream.
+- **Its YouTube API mode**: messages have the real channel ID. You sign in with the Google account of your channel and allow the app to read your YouTube, and Google limits how much it may read in a day. Its own guide is at [socialstream.ninja/docs/youtube-setup-guide.html](https://socialstream.ninja/docs/youtube-setup-guide.html).
+
 **How the two pages talk:** `server/live/relay.js`, a small relay inside the server that Start Live starts. It answers only pages opened from this computer. What the controls page says is decided in `src/live/checks.js`, when the game is started again in `src/live/watchdog.js`, and the pretend viewers are in `src/live/tests.js`.
 
 **What viewers can do.** The rules are in `src/live/liveQueue.js`, the amounts in its `GIFT_LEVELS` and `LIVE_RULES`.
@@ -41,7 +46,7 @@ The left side shows the newest comments, the newest subscribers, the number of l
 
 - **The command is the word alone** (capitals, a “!” in front and emoji are fine). “I hate pimples” is just a comment.
 - **Cooldown:** after a pimple or blackhead the same viewer waits 30 seconds, after a giant 60. Change both on `/control` under **Chat commands**; the text on the stream follows. What they type meanwhile is ignored.
-- **Viewers are told apart by their account ID**, never by their name. If the chat sends no IDs, commands are left out and `/control` says so; a switch there lets viewers in by name instead.
+- **Viewers are told apart by their account**, never by a plain name: by the YouTube channel ID where the message has it, otherwise by the @handle, which [belongs to one channel only](https://support.google.com/youtube/answer/11585688). `/control` says which of the two is coming in. A message with neither is left out, and a switch there lets such viewers in by name.
 - **At most 30 commands wait**, 6 of them giants, and one lands every half second at most. When the line is full a command is ignored and no cooldown starts.
 - The same message sent twice, bots (`BOTS` in `src/live/chatFeed.js`, and those marked in Social Stream Ninja) and anything else do nothing. Rude names and adverts show as “A viewer” (`src/live/viewerNames.js`).
 - The game only reads the chat. It never posts, likes or subscribes for anyone.
