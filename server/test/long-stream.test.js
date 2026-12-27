@@ -1,6 +1,7 @@
 // Hours of streaming: what the game keeps in memory must not grow with every face, round or viewer.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { FaceShelf } from '../../src/game/character/faceShelf.js';
 import { COMING, needsPicture, roomIsStill } from '../../src/game/scene/roomState.js';
@@ -118,4 +119,11 @@ test('a popped spot gives back the places of its beads too', async () => {
   strand.mesh.addEventListener('dispose', () => (gone += 1));
   Blemish.prototype.dispose.call({ strand });
   assert.equal(gone, 1);
+});
+
+test('a slow start does not make the picture blurry for the whole stream', () => {
+  // (GameCanvas.jsx needs a real page to run, so this reads it)
+  const code = readFileSync(new URL('../../src/game/scene/GameCanvas.jsx', import.meta.url), 'utf8');
+  const decline = code.slice(code.indexOf('onDecline='), code.indexOf('onIncline='));
+  assert.ok(decline.indexOf('toolsReady) return') > 0 && decline.indexOf('toolsReady) return') < decline.indexOf('declines.current += 1'), 'while the game loads nothing is counted');
 });
