@@ -545,7 +545,7 @@ export class StripTool {
   dispose() {
     this.ctx.sfx.unfollow('stripPeelLoop');
     this.sheet?.dispose();
-    this.sheet = null;
+    Object.assign(this, { sheet: null, stuck: [], caught: null, pack: null, targets: [], phase: 'none', held: false, peel: 0, set: 0, tug: 0 });
   }
 }
 
