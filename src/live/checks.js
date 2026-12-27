@@ -35,8 +35,14 @@ export const mainStage = (stages) => stages.find((s) => s.status?.state === 'ok'
 export function sessionLooksRight(text) {
   const t = String(text || '').trim();
   if (/[?&](?:session|s|id)=[\w-]{4,}/.test(t)) return true;
+  if (/^\w{4}(-\w{4}){3,4}$/.test(t)) return false; // the secret stream key from YouTube Studio: it must not go anywhere
   return /^[\w-]{5,80}$/.test(t);
 }
+
+/** A button that switches something, or asks "are you sure?": a double click counts as one press. */
+export const once = (press) => (e) => {
+  if (!(e?.detail > 1)) press(e);
+};
 
 /** Real comments come in, and not one of them says whose account it is. */
 const noAccounts = (s) => s.told?.none > 0 && !s.told.id && !s.told.handle && !s.told.other;
@@ -73,7 +79,9 @@ export function headline({ relay, stages, now = 0, linkedAt = -Infinity }) {
   if (!s.linked) return { tone: 'wait', title: 'The game runs, the chat isn’t linked yet', help: 'Link it below, or try things out with pretend viewers first.' };
   if (s.heard == null) return { tone: 'wait', title: 'Now test your chat', help: 'Type hello in your own chat. If nothing comes in, the session ID is wrong or a setting in Social Stream Ninja is off.' };
   if (noAccounts(s) && !s.byName) return { tone: 'bad', title: 'Commands can’t work: comments come without an account', help: 'They have no channel ID and no @handle, so the game can’t tell viewers apart. Update Social Stream Ninja, or use its YouTube API mode. In a hurry, turn on “Let viewers in by name” below.' };
-  if (s.sound === 'off') return { tone: 'wait', title: 'The sound is off', help: 'Everything else is running.' };
+  if (s.sound === 'off' || s.volume === 0) return { tone: 'wait', title: 'The sound is off', help: 'Everything else is running.' };
+  // the link itself stays open when Social Stream Ninja or its chat window is closed
+  if (s.heard > QUIET) return { tone: 'wait', title: `Nothing from the chat for ${Math.round(s.heard / 60)} minutes`, help: 'Maybe nobody is typing. To be sure, type hello in your own chat. If it doesn’t come in, open Social Stream Ninja and your chat in it again.' };
   return { tone: 'ok', title: 'Everything is running', help: '' };
 }
 

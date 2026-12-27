@@ -138,7 +138,7 @@ export const chatLink = (session) => new WebSocket(`wss://io.socialstream.ninja/
  * Stays connected until the returned function is called. Its newStream() starts the like totals over, and its
  * catchUp(messages) takes in what the page around the game heard while the game started (ear.js). What was heard before
  * counts once: remember() writes down the newest messages, and the next link to the same chat knows them.
- * onState: 'connecting' | 'on' | 'retry'
+ * onState: 'connecting' | 'on' | 'retry'. When a link was dead without a word, 'retry' comes with the time it last surely worked.
  */
 export function listenToChat(session, onEvent, onState, store = null) {
   let ws = null; // the link we listen to
@@ -149,13 +149,17 @@ export function listenToChat(session, onEvent, onState, store = null) {
   let heard = Date.now();
   let patience = QUIET;
   const gifts = new Map(); // the messages that came in already; a TikTok gift combo repeats its message with a growing count
+  const came = new Map(); // and when: the app counts from 1 again when it is opened again, so a number is only good for a while
 
   const likes = new Map(); // the likes each YouTube live has now
   let bare = []; // the newest messages that have no id of their own, as they came: catchUp() knows them by their text
   try {
     const was = JSON.parse(store?.getItem(RECENT) || 'null');
     if (was?.session === session && Date.now() - was.at < SAME_CHAT) {
-      for (const [key, size] of was.seen) gifts.set(key, size);
+      for (const [key, size] of was.seen) {
+        gifts.set(key, size);
+        came.set(key, was.at);
+      }
       bare = was.bare.filter((raw) => typeof raw === 'string');
     }
   } catch {
@@ -186,11 +190,18 @@ export function listenToChat(session, onEvent, onState, store = null) {
     }
     if (!evt) return;
     if (evt.id != null) {
-      const key = `${evt.platform}:${evt.id}`;
-      const had = gifts.get(key);
+      const key = `${evt.platform}:${evt.id}${evt.kind === 'comment' ? `:${evt.text.slice(0, 60)}` : ''}`;
+      const old = !evt.id.startsWith('streak:') && Date.now() - came.get(key) >= SAME_CHAT;
+      const had = old ? undefined : gifts.get(key);
       if (had && !(evt.kind === 'gift' && outranks(evt.size, had))) return;
+      gifts.delete(key); // newest last
       gifts.set(key, evt.size || 'seen');
-      if (gifts.size > SEEN) gifts.delete(gifts.keys().next().value);
+      came.set(key, Date.now());
+      if (gifts.size > SEEN) {
+        const [first] = gifts.keys();
+        gifts.delete(first);
+        came.delete(first);
+      }
     }
     onEvent(evt);
   };
@@ -208,7 +219,7 @@ export function listenToChat(session, onEvent, onState, store = null) {
       patience = QUIET;
       take(e.data);
     };
-    link.onclose = again;
+    link.onclose = () => again();
   };
   const open = () => {
     onState(tries ? 'retry' : 'connecting');
@@ -226,12 +237,12 @@ export function listenToChat(session, onEvent, onState, store = null) {
       onState('on');
     };
   };
-  const again = () => {
+  const again = (since) => {
     if (stopped) return;
     drop(spare);
     spare = null;
     tries += 1;
-    onState('retry');
+    onState('retry', since);
     clearTimeout(timer);
     timer = setTimeout(open, Math.min(20000, 1500 * tries));
   };
@@ -244,7 +255,7 @@ export function listenToChat(session, onEvent, onState, store = null) {
       // the second one didn't open in time: the connection itself is down
       const old = ws;
       drop(old);
-      again();
+      again(heard);
       return;
     }
     try {
