@@ -21,7 +21,7 @@ The stream page looks after itself. When the game stops or loses its picture, vi
 
 `/stream` shows the Live round in phone shape in the middle, live comments and likes on the left, and what to do on the right. The plain space above “Pop with us!” is for a camera, added in OBS: with the page filling a 1920 x 1080 canvas, position 1294, 124 and size 596 x 335. The first start after an update takes a few minutes, because it prepares the changed game first.
 
-The left side shows the newest comments, the newest subscribers, the number of likes, and who liked or sent a gift. YouTube names only public subscribers, up to 5 minutes late, so typing “subbed” shows a name at once. YouTube gives only the number of likes, so there a name shows when someone types “liked”. Comments with links, phone numbers or rude words stay off the screen, but no filter catches everything, so block words in YouTube Studio too. The rules are in `src/live/chatWall.js`. The pretend viewers on `/control` fill it, and the first real one clears them.
+The left side shows the newest comments, the newest subscribers, the number of likes, and who liked or sent a gift. These are only shown: nothing in the game happens for a like, a follow or a subscribe. YouTube names only public subscribers, up to 5 minutes late, and gives only the number of likes, no names. Comments with links, phone numbers or rude words stay off the screen, but no filter catches everything, so block words in YouTube Studio too. The rules are in `src/live/chatWall.js`. The pretend viewers on `/control` fill it, and the first real one clears them.
 
 **To link your chat:** open the stream controls and paste the session ID from Social Stream Ninja there, never in the stream window. The link also opens with a wrong ID, so type hello in your own chat: the controls say “Everything is running” once it arrives.
 
@@ -31,17 +31,24 @@ The left side shows the newest comments, the newest subscribers, the number of l
 
 | Viewer | On the face |
 |---|---|
-| Comments “pimple”, “blackhead” or “tigyawat” | one of it; every 5th turn is a giant pimple |
-| Likes | a pimple |
-| Subscribes, or types “subbed” | a giant pimple, once |
+| Types “pimple” or “blackhead” | one of it, with their name |
+| Types “giant” | a giant pimple, with their name |
+| Likes, follows, subscribes | nothing: it is only counted and shown on the left |
 | Joins, renews or gives memberships | a giant pimple and a blackhead cluster (5 or more given at once: a show like the gifts below) |
 | Gift under $1 / from $1 | a handful / a giant one and a whole batch |
 | Gift from $5 | **Face wash**: foam covers the face, everything under it pops and closes |
 | Gift from $10 | **Pimple party**: the face fills up at once |
 
+- **The command is the word alone** (capitals, a “!” in front and emoji are fine). “I hate pimples” is just a comment.
+- **Cooldown:** after a pimple or blackhead the same viewer waits 30 seconds, after a giant 60. Change both on `/control` under **Chat commands**; the text on the stream follows. What they type meanwhile is ignored.
+- **Viewers are told apart by their account ID**, never by their name. If the chat sends no IDs, commands are left out and `/control` says so; a switch there lets viewers in by name instead.
+- **At most 30 commands wait**, 6 of them giants, and one lands every half second at most. When the line is full a command is ignored and no cooldown starts.
+- The same message sent twice, bots (`BOTS` in `src/live/chatFeed.js`, and those marked in Social Stream Ninja) and anything else do nothing. Rude names and adverts show as “A viewer” (`src/live/viewerNames.js`).
+- The game only reads the chat. It never posts, likes or subscribes for anyone.
+- YouTube's [spam policy](https://support.google.com/youtube/answer/2801973) names rewards for likes, views or subscribers as not allowed, so keep them out of the rules.
 - A name shows when the pimple lands and again when it is popped. **Next case** goes to the viewer who has waited longest.
 - What waits, what is on the face and a show in progress survive a restarted round and a reloaded page. Gifts sent while the chat link is down never reach the game: add those by hand.
-- The **team goal** bar (“10 more subs and we rip the strip off”) is set on `/control`, or with the Team goal button behind the T key.
+- The **team goal** bar (“10 more gifts and we rip the strip off”) counts gifts only and is off until you turn it on. It is set on `/control`, or with the Team goal button behind the T key.
 - `/control` can do all of this without showing it on the stream.
 
 Update the copy you stream from the day before, never on the day itself, and try it once with a test chat.
