@@ -2,7 +2,7 @@
 // (socialstream.ninja/docs/event-reference), through the same socket code the stream uses.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LIKE_TAG, LiveQueue, spotFor } from '../../src/live/liveQueue.js';
+import { LiveQueue, spotFor } from '../../src/live/liveQueue.js';
 import { listenToChat, readMessage } from '../../src/live/chatFeed.js';
 import { nameOnScreen } from '../../src/live/viewerNames.js';
 import { commentOnScreen } from '../../src/live/chatWall.js';
@@ -17,8 +17,7 @@ function stream(t, store) {
   const q = new LiveQueue(store);
   const said = [];
   const stop = listenToChat('abc', (e) => {
-    if (e.kind === 'likesCounted') q.likesCounted.add(e.platform);
-    else said.push(q.push(e));
+    said.push(q.push(e));
   }, () => {});
   t.after(() => { stop(); globalThis.WebSocket = real; });
   let id = 0;
@@ -40,11 +39,11 @@ const MEMBER = 'giantPimple 1, noseCongestion 1';
 test('every YouTube way in', (t) => {
   const { adds, q } = stream(t);
   assert.equal(adds({ chatname: 'Mia', userid: UC(1), chatmessage: 'pimple' }), 'juicyPimple 1');
-  assert.equal(adds({ chatname: 'Jun', userid: UC(2), chatmessage: 'BLACKHEADS please 😍' }), 'blackhead 1');
-  assert.equal(adds({ chatname: 'Bea', userid: UC(3), chatmessage: 'tigyawat naman' }), 'juicyPimple 1');
-  assert.equal(adds({ chatname: 'Kim', userid: UC(4), chatmessage: 'subbed!' }), 'giantPimple 1');
-  assert.equal(adds({ event: 'new_follower', chatname: 'Nico', chatmessage: 'Nico has subscribed', meta: { channelId: UC(5), title: 'Nico', subscribedAt: '2026-12-27T00:00:00Z' } }), 'giantPimple 1');
-  assert.equal(adds({ event: 'new_follower', chatname: 'A and 4 others', meta: { grouped: true, count: 5, others: 4, subscribers: [6, 7, 8, 9, 5].map((n) => ({ channelId: UC(n), title: n === 5 ? 'Nico' : `Fan${n}` })) } }), 'giantPimple 4');
+  assert.equal(adds({ chatname: 'Jun', userid: UC(2), chatmessage: 'BLACKHEAD 😍' }), 'blackhead 1');
+  assert.equal(adds({ chatname: 'Bea', userid: UC(3), chatmessage: 'giant' }), 'giantPimple 1');
+  assert.equal(adds({ chatname: 'Kim', userid: UC(4), chatmessage: 'subbed!' }), '');
+  assert.equal(adds({ event: 'new_follower', chatname: 'Nico', chatmessage: 'Nico has subscribed', meta: { channelId: UC(5), title: 'Nico', subscribedAt: '2026-12-27T00:00:00Z' } }), '');
+  assert.equal(adds({ event: 'new_follower', chatname: 'A and 4 others', meta: { grouped: true, count: 5, others: 4, subscribers: [6, 7, 8, 9, 5].map((n) => ({ channelId: UC(n), title: n === 5 ? 'Nico' : `Fan${n}` })) } }), '');
   assert.equal(adds({ event: 'superchat', chatname: 'Gia', userid: UC(10), chatmessage: 'nice', hasDonation: '₱25.00' }), SMALL);
   assert.equal(adds({ event: 'superchat', chatname: 'Gia', userid: UC(10), chatmessage: 'nice', hasDonation: '₱250.00' }), BIG);
   assert.equal(adds({ event: 'superchat', chatname: 'Eva', userid: UC(11), chatmessage: '', hasDonation: '€5.00' }), 'wash 1');
@@ -54,29 +53,30 @@ test('every YouTube way in', (t) => {
   assert.equal(adds({ event: 'sponsorship', chatname: 'Max', userid: UC(14), membership: 'new_member', chatmessage: 'Welcome!' }), MEMBER);
   assert.equal(adds({ event: 'resub', chatname: 'Max', userid: UC(14), membership: 'renewed_member' }), MEMBER);
   assert.equal(adds({ event: 'giftpurchase', chatname: 'Rey', userid: UC(15), membership: 'gift_giver' }), MEMBER);
-  assert.equal(adds({ event: 'membermilestone', chatname: 'Max', userid: UC(14), membership: 'member_milestone', chatmessage: 'pimple for 6 months' }), 'juicyPimple 1');
-  // the first total is where we start; after that every new like is a pimple
+  assert.equal(adds({ event: 'membermilestone', chatname: 'Max', userid: UC(14), membership: 'member_milestone', chatmessage: 'pimple' }), 'juicyPimple 1');
+  // likes are only counted beside the game
   assert.equal(adds({ event: 'likes_update', chatname: '', videoid: 'v', meta: 40 }), '');
-  assert.equal(adds({ event: 'likes_update', chatname: '', videoid: 'v', meta: 43 }), 'juicyPimple 3');
-  assert.equal(q.items.filter((i) => i.by === LIKE_TAG).length, 3);
-  assert.equal(adds({ chatname: 'Ana', userid: UC(20), chatmessage: 'liked' }), '', 'the total has it already');
+  assert.equal(adds({ event: 'likes_update', chatname: '', videoid: 'v', meta: 43 }), '');
+  assert.equal(adds({ chatname: 'Ana', userid: UC(20), chatmessage: 'liked' }), '');
+  assert.ok(q.items.every((i) => ['comment', 'gift', 'member'].includes(i.kind)));
 });
 
 test('every TikTok and Facebook way in, and Twitch', (t) => {
   const { adds } = stream(t);
   const tt = { type: 'tiktok' };
-  assert.equal(adds({ ...tt, event: 'liked', chatname: 'Mia', userid: '71', meta: { likeCount: 15, messageId: 'l1' } }), 'juicyPimple 1');
-  assert.equal(adds({ ...tt, event: 'liked', chatname: 'Mia', userid: '71', meta: { likeCount: 9, messageId: 'l2' } }), '', 'one like each');
-  assert.equal(adds({ ...tt, event: 'followed', chatname: 'Mia', userid: '71' }), 'giantPimple 1');
+  assert.equal(adds({ ...tt, event: 'liked', chatname: 'Mia', userid: '71', meta: { likeCount: 15, messageId: 'l1' } }), '');
+  assert.equal(adds({ ...tt, event: 'liked', chatname: 'Mia', userid: '71', meta: { likeCount: 9, messageId: 'l2' } }), '');
+  assert.equal(adds({ ...tt, event: 'followed', chatname: 'Mia', userid: '71' }), '');
+  assert.equal(adds({ ...tt, chatname: 'Mia', userid: '71', chatmessage: 'giant' }), 'giantPimple 1');
   assert.equal(adds({ ...tt, event: 'subscribe', chatname: 'Mia', userid: '71', membership: 'SUBSCRIBER' }), MEMBER);
   assert.equal(adds({ ...tt, event: 'gift', chatname: 'Jun', userid: '72', hasDonation: '1 coin' }), SMALL);
   assert.equal(adds({ ...tt, event: 'gift', chatname: 'Jun', userid: '72', hasDonation: '500 coins' }), 'wash 1');
   assert.equal(adds({ ...tt, event: 'gift', chatname: 'Jun', userid: '72', hasDonation: '1000 coins' }), 'party 1');
   assert.equal(adds({ ...tt, event: 'gift', chatname: 'Jun', userid: '72', hasDonation: '150 coins' }), BIG);
   const fb = { type: 'facebook' };
-  assert.equal(adds({ ...fb, chatname: 'Lola Remy', userid: '9', chatmessage: 'pimple po' }), 'juicyPimple 1');
-  assert.equal(adds({ ...fb, chatname: 'Lola Remy', userid: '9', chatmessage: 'liked' }), 'juicyPimple 1');
-  assert.equal(adds({ ...fb, chatname: 'Lola Remy', userid: '9', chatmessage: 'followed' }), 'giantPimple 1');
+  assert.equal(adds({ ...fb, chatname: 'Lola Remy', userid: '9', chatmessage: 'Pimple!' }), 'juicyPimple 1');
+  assert.equal(adds({ ...fb, chatname: 'Lola Remy', userid: '9', chatmessage: 'liked' }), '');
+  assert.equal(adds({ ...fb, chatname: 'Lola Remy', userid: '9', chatmessage: 'followed' }), '');
   assert.equal(adds({ ...fb, chatname: 'Tito Boy', userid: '10', chatmessage: 'stars!', hasDonation: '200 Stars' }), BIG);
   assert.equal(adds({ type: 'twitch', event: 'cheer', chatname: 'Kai', userid: '5', chatmessage: 'hi', hasDonation: '150 bits', meta: { bits: 150 } }), BIG);
 });
@@ -118,41 +118,31 @@ test('what is not a viewer asking adds nothing and breaks nothing', (t) => {
   assert.equal(q.length, 0);
 });
 
-test('one person spamming gets one turn, and a giant on the fifth', () => {
+test('nobody waits behind a pile: gifts share the line, and comments get turns between them', () => {
   const q = new LiveQueue();
-  const say = (now) => q.push({ kind: 'comment', text: 'pimple', name: 'Spam', platform: 'youtube' }, now);
-  for (let i = 0; i < 500; i++) say(1000 + i);
-  assert.equal(q.items.length, 1);
-  for (let turn = 1; turn < 5; turn++) say(1000 + turn * 30001);
-  assert.deepEqual(q.items.map((i) => i.type), ['juicyPimple', 'juicyPimple', 'juicyPimple', 'juicyPimple', 'giantPimple']);
-});
-
-test('nobody waits behind a pile: gifts share the line, and comments get turns between likes and gifts', () => {
-  const q = new LiveQueue();
-  q.push({ kind: 'like', counted: true, count: 300, name: 'A YouTube viewer', platform: 'youtube' });
   for (let i = 0; i < 6; i++) q.push({ kind: 'gift', size: 'big', name: `Rich${i}`, platform: 'youtube' });
-  q.push({ kind: 'comment', text: 'pimple', name: 'Mia', platform: 'youtube' });
+  q.push({ kind: 'comment', text: 'pimple', name: 'Mia', who: UC(1), platform: 'youtube' });
   const first = Array.from({ length: 24 }, () => q.next(0).by);
   assert.ok(first.indexOf('Mia') < 4, first.join());
   for (let i = 0; i < 6; i++) assert.ok(first.includes(`Rich${i}`), `Rich${i} saw nothing in 24 spots: ${first}`);
-  assert.ok(first.filter((n) => n === LIKE_TAG).length <= 6);
   let left = 0;
   while (q.next(0)) left += 1;
-  assert.equal(left + 24, 300 + 54 + 1, 'and everyone gets every spot in the end');
+  assert.equal(left + 24, 54 + 1, 'and everyone gets every spot in the end');
 });
 
 test('a reload in the middle of a stream keeps the line, a new stream or a test does not', () => {
   const box = new Map();
   const store = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, v) };
   const q = new LiveQueue(store);
-  q.push({ kind: 'follow', name: 'Test', platform: 'test' });
-  q.push({ kind: 'follow', name: 'Nico', platform: 'youtube' });
+  const cmd = (name, n, platform = 'youtube') => q.push({ kind: 'comment', text: 'pimple', name, who: UC(n), platform });
+  cmd('Test', 1, 'test');
+  cmd('Nico', 2);
   assert.deepEqual(q.items.map((i) => i.by), ['Nico'], 'the first real viewer clears the pretend ones');
-  q.push({ kind: 'like', counted: true, count: 250, name: 'A YouTube viewer', platform: 'youtube' });
-  q.push({ kind: 'follow', name: 'Late test', platform: 'test' });
+  cmd('Mia', 3);
+  cmd('Late test', 4, 'test');
   q.save();
   const again = new LiveQueue(store);
-  assert.equal(again.length, 251);
+  assert.equal(again.length, 2);
   assert.equal(again.next(0).by, 'Nico');
   again.newStream();
   assert.equal(new LiveQueue(store).length, 0);

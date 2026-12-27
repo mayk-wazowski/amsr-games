@@ -5,7 +5,7 @@ import { cameraApi } from '../game/scene/cameraApi.js';
 import { sfx } from '../app/modules.js';
 import { Modal } from '../components/common.jsx';
 import { cleanSession, listenToChat, savedSession, saveSession } from './chatFeed.js';
-import { BONUS_TURN, GIFT_LEVELS, Inbox, LiveQueue, WAITS, byHand, spotFor } from './liveQueue.js';
+import { COOLDOWN_CHOICES, GIFT_LEVELS, Inbox, LiveQueue, byHand, cleanCooldown, inWords, spotFor, viewerId } from './liveQueue.js';
 import { GOAL_KINDS, GOAL_PRIZES, Goal, countsAs } from './goal.js';
 import { startSpecial } from './specials.js';
 import { areaInView, placeTags, tagsOn } from './tags.js';
@@ -34,13 +34,9 @@ const NOSE_AGAIN = 60000; // ms a cleaned nose stays clean
 const SHOW_GAP = 12000; // ms between two face washes or pimple parties, so each one is seen
 const LAND_GAP = 900; // ms between two landing sounds: soft, and never a rattle over the popping
 
-// What the line at the top tells viewers, for each app that is live.
-// YouTube tells us about subscribers late or not at all, and Facebook never about likes and follows, so there they type it.
-// Facebook shows posts that ask for likes to fewer people, so the screen doesn't mention "liked" and "followed" (they work).
-const HOW_TO = {
-  youtube: <>Like for a <b>pimple</b>. Subscribe and type <b>subbed</b> for a <b>giant</b> one!</>,
-  tiktok: <>TikTok: like for a <b>pimple</b>. Follow for a <b>giant</b> one!</>,
-};
+const COOLDOWN_KEY = 'poreperfect.live.cooldown';
+const BY_NAME_KEY = 'poreperfect.live.byname';
+const nextChoice = (n) => COOLDOWN_CHOICES.find((c) => c > n) || COOLDOWN_CHOICES[0];
 
 // on the streaming page viewers see everything, so there the test buttons and the state of the chat link stay off
 // the picture: they are on the streamer's own page (/control), and T shows them here
@@ -61,7 +57,7 @@ function LinkChat({ session, state, onLink, onClose }) {
       >
         <ol>
           <li>Install Social Stream Ninja on your computer (it’s free) and open your TikTok, YouTube and Facebook lives in it.</li>
-          <li>In Global settings and tools, under Mechanics, turn on “Enable remote API control” and “Send chat messages to API server”. For likes, also turn on “Include individual likes in the event feed” and “Send platform like totals”.</li>
+          <li>In Global settings and tools, under Mechanics, turn on “Enable remote API control” and “Send chat messages to API server”. To show the number of likes, also turn on “Include individual likes in the event feed” and “Send platform like totals”.</li>
           <li>Copy its session ID and paste it here. Keep the ID off your stream.</li>
         </ol>
         <label>
@@ -98,9 +94,8 @@ function GoalForm({ goal, onSet, onClose }) {
           onSet({ ...g, on: true });
         }}
       >
-        <label>What counts {pick('kind', GOAL_KINDS)}</label>
         <label>
-          How many
+          How many gifts
           <input type="number" min="1" max={GOAL_KINDS[g.kind].most} required value={g.need} onChange={(e) => setG({ ...g, need: e.target.value })} />
         </label>
         <label>Then {pick('prize', GOAL_PRIZES)}</label>
@@ -123,11 +118,12 @@ export default function LiveLayer({ running, tucked }) {
   const [chat, setChat] = useState('connecting');
   const [linking, setLinking] = useState(false);
   const [testing, setTesting] = useState(!session && !ON_STAGE);
-  const [wait, setWait] = useState(() => {
-    const saved = Number(safeStorage.getItem('poreperfect.live.wait'));
-    return WAITS.includes(saved) ? saved : 30;
-  });
-  queue.current.wait = wait * 1000;
+  // how long one viewer waits between two commands, and whether a viewer without an account ID may join in
+  const [cooldown, setCooldown] = useState(() => cleanCooldown(readJson(COOLDOWN_KEY)));
+  const [byName, setByName] = useState(() => safeStorage.getItem(BY_NAME_KEY) === 'on');
+  queue.current.cooldown = cooldown;
+  queue.current.byName = byName;
+  useEffect(() => wall.setCooldown(cooldown), [cooldown]);
   const [goal, setGoal] = useState(() => ({ ...theGoal().status, text: theGoal().text }));
   const [goalOpen, setGoalOpen] = useState(false);
   const showGoal = useCallback(() => setGoal({ ...theGoal().status, text: theGoal().text }), []);
@@ -152,32 +148,27 @@ export default function LiveLayer({ running, tucked }) {
       setWaiting(queue.current.length);
       if (!fresh.length) return;
       setNews((list) => {
-        // one message shows at a time and few wait behind it, gifts and subscribes first
+        // one message shows at a time and few wait behind it, gifts first
         const [shown, ...rest] = [...list, ...fresh];
         return [shown, ...rest.filter((x) => x.big).slice(-3), ...rest.filter((x) => !x.big).slice(-2)].slice(0, 4);
       });
     }, 200);
   }, []);
 
-  const [apps, setApps] = useState(['youtube']); // which on-screen lines to show
   const lastHeard = useRef(0); // when something last came in from the real chat
+  const told = useRef({ with: 0, without: 0 }); // real comments that came with an account ID, and without one
   const take = useCallback((evt) => {
     if (evt.platform !== 'test') lastHeard.current = Date.now();
-    if (HOW_TO[evt.platform]) setApps((l) => (l.includes(evt.platform) ? l : [...l, evt.platform]));
-    if (ON_STAGE) wall.add(evt);
-    if (evt.kind === 'likesCounted') {
-      if (evt.platform !== 'test') queue.current.likesCounted.add(evt.platform);
-      return;
-    }
+    if (evt.kind === 'comment' && evt.platform !== 'test') told.current[viewerId(evt) ? 'with' : 'without'] += 1;
     const said = queue.current.push(evt, evt.at);
-    if (!said) return;
-    if (said.repeat && evt.platform !== 'test') return; // quietly
-    if (said.repeat) said.said = 'did that already: nothing new';
+    // the same viewer's next command came too soon: it does nothing, also not on the list of comments
+    if (ON_STAGE && said?.ignored !== 'cooldown') wall.add(evt);
+    if (!said || said.ignored) return;
     const l = later.current;
     l.news.push({ ...said, id: ++newsId.current });
-    const counts = !said.repeat && !said.full && countsAs(said.as);
+    const counts = !said.full && countsAs(said.as);
     if (counts) {
-      const reached = theGoal().add(counts, evt.count || 1, evt.platform === 'test');
+      const reached = theGoal().add(counts, 1, evt.platform === 'test');
       showGoal();
       if (reached) prize.current?.(theGoal().state.prize);
     }
@@ -193,13 +184,17 @@ export default function LiveLayer({ running, tucked }) {
   const feed = useRef(null); // the link to the real chat
 
   const test = useCallback((id) => {
-    pretend(id, { likes: wall.total.test || 0, wait: queue.current.wait }).forEach(send);
+    pretend(id, { likes: wall.total.test || 0 }).forEach(send);
   }, [send]);
-  const pickWait = useCallback((w) => {
-    safeStorage.setItem('poreperfect.live.wait', String(w));
-    setWait(w);
+  const changeCooldown = useCallback((c) => {
+    const next = cleanCooldown(c, queue.current.cooldown);
+    writeJson(COOLDOWN_KEY, next);
+    setCooldown(next);
   }, []);
-  const nextWait = () => pickWait(WAITS[(WAITS.indexOf(wait) + 1) % WAITS.length]);
+  const changeByName = useCallback((on) => {
+    safeStorage.setItem(BY_NAME_KEY, on ? 'on' : 'off');
+    setByName(!!on);
+  }, []);
   const newStream = useCallback(() => {
     inbox.current.clear();
     feed.current?.newStream();
@@ -214,11 +209,12 @@ export default function LiveLayer({ running, tucked }) {
     later.current = { timer: 0, news: [] };
     setNews([]);
     refresh();
-    if (!ON_STAGE) toast('New stream: everyone can like and follow again.', 'info', 2600);
+    if (!ON_STAGE) toast('New stream: the line is empty and nobody has to wait.', 'info', 2600);
   }, [refresh]);
   const link = useCallback((id) => {
     saveSession(id);
     lastHeard.current = 0;
+    told.current = { with: 0, without: 0 };
     setChat('connecting');
     setSession(id);
     setTry((n) => n + 1); // the same ID again links again too
@@ -419,7 +415,9 @@ export default function LiveLayer({ running, tucked }) {
     linked: !!session,
     chat,
     heard: lastHeard.current ? Math.round((Date.now() - lastHeard.current) / 1000) : null,
-    wait,
+    cooldown,
+    byName,
+    told: told.current,
     gaps: session ? gaps.current : [],
     gifts: queue.current.giftLog(),
     goal: theGoal().status,
@@ -432,7 +430,7 @@ export default function LiveLayer({ running, tucked }) {
     const undo = [
       facts('live', () => know.current()),
       offer('test', ({ id }) => test(id)),
-      // a real gift, member or subscriber the chat didn't tell us about, for example while the link was down
+      // a real gift or member the chat didn't tell us about, for example while the link was down
       offer('add', (cmd) => {
         const evt = byHand(cmd);
         if (!evt) return 'Pick what to add.';
@@ -444,7 +442,12 @@ export default function LiveLayer({ running, tucked }) {
         changeGoal(g);
         return '';
       }),
-      offer('wait', ({ seconds }) => (WAITS.includes(seconds) ? pickWait(seconds) : 'Pick 15, 30 or 60 seconds.')),
+      offer('cooldown', ({ cooldown: c }) => {
+        if (!c || typeof c !== 'object') return 'Pick how long viewers wait.';
+        changeCooldown(c);
+        return '';
+      }),
+      offer('byName', ({ on }) => changeByName(!!on)),
       offer('newStream', () => newStream()),
       offer('clearFree', () => {
         inbox.current.finish();
@@ -459,7 +462,7 @@ export default function LiveLayer({ running, tucked }) {
       offer('link', ({ session: id }) => link(cleanSession(id))),
     ];
     return () => undo.forEach((fn) => fn());
-  }, [test, send, changeGoal, pickWait, newStream, link, refresh]);
+  }, [test, send, changeGoal, changeCooldown, changeByName, newStream, link, refresh]);
 
   // messages, one after the other (faster when many are waiting)
   useEffect(() => {
@@ -549,9 +552,8 @@ export default function LiveLayer({ running, tucked }) {
     return () => clearInterval(id);
   }, []);
   const lines = [
-    ...apps.map((a) => HOW_TO[a]),
-    <>Comment <b>pimple</b> or <b>blackhead</b> to add one!</>,
-    <>Stay with us: your {BONUS_TURN}th pimple is a <b>giant</b>!</>,
+    <>Type <b>pimple</b>, <b>blackhead</b> or <b>giant</b> in the chat!</>,
+    <>One every <b>{inWords(cooldown.regular)}</b>, or <b>{inWords(cooldown.giant)}</b> after a giant</>,
     <>Super Chat from ${GIFT_FROM.wash} for a <b>face wash</b>, ${GIFT_FROM.party} for a <b>pimple party</b>!</>,
     <>This game is <b>Pore Perfect</b></>,
   ];
@@ -595,8 +597,11 @@ export default function LiveLayer({ running, tucked }) {
                   {t.label}
                 </button>
               ))}
-              <button className="btn" onClick={nextWait}>
-                Wait: {wait}s
+              <button className="btn" onClick={() => changeCooldown({ regular: nextChoice(cooldown.regular) })}>
+                Wait: {cooldown.regular}s
+              </button>
+              <button className="btn" onClick={() => changeCooldown({ giant: nextChoice(cooldown.giant) })}>
+                After a giant: {cooldown.giant}s
               </button>
               <button className="btn" onClick={newStream}>
                 New stream

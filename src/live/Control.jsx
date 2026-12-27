@@ -2,12 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import './control.css';
 import { joinRelay } from './link.js';
 import { checklist, clock, frozen, headline, lastTrouble, mainStage, missedTimes, sessionLooksRight } from './checks.js';
-import { GIFT_LEVELS } from './liveQueue.js';
+import { COOLDOWN, COOLDOWN_CHOICES, GIFT_LEVELS, inWords } from './liveQueue.js';
 import { GOAL_KINDS, GOAL_PRIZES } from './goal.js';
 import { TESTS } from './tests.js';
 import { SITE } from '../hub/site.js';
 
-const WAITS = [15, 30, 60];
 const MARK = { ok: '✓', wait: '…', bad: '!' };
 
 /** The link to the stream page: what it says, and a way to press its buttons. */
@@ -143,11 +142,10 @@ function ChatLink({ s, ready, press }) {
   );
 }
 
-// what can be added by hand: the gift levels with their amounts, and the other two that count
+// what can be added by hand: the gift levels with their amounts, and a paid member
 const ADD = [
   ...GIFT_LEVELS.map((g, i) => ({ id: g.level, cmd: { kind: 'gift', size: g.level }, label: `${i ? `Gift from $${g.from}` : `Gift under $${GIFT_LEVELS[1].from}`}: ${g.label.toLowerCase()}` })),
   { id: 'member', cmd: { kind: 'member' }, label: 'Paid member' },
-  { id: 'follow', cmd: { kind: 'follow' }, label: 'Subscriber' },
 ];
 const LEVEL = Object.fromEntries(GIFT_LEVELS.map((g) => [g.level, g.label]));
 const SEEN_KEY = 'poreperfect.control.looked';
@@ -236,7 +234,7 @@ function Gifts({ stage, s, ready, press }) {
 /** The bar viewers fill together. Changes go to the stream only with the button, so a half-typed number never shows. */
 function TeamGoal({ goal, ready, press }) {
   const [draft, setDraft] = useState(null);
-  const g = { kind: 'subs', need: 10, prize: 'strip', ...goal, ...draft };
+  const g = { kind: 'gifts', need: 10, prize: 'strip', ...goal, ...draft };
   const need = Math.round(Number(g.need));
   const fits = need >= 1 && need <= GOAL_KINDS[g.kind].most;
   const change = (patch) => setDraft({ ...draft, ...patch });
@@ -255,9 +253,7 @@ function TeamGoal({ goal, ready, press }) {
       >
         <div className="ctl-row">
           <input type="number" inputMode="numeric" aria-label="How many" min="1" max={GOAL_KINDS[g.kind].most} value={g.need} onChange={(e) => change({ need: e.target.value })} />
-          <select aria-label="Of what" value={g.kind} onChange={(e) => change({ kind: e.target.value })}>
-            {Object.entries(GOAL_KINDS).map(([id, k]) => <option key={id} value={id}>{k.many}</option>)}
-          </select>
+          <span>{GOAL_KINDS[g.kind].many}</span>
         </div>
         <label className="ctl-field">
           Then
@@ -299,6 +295,7 @@ export default function Control() {
   const s = stage?.status || null;
   const ready = s?.state === 'ok' && !frozen(stage, now);
   const head = headline({ relay, stages, now, linkedAt });
+  const cooldown = s?.cooldown || COOLDOWN;
   const trouble = lastTrouble(stage);
   const gifts = TESTS.filter((t) => t.group === 'gifts');
   const chat = TESTS.filter((t) => t.group === 'chat');
@@ -346,8 +343,8 @@ export default function Control() {
           <p className="ctl-line">
             <b>{ready ? (s.waiting ?? 0).toLocaleString('en-US') : '–'}</b> {s?.waiting === 1 ? 'spot' : 'spots'} waiting in line
           </p>
-          <Sure ask="Yes, clear them" disabled={!ready || !s?.waiting} onYes={() => press({ do: 'clearFree' })}>Clear likes and comments</Sure>
-          <p className="ctl-small">Gifts and subscribes always stay in line.</p>
+          <Sure ask="Yes, clear them" disabled={!ready || !s?.waiting} onYes={() => press({ do: 'clearFree' })}>Clear the commands</Sure>
+          <p className="ctl-small">Gifts and members always stay in line.</p>
         </section>
 
         <Gifts stage={stage} s={s} ready={ready} press={press} />
@@ -383,23 +380,38 @@ export default function Control() {
               {(s?.faces || []).map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
             </select>
           </label>
-          <label className="ctl-field">
-            One viewer can comment for a pimple every
-            <select disabled={!ready} value={s?.wait || 30} onChange={(e) => press({ do: 'wait', seconds: Number(e.target.value) })}>
-              {WAITS.map((w) => <option key={w} value={w}>{w} seconds</option>)}
-            </select>
-          </label>
+        </section>
+
+        <section className="ctl-card">
+          <h2>Chat commands</h2>
+          <p className="ctl-small">Viewers type pimple, blackhead or giant. After one that counts, the same viewer waits:</p>
+          <Cooldown label="After a pimple or blackhead" value={cooldown.regular} disabled={!ready} onPick={(regular) => press({ do: 'cooldown', cooldown: { regular } })} />
+          <Cooldown label="After a giant" value={cooldown.giant} disabled={!ready} onPick={(giant) => press({ do: 'cooldown', cooldown: { giant } })} />
+          <Switch label="Let viewers without an account ID in" on={ready && s.byName} disabled={!ready} onChange={(on) => press({ do: 'byName', on })} />
+          <p className="ctl-small">Keep this off unless the top of this page says that IDs are missing. It then tells viewers apart by name, which others can copy.</p>
         </section>
 
         <section className="ctl-card">
           <h2>Start fresh</h2>
           <Sure ask="Yes, a new stream" disabled={!ready} onYes={() => press({ do: 'newStream' })}>New stream</Sure>
-          <p className="ctl-small">Empties the line, gifts too, and starts the names and the goal over. Everyone can like and subscribe again.</p>
+          <p className="ctl-small">Empties the line, gifts too, and starts the names, the waits and the goal over.</p>
           <Sure ask="Yes, restart" disabled={!stage} onYes={() => press({ do: 'restart' })}>Restart the game</Sure>
           <p className="ctl-small">For when something looks wrong. The line is kept.</p>
         </section>
       </div>
     </main>
+  );
+}
+
+function Cooldown({ label, value, disabled, onPick }) {
+  const list = COOLDOWN_CHOICES.includes(value) ? COOLDOWN_CHOICES : [...COOLDOWN_CHOICES, value].sort((a, b) => a - b);
+  return (
+    <label className="ctl-field">
+      {label}
+      <select disabled={disabled} value={value} onChange={(e) => onPick(Number(e.target.value))}>
+        {list.map((n) => <option key={n} value={n}>{inWords(n)}</option>)}
+      </select>
+    </label>
   );
 }
 

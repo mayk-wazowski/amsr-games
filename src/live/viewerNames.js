@@ -8,6 +8,7 @@ const HIDDEN = 'A viewer';
 const ANYWHERE = [
   'fuck', 'fuk', 'nigg', 'faggot', 'bitch', 'whore', 'cunt', 'dildo', 'blowjob', 'handjob', 'hitler', 'pedoph', 'retard', 'asshole', 'motherf', 'jizz',
   'tangina', 'putangin', 'tarantado', 'kantot', 'hindot', 'jakol', 'pokpok', 'burat', 'kingina',
+  'madarchod', 'bhenchod', 'behenchod', 'chutiya', 'hurensohn', 'arschloch', 'ngentot', 'caralho', 'buceta', 'pendejo', 'maricon', 'chingad', 'hijueputa', 'encule',
 ];
 // only as a word of its own, because real names and words contain them (Cassandra, Porntip, Slutsky, Hancock, Shital)
 const WHOLE = [
@@ -15,27 +16,44 @@ const WHOLE = [
   'slut', 'sluts', 'porn', 'pornhub', 'pornstar', 'sex', 'sexy', 'xxx', 'horny', 'milf', 'nude', 'nudes', 'rape', 'raper', 'rapist', 'molester', 'pedo', 'incest',
   'fag', 'fags', 'dyke', 'tranny', 'kike', 'spic', 'chink', 'coon', 'gook', 'nazi', 'kkk', 'kys', 'fck', 'stfu',
   'puta', 'pota', 'gago', 'gaga', 'ulol', 'titi', 'tite', 'puke', 'pekpek', 'bayag', 'iyot', 'bilat', 'leche', 'inutil', 'puki',
+  'verga', 'mierda', 'cabron', 'joder', 'kontol', 'memek', 'bangsat', 'fotze', 'wichser', 'salope', 'connard', 'pute', 'viado', 'cyka', 'blyat', 'pizdec',
 ];
+// what people throw at others: insults and threats are more than one word
+const MEAN = /\b(?:kill (?:yo)?ur ?sel(?:f|ves)|(?:i(?: wi|')?ll|gonna|going to) (?:kill|rape|beat) (?:yo)?u|hang (?:yo)?ur ?self|neck (?:yo)?ur ?self|go (?:and )?die|(?:hope|wish) (?:yo)?u die|drink bleach|mamatay ka|patayin (?:kita|ka)|papatayin (?:kita|ka)|(?:bobo|tanga|gago|ulol|inutil|pangit) (?:mo|ka|nyo|niyo)|ang (?:bobo|tanga|pangit) (?:mo|nyo|niyo))\b/;
+// the same in its own letters
+const CYRILLIC = /(?<!\p{L})(?:сук[аи]|ху[йяеи]\p{L}*|пизд\p{L}*|бля(?:ть|дь)?|пид[оа]р\p{L}*|еба(?:ть|л|н)\p{L}*)(?!\p{L})/u;
+// letters of other alphabets that look like ours, to write a rude word that a filter doesn't see
+const LOOKS = { а: 'a', в: 'b', с: 'c', е: 'e', ё: 'e', н: 'h', і: 'i', ї: 'i', ј: 'j', к: 'k', м: 'm', о: 'o', р: 'p', ѕ: 's', т: 't', у: 'y', х: 'x', ԁ: 'd', ɡ: 'g', α: 'a', β: 'b', ε: 'e', ι: 'i', κ: 'k', ν: 'v', ο: 'o', ρ: 'p', τ: 't', υ: 'u', χ: 'x', ı: 'i' };
+const unmask = (t) => t.replace(/[\p{L}\p{N}]+/gu, (w) => (/[a-z]/.test(w) && /[^\x00-\x7f]/.test(w) ? w.replace(/[^\x00-\x7f]/g, (c) => LOOKS[c] || c) : w));
 const SCUNTHORPE = /scunthorpe/;
 
 // each letter may be repeated: "fuuuck"
 const loose = (w) => w.replace(/(.)/g, '$1+');
 const RUDE = new RegExp(`${ANYWHERE.map(loose).join('|')}|(?<![a-z])(?:${WHOLE.map(loose).join('|')})(?![a-z])`);
 
+// a web address, also "mysite dot com"
+export const LINK = /https?:|www\.|\S@\S+\.\S|[\p{L}\p{N}-]+\s?(?:\.|\(?\bdot\b\)?)\s?(?:com|net|org|io|gg|tv|co|me|ly|xyz|info|biz|app|link|live|shop|site|online|club|top|ru|ph|uk|us|be|cc|gl|to)(?![\p{L}\p{N}])|\w\.\w+\/\S/iu;
+// in a name only the plain ones: "J.Me" is a name
+const AD = /https?:|www\.|[\p{L}\p{N}-]+\s?(?:\.|\(?\bdot\b\)?)\s?(?:com|net|org|xyz|info|app|link|live|shop|site|online|club|top|gg)(?![\p{L}\p{N}])/iu;
+
 const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', '@': 'a', $: 's', '!': 'i', '|': 'i' };
 
 export function isRude(name) {
-  const base = String(name || '')
-    .normalize('NFKD')
-    .replace(/\p{M}|\p{Cf}/gu, '')
-    .replace(/(\p{Ll})(?=\p{Lu}\p{Ll})/gu, '$1 ') // "BigAss" is two words
-    .toLowerCase();
+  const text = String(name || '');
+  if (CYRILLIC.test(text.normalize('NFC').toLowerCase())) return true;
+  const base = unmask(
+    text
+      .normalize('NFKD')
+      .replace(/\p{M}|\p{Cf}/gu, '')
+      .replace(/(\p{Ll})(?=\p{Lu}\p{Ll})/gu, '$1 ') // "BigAss" is two words
+      .toLowerCase(),
+  );
   // with the digits as letters, and without them ("ass69")
   const leet = base.replace(/\S+/g, (w) => (/[a-z]/.test(w) ? w.replace(/[0134578@$!|]/g, (c) => LEET[c]) : w));
   return [leet, base.replace(/\d+/g, ' ')].some((t) => {
     // letters written apart: "f u c k", "f.u.c.k"
     const joined = t.replace(/(?<![a-z])([a-z])[^a-z]+(?=[a-z](?![a-z]))/g, '$1');
-    return [t, joined].some((x) => RUDE.test(x) && !SCUNTHORPE.test(x));
+    return [t, joined].some((x) => (RUDE.test(x) && !SCUNTHORPE.test(x)) || MEAN.test(x));
   });
 }
 
@@ -56,7 +74,7 @@ export function nameOnScreen(name) {
   const raw = String(name || '').slice(0, 300); // a name of a whole page would hold up the stream
   const tidy = oneLine(raw);
   if (!tidy) return 'Someone';
-  if (isRude(tidy) || isRude(raw)) return HIDDEN; // both: a hidden character can split a rude word in two
+  if (AD.test(tidy) || isRude(tidy) || isRude(raw)) return HIDDEN; // both: a hidden character can split a rude word in two
   // whole letters only: an emoji made of several parts, or a letter with its accents, is never cut in half
   const letters = split(tidy);
   if (letters.length <= MAX) return letters.map(calm).join('');

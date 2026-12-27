@@ -1,18 +1,17 @@
-// Turns what stream viewers do into spots on the face, and keeps the ones that don't fit
+// Turns what stream viewers type and send into spots on the face, and keeps the ones that don't fit
 // yet in a waiting line. Plain data and rules, no React and no 3D.
 //
 // An event: { kind: 'comment' | 'like' | 'follow' | 'gift' | 'member', name, who?, platform?, text?, size?: 'small' | 'big' }
-// `who` is the viewer's account on that platform; without it the name is used.
-// A like with `counted: true` comes from a total: `count` likes from viewers we can't name.
+// `who` is the viewer's account on that platform. Commands need it, because two people can have the same name.
+// Likes and follows never put anything on the face: YouTube's spam policy doesn't allow rewards for them.
+// They are only counted and shown beside the game (chatWall.js).
 
 import { randomAreaFor } from '../game/data/caseMix.js';
 import { nameOnScreen } from './viewerNames.js';
 
 /** What each action puts on the face. Change the amounts here. */
 export const LIVE_RULES = {
-  comment: { pimple: { juicyPimple: 1 }, blackhead: { blackhead: 1 } },
-  like: { juicyPimple: 1 }, // once per viewer per stream
-  follow: { giantPimple: 1 }, // once per viewer per stream
+  comment: { pimple: { juicyPimple: 1 }, blackhead: { blackhead: 1 }, giant: { giantPimple: 1 } },
   // a face wash and a pimple party are shows of their own (specials.js), not spots
   gift: { small: { juicyPimple: 2, blackhead: 2 }, big: { giantPimple: 1, juicyPimple: 4, blackhead: 4 }, wash: { wash: 1 }, party: { party: 1 } },
   member: { giantPimple: 1, noseCongestion: 1 },
@@ -30,128 +29,95 @@ export const giftLevel = (dollars) => GIFT_LEVELS.filter((g) => dollars >= g.fro
 export const outranks = (a, b) => RANK.indexOf(a) > RANK.indexOf(b);
 const SPECIAL = new Set(['wash', 'party']);
 const GIFT_SAID = { small: 'sent a handful!', big: 'sent a giant one and a whole batch!', wash: 'sent a face wash!', party: 'sent a pimple party!' };
-export const WAITS = [15, 30, 60]; // seconds a viewer waits between two comment turns; the streamer picks one
-export const BONUS_TURN = 5; // every 5th comment turn is a giant pimple, for viewers who stay
-const COMMENT_LINE = 30; // comments waiting at most
-const PAID_LINE = 150; // spots waiting at most before a subscribe is only thanked (it can be claimed later)
+/** Seconds a viewer waits after a command before the next one counts. The streamer changes them on /control. */
+export const COOLDOWN = { regular: 30, giant: 60 };
+export const COOLDOWN_CHOICES = [15, 30, 45, 60, 90, 120, 180, 300];
+/** Only cooldowns that make sense, whatever was saved or sent. */
+export function cleanCooldown(c, was = COOLDOWN) {
+  const one = (n, old) => {
+    const v = typeof n === 'number' || typeof n === 'string' ? Math.round(Number(n)) : 0;
+    return v > 0 ? Math.max(5, Math.min(600, v)) : old;
+  };
+  return { regular: one(c?.regular, was.regular), giant: one(c?.giant, was.giant) };
+}
+/** "30 seconds", "2 minutes" */
+export const inWords = (seconds) => (seconds >= 120 && seconds % 60 === 0 ? `${seconds / 60} minutes` : `${seconds} seconds`);
+const COMMENT_LINE = 30; // commands waiting at most
+const GIANT_LINE = 6; // giant ones among them: few fit on the face at once, and they must not crowd out the rest
 const GIFT_LINE = 3000; // spots from gifts and members: paid for, so there is always room (this only stops a runaway)
-const LIKE_LINE = 200; // likes waiting at most
-const LIKES_OWED = 5000; // likes from a total that wait for a place in that line
 const MAX_GIANTS = 3;
-const MAX_USED = 20000; // viewers remembered; past it the oldest are forgotten
+const MAX_ASKED = 20000; // viewers whose cooldown is remembered; past it the oldest are forgotten
 const TRIES = 3; // a spot that didn't fit this many times lets others go first
-const USED_KEY = 'poreperfect.live.used';
-const SAME_STREAM = 3 * 3600e3; // after this long without a new like or follow it's a new stream
 const LINE_KEY = 'poreperfect.live.line';
 const SAME_LINE = 15 * 60e3; // a line this old is not picked up again after a reload
-// Whose turn it is. Gifts and subscribes come first, but never hold up everyone who comments, and a pile of
-// likes from a total (nobody's name on them) never holds up a viewer who is waiting to see their own name.
-const TURNS = ['paid', 'paid', 'named', 'paid', 'named', 'counted'];
-/** The name on a spot from a like total: YouTube doesn't say who liked. */
-export const LIKE_TAG = '❤️ Like';
+// Whose turn it is. Gifts come first, but never hold up everyone who types a command.
+const TURNS = ['paid', 'paid', 'named', 'paid', 'named'];
 
 const GIFTS_SHOWN = 20;
-const partOf = (i) => (!i.free ? 'paid' : i.counted ? 'counted' : 'named');
+const partOf = (i) => (i.free ? 'named' : 'paid');
 const SPOT_TYPES = { juicyPimple: 1, blackhead: 1, giantPimple: 1, noseCongestion: 1 };
-
-/** Who already used their like and their follow. Kept through a reload, so a restart mid-stream is not a second chance. */
-class UsedOnce {
-  constructor(store) {
-    this.store = store;
-    this.set = new Set();
-    try {
-      const saved = JSON.parse(store?.getItem(USED_KEY) || 'null');
-      if (saved && Date.now() - saved.at < SAME_STREAM) this.set = new Set(saved.list);
-    } catch {
-      /* start empty */
-    }
-  }
-
-  has(key) {
-    return this.set.has(key);
-  }
-
-  add(key) {
-    this.set.add(key);
-    if (this.set.size > MAX_USED) this.set.delete(this.set.keys().next().value);
-    this.timer ??= setTimeout(() => this.save(), 1000);
-  }
-
-  save() {
-    clearTimeout(this.timer);
-    this.timer = undefined;
-    try {
-      this.store?.setItem(USED_KEY, JSON.stringify({ at: Date.now(), list: [...this.set] }));
-    } catch {
-      /* optional */
-    }
-  }
-
-  clear() {
-    this.set.clear();
-    this.save();
-  }
-}
+const FROM = new Set(['comment', 'gift', 'member', 'goal']); // a line saved by an older version can hold spots for likes and follows: they are left out
 
 /** The same name however it is written: "@mia-santos" in a comment, "Mia Santos" in an alert. */
 const nameKey = (name) => {
   const t = String(name || '').trim().toLowerCase();
   return t.replace(/[^\p{L}\p{N}]/gu, '') || t;
 };
-/** The account id, when there is a real one. (Some messages only repeat the name.) */
-const accountId = ({ who, name, platform }) => {
-  const id = String(who || '').trim();
-  if (!id || nameKey(id) === nameKey(name)) return '';
-  return platform !== 'youtube' || /^UC[\w-]{22}$/.test(id) ? id : '';
-};
-
 /**
- * What a comment asks for, in the order to try: 'follow' and 'like' are for viewers whose app
- * can't tell us they did it ("subbed", "liked"), then 'pimple' or 'blackhead'. Forgives typos.
+ * The viewer's own account on the platform, or '' when the message doesn't tell. On YouTube that is the channel ID, or
+ * the @handle where the message gives that as the account: anything else could be a display name, which others can copy.
  */
-export function readComment(text) {
-  const t = String(text || '').toLowerCase();
-  const wants = [];
-  if (/\b(subbed|subscribed|followed)\b|\bnag\W?(sub|follow)|^\W*(sub|subscribe|follow)\W*$/.test(t)) wants.push('follow');
-  if (/\bliked\b|\bnag\W?like|^\W*like\W*$/.test(t)) wants.push('like');
-  if (/bla?c?k?\s*-?\s*he/.test(t)) wants.push('blackhead');
-  else if (/pi[mn]+[po]*l|ta?[gi]+[hy]*i?[yh]awat/.test(t)) wants.push('pimple'); // and the Tagalog word
-  return wants;
+export function viewerId({ who, platform }) {
+  const id = String(who ?? '').trim().slice(0, 120);
+  return platform !== 'youtube' || /^(?:UC[\w-]{22}|@[^\s@]{3,60})$/.test(id) ? id : '';
+}
+
+const COMMANDS = { pimple: 'pimple', blackhead: 'blackhead', giant: 'giant' };
+/**
+ * The command in a comment: 'pimple', 'blackhead', 'giant', or null. The word has to be the whole comment, in small or
+ * capital letters; a ! or / in front and signs or emoji around it are fine. "I hate pimples" is just a comment.
+ */
+export function readCommand(text) {
+  const raw = String(text ?? '');
+  if (raw.length > 200) return null;
+  const word = raw.normalize('NFKC').toLowerCase().replace(/\p{Cf}/gu, '').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+  return Object.hasOwn(COMMANDS, word) ? COMMANDS[word] : null;
 }
 
 export class LiveQueue {
   constructor(store = null) {
     this.store = store;
-    this.items = []; // { type, by, kind, free, counted?, test?, gift?, due }
+    this.items = []; // { type, by, kind, free, test?, gift?, due }
     this.face = new Map(); // spot on the face -> its item, until it is popped
     this.playing = null; // the face wash or pimple party going on now
     this.gifts = []; // the newest gifts, for the admin page: { id, name, level, at }
     this.giftId = Date.now() % 1e9;
     // Sharing the line: every viewer's first spot goes on soon, and a batch is spread out behind the others.
-    this.clock = { paid: 0, named: 0, counted: 0 };
+    this.clock = { paid: 0, named: 0 };
     this.even = {};
     this.booked = new Map(); // viewer -> the turn after their last spot
     this.turn = 0;
     this.testing = false;
-    this.used = new UsedOnce(store);
-    this.likesCounted = new Set(); // platforms that send a like total, so typing "liked" there would count twice
-    this.wait = 30000;
-    this.lastComment = new Map(); // viewer -> { at, turns }
-    this.owed = []; // likes from totals that have no place in the line yet: { name, n }
+    this.cooldown = { ...COOLDOWN };
+    this.byName = false; // the streamer can let viewers without an account ID in, by their name
+    this.asked = new Map(); // viewer -> { at, want }: their last command that counted
     this.pickUp();
   }
 
   /**
-   * After a reload mid-stream the line goes on where it was. A gift is paid and a subscribe is used up, so what
-   * was still on the face, or playing, waits in front again.
+   * After a reload mid-stream the line goes on where it was, and so do the cooldowns. What was still on the face, or
+   * playing, waits in front again.
    */
   pickUp() {
     try {
       const saved = JSON.parse(this.store?.getItem(LINE_KEY) || 'null');
       if (!saved || Date.now() - saved.at > SAME_LINE) return;
-      const known = (i) => i && typeof i.by === 'string' && (SPECIAL.has(i.type) || Object.hasOwn(SPOT_TYPES, i.type));
+      const known = (i) => i && typeof i.by === 'string' && FROM.has(i.kind) && (SPECIAL.has(i.type) || Object.hasOwn(SPOT_TYPES, i.type));
       this.items = saved.items.filter(known).slice(0, GIFT_LINE + 1000).map((i) => ({ ...i, due: Number(i.due) || 0, tries: 0, rest: 0 }));
-      this.owed = saved.owed.filter((o) => o?.n > 0 && o.n <= LIKES_OWED).slice(0, 5);
+      const asked = Array.isArray(saved.asked) ? saved.asked : [];
+      for (const a of asked.slice(-MAX_ASKED)) {
+        if (typeof a?.[0] === 'string' && Number.isFinite(a[1]?.at) && Object.hasOwn(COMMANDS, a[1].want)) this.asked.set(a[0], { at: a[1].at, want: a[1].want });
+      }
       this.gifts = Array.isArray(saved.gifts) ? saved.gifts.slice(0, GIFTS_SHOWN) : [];
       for (const i of this.items) {
         const part = partOf(i);
@@ -159,7 +125,6 @@ export class LiveQueue {
       }
     } catch {
       this.items = [];
-      this.owed = [];
     }
   }
 
@@ -173,11 +138,12 @@ export class LiveQueue {
   save() {
     clearTimeout(this.saving);
     this.saving = undefined;
-    if (this.used.timer) this.used.save(); // the two belong together: a saved spot whose subscribe isn't marked could be asked for twice
     const unpopped = [...this.face].filter(([b, i]) => !b.done && !this.replays(i)).map(([, i]) => ({ ...i, due: 0 }));
     const items = [...(this.playing ? [this.playing] : []), ...unpopped, ...this.items].filter((i) => !i.test);
+    const now = Date.now();
+    const asked = [...this.asked].filter(([id, a]) => !id.startsWith('test:') && this.cooling(a, now));
     try {
-      this.store?.setItem(LINE_KEY, JSON.stringify({ at: Date.now(), items, owed: this.owed, gifts: this.gifts }));
+      this.store?.setItem(LINE_KEY, JSON.stringify({ at: now, items, asked, gifts: this.gifts }));
     } catch {
       /* optional */
     }
@@ -273,22 +239,18 @@ export class LiveQueue {
   }
 
   get length() {
-    return this.items.length + this.owed.reduce((sum, o) => sum + o.n, 0);
+    return this.items.length;
   }
 
-  /** The streamer clears the line: comments and likes go, gifts and subscribes keep their place. */
+  /** The streamer clears the line: commands go, gifts and members keep their place. */
   clearFree() {
-    this.owed = [];
     this.items = this.items.filter((i) => !i.free);
     this.save();
   }
 
-  /** Everyone can like and follow for a spot again. */
+  /** An empty line, and nobody has to wait. */
   newStream() {
-    this.used.clear();
-    this.lastComment.clear();
-    this.likesCounted.clear();
-    this.owed = [];
+    this.asked.clear();
     this.items = [];
     this.face.clear();
     this.playing = null;
@@ -297,93 +259,45 @@ export class LiveQueue {
     this.save();
   }
 
-  /**
-   * Did this viewer already do this? Two accounts can share a name, so the name only decides
-   * when one of the two messages came without an account id.
-   */
-  did(kind, evt) {
-    const id = accountId(evt);
-    const at = `${kind}:${evt.platform || ''}`;
-    const name = nameKey(evt.name);
-    return id ? this.used.has(`${at}:id:${id}`) || this.used.has(`${at}:only:${name}`) : this.used.has(`${at}:name:${name}`);
+  /** Does the viewer behind this last command still have to wait? (A clock that was set back never locks anyone out.) */
+  cooling(last, now) {
+    const passed = now - last.at;
+    return passed >= 0 && passed < 1000 * (last.want === 'giant' ? this.cooldown.giant : this.cooldown.regular);
   }
 
-  note(kind, evt) {
-    const id = accountId(evt);
-    const at = `${kind}:${evt.platform || ''}`;
-    const name = nameKey(evt.name);
-    if (id) this.used.add(`${at}:id:${id}`);
-    else this.used.add(`${at}:only:${name}`);
-    this.used.add(`${at}:name:${name}`);
-  }
-
-  /** Gives likes from totals their place in the line as soon as there is room. */
-  payLikes() {
-    let room = this.owed.length ? LIKE_LINE - this.items.filter((i) => i.kind === 'like').length : 0;
-    while (room > 0 && this.owed.length) {
-      const o = this.owed[0];
-      const n = Math.min(room, o.n);
-      for (let i = 0; i < n; i++) for (const type of Object.keys(LIVE_RULES.like)) this.items.push({ type, by: LIKE_TAG, kind: 'like', free: true, counted: true, due: this.clock.counted });
-      room -= n;
-      o.n -= n;
-      if (!o.n) this.owed.shift();
-    }
+  /** Who sent this command, as one key, or '' when nobody can tell. */
+  viewerOf(evt) {
+    const id = viewerId(evt);
+    if (id) return `${evt.platform || ''}:id:${id}`;
+    return this.byName && evt.name ? `${evt.platform || ''}:name:${nameKey(evt.name)}` : '';
   }
 
   /**
-   * Puts an event in the line. Returns what to say on screen, null if nothing was added,
-   * or { repeat: true, name } when this viewer already used their like or follow.
-   * It only promises a spot that is really in the line. When the line is full the viewer gets a plain
-   * thank you ({ full: true }), and a follow stays unused, so it can still be claimed later.
+   * Puts an event in the line. Returns what to say on screen, or null when it asks for nothing.
+   * A command that doesn't count comes back as { ignored: 'cooldown' | 'full' | 'noid' }: the viewer has to wait, the
+   * line is full (then no cooldown starts, so they can try again), or the message doesn't tell whose it is.
+   * It only promises a spot that is really in the line: when even the gifts' line is full, it is a plain thank you ({ full: true }).
    */
   push(evt, now = Date.now()) {
     const name = nameOnScreen(evt.name);
     if (evt.platform === 'test') this.testing = true;
     else if (this.testing) this.dropTests();
-    const paidFull = () => this.items.filter((i) => !i.free).length >= PAID_LINE;
     let give;
     let said;
     if (evt.kind === 'comment') {
-      const wants = readComment(evt.text);
-      let repeat = null;
-      for (const kind of ['follow', 'like']) {
-        if (!wants.includes(kind) || (kind === 'like' && this.likesCounted.has(evt.platform))) continue;
-        const done = this.push({ ...evt, kind, typed: true }, now);
-        if (done && !done.repeat) return done;
-        repeat ||= done;
-      }
-      const want = wants.find((w) => LIVE_RULES.comment[w]);
-      if (!want) return repeat;
-      const id = `${evt.platform || ''}:${accountId(evt) || nameKey(evt.name)}`;
-      const last = this.lastComment.get(id);
-      if (last && now - last.at < this.wait) return null; // still waiting: ignored, not queued
-      if (this.items.filter((i) => i.kind === 'comment').length >= COMMENT_LINE) return null;
-      const turns = (last?.turns || 0) + 1;
-      this.lastComment.delete(id); // newest last
-      this.lastComment.set(id, { at: now, turns });
-      if (this.lastComment.size > 5000) this.lastComment.delete(this.lastComment.keys().next().value);
-      const n = turns % BONUS_TURN;
-      give = n ? LIVE_RULES.comment[want] : { giantPimple: 1 };
-      said = n ? `added a ${want} (${n}/${BONUS_TURN})` : `stayed with us: a giant pimple!`;
-    } else if (evt.kind === 'like' && evt.counted) {
-      const n = Math.min(Math.max(1, evt.count || 1), LIKES_OWED - this.owed.reduce((sum, o) => sum + o.n, 0));
-      if (n <= 0) return null;
-      const same = this.owed.find((o) => o.name === name);
-      if (same) same.n += n;
-      else this.owed.push({ name, n });
-      this.payLikes();
-      this.keep();
-      return { ...(n > 1 ? { name: `${n} viewers`, said: `liked: ${n} pimples!` } : { name, said: 'liked: a pimple!' }), big: false, as: 'like' };
-    } else if (evt.kind === 'like' || evt.kind === 'follow') {
-      // a typed "subbed" and YouTube's own alert, minutes later, are the same subscribe.
-      // Where subscribing is the paid kind (Twitch, TikTok), typing "subbed" after it is too.
-      if (this.did(evt.kind, evt) || (evt.kind === 'follow' && evt.typed && this.did('paidsub', evt))) return { repeat: true, name };
-      const subs = evt.platform !== 'tiktok' && evt.platform !== 'facebook';
-      if (evt.kind === 'like' && this.items.filter((i) => i.kind === 'like').length >= LIKE_LINE) return null;
-      if (evt.kind === 'follow' && paidFull()) return { name, said: `${subs ? 'subscribed' : 'followed'}. Thank you!`, big: false, full: true };
-      this.note(evt.kind, evt);
-      give = LIVE_RULES[evt.kind];
-      said = evt.kind === 'like' ? 'liked: a pimple!' : `${subs ? 'subscribed' : 'followed'}: a giant pimple!`;
+      const want = readCommand(evt.text);
+      if (!want) return null;
+      const id = this.viewerOf(evt);
+      if (!id) return { ignored: 'noid' };
+      const last = this.asked.get(id);
+      if (last && this.cooling(last, now)) return { ignored: 'cooldown' };
+      const line = this.items.filter((i) => i.kind === 'comment');
+      if (line.length >= COMMENT_LINE || (want === 'giant' && line.filter((i) => i.type === 'giantPimple').length >= GIANT_LINE)) return { ignored: 'full' };
+      this.asked.delete(id); // newest last
+      this.asked.set(id, { at: now, want });
+      if (this.asked.size > MAX_ASKED) this.asked.delete(this.asked.keys().next().value);
+      give = LIVE_RULES.comment[want];
+      said = want === 'giant' ? 'added a giant pimple!' : `added a ${want}!`;
     } else if (evt.kind === 'gift') {
       if (this.items.length >= GIFT_LINE) return { name, said: 'sent a gift. Thank you!', big: true, full: true };
       const level = Object.hasOwn(LIVE_RULES.gift, evt.size) ? evt.size : 'small';
@@ -391,31 +305,29 @@ export class LiveQueue {
       said = GIFT_SAID[level];
       this.gifts = [{ id: ++this.giftId, name, level, at: now, test: evt.platform === 'test' || undefined }, ...this.gifts].slice(0, GIFTS_SHOWN);
     } else if (evt.kind === 'member') {
-      if (evt.sub) this.note('paidsub', evt);
       if (this.items.length >= GIFT_LINE) return { name, said: 'joined. Thank you!', big: true, full: true };
       give = LIVE_RULES.member;
       said = 'joined: a giant one and a cluster!';
-    } else return null;
-    const free = evt.kind === 'comment' || evt.kind === 'like';
+    } else return null; // likes and follows are only shown beside the game
+    const free = evt.kind === 'comment';
     const test = evt.platform === 'test' || undefined;
     const gift = evt.kind === 'gift' ? this.giftId : undefined;
     const part = free ? 'named' : 'paid';
-    const who = `${part}:${evt.platform || ''}:${accountId(evt) || nameKey(evt.name)}`;
+    const who = `${part}:${evt.platform || ''}:${viewerId(evt) || nameKey(evt.name)}`;
     let due = Math.max(this.clock[part], this.booked.get(who) || 0);
     for (const [type, n] of Object.entries(give)) for (let i = 0; i < n; i++) this.items.push({ type, by: name, kind: evt.kind, free, test, gift, due: due++ });
     this.booked.delete(who);
     this.booked.set(who, due);
     if (this.booked.size > 2000) this.booked.delete(this.booked.keys().next().value);
     this.keep();
-    return { name, said, big: evt.kind === 'gift' || !!give.giantPimple, as: evt.kind };
+    return { name, said, big: !free, as: evt.kind };
   }
 
   /**
-   * Takes the next spot that can go on now. Gifts and subscribes come first, but everyone gets turns (TURNS),
+   * Takes the next spot that can go on now. Gifts and members come first, but everyone gets turns (TURNS),
    * and someone who sent a whole batch shares the line with the viewers right behind them.
    */
   next(giantsOnFace) {
-    this.payLikes();
     const first = {}; // the next one in each part of the line: who has had the least so far
     const oldest = {}; // and who came first
     this.items.forEach((i, at) => {
@@ -452,7 +364,7 @@ export class LiveQueue {
 
 /**
  * Takes in a rush of events a few at a time, so hundreds of viewers at once never hold up a frame.
- * `each` gets every event. When far too many wait, the oldest comments go first; gifts and follows are kept.
+ * `each` gets every event. When far too many wait, the oldest ones go first; gifts and members are kept.
  */
 export class Inbox {
   constructor(each, { perTurn = 20, every = 30, most = 3000 } = {}) {
@@ -462,7 +374,7 @@ export class Inbox {
   add(evt) {
     this.waiting.push(evt);
     if (this.waiting.length > this.most) {
-      const at = this.waiting.findIndex((e) => e.kind === 'comment');
+      const at = this.waiting.findIndex((e) => e.kind !== 'gift' && e.kind !== 'member');
       this.waiting.splice(at < 0 ? 0 : at, 1);
     }
     this.timer ||= setTimeout(() => this.turn(), 0);
@@ -488,11 +400,11 @@ export class Inbox {
   }
 }
 
-/** What the streamer adds by hand: { kind: 'gift' | 'member' | 'follow', size?, name? } as an event, or null when it makes no sense. */
+/** What the streamer adds by hand: { kind: 'gift' | 'member', size?, name? } as an event, or null when it makes no sense. */
 let hand = 0;
 export function byHand(cmd) {
   const { kind, size, name } = cmd || {};
-  if (!['gift', 'member', 'follow'].includes(kind) || (kind === 'gift' && !RANK.includes(size))) return null;
+  if (!['gift', 'member'].includes(kind) || (kind === 'gift' && !RANK.includes(size))) return null;
   return { kind, name: String(name || '').slice(0, 100).trim() || 'A viewer', who: `hand-${Date.now()}-${++hand}`, platform: 'studio', ...(kind === 'gift' && { size }) };
 }
 

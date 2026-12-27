@@ -2,54 +2,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Inbox, LiveQueue, LIVE_RULES } from '../../src/live/liveQueue.js';
-import { listenToChat, newLikes, readMessage } from '../../src/live/chatFeed.js';
+import { listenToChat, readMessage } from '../../src/live/chatFeed.js';
 import { isRude, nameOnScreen } from '../../src/live/viewerNames.js';
 
 const UC = `UC${'a'.repeat(22)}`;
 const UC2 = `UC${'b'.repeat(22)}`;
 const typed = (chatname, chatmessage, userid) => readMessage({ type: 'youtube', chatname, chatmessage, userid });
-const alert = (title, channelId) => readMessage({ type: 'youtube', event: 'new_follower', chatname: title, meta: { channelId, title } });
-const giants = (q) => q.items.filter((i) => i.type === 'giantPimple').length;
 const size = (give) => Object.values(give).reduce((a, n) => a + n, 0);
-
-test('typing "subbed" and the subscribe alert give one giant pimple, in either order', () => {
-  const shapes = [
-    [typed('@mia-santos', 'subbed', UC), alert('Mia Santos', UC)],
-    [typed('Mia Santos', 'subbed'), alert('Mia Santos', UC)],
-    [typed('@mia-santos', 'subbed'), alert('Mia Santos', UC)],
-    [readMessage({ type: 'youtube', event: 'subscribe', chatname: 'Mia', userid: UC }), typed('Mia', 'subbed', UC)],
-  ];
-  for (const pair of shapes) {
-    for (const order of [pair, [...pair].reverse()]) {
-      const q = new LiveQueue();
-      assert.ok(q.push(order[0]).big);
-      assert.equal(q.push(order[1]).repeat, true);
-      assert.equal(giants(q), 1);
-    }
-  }
-});
-
-test('two accounts with the same name both count', () => {
-  const q = new LiveQueue();
-  q.push(typed('Juan', 'subbed', UC));
-  assert.ok(!q.push(typed('Juan', 'subbed', UC2)).repeat);
-  assert.equal(giants(q), 2);
-});
-
-test('a paid sub on Twitch uses up the typed "subbed", a YouTube membership does not', () => {
-  const q = new LiveQueue();
-  q.push(readMessage({ type: 'twitch', event: 'subscribe', chatname: 'Kim', userid: '42' }));
-  assert.equal(q.push(readMessage({ type: 'twitch', chatname: 'Kim', userid: '42', chatmessage: 'subbed' })).repeat, true);
-  q.push(readMessage({ type: 'youtube', event: 'sponsorship', chatname: 'Mia', userid: UC }));
-  assert.ok(!q.push(typed('Mia', 'subbed', UC)).repeat);
-});
 
 test('every spot promised on screen is really in the line', () => {
   const q = new LiveQueue();
   let promised = 0;
   let thanked = 0;
-  for (let i = 0; i < 400; i++) {
-    const kind = ['gift', 'follow', 'member'][i % 3];
+  for (let i = 0; i < 800; i++) {
+    const kind = ['gift', 'member'][i % 2];
     const said = q.push({ kind, name: `Fan${i}`, platform: 'youtube', size: 'big' });
     if (said.full) {
       thanked += 1;
@@ -61,48 +27,21 @@ test('every spot promised on screen is really in the line', () => {
   assert.equal(q.items.length, promised);
 });
 
-test('a subscribe that met a full line can be claimed later', () => {
-  const q = new LiveQueue();
-  while (!q.push({ kind: 'gift', size: 'big', name: 'Rich' }).full);
-  assert.equal(q.push(typed('Mia', 'subbed', UC)).full, true);
-  q.items = [];
-  assert.match(q.push(typed('Mia', 'subbed', UC)).said, /giant/);
-});
-
-test('a jump in the YouTube like total is paid out in full, a line at a time', () => {
-  const totals = new Map();
-  const m = (meta) => ({ type: 'youtube', event: 'likes_update', videoid: 'v', meta });
-  assert.equal(newLikes(m(100), totals), 0);
-  assert.equal(newLikes(m(600), totals), 500);
-  assert.equal(newLikes(m(590), totals), 0);
-  assert.equal(newLikes(m(600), totals), 0);
-  const q = new LiveQueue();
-  assert.equal(q.push({ kind: 'like', counted: true, count: 500, name: 'A YouTube viewer', platform: 'youtube' }).said, 'liked: 500 pimples!');
-  assert.equal(q.length, 500);
-  assert.equal(q.items.length, 200);
-  let got = 0;
-  while (q.next(0)) got += 1;
-  assert.equal(got, 500);
-});
-
 test('New stream forgets everything about the last one', () => {
   const q = new LiveQueue();
-  q.likesCounted.add('youtube');
-  q.push(typed('Mia', 'subbed', UC));
   q.push(typed('Mia', 'pimple', UC));
-  q.push({ kind: 'like', counted: true, count: 900, name: 'A YouTube viewer', platform: 'youtube' });
+  q.push({ kind: 'gift', size: 'big', name: 'Gia', platform: 'youtube' });
   q.newStream();
   assert.equal(q.length, 0);
-  assert.equal(q.likesCounted.size, 0);
-  assert.equal(q.lastComment.size, 0);
-  assert.ok(!q.push(typed('Mia', 'subbed', UC)).repeat);
-  assert.ok(q.push(typed('Ana', 'liked', UC2)));
+  assert.equal(q.asked.size, 0);
+  assert.ok(q.push(typed('Mia', 'giant', UC)).said);
+  assert.ok(q.push(typed('Ana', 'pimple', UC2)).said);
 });
 
 test('a spot that never fits does not hold up the others', () => {
   const q = new LiveQueue();
-  q.push({ kind: 'follow', name: 'Stuck' });
-  for (let i = 0; i < 5; i++) q.push({ kind: 'like', name: `Fan${i}` });
+  q.push(typed('Stuck', 'giant', UC));
+  for (let i = 0; i < 5; i++) q.push(typed(`Fan${i}`, 'pimple', `@fan-${i}`));
   let placed = 0;
   for (let i = 0; i < 40; i++) {
     const item = q.next(0);
@@ -112,18 +51,6 @@ test('a spot that never fits does not hold up the others', () => {
   }
   assert.equal(placed, 5);
   assert.equal(q.items.length, 1); // and it is still waiting for its place
-});
-
-test('the used list is kept through a reload and never grows without end', () => {
-  const box = new Map();
-  const store = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, v) };
-  const q = new LiveQueue(store);
-  q.push(typed('Mia', 'subbed', UC));
-  q.used.save();
-  assert.equal(new LiveQueue(store).push(alert('Mia', UC)).repeat, true);
-  for (let i = 0; i < 30000; i++) q.used.add(`x${i}`);
-  assert.equal(q.used.set.size, 20000);
-  q.used.save();
 });
 
 test('rude names become "A viewer", ordinary ones stay', () => {

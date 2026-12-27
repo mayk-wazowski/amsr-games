@@ -38,6 +38,9 @@ export function sessionLooksRight(text) {
   return /^[\w-]{5,80}$/.test(t);
 }
 
+/** Real comments come in, and not one of them says whose account it is. */
+const noIds = (s) => !s.byName && s.told?.without > 0 && !s.told.with;
+
 /** { tone: 'ok' | 'wait' | 'bad', title, help, open?: true }. `linkedAt`: when this page found Start Live. */
 export function headline({ relay, stages, now = 0, linkedAt = -Infinity }) {
   if (relay === 'none') return { tone: 'bad', title: 'This page works with Start Live', help: 'Double-click Start Live in the game’s folder, then open this page at localhost:4173/control.' };
@@ -58,6 +61,7 @@ export function headline({ relay, stages, now = 0, linkedAt = -Infinity }) {
   if (s.between === 'break') return { tone: 'wait', title: 'You’re on a break', help: 'Viewers see “Back in a moment”. Their pimples wait in line.' };
   if (!s.linked) return { tone: 'wait', title: 'The game runs, the chat isn’t linked yet', help: 'Link it below, or try things out with pretend viewers first.' };
   if (s.heard == null) return { tone: 'wait', title: 'Now test your chat', help: 'Type hello in your own chat. If nothing comes in, the session ID is wrong or a setting in Social Stream Ninja is off.' };
+  if (noIds(s)) return { tone: 'bad', title: 'Commands can’t work: the chat sends no account IDs', help: 'Without them the game can’t tell viewers apart, so it leaves their commands out. Update Social Stream Ninja first. If it stays, turn on “Let viewers without an account ID in” below.' };
   if (s.sound === 'off') return { tone: 'wait', title: 'The sound is off', help: 'Everything else is running.' };
   return { tone: 'ok', title: 'Everything is running', help: '' };
 }

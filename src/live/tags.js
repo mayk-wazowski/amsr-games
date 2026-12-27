@@ -1,7 +1,6 @@
 // The viewers' names on the face: which spots show one right now, and where each goes so that no two
 // cover each other. Plain maths on the treatment controller's own data; LiveLayer draws them.
 import { Vector3 } from 'three';
-import { LIKE_TAG } from './liveQueue.js';
 
 const NEW_FOR = 5; // seconds a small new spot shows its name (a giant keeps it)
 export const POPPED_FOR = 1.6; // seconds "Popped for Mia!" stays
@@ -24,7 +23,7 @@ export function tagsOn(c) {
     const b = c.blemishes[i];
     if (!b.by) continue;
     if (b.done) {
-      if (b.popT < POPPED_FOR && b.by !== LIKE_TAG) popped.push(b);
+      if (b.popT < POPPED_FOR) popped.push(b);
     } else if (b.typeId === 'giantPimple') giants.push(b);
     else if (b === c.hover) small.unshift(b);
     else if (c.time - b.born < NEW_FOR && !names.has(b.by) && names.size < NEWEST) {

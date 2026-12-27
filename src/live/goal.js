@@ -1,9 +1,8 @@
-// The team goal: one thin bar everyone fills together ("7 more subs and we rip the strip off").
-// The streamer picks what counts, how many, and what happens. Plain data, no React.
+// The team goal: one thin bar everyone fills together ("7 more gifts and we rip the strip off").
+// The streamer picks how many and what happens. Only gifts count: a goal that pays out for likes or subscribers
+// would be a reward for them, which YouTube's spam policy doesn't allow. Plain data, no React.
 
 export const GOAL_KINDS = {
-  subs: { label: 'Subscribers', one: 'sub', many: 'subs', most: 1000 },
-  likes: { label: 'Likes', one: 'like', many: 'likes', most: 100000 },
   gifts: { label: 'Gifts', one: 'gift', many: 'gifts', most: 1000 },
 };
 export const GOAL_PRIZES = {
@@ -12,14 +11,15 @@ export const GOAL_PRIZES = {
   party: { label: 'Pimple party', text: 'it’s a pimple party', reached: 'pimple party!' },
 };
 const KEY = 'poreperfect.live.goal';
-const START = { on: true, kind: 'subs', need: 10, prize: 'strip', have: 0 };
+const START = { on: false, kind: 'gifts', need: 10, prize: 'strip', have: 0 };
 
-/** Only a goal that makes sense, whatever was saved or sent. */
+/** Only a goal that makes sense, whatever was saved or sent. One that counts something else (from an older version) is switched off. */
 export function cleanGoal(g, was = START) {
-  const kind = Object.hasOwn(GOAL_KINDS, g?.kind) ? g.kind : was.kind;
+  const known = g?.kind == null || Object.hasOwn(GOAL_KINDS, g.kind);
+  const kind = known && g?.kind ? g.kind : was.kind;
   const need = Math.round(Number(g?.need));
   return {
-    on: typeof g?.on === 'boolean' ? g.on : was.on,
+    on: known && (typeof g?.on === 'boolean' ? g.on : was.on),
     kind,
     need: need >= 1 ? Math.min(GOAL_KINDS[kind].most, need) : Math.min(GOAL_KINDS[kind].most, was.need),
     prize: Object.hasOwn(GOAL_PRIZES, g?.prize) ? g.prize : was.prize,
@@ -34,7 +34,7 @@ export class Goal {
     this.state = { ...START };
     try {
       const saved = JSON.parse(store?.getItem(KEY) || 'null');
-      if (saved) this.state = { ...cleanGoal(saved), have: Math.max(0, Math.round(Number(saved.have)) || 0) };
+      if (saved && Object.hasOwn(GOAL_KINDS, saved.kind)) this.state = { ...cleanGoal(saved), have: Math.max(0, Math.round(Number(saved.have)) || 0) };
       if (this.state.have >= this.state.need) this.state.have = 0;
     } catch {
       /* the usual goal */
@@ -86,7 +86,7 @@ export class Goal {
     return true;
   }
 
-  /** "7 more subs and we rip the strip off" */
+  /** "7 more gifts and we rip the strip off" */
   get text() {
     const left = this.state.need - this.have;
     const k = GOAL_KINDS[this.state.kind];
@@ -100,4 +100,4 @@ export class Goal {
 }
 
 /** What the queue took in, as something a goal counts. */
-export const countsAs = (as) => ({ follow: 'subs', member: 'subs', gift: 'gifts', like: 'likes' })[as] || null;
+export const countsAs = (as) => (as === 'gift' ? 'gifts' : null);

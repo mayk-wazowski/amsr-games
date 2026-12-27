@@ -136,7 +136,7 @@ test('a party cut short starts over without leaving its first spots behind', () 
 
 test('spots that make way for a party go back in line with their names', () => {
   const q = new LiveQueue();
-  for (let i = 0; i < 4; i++) q.push({ kind: 'comment', text: 'pimple', name: `C${i}`, platform: 'youtube' });
+  for (let i = 0; i < 4; i++) q.push({ kind: 'comment', text: 'pimple', name: `C${i}`, who: `@viewer${i}`, platform: 'youtube' });
   const { face } = play(q, 4, { pop: false });
   q.giveBack(face);
   face.forEach((b) => { b.done = true; });
@@ -159,37 +159,44 @@ test('the gift list for the admin page', () => {
 test('the team goal counts, is reached once, and starts again', () => {
   const store = memory();
   const g = new Goal(store);
-  g.set({ on: true, kind: 'subs', need: 3, prize: 'wash' });
-  assert.equal(g.text, '3 more subs and the whole face gets washed');
+  assert.equal(g.status.on, false, 'off until the streamer turns it on');
+  g.set({ on: true, need: 3, prize: 'wash' });
+  assert.equal(g.text, '3 more gifts and the whole face gets washed');
   assert.equal(g.add('likes', 5), false);
-  assert.equal(g.add('subs'), false);
-  assert.equal(g.add('subs'), false);
-  assert.equal(g.text, '1 more sub and the whole face gets washed');
+  assert.equal(g.add('subs', 5), false);
+  assert.equal(g.add('gifts'), false);
+  assert.equal(g.add('gifts'), false);
+  assert.equal(g.text, '1 more gift and the whole face gets washed');
   assert.equal(new Goal(store).have, 2, 'kept through a reload');
-  assert.equal(g.add('subs'), true);
+  assert.equal(g.add('gifts'), true);
   assert.equal(g.have, 0);
-  g.set({ kind: 'likes', need: 10 });
-  assert.equal(g.add('likes', 257), true);
+  g.set({ need: 10 });
+  assert.equal(g.add('gifts', 257), true);
   assert.equal(g.have, 7);
-  assert.equal(g.add('likes', 9, true), true, 'pretend likes fill it too');
+  assert.equal(g.add('gifts', 9, true), true, 'pretend gifts fill it too');
   assert.equal(g.have, 7, 'and are gone again');
   g.set({ on: false });
-  assert.equal(g.add('likes', 100), false);
+  assert.equal(g.add('gifts', 100), false);
   g.set({ on: true });
   assert.equal(g.have, 7);
   for (const bad of [null, {}, { need: -4 }, { need: 'x' }, { kind: '__proto__', need: 1e99, prize: 5 }]) {
     const c = cleanGoal(bad);
-    assert.ok(c.need >= 1 && c.need <= 100000 && c.kind === 'subs' && c.prize === 'strip', JSON.stringify(c));
+    assert.ok(c.need >= 1 && c.need <= 1000 && c.kind === 'gifts' && c.prize === 'strip', JSON.stringify(c));
+  }
+  for (const kind of ['subs', 'likes']) {
+    assert.equal(cleanGoal({ on: true, kind, need: 5 }).on, false, 'no prize for likes or subscribers');
+    store.setItem('poreperfect.live.goal', JSON.stringify({ on: true, kind, need: 5, have: 4, prize: 'party' }));
+    assert.deepEqual(new Goal(store).status, { on: false, kind: 'gifts', need: 10, prize: 'strip', have: 0 }, 'also one saved by the old version');
   }
   store.setItem('poreperfect.live.goal', '{oops');
   assert.equal(new Goal(store).state.need, 10);
-  assert.deepEqual(['follow', 'member', 'gift', 'like', 'comment', undefined].map(countsAs), ['subs', 'subs', 'gifts', 'likes', null, null]);
+  assert.deepEqual(['follow', 'member', 'gift', 'like', 'comment', undefined].map(countsAs), [null, null, 'gifts', null, null, null]);
 });
 
 test('the controls can add a gift by hand, and nonsense does nothing', () => {
   const q = new LiveQueue();
   assert.equal(q.push(byHand({ kind: 'gift', size: 'party', name: 'Mia' })).said, 'sent a pimple party!');
-  for (const name of ['Jun', '', '']) assert.equal(q.push(byHand({ kind: 'follow', name })).as, 'follow', 'also twice without a name');
-  for (const bad of [null, undefined, 5, {}, { kind: 'gift' }, { kind: 'gift', size: 'constructor' }, { kind: 'like' }]) assert.equal(byHand(bad), null);
+  for (const name of ['Jun', '', '']) assert.equal(q.push(byHand({ kind: 'member', name })).as, 'member', 'also twice without a name');
+  for (const bad of [null, undefined, 5, {}, { kind: 'gift' }, { kind: 'gift', size: 'constructor' }, { kind: 'like' }, { kind: 'follow', name: 'Jun' }]) assert.equal(byHand(bad), null);
   assert.equal(byHand({ kind: 'gift', size: 'big' }).name, 'A viewer');
 });

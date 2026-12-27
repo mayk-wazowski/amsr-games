@@ -2,9 +2,9 @@
 // TikTok, YouTube, Facebook and others, and turns its messages into Live events.
 // In the app: Global settings > Mechanics, turn on "Enable remote API control of extension"
 // and "Send chat messages to API server". Its messages come in on channel 4.
-// Likes also need "Include individual likes in the event feed" (TikTok) and
-// "Send platform like totals" (YouTube). TikTok says who liked; YouTube gives only the total,
-// where each account can count once; Facebook sends nothing about likes or follows.
+// Likes are only shown beside the game, never rewarded. They need "Include individual likes in the event feed"
+// (TikTok) and "Send platform like totals" (YouTube). TikTok says who liked; YouTube gives only the total;
+// Facebook sends nothing about likes or follows.
 
 import { giftLevel, outranks } from './liveQueue.js';
 
@@ -43,6 +43,10 @@ const plain = (html) =>
       return code ? (code <= 0x10ffff ? String.fromCodePoint(code) : ' ') : SIGNS[String(name).toLowerCase()] || ' ';
     });
 
+// Chat helpers that write on YouTube too. The app marks bots only on Twitch and Kick, and those the streamer adds to its own list.
+const BOTS = new Set(['nightbot', 'streamelements', 'streamlabs', 'streamlabschatbot', 'cloudbot', 'moobot', 'fossabot', 'wizebot', 'botrix', 'botrixoficial', 'sery_bot', 'restreambot', 'restreamio', 'mixitupbot', 'streamerbot', 'phantombot', 'soundalerts', 'kofistreambot', 'tangiabot', 'own3d', 'socialstreamninja'].map((n) => n.replace(/_/g, '')));
+export const isBot = (m) => !!m.bot || [m.chatname, m.username].some((n) => BOTS.has(plain(n).toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')));
+
 /** One message from the app as a Live event, or null when it means nothing to the game. */
 export function readMessage(m) {
   if (!m || typeof m !== 'object' || !m.chatname || m.bot) return null;
@@ -51,14 +55,14 @@ export function readMessage(m) {
   if (event === 'liked' || event === 'like') return { ...base, kind: 'like' };
   if (event === 'followed' || event === 'new_follower') return { ...base, kind: 'follow' };
   // on YouTube subscribing is free, so it counts as a follow; paid members come as "sponsorship"
-  if (event === 'subscribe') return base.platform === 'youtube' ? { ...base, kind: 'follow' } : { ...base, kind: 'member', sub: true };
+  if (event === 'subscribe') return { ...base, kind: base.platform === 'youtube' ? 'follow' : 'member' };
   // five or more memberships given away at once is worth a show of its own
   if (event === 'giftpurchase' && giftedCount(m) >= 5) return { ...base, kind: 'gift', size: giftLevel(giftedCount(m)) };
   // joining, renewing or giving memberships away is paid; getting one as a gift ("giftredemption") is not
-  if (['sponsorship', 'resub', 'giftpurchase', 'subscription_gift', 'new_subscriber'].includes(event)) return { ...base, kind: 'member', sub: base.platform !== 'youtube' || undefined };
+  if (['sponsorship', 'resub', 'giftpurchase', 'subscription_gift', 'new_subscriber'].includes(event)) return { ...base, kind: 'member' };
   if (m.hasDonation || PAID.has(event)) return { ...base, kind: 'gift', size: giftLevel(dollarsOf(m)) };
   // a member's milestone message is an ordinary comment with a badge on it
-  if ((!event || event === 'membermilestone') && m.chatmessage) return { ...base, kind: 'comment', text: plain(m.chatmessage) };
+  if ((!event || event === 'membermilestone') && m.chatmessage && !isBot(m)) return { ...base, kind: 'comment', text: plain(m.chatmessage) };
   return null;
 }
 
@@ -74,15 +78,11 @@ function onceKey(m) {
   return id == null ? null : `${id}:${m.chatname}`;
 }
 
-/** How many likes a YouTube total grew by. The first total is where we start; taking a like back and giving it again adds nothing. */
-export function newLikes(m, totals) {
-  if (m?.event !== 'likes_update' || !String(m.type).startsWith('youtube')) return 0;
+/** The number of likes in a YouTube total, or null when this message isn't one. */
+export function likeTotal(m) {
+  if (m?.event !== 'likes_update' || !String(m.type).startsWith('youtube') || m.meta === null || m.meta === '') return null;
   const n = Number(m.meta);
-  if (!Number.isInteger(n) || n < 0) return 0;
-  const key = String(m.videoid || m.sourceName || '');
-  const top = totals.get(key);
-  if (top === undefined || n > top) totals.set(key, n);
-  return top === undefined ? 0 : Math.max(0, n - top);
+  return Number.isInteger(n) && n >= 0 ? n : null;
 }
 
 // Rough US dollars for one of each, only to choose what a gift does. Money we don't know counts as a small gift.
@@ -126,6 +126,7 @@ export function dollarsOf(m) {
 
 const RECENT = 'poreperfect.live.recent';
 const SAME_CHAT = 5 * 60e3; // ms: longer ago, and the app may have started counting its messages again
+const SEEN = 3000; // messages remembered, so one that is sent again counts once
 const QUIET = 120000; // after this long without a word the link is checked
 
 /** One link to the app's chat messages. */
@@ -145,10 +146,9 @@ export function listenToChat(session, onEvent, onState, store = null) {
   let stopped = false;
   let heard = Date.now();
   let patience = QUIET;
-  const gifts = new Map(); // a TikTok gift combo repeats its message with a growing count
+  const gifts = new Map(); // the messages that came in already; a TikTok gift combo repeats its message with a growing count
 
-  const totals = new Map(); // the most likes seen on each YouTube live
-  const shown = new Map(); // the likes each one has now
+  const likes = new Map(); // the likes each YouTube live has now
   let bare = []; // the newest messages that have no id of their own, as they came: catchUp() knows them by their text
   try {
     const was = JSON.parse(store?.getItem(RECENT) || 'null');
@@ -173,14 +173,11 @@ export function listenToChat(session, onEvent, onState, store = null) {
         }
         return;
       }
-      const fresh = newLikes(m, totals);
-      if (totals.size && m?.event === 'likes_update') {
-        const video = String(m.videoid || m.sourceName || '');
-        if (totals.has(video) && Number.isInteger(Number(m.meta)) && Number(m.meta) >= 0) shown.set(video, Number(m.meta));
-        onEvent({ kind: 'likesCounted', platform: 'youtube', total: [...shown.values()].reduce((a, b) => a + b, 0) });
+      const total = likeTotal(m);
+      if (total !== null) {
+        likes.set(String(m.videoid || m.sourceName || ''), total);
+        onEvent({ kind: 'likesCounted', platform: 'youtube', total: [...likes.values()].reduce((a, b) => a + b, 0) });
       }
-      // `counted`: these come from a total that already counts each account once
-      if (fresh) onEvent({ kind: 'like', name: 'A YouTube viewer', platform: 'youtube', counted: true, count: fresh });
       evt = readMessage(m);
     } catch {
       return;
@@ -191,7 +188,7 @@ export function listenToChat(session, onEvent, onState, store = null) {
       const had = gifts.get(key);
       if (had && !(evt.kind === 'gift' && outranks(evt.size, had))) return;
       gifts.set(key, evt.size || 'seen');
-      if (gifts.size > 800) gifts.delete(gifts.keys().next().value);
+      if (gifts.size > SEEN) gifts.delete(gifts.keys().next().value);
     }
     onEvent(evt);
   };
@@ -277,7 +274,7 @@ export function listenToChat(session, onEvent, onState, store = null) {
     const known = new Set(bare);
     for (const m of messages) {
       if (typeof m !== 'string' || known.has(m)) continue;
-      if (totals.size && m.includes('"likes_update"')) continue; // an older total than the one we have
+      if (likes.size && m.includes('"likes_update"')) continue; // an older total than the one we have
       take(m);
     }
   };
@@ -288,9 +285,6 @@ export function listenToChat(session, onEvent, onState, store = null) {
       /* optional */
     }
   };
-  stop.newStream = () => {
-    totals.clear();
-    shown.clear();
-  };
+  stop.newStream = () => likes.clear();
   return stop;
 }

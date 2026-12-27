@@ -265,15 +265,14 @@ test('pretend spots don’t come back after a real viewer arrived', () => {
   assert.equal(q.length, n);
 });
 
-test('clearing the line keeps gifts and subscribes', () => {
+test('clearing the line keeps gifts and members', () => {
   const q = new LiveQueue();
-  q.push({ kind: 'comment', text: 'pimple', name: 'A', platform: 'youtube' });
-  q.push({ kind: 'like', counted: true, count: 900, name: 'x', platform: 'youtube' });
+  for (let i = 0; i < 9; i++) q.push({ kind: 'comment', text: 'pimple', name: 'A', who: `@viewer${i}`, platform: 'youtube' });
   q.push(gift('Mia'));
-  q.push({ kind: 'follow', name: 'Jun', platform: 'youtube' });
-  assert.ok(q.length > 900);
+  q.push({ kind: 'member', name: 'Jun', platform: 'youtube' });
+  assert.equal(q.length, 20);
   q.clearFree();
-  assert.equal(q.length, 10);
+  assert.equal(q.length, 11);
   assert.ok(q.items.every((i) => ['Mia', 'Jun'].includes(i.by)));
 });
 
@@ -332,14 +331,15 @@ test('a stream page that hangs is not called fine, and one that is still linking
   assert.match(headline({ relay: 'on', stages: [], now: 9000, linkedAt: 1000 }).title, /isn’t open/);
 });
 
-test('a subscribe right before a reload can’t be asked for twice', () => {
+test('a command right before a reload can’t be sent twice', () => {
   const store = box();
   const q = new LiveQueue(store);
-  const sub = { kind: 'follow', name: 'Mia', platform: 'youtube' };
-  q.push(sub);
+  const cmd = { kind: 'comment', text: 'giant', name: 'Mia', who: '@mia', platform: 'youtube' };
+  q.push(cmd);
   q.save();
   const after = new LiveQueue(store);
-  assert.equal(after.push(sub).repeat, true);
+  assert.equal(after.push(cmd).ignored, 'cooldown');
+  assert.equal(after.length, 1);
   clearTimeout(after.saving);
 });
 
@@ -381,15 +381,14 @@ test('a session ID or a link with one is taken, other pasted text is not', () =>
 
 test('every pretend viewer is one the game understands', () => {
   for (const t of TESTS) {
-    const events = pretend(t.id, { likes: 0, wait: 30000 });
+    const events = pretend(t.id, { likes: 0 });
     assert.ok(events.length && events.every((e) => e.platform === 'test' && e.kind && e.name), t.id);
     const q = new LiveQueue();
-    q.wait = 30000;
     for (const e of events) if (e.kind !== 'likesCounted') assert.doesNotThrow(() => q.push(e, e.at));
     if (t.group === 'gifts') assert.ok(q.length > 0, `${t.id} puts something on the face`);
   }
-  const five = pretend('five', { likes: 0, wait: 30000 });
-  assert.equal(new Set(five.map((e) => e.name)).size, 1);
+  const spam = pretend('spam', { likes: 0 });
+  assert.deepEqual([spam.length, new Set(spam.map((e) => e.who)).size], [20, 1]);
   assert.deepEqual(pretend('nope', {}), []);
 });
 

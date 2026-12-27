@@ -46,7 +46,6 @@ test('a rush keeps short lists, brings in one line at a time and prefers real se
 test('a like total is a number and never a name; named likes show once', () => {
   const w = new ChatWall();
   w.add({ kind: 'likesCounted', platform: 'youtube', total: 120 });
-  w.add({ kind: 'like', counted: true, count: 12, name: 'A YouTube viewer', platform: 'youtube' });
   let out = ticks(w, 5);
   assert.equal(out.likes, 120);
   assert.deepEqual(out.likers, []);
@@ -54,20 +53,20 @@ test('a like total is a number and never a name; named likes show once', () => {
   out = ticks(w, 5);
   assert.equal(out.likes, 121);
   assert.deepEqual(out.likers.map((t) => [t.name, t.what]), [['Jun', 'like']]);
-  // typed on YouTube: the name shows, the number stays YouTube's
+  // typing it is only a comment: nobody can say here that they liked or subscribed when they didn't
   w.add(say('liked!', 'Bea'));
   w.add(say('subbed', 'Kim'));
   w.add({ kind: 'like', name: 'fuckface', platform: 'tiktok' });
   out = ticks(w, 9);
   assert.equal(out.likes, 122);
-  assert.deepEqual(out.likers.map((t) => t.name), ['Bea', 'Jun']);
-  assert.deepEqual(out.subs.map((t) => t.name), ['Kim']);
+  assert.deepEqual(out.likers.map((t) => t.name), ['Jun']);
+  assert.deepEqual(out.subs, []);
 });
 
 test('subscribers have their own short list, each person once, and no total', () => {
   const w = new ChatWall();
-  w.add(say('subbed!', '@mia-santos'));
-  w.add({ kind: 'follow', name: 'Mia Santos', platform: 'youtube' }); // YouTube's own notice, minutes later
+  w.add({ kind: 'follow', name: '@mia-santos', platform: 'youtube' });
+  w.add({ kind: 'follow', name: 'Mia Santos', platform: 'youtube' });
   w.add({ kind: 'gift', name: 'Gia', size: 'big', platform: 'youtube' });
   w.add({ kind: 'member', name: 'Max', platform: 'youtube' });
   let out = ticks(w, 5);
@@ -77,7 +76,7 @@ test('subscribers have their own short list, each person once, and no total', ()
   out = ticks(w, 30);
   assert.equal(out.subs.length, 4);
   assert.equal(out.subs[0].name, 'Sub299');
-  assert.deepEqual(Object.keys(out).sort(), ['comments', 'likers', 'likes', 'subs']);
+  assert.deepEqual(Object.keys(out).sort(), ['comments', 'cooldown', 'likers', 'likes', 'subs']);
 });
 
 test('real viewers sweep the pretend ones away, and New stream clears everything', () => {
@@ -105,5 +104,5 @@ test('the feed passes on the like total the live has now', () => {
   stop();
   globalThis.WebSocket = real;
   assert.deepEqual(got.filter((e) => e.kind === 'likesCounted').map((e) => e.total), [40, 43, 42]);
-  assert.deepEqual(got.filter((e) => e.kind === 'like').map((e) => e.count), [3]);
+  assert.equal(got.length, 3, 'and nothing else');
 });

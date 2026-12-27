@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import './stage.css';
-import { CommentIcon, GiantIcon, GiftIcon, LikeIcon, LogoO, SubIcon } from './StageArt.jsx';
+import { ClockIcon, CommentIcon, GiantIcon, GiftIcon, LikeIcon, LogoO, SubIcon } from './StageArt.jsx';
+import { COOLDOWN, inWords } from './liveQueue.js';
 import { onWall } from './chatWall.js';
 import { onBeat, sendOrder } from './onStage.js';
 import { joinRelay } from './link.js';
@@ -9,7 +10,7 @@ import { Watchdog } from './watchdog.js';
 import { Ear } from './ear.js';
 import { savedSession } from './chatFeed.js';
 
-const EMPTY = { comments: [], subs: [], likers: [], likes: 0 };
+const EMPTY = { comments: [], subs: [], likers: [], likes: 0, cooldown: COOLDOWN };
 const KEEP = 'poreperfect.stage'; // the watchdog's memory, when the whole page opens again
 const EAR_WAIT = 1500; // ms a restart waits at most for the page's own link to the chat
 const ICONS = { like: LikeIcon, sub: SubIcon, gift: GiftIcon };
@@ -53,7 +54,7 @@ export function Wall({ comments, subs, likers, likes }) {
         <h2>
           <SubIcon /> New subscribers
         </h2>
-        <Names list={subs} empty="Type “subbed” after you subscribe to see your name." />
+        <Names list={subs} empty="New subscribers show up here." />
       </section>
       <section className="stage-panel stage-names stage-likes">
         <h2>
@@ -85,10 +86,10 @@ export function SmallWall({ comments, subs, likes }) {
       </div>
       <div className="tall-names">
         <p key={sub?.id}>
-          <SubIcon /> <span>{sub ? sub.name : 'Type “subbed”'}</span>
+          <SubIcon /> <span>{sub ? sub.name : 'New subs'}</span>
         </p>
         <p>
-          <LikeIcon /> <span>{likes > 0 ? likes.toLocaleString('en-US') : 'Like'}</span>
+          <LikeIcon /> <span>{likes > 0 ? likes.toLocaleString('en-US') : 'Likes'}</span>
         </p>
       </div>
     </>
@@ -300,9 +301,9 @@ export default function Stage({ tall = false }) {
       <aside className="stage-side stage-how">
         <section className="stage-panel">
           <h2>Pop with us!</h2>
-          <p><CommentIcon /><span><b>Comment</b> “pimple” or “blackhead”</span></p>
-          <p><LikeIcon /><span><b>Like</b> for a pimple</span></p>
-          <p><GiantIcon /><span><b>Subscribe</b> and type “subbed” for a giant one</span></p>
+          <p><CommentIcon /><span><b>Type in the chat</b> “pimple” or “blackhead”</span></p>
+          <p><GiantIcon /><span><b>Go big</b> Type “giant” for a giant one</span></p>
+          <p><ClockIcon /><span><b>Take turns</b> One every {inWords(wall.cooldown.regular)}, or {inWords(wall.cooldown.giant)} after a giant</span></p>
         </section>
       </aside>
     </main>

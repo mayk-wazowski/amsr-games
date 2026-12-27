@@ -1,8 +1,8 @@
 // What the left side of the stream page shows: the newest comments, the newest subscribers, how many
-// likes there are, and who liked or sent a gift. Strangers write all of this and it goes out live, so every word is
+// likes there are, and who liked or sent a gift, as the platforms report it. It is only shown: none of it does anything in the game. Strangers write all of this and it goes out live, so every word is
 // cleaned here, only a few lines are kept, and they come in one at a time so people can read them.
-import { isRude, nameOnScreen, oneLine } from './viewerNames.js';
-import { readComment } from './liveQueue.js';
+import { LINK, isRude, nameOnScreen, oneLine } from './viewerNames.js';
+import { COOLDOWN, readCommand } from './liveQueue.js';
 
 export const WALL_EVERY = 1100; // ms between two new lines
 const COMMENTS = 7; // shown at most
@@ -12,7 +12,6 @@ const LONGEST = 90; // letters in one comment
 const REMEMBER = 5000; // viewers whose like was already counted
 const SAME_WALL = 15 * 60e3; // older than this it was another stream (the same as the waiting line)
 
-const LINK = /https?:|www\.|\S@\S+\.\S|[\p{L}\p{N}-]+\s?(?:\.|\(?\bdot\b\)?)\s?(?:com|net|org|io|gg|tv|co|me|ly|xyz|info|biz|app|link|live|shop|site|online|club|top|ru|ph|uk|us|be|cc|gl|to)(?![\p{L}\p{N}])|\w\.\w+\/\S/iu;
 const PHONE = /(?:\d[\s().+-]*){8,}/;
 
 /** A comment as plain, short text, or '' when it should stay off the screen (a link, a phone number, rude words, nothing to read). */
@@ -27,12 +26,13 @@ export function commentOnScreen(text) {
 }
 
 const LISTS = ['comments', 'subs', 'likers'];
-/** "@mia-santos" and "Mia Santos" are one person: typing "subbed" and YouTube's own notice show one name. */
+/** "@mia-santos" and "Mia Santos" are one person. */
 const sameName = (name) => String(name).toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') || name;
 
 export class ChatWall {
   constructor() {
     this.id = 0;
+    this.cooldown = { ...COOLDOWN }; // for the instructions beside the game
     this.clear();
   }
 
@@ -74,13 +74,8 @@ export class ChatWall {
     }
     const thank = (what) => this.wait(what === 'sub' ? 'subs' : 'likers', { what, name: evt.name, test, small: what === 'like' });
     if (evt.kind === 'comment') {
-      const wants = readComment(evt.text);
-      this.wait('comments', { name: evt.name, text: evt.text, test, small: wants.length > 0 });
-      // YouTube and Facebook never say who liked, so there people show up by typing it. The number leaves them out.
-      if (wants.includes('follow')) thank('sub');
-      if (wants.includes('like')) thank('like');
+      this.wait('comments', { name: evt.name, text: evt.text, test, small: !!readCommand(evt.text) });
     } else if (evt.kind === 'like') {
-      if (evt.counted) return; // from a total: nobody's name is known, and the number has it
       const who = `${evt.platform}:${evt.who || evt.name}`;
       if (this.liked.has(who)) return;
       this.liked.add(who);
@@ -90,6 +85,12 @@ export class ChatWall {
       thank('like');
     } else if (evt.kind === 'follow' || evt.kind === 'member') thank('sub');
     else if (evt.kind === 'gift') thank('gift');
+  }
+
+  /** The instructions beside the game name the cooldowns, so they follow the streamer's settings. */
+  setCooldown(c) {
+    this.cooldown = c;
+    this.changed = true;
   }
 
   /** The first real viewer sweeps the pretend ones away. */
@@ -156,7 +157,7 @@ export class ChatWall {
 
   show() {
     this.changed = false;
-    return { comments: this.comments, subs: this.subs, likers: this.likers, likes: this.likes };
+    return { comments: this.comments, subs: this.subs, likers: this.likers, likes: this.likes, cooldown: this.cooldown };
   }
 }
 

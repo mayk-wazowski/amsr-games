@@ -38,6 +38,13 @@ export const GiantIcon = () => (
     <Spot x={30} y={30} r={17} />
   </Icon>
 );
+export const ClockIcon = () => (
+  <Icon>
+    <circle cx="30" cy="30" r="25" fill="#f3b62e" />
+    <circle cx="30" cy="30" r="18" fill="#fff" />
+    <path d="M30 19v12l8 5" fill="none" stroke={INK} strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+  </Icon>
+);
 export const SubIcon = () => (
   <Icon>
     <path d="m30 4 7.6 16.4 18 2.2-13.3 12.3 3.5 17.8L30 43.8 14.2 52.7l3.5-17.8L4.400 22.600l18-2.2Z" fill="#f3b62e" stroke="#f3b62e" strokeWidth="4" strokeLinejoin="round" />
