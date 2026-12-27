@@ -7,11 +7,12 @@ export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
 SITE="http://localhost:4173"
 if [ "$1" = "tall" ]; then PAGE="$SITE/stream/tall"; SIZE="432,796"; else PAGE="$SITE/stream"; SIZE="1280,748"; fi
 ONE="$HOME/.asmr-live-open" # a link that names the Start Live window in charge
+let_go() { [ "$(readlink "$ONE")" = $$ ] && rm -f "$ONE"; }
 stop() {
-  [ "$(readlink "$ONE")" = $$ ] && rm -f "$ONE"
+  let_go
   echo; echo "$1"; echo "Press Return to close."; read -r _; exit 1
 }
-answers() { curl -s -m 3 -o /dev/null "http://127.0.0.1:4173/"; }
+answers() { curl -s --noproxy '*' -m 3 -o /dev/null "http://127.0.0.1:4173/"; }
 
 if ! node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a === 22 && b >= 13) ? 0 : 1)' 2>/dev/null || ! command -v npm >/dev/null; then
   open "https://nodejs.org/en/download"
@@ -19,15 +20,19 @@ if ! node -e 'const [a, b] = process.versions.node.split(".").map(Number); proce
 fi
 # A double double-click: two windows at once would write over each other's files and close each other's Chrome.
 if ! ln -s $$ "$ONE" 2>/dev/null; then
-  ps -ww -p "$(readlink "$ONE")" -o command= 2>/dev/null | grep -q "Start Live.command" && stop "Start Live is already open in another window. Use that one, or close it first."
+  OPEN="Start Live is already open in another window. Use that one, or close it first."
+  WHO=$(readlink "$ONE") # after a restart of the Mac, this window can get the very number the last one had
+  [ "$WHO" != $$ ] && ps -ww -p "$WHO" -o command= 2>/dev/null | grep -q "Start Live.command" && stop "$OPEN"
   ln -sfn $$ "$ONE" # left behind by a window that is gone
+  sleep 1 # two windows can both find it like that: the last one to take it goes on
+  [ "$(readlink "$ONE")" = $$ ] || stop "$OPEN"
 fi
 # Is the game's address free (curl says 7)? Chrome may also look at [::1], where another project can sit unseen.
 for AT in 127.0.0.1 "[::1]"; do
-  SAYS=$(curl -s -m 3 "http://$AT:4173/live-link/ping")
+  SAYS=$(curl -s --noproxy '*' -m 3 "http://$AT:4173/live-link/ping")
   CODE=$?
   [ $CODE = 7 ] || { [ $CODE != 0 ] && [ "$AT" != 127.0.0.1 ]; } && continue
-  case "$SAYS" in *'"relay":true'*) stop "The game is already open in another window. Close that one first." ;; esac
+  case "$SAYS" in *'"relay":true'*) stop "The game is already open in another window. Close that one first. If you can't find it, restart your Mac." ;; esac
   stop "Another program is using the game's address ($SITE). Close your other Terminal windows, or restart your Mac, then double-click Start Live again."
 done
 
@@ -82,7 +87,7 @@ keep_running game >/tmp/asmr-live.log 2>&1 &
 SERVER=$!
 keep_running calm accounts >/tmp/asmr-live-accounts.log 2>&1 &
 ACCOUNTS=$!
-trap 'kill $SERVER $ACCOUNTS 2>/dev/null' EXIT
+trap 'let_go; kill $SERVER $ACCOUNTS 2>/dev/null' EXIT
 trap 'exit 0' INT TERM HUP
 for _ in $(seq 60); do answers && break; sleep 0.25; done
 answers || stop "The game didn't start. Send a photo of /tmp/asmr-live.log to Claude."

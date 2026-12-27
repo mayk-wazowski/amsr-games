@@ -14,7 +14,7 @@ prepare_accounts >/tmp/asmr-admin-setup.log 2>&1 || stop "That didn't work. Chec
 echo
 (cd server && node --disable-warning=ExperimentalWarning scripts/make-admin.js) || stop "The admin login was not changed. Double-click Set Up Admin to try again."
 echo
-if curl -s -o /dev/null "http://127.0.0.1:4173/"; then
+if curl -s --noproxy '*' -m 3 -o /dev/null "http://127.0.0.1:4173/"; then
   open "http://localhost:4173/admin" 2>/dev/null
   stop "Sign in on the page that just opened: http://localhost:4173/admin" 0
 fi

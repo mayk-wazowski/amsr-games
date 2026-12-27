@@ -13,8 +13,12 @@ import { giftLevel, outranks } from './liveQueue.js';
 const KEY = 'poreperfect.live.session';
 const PAID = new Set(['superchat', 'supersticker', 'jeweldonation', 'donation', 'gift', 'cheer', 'thankyou']); // money, even when the amount is missing
 
+/** The secret stream key from YouTube Studio, pasted by mistake: it must not go anywhere. */
+export const isStreamKey = (text) => /^\w{4}(-\w{4}){3,4}$/.test(String(text || '').trim());
+
 export const cleanSession = (text) => {
   const t = String(text || '').trim();
+  if (isStreamKey(t)) return '';
   const inLink = /[?&](?:session|s|id)=([\w-]+)/.exec(t); // a pasted link works too
   return (inLink ? inLink[1] : t).replace(/[^\w-]/g, '').slice(0, 80);
 };

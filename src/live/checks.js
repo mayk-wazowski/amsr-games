@@ -1,6 +1,7 @@
 // What the streamer's page says: one headline that names the most important thing, and the short list to look at
 // before going live. Plain rules, in everyday words. `relay` is the link's state (see link.js), `stages` the open
 // stream pages with their last status (see Stage.jsx and StageLink.jsx).
+import { isStreamKey } from './chatFeed.js';
 
 const WHY = {
   graphics: 'It lost its picture',
@@ -35,8 +36,7 @@ export const mainStage = (stages) => stages.find((s) => s.status?.state === 'ok'
 export function sessionLooksRight(text) {
   const t = String(text || '').trim();
   if (/[?&](?:session|s|id)=[\w-]{4,}/.test(t)) return true;
-  if (/^\w{4}(-\w{4}){3,4}$/.test(t)) return false; // the secret stream key from YouTube Studio: it must not go anywhere
-  return /^[\w-]{5,80}$/.test(t);
+  return !isStreamKey(t) && /^[\w-]{5,80}$/.test(t);
 }
 
 /** A button that switches something, or asks "are you sure?": a double click counts as one press. */
@@ -73,13 +73,14 @@ export function headline({ relay, stages, now = 0, linkedAt = -Infinity }) {
   if (s.state !== 'ok') return { tone: 'wait', title: 'The game is getting ready', help: 'The first start can take a minute.' };
   if (stages.length > 1) return { tone: 'bad', title: 'The stream page is open twice', help: 'Close one of them, or viewers’ pimples go to both.' };
   if (s.fps === 0) return { tone: 'bad', title: 'The picture stands still', help: 'Is the stream window minimized or on another desktop? Bring it back to the front once.' };
+  if (s.linked && s.chat === 'connecting') return { tone: 'wait', title: 'Linking the chat…', help: 'If this stays, check your internet.' };
   if (s.linked && s.chat !== 'on') return { tone: 'bad', title: 'The chat link dropped', help: 'It tries again by itself. If this stays, check your internet and that Social Stream Ninja is open.' };
   if (s.sound === 'waiting') return { tone: 'bad', title: 'The sound hasn’t started', help: 'Click once on the game in the stream window.' };
   if (s.between === 'break') return { tone: 'wait', title: 'You’re on a break', help: 'Viewers see “Back in a moment”. Their pimples wait in line.' };
   if (!s.linked) return { tone: 'wait', title: 'The game runs, the chat isn’t linked yet', help: 'Link it below, or try things out with pretend viewers first.' };
-  if (s.heard == null) return { tone: 'wait', title: 'Now test your chat', help: 'Type hello in your own chat. If nothing comes in, the session ID is wrong or a setting in Social Stream Ninja is off.' };
+  if (s.heard == null) return { tone: 'wait', title: 'Now test your chat', help: 'Type hello in your own chat. If nothing comes in, your chat isn’t open in Social Stream Ninja, a setting there is off, or the session ID is wrong.' };
   if (noAccounts(s) && !s.byName) return { tone: 'bad', title: 'Commands can’t work: comments come without an account', help: 'They have no channel ID and no @handle, so the game can’t tell viewers apart. Update Social Stream Ninja, or use its YouTube API mode. In a hurry, turn on “Let viewers in by name” below.' };
-  if (s.sound === 'off' || s.volume === 0) return { tone: 'wait', title: 'The sound is off', help: 'Everything else is running.' };
+  if (s.sound === 'off' || s.volume === 0) return { tone: 'wait', title: 'The sound is off', help: 'Everything else is running. Turn it on below, under Settings.' };
   // the link itself stays open when Social Stream Ninja or its chat window is closed
   if (s.heard > QUIET) return { tone: 'wait', title: `Nothing from the chat for ${Math.round(s.heard / 60)} minutes`, help: 'Maybe nobody is typing. To be sure, type hello in your own chat. If it doesn’t come in, open Social Stream Ninja and your chat in it again.' };
   return { tone: 'ok', title: 'Everything is running', help: '' };
@@ -111,7 +112,7 @@ export function checklist({ relay, stages, now = 0 }) {
 
   if (!up) out.push(row('chat', 'Chat', 'wait', '–'));
   else if (!s.linked) out.push(row('chat', 'Chat', 'wait', 'Not linked'));
-  else if (s.chat !== 'on') out.push(row('chat', 'Chat', 'bad', s.chat === 'connecting' ? 'Linking…' : 'Trying again…'));
+  else if (s.chat !== 'on') out.push(s.chat === 'connecting' ? row('chat', 'Chat', 'wait', 'Linking…') : row('chat', 'Chat', 'bad', 'Trying again…'));
   else if (s.heard == null) out.push(row('chat', 'Chat', 'wait', 'Linked, nothing came in yet'));
   else out.push(row('chat', 'Chat', s.heard > QUIET ? 'wait' : 'ok', `Last heard ${ago(s.heard)}`));
   return out;

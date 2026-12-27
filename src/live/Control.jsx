@@ -129,7 +129,7 @@ function ChatLink({ s, ready, press }) {
               <li>In its global settings, under Mechanics, turn on “Enable remote API control”, “Send chat messages to API server”, “Include individual likes in the event feed” and “Send platform like totals”.</li>
               <li>Copy its session ID and paste it here. Never show it on your stream.</li>
             </ol>
-            <p>For YouTube, opening the chat page in it is enough: viewers are told apart by their @handle. Keep that window open, don’t minimize it, and check that it shows “Live chat”, not “Top chat”. Likes and new subscribers don’t come in this way. Its YouTube API mode brings those, and real channel IDs. For that you sign in there with the Google account of your channel and allow it to read your YouTube. Use one of the two, not both.</p>
+            <p>For YouTube, opening the chat page in it is enough: viewers are told apart by their @handle. Keep that window open, don’t minimize it, and check that it shows “Live chat” or “All chat”, not “Top chat”. Likes and new subscribers don’t come in this way. Its YouTube API mode brings those, and real channel IDs. For that you sign in there with the Google account of your channel and allow it to read your YouTube. Use one of the two, not both.</p>
           </details>
           {linked && (
             <div className="ctl-row">
