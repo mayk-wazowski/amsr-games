@@ -544,7 +544,7 @@ class AudioManager {
   // ----------------------------------------------------------------- loops
   /**
    * Starts a looping sound (idempotent: calling again just updates volume/rate).
-   * Options: key (to run two copies), volume, rate, pan (-1..1), fadeIn (s, default 0.15), bits (true: a loop with its own key plays its small one-shots too),
+   * Options: key (to run two copies), volume, rate, pan (-1..1), fadeIn (s, default 0.15), bits (true: a loop with its own key plays its small one-shots too; a number: that many times as often),
    * fresh (true: any take, from any point in it, so a loop that starts and stops all the time never opens the same way twice).
    * Loops requested before audio is unlocked start automatically once it is.
    */
@@ -585,7 +585,7 @@ class AudioManager {
         return rec.started && !rec.stopping;
       },
     };
-    if (def.bits && (key === id || opts.bits)) rec.bits = { at: now(), due: Math.random() };
+    if (def.bits && (key === id || opts.bits)) rec.bits = { at: now(), due: Math.random(), often: typeof opts.bits === 'number' ? opts.bits : 1 };
     this._loops.set(key, rec);
     if (this.unlocked) this._startLoop(rec);
     return rec.handle;
@@ -663,7 +663,7 @@ class AudioManager {
     const push = clamp01(volume);
     if (push < 0.04) return;
     const b = def.bits;
-    bits.due -= dt * (b.rate[0] + (b.rate[1] - b.rate[0]) * push);
+    bits.due -= dt * bits.often * (b.rate[0] + (b.rate[1] - b.rate[0]) * push);
     if (bits.due > 0) return;
     bits.due = 0.35 + Math.random() * 1.3; // uneven, as real glue is
     this.play(b.id, { volume: (b.volume[0] + (b.volume[1] - b.volume[0]) * push) * (0.7 + Math.random() * 0.45), rate, pan: rec.pan == null ? undefined : Math.max(-1, Math.min(1, rec.pan + (Math.random() - 0.5) * 0.3)), extra: true });

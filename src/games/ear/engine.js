@@ -28,6 +28,17 @@ const STRINGS = { sticky: 22, gum: 20, peel: 12, layered: 10, flaky: 5, rock: 0 
 const STRANDS = 22;
 const LIFT = 46;
 const CRUMB_TOOLS = new Set(['pick', 'tweezers', 'suction']);
+// How each kind of wax sounds. bed: the loop under the hand and its speed. tick: the small slips. free: a piece lets go. shed: a lump or crumb comes off.
+// ooze: what comes now and then in a pull. Each is [sound, speed, volume].
+const VOICE = {
+  sticky: { bed: ['stretch_loop', 0.84], tick: ['strand_pull', 0.84, 0.65], free: [['pop', 0.86, 0.85], ['squelch', 0.9, 0.9]], shed: [['pop_small', 0.9, 0.9], ['wet_tail', 0.95, 0.7]], ooze: [['gunk_ooze', 0.92, 1.1], ['squelch', 0.8, 0.8]], last: ['gunk_ooze', 0.85, 0.9] },
+  gum: { bed: ['stretch_loop', 1.1], tick: ['squeeze_bit', 1.3, 1.1], free: [['ear_gum', 1, 1]], shed: [['ear_gum', 1.25, 0.8]], ooze: [['ear_gum', 0.88, 0.75], ['squelch', 1.15, 0.8]], last: ['ear_gum', 0.72, 0.8] },
+  flaky: { bed: ['strip_peel_loop', 1.08], tick: ['pore_tick', 0.7, 0.95], free: [['ear_crack', 1.05, 0.7], ['ear_crumb', 1, 0.9]], shed: [['ear_crumb', 1.1, 1]], ooze: [['ear_crumb', 0.92, 0.9]], last: ['ear_crumb', 0.8, 0.9] },
+  rock: { bed: ['squeeze_loop', 0.84], tick: [['ear_rock', 1.5, 0.45], ['strand_pull', 0.78, 0.6]], free: [['ear_crack', 0.75, 0.72], ['ear_rock', 0.8, 0.9]], shed: [['ear_rock', 1.2, 0.95], ['ear_crumb', 0.85, 0.4]], ooze: [['ear_rock', 0.78, 1], ['squeeze', 0.85, 1.1]], last: ['ear_rock', 0.7, 0.9] },
+  layered: { bed: ['strip_peel_loop', 0.76], tick: [['squeeze_bit', 0.86, 1.2], ['strand_pull', 0.66, 0.5]], free: [['ear_layer', 0.95, 1]], shed: [['ear_layer', 1.3, 0.85]], ooze: [['ear_layer', 0.82, 0.8]], last: ['ear_layer', 0.72, 0.9] },
+  peel: { bed: ['strip_peel_loop', 0.9], tick: ['stretch_bit', 0.95, 1], free: [['strand_long', 0.95, 1]], shed: [['pop_small', 0.85, 1], ['peel_bit', 0.9, 0.8]], ooze: [['strip_peel', 0.85, 0.85], ['ear_layer', 1.2, 0.6]], last: ['strand_long', 0.75, 0.9] },
+};
+const SOFT_TOOLS = new Set(['swab', 'brush']);
 const SCRAPED = 0.42; // how much of the wax on the walls may be left for the water
 
 const v1 = new THREE.Vector3();
@@ -337,7 +348,7 @@ export class EarEngine {
     this.def = def;
     this.kind = KINDS[def.kind];
     this.mirror = def.side === 'left' ? -1 : 1;
-    this.pan = def.side === 'left' ? -0.75 : 0.75;
+    this.pan = def.side === 'left' ? -0.3 : 0.3; // it leans to that ear, but both ears hear it
     const seed = def.seed % 97;
     this.wallMesh.geometry.dispose();
     this.wallMesh.geometry = canalGeometry(this.mirror, seed);
@@ -549,6 +560,7 @@ export class EarEngine {
   pointerUp() {
     this.pointer.down = false;
     if (this.grabbed) this.fx.play('tweezer_click', { volume: 0.4, pan: this.pan });
+    else this._letGo();
     this.grabbed = false;
     this._stopLoops();
   }
@@ -643,6 +655,84 @@ export class EarEngine {
     }
   }
 
+  // ---------------------------------------------------------------- how it feels, for the ears
+
+  /** One small sound of this wax: which is 'tick', 'free', 'shed', 'ooze' or 'last'. Takes turns where there are several. */
+  _voice(which, volume = 1, rate = 1, opts) {
+    const v = VOICE[this.def.kind][which];
+    const one = ([id, r, vol], more) => this.fx.play(id, { volume: vol * volume, rate: r * rate, pan: this.pan, ...opts, ...more });
+    if (typeof v[0] === 'string') return one(v);
+    if (which === 'ooze' || which === 'tick') return one(v[(this.voiceTurn = (this.voiceTurn || 0) + 1 + (Math.random() < 0.3)) % v.length]);
+    // the second part comes just behind the first, so that both are heard
+    v.forEach((x, i) => one(x, i ? { delay: (opts?.delay || 0) + 0.045 } : null));
+  }
+
+  /** What the tool is on now: 'wax', 'drum', 'water' or 'skin'. */
+  _on(aim) {
+    if (this.tool === 'rinse' && this.plugGone) return 'water';
+    if (aim.plug || (CRUMB_TOOLS.has(this.tool) && this._nearCrumb()) || (aim.uv && !aim.drum && this.film.at(aim.uv) > 0.25)) return 'wax';
+    return aim.drum ? 'drum' : 'skin';
+  }
+
+  /** The tool is set down: always a small sound, never as loud as the work itself. */
+  _land(on) {
+    const at = { pan: this.pan };
+    if (on === 'water') return this.fx.play('wet_tail', { ...at, volume: 0.8, rate: 1.1 });
+    if (SOFT_TOOLS.has(this.tool)) return this.fx.play('tissue_touch', { ...at, volume: this.tool === 'brush' ? 0.55 : 0.8, rate: this.tool === 'brush' ? 0.8 : 0.95 });
+    if (on === 'drum') return this.fx.play('ear_drum', { ...at, volume: 0.5 });
+    this.fx.play('ear_tap', { ...at, volume: on === 'wax' ? 0.65 : 0.7, rate: on === 'wax' ? 0.85 : 1.1 });
+    if (on === 'wax') this.fx.play('squeeze_bit', { ...at, volume: 0.45, rate: VOICE[this.def.kind].bed[1], delay: 0.03 });
+  }
+
+  /** The tool lifts off again: wax holds on to it for a moment, water drips after. */
+  _letGo() {
+    const on = this.contact;
+    this.contact = null;
+    if (!on) return;
+    const at = { pan: this.pan };
+    if (on === 'water') this.fx.play('wet_tail', { ...at, volume: 0.6, rate: 0.85, delay: 0.05 });
+    else if (this.tool === 'suction') this.fx.play('pore_suck', { ...at, volume: 0.8, rate: 0.75 });
+    else if (SOFT_TOOLS.has(this.tool)) this.fx.play('tissue_touch', { ...at, volume: 0.4, rate: 1.15 });
+    else if (on === 'wax') this.fx.play('stretch_bit', { ...at, volume: 0.7, rate: VOICE[this.def.kind].bed[1] });
+    else this.fx.play('ear_tap', { ...at, volume: 0.45, rate: 1.4 });
+  }
+
+  /** The tool moves over something that doesn't give: stiff wax creaks, skin only whispers. */
+  _rub(on, move) {
+    if (this.tool === 'suction') this.touch.play('vacuum_loop', 0.75, on === 'wax' ? 0.84 : 1 + this._hand(0.12), this.pan);
+    if (!move) return;
+    if (this.tool === 'swab') this.touch.play('ear_swab_loop', this._hand(0.7), on === 'wax' ? 0.88 : 1, this.pan);
+    else if (this.tool === 'brush') this._stroke();
+    else if (on === 'wax') {
+      this.touch.play('squeeze_loop', this._hand(0.75), VOICE[this.def.kind].bed[1] * 1.05, this.pan);
+      if (this.touch.due('stiff', move, 0.11)) this._voice('tick', 0.35, 0.92);
+    } else {
+      this.touch.play('tissue_loop', this._hand(0.8), 1.05, this.pan);
+      if (on === 'drum' && this.touch.due('drum', move, 0.3)) this.fx.play('ear_drum', { volume: 0.35, pan: this.pan });
+    }
+  }
+
+  /** A brush stroke is heard where the brush is: a little further left or right. */
+  _stroke() {
+    const side = clamp((this.pointer.x / (this.canvas.clientWidth || 1) - 0.5) * 0.9, -0.45, 0.45);
+    this.touch.play('ear_brush_loop', this._hand(1.15), 0.92 + this._hand() * 0.14, clamp(this.pan * 0.7 + side, -1, 1));
+  }
+
+  /** The big piece on its way out. go: how fast, 0 to 1. went: how far since the last frame. The closer to the end, the fuller, higher and quicker it gets. */
+  _drag(go, went) {
+    const k = this.pull;
+    const [bed, rate] = VOICE[this.def.kind].bed;
+    this.touch.play(bed, go * (0.7 + 0.3 * k), rate * (0.88 + 0.34 * k), this.pan);
+    // the long peel and hard plugs also strain under the hand
+    if (!this.wet) this.touch.play('stretch_loop', go * (this.def.kind === 'peel' ? 0.12 + 0.35 * k : 0.25 * k), 0.75 + 0.35 * k, this.pan);
+    if (this.touch.due('drag', went, lerp(0.022, 0.011, k))) this._voice('tick', 0.5 + 0.35 * k, 0.86 + 0.34 * k + Math.random() * 0.12, { pan: clamp(this.pan + (Math.random() - 0.5) * 0.4, -1, 1) });
+  }
+
+  /** The bell at the end of a step waits until the last pop has been heard. */
+  _chime() {
+    this.fx.play('count_milestone', { volume: 0.7, delay: 0.38 });
+  }
+
   // ---------------------------------------------------------------- the work
 
   _work(dt) {
@@ -660,14 +750,21 @@ export class EarEngine {
     const aim = this._aim();
     this.aim = aim;
     if (!p.down) this.rate = 0;
+    if (!p.down) this.contact = null;
     if (!p.down || this.trophyT >= 0 || this.stage === 'done') return;
     const h = this.canvas.clientHeight || 1;
     const move = moved / Math.min(h, this.canvas.clientWidth || h);
     this.rate = damp(this.rate, move / Math.max(dt, 0.004), 14, dt); // screens a second: the same on any screen and at any frame rate
 
+    if (this.tool !== 'drops') {
+      this.contact = this._on(aim);
+      if (fresh && !(this.tool === 'tweezers' && this.stage === 'pull' && aim.plug)) this._land(this.contact);
+    }
+
     if (this.tool === 'drops') {
       if (!fresh && !this._every('drip', 0.55)) return;
       if (fresh) this.last.drip = this.time;
+      if (this.plugGone) this.fx.play('ear_tap', { volume: 0.7, pan: this.pan });
       if (this.plugGone) return this._hint('The big piece is out. No more drops needed.');
       const d = this.drops.find((x) => x.userData.t >= 1);
       if (!d) return;
@@ -675,7 +772,7 @@ export class EarEngine {
       d.userData.from = this.tools.drops.position.clone();
       d.userData.to = aim.plug ? aim.point : this.wax.group.position.clone().add(v1.set(0, 0.3, 0.7));
       d.visible = true;
-      this.fx.play('dropper_squeeze', { volume: 0.5, pan: this.pan });
+      this.fx.play('dropper_squeeze', { volume: 0.7, pan: this.pan });
       return;
     }
 
@@ -685,7 +782,8 @@ export class EarEngine {
       if (c && !busy) {
         aim.point.copy(c.mesh.position);
         c.rub += move;
-        if (this.tool === 'pick') this.touch.play('stretch_loop', this._hand(0.6), 1.1, this.pan);
+        if (this.tool === 'suction') this.touch.play('vacuum_loop', 0.75, 0.9, this.pan);
+        else this.touch.play(this._bed(), this._hand(0.75), VOICE[this.def.kind].bed[1] * 1.1, this.pan);
         if (this.time > c.next && (fresh || c.rub > 0.005 || this.tool === 'suction')) {
           c.next = this.time + 0.14;
           c.rub = 0;
@@ -695,34 +793,38 @@ export class EarEngine {
             c.out = 0.001;
             this.last.crumb = this.time;
             c.from = c.mesh.position.clone();
-            this.fx.play(this.tool === 'suction' ? 'vacuum_slurp' : 'pop_small', { pan: this.pan, rate: 1.05 - c.size * 1.2 });
-            if (this.tool !== 'suction') this.fx.play('wet_tail', { volume: 0.5, pan: this.pan, rate: 1.1, delay: 0.012 });
+            // the bigger the crumb, the deeper it sounds
+            if (this.tool === 'suction') this.fx.play('vacuum_slurp', { pan: this.pan, rate: 1.05 - c.size * 1.2 });
+            else this._voice('shed', 1, 1.2 - c.size * 1.8);
             this._buzz(10);
             this._burst(c.mesh.position, 5, 0.5);
-          } else this.fx.play('strand_pull', { volume: 0.6, pan: this.pan });
+          } else this._voice('tick', 0.8);
         }
         return;
       }
     }
 
     // a finger still resting where a crumb just came off is not a mistake
+    if (this.plugGone && aim.drum && CRUMB_TOOLS.has(this.tool)) this._rub('drum', move);
     if (this.plugGone && aim.drum && this.time - (this.last.crumb ?? -9) < 0.5) return;
     if (this.plugGone && aim.drum && CRUMB_TOOLS.has(this.tool)) return this._hurt('Ouch! That’s my eardrum!');
 
     if (this.tool === 'pick') {
       if (this.plugGone) return this._shave(aim, move);
+      if (this.soft < 0.99 || this.stage !== 'loosen' || !aim.plane) this._rub(this.contact, move);
       if (this.soft < 0.99) return this._hint('Too stiff. Soften it with drops first.');
       if (this.stage !== 'loosen' || !aim.plane) return;
       const c = this.wax.group.position;
       const x = aim.plane.x - c.x;
       const y = aim.plane.y - c.y;
       const r = Math.hypot(x, y) / radius(PLUG_S);
+      if (r < 0.42) this._rub('wax', move);
       if (r < 0.42) return this._hint('Work around the edge, not the middle.');
       if (r > 1.35) return this._shave(aim, move);
       const n = this.sectors.length;
       const i = Math.floor(((Math.atan2(y, x) / TAU + 1) % 1) * n) % n;
       if (!move) return;
-      this._cling(this.sectors[i] < 1 ? 1 : 0.4, move);
+      this._cling(this.sectors[i] < 1 ? 1 - this.sectors[i] * 0.45 : 0.35, move); // stuck fast at first, easier as it frees
       this.wobble = Math.min(1, this.wobble + move * 3);
       this.lean.lerp(v1.set(-x, -y, 0), 0.05);
       if (this.sectors[i] >= 1) return;
@@ -731,31 +833,32 @@ export class EarEngine {
         wall(PLUG_S - 0.4, ((i + 0.5) / n) * TAU, this.mirror, 0.12, v2);
         this._burst(v2, this.def.kind === 'sticky' ? 5 : 11);
         // this part of the edge pops free
-        this.fx.play(this.wet ? 'pop' : 'ear_crack', { pan: this.pan, rate: this.def.kind === 'rock' ? 0.84 : 0.92 });
-        if (this.wet) this.fx.play('squelch', { volume: 0.7, pan: this.pan, delay: 0.05 });
+        this._voice('free', 1, 0.95 + Math.random() * 0.12);
         this.wobble = 1;
         this._buzz(14);
       }
       const done = this.sectors.reduce((a, b) => a + b, 0) / n;
       this._report(done);
       if (this.sectors.every((s) => s >= 1)) {
-        this.fx.play('count_milestone', { volume: 0.8 });
+        this._chime();
         this._setStage('pull');
       }
       return;
     }
 
     if (this.tool === 'tweezers' || this.tool === 'suction') {
+      const near = aim.plane && Math.hypot(aim.plane.x - this.wax.group.position.x, aim.plane.y - this.wax.group.position.y) < 1.05;
+      if (!this.grabbed && (this.plugGone || this.soft < 0.99 || this.stage === 'loosen' || !near || (this.tool === 'suction' && !this.kind.suction))) this._rub(this.contact, move);
       if (this.plugGone) return;
       if (this.soft < 0.99) return this._hint('It won’t move yet. Soften it with drops first.');
       if (this.stage === 'loosen') return this._hint('Still stuck to the walls. Loosen the edge with the pick.');
-      const near = aim.plane && Math.hypot(aim.plane.x - this.wax.group.position.x, aim.plane.y - this.wax.group.position.y) < 1.05;
       if (this.tool === 'suction') {
         if (!near) return;
         if (!this.kind.suction) return this._hint('Too hard for suction. Use the tweezers.');
-        this.touch.play('vacuum_loop', 0.6, 0.85 + this.pull * 0.3, this.pan);
-        this.touch.play(this._bed(), 0.35 + this.pull * 0.3, 0.85 + this.pull * 0.3, this.pan);
+        this.touch.play('vacuum_loop', 0.7, 0.8 + this.pull * 0.35, this.pan);
         this.pull = Math.min(1, this.pull + dt * (0.1 + 0.16 * this.pull));
+        this._drag(0.45 + this.pull * 0.4, dt * 0.13);
+        if (this._every('ooze', 1.15)) this._voice('ooze', 0.55 + this.pull * 0.4, 0.92 + this.pull * 0.16);
         this.wobble = Math.max(this.wobble, 0.35);
       } else {
         if (!this.grabbed) {
@@ -778,9 +881,9 @@ export class EarEngine {
         }
         this.pull = clamp(this.pull + (dy / h) * (p.touch ? 1.6 : 1.15) * this.kind.pullSpeed);
         // the slower the pull, the fewer strings let go: you can almost count them
-        this.touch.play(this._bed(), clamp(Math.abs(this.speed) * 2.6, 0, 1), (this.wet ? 0.82 : 0.9) + this.pull * 0.35, this.pan);
-        if (dy > 0 && this._every('ooze', this.wet ? 0.9 : 1.3)) {
-          this.fx.play(this.wet ? 'gunk_ooze' : 'strip_peel', { volume: 0.5 + this.pull * 0.4, pan: this.pan, rate: 0.9 + this.pull * 0.15 });
+        this._drag(clamp(Math.pow(Math.abs(this.speed) * 1.9, 0.6)), Math.abs(dy) / h);
+        if (dy > 0 && this._every('ooze', lerp(1.35, 0.8, this.pull))) {
+          this._voice('ooze', 0.6 + this.pull * 0.45, 0.92 + this.pull * 0.18);
           this._buzz(9);
         }
       }
@@ -790,8 +893,10 @@ export class EarEngine {
     }
 
     if (this.tool === 'rinse') {
+      if (!this.plugGone) this._rub(this.contact, move);
       if (!this.plugGone) return this._hint('Take the big piece out first.');
-      this.touch.play('ear_rinse_loop', 1, 1, this.pan);
+      // the stream sounds rounder deep inside, and livelier while it sweeps
+      this.touch.play('ear_rinse_loop', 0.75 + this._hand(0.25), 1.06 - 0.16 * (aim.uv?.y ?? 0.5) + this._hand(0.06), this.pan);
       this._spray(aim.point, dt);
       if (!aim.uv || this.stage !== 'rinse') return;
       this.film.brush(aim.uv, 0, -760 * dt, 0.95);
@@ -803,17 +908,20 @@ export class EarEngine {
         this.film.fade(0, 0);
         this.touch.stop();
         this.fx.play('vacuum_slurp', { pan: this.pan, rate: 0.75 });
-        this.fx.play('count_milestone', { volume: 0.7 });
+        this._chime();
         this._setStage('dry');
       }
       return;
     }
 
     if (this.tool === 'swab') {
+      if (this.stage !== 'dry') this._rub(this.contact, move);
       if (this.stage !== 'dry') return this._hint(this.plugGone ? 'Rinse first, then dry.' : 'Take the big piece out first.');
       if (!aim.uv || !move) return;
-      this.touch.play('tissue_loop', this._hand(0.9), 0.95, this.pan);
-      if (this.touch.due('swab', move, 0.16)) this.fx.play('swab_roll', { volume: 0.55 + this._hand(0.3), pan: this.pan });
+      // wet cotton is heavy and squishy; it gets lighter as the wall dries
+      const damp_ = 1 - (this.reported || 0);
+      this.touch.play('ear_swab_loop', this._hand(0.95), 1.06 - 0.18 * damp_, this.pan);
+      if (this.touch.due('swab', move, 0.13) && this._every('roll', 0.12)) this.fx.play('swab_roll', { volume: 0.55 + 0.4 * damp_, rate: 1.1 - 0.2 * damp_, pan: this.pan });
       this.film.brush(aim.uv, 1, -move * 1500 - 60 * dt, 0.8);
       if (!this._every('measure', 0.12)) return;
       const left = this.film.total(1) / this.film.wetStart;
@@ -821,7 +929,7 @@ export class EarEngine {
       if (left < 0.16) {
         this.film.fade(1, 0);
         this.fluff = 0;
-        this.fx.play('count_milestone', { volume: 0.7 });
+        this._chime();
         this._setStage('fluff');
       }
       return;
@@ -829,9 +937,7 @@ export class EarEngine {
 
     if (this.tool === 'brush') {
       if (!move) return;
-      // the stroke is heard where the brush is: a little further left or right
-      const side = clamp((this.pointer.x / (this.canvas.clientWidth || 1) - 0.5) * 0.9, -0.45, 0.45);
-      this.touch.play('ear_brush_loop', this._hand(1.05), 0.95 + this._hand() * 0.1, clamp(this.pan * 0.7 + side, -1, 1));
+      this._stroke();
       if (this._every('fluffbit', 0.16)) this._burst(aim.point, 1, 0.25);
       if (this.stage !== 'fluff') return;
       this.fluff = Math.min(1, this.fluff + Math.min(move, 0.03) / 5);
@@ -847,21 +953,22 @@ export class EarEngine {
 
   /** What holds the wax: glue that stretches when it is wet, dry glue that slips when it is not. */
   _bed() {
-    return this.wet || this.def.kind === 'peel' ? 'stretch_loop' : 'strip_peel_loop';
+    return VOICE[this.def.kind].bed[0];
   }
 
-  /** The pick working wax loose: a quiet sticky bed, and small pops you can count. k: how much wax it meets. */
+  /** The pick working wax loose: a quiet sticky bed, and small pops you can count. k: how much wax it meets. The more there is, the fuller and slower it goes. */
   _cling(k, move) {
-    this.touch.play(this._bed(), this._hand(0.75 * k), this.def.kind === 'rock' ? 0.88 : 1.05, this.pan);
-    if (k < 0.5 || !this.touch.due('cling', move, 0.085)) return;
-    this.fx.play('strand_pull', { volume: 0.45 + Math.random() * 0.35, rate: (this.def.kind === 'rock' ? 0.78 : 0.88) + Math.random() * 0.35, pan: clamp(this.pan + (Math.random() - 0.5) * 0.3, -1, 1) });
+    this.touch.play(this._bed(), this._hand(1.15 * k), VOICE[this.def.kind].bed[1] * (1.24 - 0.2 * k), this.pan);
+    if (k < 0.6) this.touch.play('tissue_loop', this._hand(0.8 * (1 - k)), 1.05, this.pan);
+    if (k < 0.3 || !this.touch.due('cling', move, 0.05 + 0.04 * k)) return;
+    this._voice('tick', (0.45 + Math.random() * 0.45) * (0.5 + 0.5 * k), 1.2 - 0.25 * k + Math.random() * 0.2, { pan: clamp(this.pan + (Math.random() - 0.5) * 0.7, -1, 1) });
   }
 
   /** The pick over the walls: it shaves the wax off, and what comes off gathers on the loop. */
   _shave(aim, move) {
     if (!move) return;
     const wax = aim.uv && !aim.drum ? this.film.at(aim.uv) : 0;
-    this._cling(wax > 0.1 ? 1 : 0.3, move);
+    this._cling(wax < 0.04 ? 0.3 : 0.8 + 0.35 * smooth(0.04, 0.6, wax), move);
     if (wax < 0.04) return;
     const got = this.film.scrape(aim.uv, Math.min(1, move * 26), 0.4);
     this.gathered += got / 2.6;
@@ -869,7 +976,7 @@ export class EarEngine {
     if (this.gathered > 1) {
       // the loop is full: the lump drops off
       this.gathered = 0;
-      this.fx.play(this.wet ? 'pop' : 'ear_crack', { volume: 0.8, pan: this.pan, rate: 1.05 });
+      this._voice('shed', 1, 0.9);
       this._burst(this.tools.pick.position, 9, 0.8);
       this._buzz(10);
     }
@@ -898,6 +1005,7 @@ export class EarEngine {
   _pop() {
     this.plugGone = true;
     this.grabbed = false;
+    this.contact = null;
     this._stopLoops();
     this.strands.forEach((m) => (m.visible = false));
     this.trophyT = 0;
@@ -905,8 +1013,10 @@ export class EarEngine {
     this.trophyFrom = this.wax.group.position.clone();
     this.wax.setStretch(0, 0, 0);
     this.fx.makeWay?.();
-    this.fx.play('pop_giant', { pan: this.pan * 0.6, force: true });
-    this.fx.play(this.wet ? 'gunk_ooze' : 'strip_rip', { volume: this.wet ? 0.8 : 0.6, pan: this.pan * 0.6, delay: this.wet ? 0.7 : 0.05 });
+    this.fx.play('ear_release', { volume: 1.15, pan: this.pan * 0.4, rate: { rock: 0.86, layered: 0.93, flaky: 1.05, gum: 1.08 }[this.def.kind] ?? 1, force: true });
+    // the last of it lets go behind the pop, each kind in its own way
+    this._voice('last', 1.5, 1, { pan: this.pan * 0.6, delay: 0.16 });
+    this.fx.play('gunk_ooze', { volume: this.wet ? 1 : 0.65, rate: 0.9, pan: this.pan * 0.6, delay: 0.6 });
     this.slow = this.reduceMotion ? 0 : 0.3;
     this.kick = this.reduceMotion ? 0 : 1;
     this.film.smear(PLUG_S / LENGTH);
@@ -931,8 +1041,10 @@ export class EarEngine {
       if (t > 1.5 && !surprise.visible) {
         surprise.visible = true;
         this._burst(inFront, 26, 1.3);
-        this.fx.play('pop_juicy', { force: true });
-        this.fx.play('sparkle', { volume: 0.5 });
+        // the shell opens at once; the sparkle waits until it can be seen
+        this.fx.play('pop_juicy', { rate: 0.95, force: true });
+        this._voice('shed', 0.7, 0.95, { delay: 0.09 });
+        this.fx.play('sparkle', { volume: 0.4, delay: 0.22 });
         this.onEvent('surprise', this.def.surprise);
       }
       const k = smooth(1.5, 1.85, t);
@@ -1024,7 +1136,7 @@ export class EarEngine {
       if (k >= 1) {
         st.gone = true;
         st.back = 0;
-        this.fx.play(st.thick > 1 ? 'strand_long' : 'strand_pull', { volume: 0.65 + st.thick * 0.35, pan: clamp(this.pan + Math.cos(st.a) * 0.25, -1, 1), rate: 1.15 - st.thick * 0.25 });
+        this.fx.play(st.thick > 1 ? 'strand_long' : 'strand_pull', { volume: 0.6 + st.thick * 0.3, pan: clamp(this.pan + Math.cos(st.a) * 0.25, -1, 1), rate: 1.15 - st.thick * 0.25 });
         this._burst(v2, 3, 0.4);
         this.wobble = Math.max(this.wobble, 0.5);
       }
@@ -1202,12 +1314,12 @@ export class EarEngine {
         b.size = 0.015 + Math.random() * 0.04;
         b.p.copy(local).add(v1.set((Math.random() - 0.5) * 0.5, (Math.random() - 0.7) * 0.5, Math.random() * 0.06));
       }
+      this.fx.play('ear_fizz', { pan: this.pan, delay: 0.08, volume: this.stage === 'drops' ? 1 : 0.7 }); // the foam is there in every step
       if (this.stage === 'drops') {
-        this.fx.play('ear_fizz', { pan: this.pan, delay: 0.08 });
         this._report(this.soft);
         if (this.soft > 0.99) {
           this.soft = 1;
-          this.fx.play('count_milestone', { volume: 0.8 });
+          this._chime();
           this._setStage('loosen');
         }
       }
@@ -1283,7 +1395,7 @@ export class EarEngine {
       this._report((1 - left / this.crumbs.length) * 0.5 + wall_ * 0.5);
       if (!left && wall_ >= 1 && this.crumbs.every((c) => c.out >= 1)) {
         this.filmLeft = 1;
-        this.fx.play('count_milestone', { volume: 0.8 });
+        this._chime();
         this._setStage('rinse');
       }
     }

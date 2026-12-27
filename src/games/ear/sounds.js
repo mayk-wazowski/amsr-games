@@ -3,11 +3,31 @@ export default {
   // A softening drop landing on the wax.
   ear_drop: {"category": "asmr", "files": ["ear/ear_drop_01", "ear/ear_drop_02", "ear/ear_drop_03", "ear/ear_drop_04", "ear/ear_drop_05", "ear/ear_drop_06", "ear/ear_drop_07", "ear/ear_drop_08", "ear/ear_drop_09", "ear/ear_drop_10"], "loop": false, "preload": true, "maxVoices": 3, "rateJitter": 0.08, "minInterval": 40},
   // The wax softening under the drops.
-  ear_fizz: {"category": "asmr", "files": ["ear/ear_fizz_01", "ear/ear_fizz_02", "ear/ear_fizz_03", "ear/ear_fizz_04", "ear/ear_fizz_05"], "loop": false, "preload": true, "maxVoices": 2, "rateJitter": 0.06, "minInterval": 200},
+  ear_fizz: {"category": "asmr", "files": ["ear/ear_fizz_01", "ear/ear_fizz_02", "ear/ear_fizz_03"], "loop": false, "preload": true, "maxVoices": 2, "rateJitter": 0.06, "minInterval": 200},
+  // A small tool set down on wax or skin.
+  ear_tap: {"category": "asmr", "files": ["ear/ear_tap_01", "ear/ear_tap_02", "ear/ear_tap_03", "ear/ear_tap_04", "ear/ear_tap_05", "ear/ear_tap_06", "ear/ear_tap_07"], "loop": false, "preload": true, "maxVoices": 2, "rateJitter": 0.12, "minInterval": 60},
+  // The eardrum touched: a soft deep thud.
+  ear_drum: {"category": "asmr", "files": ["ear/ear_drum_01", "ear/ear_drum_02", "ear/ear_drum_03", "ear/ear_drum_04"], "loop": false, "preload": true, "maxVoices": 2, "rateJitter": 0.08, "minInterval": 120},
   // Dry wax letting go of the wall.
-  ear_crack: {"category": "asmr", "files": ["ear/ear_crack_01", "ear/ear_crack_02", "ear/ear_crack_03", "ear/ear_crack_04", "ear/ear_crack_05", "ear/ear_crack_06", "ear/ear_crack_07", "ear/ear_crack_08", "ear/ear_crack_09", "ear/ear_crack_10", "ear/ear_crack_11", "ear/ear_crack_12", "ear/ear_crack_13", "ear/ear_crack_14"], "loop": false, "preload": true, "maxVoices": 4, "rateJitter": 0.08, "minInterval": 40, "layers": [{"id": "wet_tail", "volume": [0.25, 0.55], "delay": [0.01, 0.06], "rate": [0.85, 1.15], "chance": 0.7}]},
+  ear_crack: {"category": "asmr", "files": ["ear/ear_crack_01", "ear/ear_crack_02", "ear/ear_crack_03", "ear/ear_crack_04", "ear/ear_crack_05", "ear/ear_crack_06", "ear/ear_crack_07", "ear/ear_crack_08", "ear/ear_crack_09", "ear/ear_crack_10"], "loop": false, "preload": true, "maxVoices": 4, "rateJitter": 0.08, "minInterval": 40, "layers": [{"id": "wet_tail", "volume": [0.25, 0.55], "delay": [0.01, 0.06], "rate": [0.85, 1.15], "chance": 0.6}]},
+  // Flaky wax crumbling.
+  ear_crumb: {"category": "asmr", "files": ["ear/ear_crumb_01", "ear/ear_crumb_02", "ear/ear_crumb_03", "ear/ear_crumb_04", "ear/ear_crumb_05", "ear/ear_crumb_06", "ear/ear_crumb_07", "ear/ear_crumb_08", "ear/ear_crumb_09", "ear/ear_crumb_10", "ear/ear_crumb_11", "ear/ear_crumb_12"], "loop": false, "preload": true, "crowd": 0.2, "maxVoices": 5, "rateJitter": 0.12, "minInterval": 30},
+  // A hard plug shifting: deep and hollow.
+  ear_rock: {"category": "asmr", "files": ["ear/ear_rock_01", "ear/ear_rock_02", "ear/ear_rock_03", "ear/ear_rock_04", "ear/ear_rock_05", "ear/ear_rock_06", "ear/ear_rock_07", "ear/ear_rock_08", "ear/ear_rock_09", "ear/ear_rock_10", "ear/ear_rock_11"], "loop": false, "preload": true, "crowd": 0.25, "maxVoices": 4, "rateJitter": 0.1, "minInterval": 30},
+  // One thick layer coming away.
+  ear_layer: {"category": "asmr", "files": ["ear/ear_layer_01", "ear/ear_layer_02", "ear/ear_layer_03", "ear/ear_layer_04", "ear/ear_layer_05", "ear/ear_layer_06", "ear/ear_layer_07", "ear/ear_layer_08"], "loop": false, "preload": true, "maxVoices": 3, "rateJitter": 0.08, "minInterval": 80},
+  // Gum stretching until it lets go.
+  ear_gum: {"category": "asmr", "files": ["ear/ear_gum_01", "ear/ear_gum_02", "ear/ear_gum_03", "ear/ear_gum_04", "ear/ear_gum_05", "ear/ear_gum_06", "ear/ear_gum_07", "ear/ear_gum_08"], "loop": false, "preload": true, "maxVoices": 3, "rateJitter": 0.1, "minInterval": 80},
+  // The whole plug comes free: a deep round pop with a wet, slow tail.
+  ear_release: {"category": "asmr", "files": ["ear/ear_release_01", "ear/ear_release_02", "ear/ear_release_03", "ear/ear_release_04"], "loop": false, "preload": true, "crowd": 0.05, "maxVoices": 2, "rateJitter": 0.05},
+  // One small turn of damp cotton.
+  ear_dab: {"category": "asmr", "files": ["ear/ear_dab_01", "ear/ear_dab_02", "ear/ear_dab_03", "ear/ear_dab_04", "ear/ear_dab_05", "ear/ear_dab_06", "ear/ear_dab_07", "ear/ear_dab_08", "ear/ear_dab_09", "ear/ear_dab_10", "ear/ear_dab_11", "ear/ear_dab_12", "ear/ear_dab_13", "ear/ear_dab_14", "ear/ear_dab_15", "ear/ear_dab_16", "ear/ear_dab_17", "ear/ear_dab_18", "ear/ear_dab_19", "ear/ear_dab_20"], "loop": false, "preload": true, "crowd": 0.15, "maxVoices": 5, "rateJitter": 0.12, "minInterval": 25},
+  // A few brush hairs springing free.
+  ear_bristle: {"category": "asmr", "files": ["ear/ear_bristle_01", "ear/ear_bristle_02", "ear/ear_bristle_03", "ear/ear_bristle_04", "ear/ear_bristle_05", "ear/ear_bristle_06", "ear/ear_bristle_07", "ear/ear_bristle_08", "ear/ear_bristle_09", "ear/ear_bristle_10", "ear/ear_bristle_11", "ear/ear_bristle_12", "ear/ear_bristle_13", "ear/ear_bristle_14"], "loop": false, "preload": true, "crowd": 0.15, "maxVoices": 5, "rateJitter": 0.12, "minInterval": 25},
   // Warm water gurgling in the ear.
-  ear_rinse_loop: {"category": "asmr", "files": ["ear/ear_rinse_loop_01"], "loop": true, "preload": true, "volume": 1.3},
-  // A big soft brush in slow strokes. Volume and rate follow the hand.
-  ear_brush_loop: {"category": "asmr", "files": ["ear/ear_brush_loop_01"], "loop": true, "preload": true, "volume": 1.7},
+  ear_rinse_loop: {"category": "asmr", "files": ["ear/ear_rinse_loop_01", "ear/ear_rinse_loop_02"], "loop": true, "preload": true, "volume": 4},
+  // Cotton on a wet wall. Volume, rate and the small dabs follow the hand.
+  ear_swab_loop: {"category": "asmr", "files": ["ear/ear_swab_loop_01", "ear/ear_swab_loop_02"], "loop": true, "preload": true, "volume": 1.8, "bits": {"id": "ear_dab", "rate": [4, 15], "volume": [0.42, 0.85]}},
+  // A big soft brush. Volume, rate and the springing hairs follow the hand.
+  ear_brush_loop: {"category": "asmr", "files": ["ear/ear_brush_loop_01", "ear/ear_brush_loop_02"], "loop": true, "preload": true, "volume": 3.4, "bits": {"id": "ear_bristle", "rate": [3, 11], "volume": [0.35, 0.9]}},
 };

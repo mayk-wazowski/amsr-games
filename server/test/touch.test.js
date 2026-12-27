@@ -6,6 +6,7 @@ import { SOUNDS, CATEGORIES } from '../../src/game/audio/sounds.js';
 import EAR from '../../src/games/ear/sounds.js';
 import SMILE from '../../src/games/smile/sounds.js';
 import { Touch } from '../../src/games/touch.js';
+import { evenOut } from '../../src/games/fx.js';
 import { Film } from '../../src/games/ear/film.js';
 
 const root = new URL('../../', import.meta.url);
@@ -81,10 +82,14 @@ test('small pops come with the distance the hand goes, unevenly, and never while
   let n = 0;
   const gaps = new Set();
   let last = 0;
-  for (let i = 0; i < 20000; i++) if (touch.due('x', 0.01, 0.5)) { n += 1; gaps.add(i - last); last = i; }
+  for (let i = 0; i < 20000; i++) { touch.step(1 / 60); if (touch.due('x', 0.01, 0.5)) { n += 1; gaps.add(i - last); last = i; } }
   assert.ok(n > 330 && n < 480, `${n}`);
   assert.ok(gaps.size > 15);
   for (let i = 0; i < 1000; i++) assert.ok(!touch.due('y', 0, 0.5) || i === 0);
+  // a wild hand gets no more than can be counted
+  n = 0;
+  for (let i = 0; i < 600; i++) { touch.step(1 / 60); if (touch.due('z', 5, 0.1)) n += 1; }
+  assert.ok(n > 80 && n < 200, `${n} in 10 seconds`);
 });
 
 test('scraping takes wax off where the pick is, and never makes more', () => {
@@ -109,4 +114,13 @@ test('scraping takes wax off where the pick is, and never makes more', () => {
   assert.equal(film.at({ x: -0.01, y: 0.5 }), film.at({ x: 0.99, y: 0.5 }));
   film.mark();
   assert.equal(film.start, film.total(0));
+});
+
+test('many sounds at once step back, a single one does not', () => {
+  const even = evenOut();
+  assert.ok(even(1, 0) === 1);
+  let v = 1;
+  for (let t = 10; t < 1000; t += 30) v = even(1, t);
+  assert.ok(v < 0.6 && v > 0.1, `${v}`);
+  assert.ok(even(1, 9000) > 0.99);
 });
