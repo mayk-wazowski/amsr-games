@@ -1,5 +1,5 @@
 /* Everything on the sides is sized with --u (about a hundredth of a side's width), so it looks the same in any window. */
-.stage { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) min(100vw, 56.25vh) minmax(0, 1fr); background: #8ee8cd; color: #0b2e28; font-family: 'Nunito Variable', system-ui, sans-serif; overflow: hidden; }
+.stage { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) min(100vw, 56.25vh) minmax(0, 1fr); background: #8ee8cd; color: #0b2e28; font-family: 'Nunito Variable', system-ui, sans-serif; font-synthesis-weight: none; overflow: hidden; }
 /* named place: on a tall screen the sides are gone, and the game must not slide into their empty column */
 .stage-game { grid-area: 1 / 2; position: relative; z-index: 1; width: 100%; height: 100%; border: 0; background: #12332e; }
 /* a swipe on the trackpad must not leave the page in the middle of a stream */
@@ -26,44 +26,51 @@ html:has(.stage) { overscroll-behavior: none; }
 
 /* The newest comment is the lowest one. A line without room wraps out of sight as a whole, so none is ever cut in half. */
 .stage-comments { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.stage-comments ul { flex: 1; min-height: 0; display: flex; flex-flow: column-reverse wrap; justify-content: flex-end; align-content: flex-start; gap: calc(var(--u) * 2.6) 0; overflow: hidden; }
+.stage-comments ul { flex: 1; min-height: 0; display: flex; flex-flow: column-reverse wrap; align-content: flex-start; gap: calc(var(--u) * 2.6) 1em; overflow: hidden; }
 .stage-comments li { flex: none; width: 100%; font-size: max(13px, calc(var(--u) * 5.7)); font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; animation: stage-in 0.4s ease-out; }
 .stage-comments li b { color: #14735c; font-weight: 850; }
 .stage-hello { margin: auto; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 1.5); font-size: max(13px, calc(var(--u) * 5.7)); font-weight: 650; text-align: center; }
 .stage-hello .stage-icon { width: calc(var(--u) * 19); height: calc(var(--u) * 19); }
 .stage-hello h2 { font-size: calc(var(--u) * 11); }
+/* under the first comments it is one quiet line */
+.stage-invite { flex: none; display: flex; align-items: center; gap: 0.5em; margin-top: calc(var(--u) * 3) !important; font-size: max(12px, calc(var(--u) * 4.8)); font-weight: 700; line-height: 1.3; color: #3d665d; }
+.stage-invite .stage-icon { width: 1.5em; height: 1.5em; }
 
 /* only there once somebody sent one */
-.stage-gifts { flex: none; display: flex; align-items: center; gap: 0.5em; padding: calc(var(--u) * 2.2) calc(var(--u) * 5); border-radius: calc(var(--u) * 5.5); background: #f4cf6c; font-size: max(13px, calc(var(--u) * 5.2)); font-weight: 700; line-height: 1.3; animation: stage-in 0.4s ease-out; }
+.stage-gifts { flex: none; display: flex; align-items: center; gap: 0.5em; padding: calc(var(--u) * 2.2) calc(var(--u) * 5); border-radius: calc(var(--u) * 5.5); background: #f4cf6c; font-size: max(13px, calc(var(--u) * 4.8)); font-weight: 700; line-height: 1.3; animation: stage-in 0.4s ease-out; }
 .stage-gifts .stage-icon { width: 1.3em; height: 1.3em; }
 .stage-gifts span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stage-gifts b { font-weight: 900; }
 
 /* two cards of the same build: what it is, the newest one large, the ones before it */
-.stage-pair { flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--u) * 3.3); height: 19cqh; }
-.stage-card { padding: calc(var(--u) * 3.4) calc(var(--u) * 4); }
+.stage-pair { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: calc(var(--u) * 3.3); height: 19cqh; }
+.stage-card { display: flex; flex-direction: column; justify-content: center; padding: 0 calc(var(--u) * 4); }
 .stage-card h2 { font: 800 max(12px, calc(var(--u) * 4.1))/1.3 'Nunito Variable', system-ui, sans-serif; white-space: nowrap; }
 .stage-card h2 .stage-icon { width: 1.35em; height: 1.35em; }
-.stage-card strong, .stage-more { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stage-card strong, .stage-more { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
 .stage-card strong { margin-top: 0.12em; font: 900 max(16px, calc(var(--u) * 8.6))/1.3 'Bagel Fat One', system-ui, sans-serif; animation: stage-in 0.4s ease-out; }
 .stage-card strong.long { font-size: max(14px, calc(var(--u) * 5.8)); line-height: 1.93; }
-.stage-more, .stage-card .stage-empty { font-size: max(12px, calc(var(--u) * 4.4)); font-weight: 700; line-height: 1.35; color: #3d665d; }
-.stage-card .stage-empty { margin-top: 0.7em; }
+.stage-likes strong { animation: none; } /* the number changes all the time */
+.stage-more { font-size: max(12px, calc(var(--u) * 4.4)); font-weight: 700; line-height: 1.35; color: #3d665d; }
 @keyframes stage-in { from { opacity: 0; transform: translateY(0.5em); } }
 
 /* at the bottom: the plain space above it is for the streamer's camera, put over the page in OBS */
 .stage-how { justify-content: flex-end; }
-.stage-words { display: grid; gap: calc(var(--u) * 2.6); margin-top: calc(var(--u) * 3.4) !important; font-size: max(16px, calc(var(--u) * 8.6)); }
+.stage-words { display: grid; gap: calc(var(--u) * 2.2); margin-top: calc(var(--u) * 2.8) !important; font-size: max(16px, calc(var(--u) * 8)); }
 .stage-words li { display: flex; align-items: center; gap: 0.35em; }
 .stage-words .stage-icon { width: 1.6em; height: 1.6em; }
 .stage-words .word { padding: 0.12em 0.6em 0.22em; border-radius: 0.6em 0.6em 0.6em 0.15em; }
 .stage-words .giant { font-size: 1.16em; }
-.stage-how p { display: flex; align-items: center; gap: 0.6em; margin-top: calc(var(--u) * 4); font-size: max(13px, calc(var(--u) * 4.9)); font-weight: 700; line-height: 1.28; }
-.stage-how p .stage-icon { width: 1.9em; height: 1.9em; }
+.stage-how p { font-size: max(13px, calc(var(--u) * 4.9)); font-weight: 700; line-height: 1.28; }
+.stage-how h2 + p { margin-top: calc(var(--u) * 1); }
+.stage-how .stage-turns { display: flex; align-items: center; gap: calc(var(--u) * 5.1); margin-top: calc(var(--u) * 3); }
+.stage-how p .stage-icon { width: calc(var(--u) * 8); height: calc(var(--u) * 8); margin-left: calc(var(--u) * 2.4); }
 /* a narrow side: the words need the room */
 @container (max-width: 250px) {
-  .stage-pair { grid-template-columns: minmax(0, 1fr); height: auto; }
-  .stage-live, .stage-words .stage-icon, .stage-how p .stage-icon { display: none; }
+  .stage-pair { grid-auto-flow: row; height: auto; }
+  .stage-live, .stage-words .stage-icon, .stage-how h2 + p { margin-top: calc(var(--u) * 1); }
+.stage-how .stage-turns { display: flex; align-items: center; gap: calc(var(--u) * 5.1); margin-top: calc(var(--u) * 3); }
+.stage-how p .stage-icon { display: none; }
 }
 @media (max-aspect-ratio: 1/1) { .stage { grid-template-columns: 0 1fr 0; } .stage-side { display: none; } }
 
@@ -75,8 +82,8 @@ html:has(.stage) { overscroll-behavior: none; }
 .tall-name { position: absolute; z-index: 1; left: max(12px, 2.78cqw); top: max(12px, 2.78cqw); height: max(48px, 11.11cqw); margin: 0; padding: 0 max(12px, 2.78cqw); display: flex; align-items: center; border-radius: max(16px, 3.7cqw); background: #8ee8cd; font: 400 max(17px, 3.94cqw)/1 'Bagel Fat One', system-ui, sans-serif; white-space: nowrap; pointer-events: none; }
 .tall-low { --u: 1cqw; grid-area: 2 / 1; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * 2.2); padding: 0 calc(var(--u) * 3); background: #8ee8cd; }
 .tall-type { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 2); }
-.tall-type strong { width: 4.2em; font: 400 calc(var(--u) * 4.2)/1.05 'Bagel Fat One', system-ui, sans-serif; }
-.tall-type ul { display: flex; align-items: center; gap: calc(var(--u) * 1.5); font-size: calc(var(--u) * 5.2); }
+.tall-type strong { width: 4.2em; font: 400 calc(var(--u) * 4.5)/1.05 'Bagel Fat One', system-ui, sans-serif; }
+.tall-type ul { display: flex; align-items: center; gap: calc(var(--u) * 1.5); font-size: calc(var(--u) * 5.4); }
 .tall-type li { display: flex; align-items: center; }
 .tall-type .stage-icon { display: none; }
 .tall-type .word { padding: 0.22em 0.55em 0.32em; border-radius: 0.6em 0.6em 0.6em 0.15em; }
@@ -85,9 +92,9 @@ html:has(.stage) { overscroll-behavior: none; }
 .tall-comments { flex: 1; }
 /* one line each: a long name gives way before the words after it */
 .tall-comments li { display: flex; align-items: center; gap: 0.3em; white-space: nowrap; animation: stage-in 0.4s ease-out; }
-.tall-comments li b { flex: 0 1 auto; max-width: 60%; }
+.tall-comments li b { flex: 0 1 auto; max-width: 48%; }
 .tall-comments li span { flex: 1 1 0; min-width: 0; }
-.tall-comments li b, .tall-comments li span { overflow: hidden; text-overflow: ellipsis; }
+.tall-comments li b, .tall-comments li span { overflow: hidden; text-overflow: ellipsis; text-align: left; }
 .tall-comments b { color: #14735c; font-weight: 850; }
 .tall-names { flex: none; max-width: 36cqw; }
 .tall-names p { display: flex; align-items: center; gap: 0.35em; font: 900 calc(var(--u) * 4.2)/1.3 'Bagel Fat One', system-ui, sans-serif; animation: stage-in 0.4s ease-out; }

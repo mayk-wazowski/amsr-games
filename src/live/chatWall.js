@@ -5,7 +5,7 @@ import { LINK, isRude, nameOnScreen, oneLine } from './viewerNames.js';
 import { COOLDOWN, readCommand } from './liveQueue.js';
 
 export const WALL_EVERY = 1100; // ms between two new lines
-const COMMENTS = 7; // shown at most
+const COMMENTS = 9; // shown at most
 const NAMES = 4; // in each of the lists of names
 const WAITING = 6; // the newest ones kept while others are being shown
 const LONGEST = 90; // letters in one comment

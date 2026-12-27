@@ -15,7 +15,7 @@
 .live-how b { color: var(--mint); }
 /* the words viewers can type, in the colours they have beside the game (stage.css) */
 .live-how .word { display: inline-block; padding: 0 0.45em 0.08em; border-radius: 0.45em; background: var(--peach); color: var(--ink); font: 400 1em/1.3 var(--font-display); }
-.live-how .blackhead { background: #f1faf6; }
+.live-how .blackhead { background: #2e625a; color: #fff; }
 .live-how .giant { background: var(--gold); }
 .live-news { background: var(--mint); color: var(--ink); animation: live-in 0.3s var(--ease); }
 .live-news.big { background: var(--gold); }
@@ -64,9 +64,18 @@
 /* how many wait stands with how many are on the face, in place of the bar */
 .on-stage .stage-waiting:empty { display: none; }
 .on-stage .stage-waiting:not(:empty) + .progress { display: none; }
+.on-stage .hud-customer { padding: 5px; }
+.on-stage .hud-customer.for-name { flex: none; padding: 0; }
+.on-stage .cases-pill .hide-mobile { display: none; } /* a large window has no more room here: it is all larger */
 .on-stage .cases-pill .tiny { font-size: 14px; line-height: 1.2; }
 .on-stage .cases-pill .live-line { padding: 0; border-radius: 0; background: none; font-size: 14px; line-height: 1.2; white-space: nowrap; }
-/* the team goal lies between the two buttons, off the face */
+/* what the streamer opens or is told keeps clear of the larger bars */
+.on-stage .toast-stack { top: calc(118px * var(--z, 1)); }
+.on-stage .hud .hud-right { top: calc(64px * var(--z, 1)); transform: none; }
+.on-stage .hud .hud-left { bottom: calc(72px * var(--z, 1)); }
+/* the team goal lies between the two buttons, off the face. How far it is runs along its lower edge, clear of the words */
 .stage-goal { flex: 1; min-width: 0; display: flex; }
 .stage-goal .live-goal { flex: 1; display: grid; align-items: center; min-height: 52px; border-radius: 18px; }
 .stage-goal .live-goal-text { padding: 4px 10px; font-size: 14px; line-height: 1.2; }
+.stage-goal .live-goal-fill { inset: auto 0 0; height: 6px; background: var(--mint); }
+.stage-goal .live-goal-text { padding-bottom: 9px; }

@@ -11,6 +11,7 @@ let narrowView = false;
 let headroom = 66; // px kept free above the face
 let faceTop = 0.084; // this customer's hairline and chin, in metres
 let faceEnd = -0.112;
+let footroom = 0; // px the buttons below need at least (they are larger in a big stream window)
 const FOOT = { narrow: 170, wide: 84 }; // px kept free below the chin
 const HALF_FACE = 0.088;
 const PLANE = 0.06; // how far the face is in front of the middle of the head
@@ -18,7 +19,7 @@ const TAN = Math.tan(THREE.MathUtils.degToRad(15)); // half of the camera's 30 d
 function faceFraming() {
   const w = window.innerWidth;
   const h = window.innerHeight;
-  const foot = narrowView ? FOOT.narrow : FOOT.wide;
+  const foot = Math.max(footroom, narrowView ? FOOT.narrow : FOOT.wide);
   const free = Math.max(120, h - headroom - foot);
   const perMetre = Math.min(free / (faceTop - faceEnd), w / 2 / HALF_FACE);
   const distance = THREE.MathUtils.clamp(h / perMetre / (2 * TAN) + PLANE, 0.42, 1.2);
@@ -120,10 +121,11 @@ export const cameraApi = {
     faceEnd = chin != null ? chin - 0.012 : -0.112;
   },
   /** Free pixels above the face; the Live message needs more. */
-  setHeadroom(px = 66) {
-    if (px === headroom) return;
+  setHeadroom(px = 66, foot = 0, move = true) {
+    if (px === headroom && foot === footroom) return;
     headroom = px;
-    cameraApi.reset(true);
+    footroom = foot;
+    if (move) cameraApi.reset(true);
   },
 
   reset(enableTransition = true) {

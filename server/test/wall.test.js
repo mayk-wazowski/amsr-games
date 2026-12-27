@@ -36,7 +36,7 @@ test('a rush keeps short lists, brings in one line at a time and prefers real se
   assert.equal(w.waiting.comments.length, 6);
   assert.equal(w.tick().comments.length, 1);
   const { comments } = ticks(w, 50);
-  assert.ok(comments.length <= 7);
+  assert.ok(comments.length <= 9);
   for (let i = 0; i < 3; i++) assert.ok(comments.some((c) => c.text === `nice pop number ${i}`));
   assert.equal(w.tick(), null, 'nothing new, nothing sent');
   for (let i = 0; i < 20; i++) { w.add(say('hello', 'Same Person')); w.tick(); }

@@ -14,8 +14,10 @@ const EMPTY = { comments: [], subs: [], likers: [], gifts: [], likes: 0, cooldow
 const KEEP = 'poreperfect.stage'; // the watchdog's memory, when the whole page opens again
 const EAR_WAIT = 1500; // ms a restart waits at most for the page's own link to the chat
 const WORDS = [['pimple', PimpleIcon], ['blackhead', BlackheadIcon], ['giant', GiantIcon]]; // what viewers can type
-const FEW = 3; // comments that leave room for the invitation under them
+const FEW = 60; // letters: while there is no more to read, the invitation stays under the comments
+const letters = (list) => list.reduce((n, c) => n + [...c.name, ...c.text].length, 0);
 const names = (list) => list.map((x) => x.name).join(', ');
+const time = (seconds) => inWords(seconds).replace(' ', '\u00a0'); // never "60" on one line and "seconds" on the next
 const number = (n) => (n < 1e6 ? n.toLocaleString('en-US') : `${(Math.floor(n / 1e5) / 10).toLocaleString('en-US')}M`);
 
 
@@ -24,7 +26,7 @@ function Comment({ name, text }) {
   const word = readCommand(text);
   return (
     <>
-      <b>{name}</b> {word ? <i className={`word ${word}`}>{word}</i> : <span>{text}</span>}
+      <b dir="auto">{name}</b> {word ? <i className={`word ${word}`}>{word}</i> : <span dir="auto">{text}</span>}
     </>
   );
 }
@@ -39,11 +41,11 @@ const Words = () =>
   ));
 
 /** A small card: what it is, the newest one large, and the ones before it. */
-const Card = ({ className, icon, title, big, more, empty }) => (
+const Card = ({ className, icon, title, big, more }) => (
   <section className={`stage-panel stage-card ${className}`}>
     <h2>{icon} {title}</h2>
-    {big ? <strong key={big} className={[...big].length > 9 ? 'long' : undefined}>{big}</strong> : <p className="stage-empty">{empty}</p>}
-    {more && <p className="stage-more">{more}</p>}
+    <strong key={big} dir="auto" className={[...big].length > 7 ? 'long' : undefined}>{big}</strong>
+    {more && <p className="stage-more" dir="auto">{more}</p>}
   </section>
 );
 
@@ -59,13 +61,13 @@ export function Wall({ comments, subs, likers, gifts = [], likes }) {
             ))}
           </ul>
         )}
-        {comments.length <= FEW && (
+        {!comments.length ? (
           <div className="stage-hello">
             <CommentIcon />
             <h2>Say hi!</h2>
             <p>Your comment shows up here.</p>
           </div>
-        )}
+        ) : letters(comments) <= FEW && <p className="stage-invite"><CommentIcon /> Your comment shows up here.</p>}
       </section>
       {gifts.length > 0 && (
         <p className="stage-gifts" key={gifts[0].id}>
@@ -73,10 +75,12 @@ export function Wall({ comments, subs, likers, gifts = [], likes }) {
         </p>
       )}
       {/* no total of subscribers: YouTube names only public ones, and never says how many there are */}
-      <div className="stage-pair">
-        <Card className="stage-subs" icon={<SubIcon />} title={subs.length === 1 ? 'New sub' : 'New subs'} big={subs[0]?.name} more={names(subs.slice(1))} empty="Names show up here." />
-        <Card className="stage-likes" icon={<LikeIcon />} title={likes === 1 ? 'Like' : 'Likes'} big={likes > 0 && number(likes)} more={names(likers)} empty="The number shows up here." />
-      </div>
+      {(subs.length > 0 || likes > 0) && (
+        <div className="stage-pair">
+          {subs.length > 0 && <Card className="stage-subs" icon={<SubIcon />} title={subs.length === 1 ? 'New sub' : 'New subs'} big={subs[0].name} more={names(subs.slice(1))} />}
+          {likes > 0 && <Card className="stage-likes" icon={<LikeIcon />} title={likes === 1 ? 'Like' : 'Likes'} big={number(likes)} more={names(likers)} />}
+        </div>
+      )}
     </>
   );
 }
@@ -104,7 +108,7 @@ export function SmallWall({ comments, subs, likes }) {
         </div>
         {(sub || likes > 0) && (
           <div className="stage-panel tall-names">
-            {sub && <p key={sub.id}><SubIcon /> <span>{sub.name}</span></p>}
+            {sub && <p key={sub.id}><SubIcon /> <span dir="auto">{sub.name}</span></p>}
             {likes > 0 && <p><LikeIcon /> <span>{number(likes)}</span></p>}
           </div>
         )}
@@ -307,8 +311,9 @@ export function StageView({ tall, wall, game, covered }) {
         <div className="stage-col stage-how">
           <section className="stage-panel">
             <h2>Type in the chat</h2>
+            <p>Add one with your name on it.</p>
             <ul className="stage-words"><Words /></ul>
-            <p><ClockIcon /><span>One every {inWords(wall.cooldown.regular)}, or {inWords(wall.cooldown.giant)} after a giant</span></p>
+            <p className="stage-turns"><ClockIcon /><span>One every {time(wall.cooldown.regular)}, or {time(wall.cooldown.giant)} after a giant</span></p>
           </section>
         </div>
       </aside>
