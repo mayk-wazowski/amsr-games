@@ -44,7 +44,8 @@ export function useEnvironmentManifest() {
   return m;
 }
 
-class Quiet extends Component {
+/** Leaves out what can't be loaded, or shows `fallback` in its place. */
+export class Quiet extends Component {
   constructor(p) {
     super(p);
     this.state = { failed: false };

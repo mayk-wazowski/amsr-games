@@ -421,6 +421,9 @@ export class Inbox {
   }
 }
 
+/** Did it come in through the chat link? Not what a test button or the streamer's own hand made. */
+export const fromChat = (evt) => evt.platform !== 'test' && evt.platform !== 'studio';
+
 /** What the streamer adds by hand: { kind: 'gift' | 'member', size?, name? } as an event, or null when it makes no sense. */
 let hand = 0;
 export function byHand(cmd) {

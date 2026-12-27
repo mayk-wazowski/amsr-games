@@ -7,6 +7,7 @@ import { loadCharacters } from '../game/character/characters.js';
 import { cameraApi } from '../game/scene/cameraApi.js';
 import { startLive } from './startLive.js';
 import { onOrder, sendBeat } from './onStage.js';
+import { keepSound, soundOf } from './sound.js';
 import { allFacts, facts, offer, perform } from './streamer.js';
 
 const NEW_FACE = 15000; // ms a new face may take before the round goes on anyway
@@ -85,10 +86,8 @@ export default function StageLink() {
 
   // sound starts by itself where the browser lets it: Start Live and OBS do, and so does a page that was clicked before
   useEffect(() => {
-    let id = 0;
-    const start = () => Promise.resolve(audio.unlock?.()).then((on) => on && clearInterval(id), () => {});
-    id = setInterval(start, 3000);
-    start();
+    const id = setInterval(() => keepSound(audio), 3000);
+    keepSound(audio);
     return () => clearInterval(id);
   }, []);
 
@@ -107,7 +106,7 @@ export default function StageLink() {
       facts('game', () => {
         const s = gameStore.getState();
         return {
-          sound: audio.muted ? 'off' : audio.isUnlocked && audio.ctx?.state !== 'suspended' ? 'on' : 'waiting',
+          sound: soundOf(audio),
           volume: Math.round((audio.getVolume?.('master') ?? 1) * 100),
           music: audio.getSettings?.().musicEnabled !== false,
           blood: settingsStore.getState().blood !== false,
