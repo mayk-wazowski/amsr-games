@@ -872,8 +872,8 @@ export class SmileEngine {
     const loose = 1 - c.hp; // the closer it is to breaking, the thicker the crackle
     const deep = c.big ? 0.84 : 1;
     // a quiet bed under the hand, and small pops on top that can be counted
-    this.touch.play(voice.bed, this._hand(voice.level * (0.9 + loose * 0.25)), voice.bedRate * deep + loose * 0.08, this.pan);
-    if (this.touch.due('grain', move, voice.every * (1.5 - 0.65 * loose))) this.fx.play(voice.grain, { volume: (0.35 + loose * 0.25 + Math.random() * 0.3) * (voice.grainUp || 1), rate: voice.grainRate * deep * (0.88 + Math.random() * 0.24), pan: clamp(this.pan + (Math.random() - 0.5) * 0.6, -1, 1), extra: true });
+    this.touch.play(voice.bed, this._hand(voice.level * (c.big ? 0.95 + loose * 0.6 : 0.9 + loose * 0.25)), voice.bedRate * deep + loose * (c.big ? 0.22 : 0.08), this.pan);
+    if (this.touch.due('grain', move, voice.every * (1.5 - 0.65 * loose))) this.fx.play(voice.grain, { volume: (0.35 + loose * (c.big ? 0.5 : 0.25) + Math.random() * 0.3) * (voice.grainUp || 1), rate: voice.grainRate * deep * (0.88 + Math.random() * 0.24), pan: clamp(this.pan + (Math.random() - 0.5) * 0.6, -1, 1), extra: true });
     if (move < 0.0005) return;
     c.wob = Math.min(1, c.wob + move * 1.2);
     c.hp -= (move * 0.52) / c.hard;

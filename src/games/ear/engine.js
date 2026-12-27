@@ -31,12 +31,12 @@ const CRUMB_TOOLS = new Set(['pick', 'tweezers', 'suction']);
 // How each kind of wax sounds. bed: the loop under the hand and its speed. tick: the small slips. free: a piece lets go. shed: a lump or crumb comes off.
 // ooze: what comes now and then in a pull. Each is [sound, speed, volume].
 const VOICE = {
-  sticky: { bed: ['stretch_loop', 0.84], tick: ['strand_pull', 0.84, 0.65], free: [['pop', 0.86, 0.85], ['squelch', 0.9, 0.9]], shed: [['pop_small', 0.9, 0.9], ['wet_tail', 0.95, 0.7]], ooze: [['gunk_ooze', 0.92, 1.1], ['squelch', 0.8, 0.8]], last: ['gunk_ooze', 0.85, 0.9] },
+  sticky: { bed: ['stretch_loop', 0.84], tick: ['strand_pull', 0.84, 0.65], free: [['pop', 0.86, 0.66], ['squelch', 0.9, 0.75]], shed: [['pop_small', 0.9, 0.9], ['wet_tail', 0.95, 0.7]], ooze: [['gunk_ooze', 0.92, 1.1], ['squelch', 0.8, 0.8]], last: ['gunk_ooze', 0.85, 0.9] },
   gum: { bed: ['stretch_loop', 1.1], tick: ['squeeze_bit', 1.3, 1.1], free: [['ear_gum', 1, 1]], shed: [['ear_gum', 1.25, 0.8]], ooze: [['ear_gum', 0.88, 0.75], ['squelch', 1.15, 0.8]], last: ['ear_gum', 0.72, 0.8] },
-  flaky: { bed: ['strip_peel_loop', 1.08], tick: ['pore_tick', 0.7, 0.95], free: [['ear_crack', 1.05, 0.7], ['ear_crumb', 1, 0.9]], shed: [['ear_crumb', 1.1, 1]], ooze: [['ear_crumb', 0.92, 0.9]], last: ['ear_crumb', 0.8, 0.9] },
-  rock: { bed: ['squeeze_loop', 0.84], tick: [['ear_rock', 1.5, 0.45], ['strand_pull', 0.78, 0.6]], free: [['ear_crack', 0.75, 0.72], ['ear_rock', 0.8, 0.9]], shed: [['ear_rock', 1.2, 0.95], ['ear_crumb', 0.85, 0.4]], ooze: [['ear_rock', 0.78, 1], ['squeeze', 0.85, 1.1]], last: ['ear_rock', 0.7, 0.9] },
+  flaky: { bed: ['strip_peel_loop', 0.98], tick: ['pore_tick', 0.62, 0.75], free: [['ear_crack', 1.05, 0.7], ['ear_crumb', 1, 0.9]], shed: [['ear_crumb', 1.1, 1]], ooze: [['ear_crumb', 0.92, 0.9]], last: ['ear_crumb', 0.8, 0.9] },
+  rock: { bed: ['squeeze_loop', 0.84], tick: [['ear_rock', 1.5, 0.45], ['strand_pull', 0.78, 0.6]], free: [['ear_crack', 0.75, 0.56], ['ear_rock', 0.8, 0.7]], shed: [['ear_rock', 1.2, 0.95], ['ear_crumb', 0.85, 0.4]], ooze: [['ear_rock', 0.78, 1], ['squeeze', 0.85, 1.1]], last: ['ear_rock', 0.7, 0.9] },
   layered: { bed: ['strip_peel_loop', 0.76], tick: [['squeeze_bit', 0.86, 1.2], ['strand_pull', 0.66, 0.5]], free: [['ear_layer', 0.95, 1]], shed: [['ear_layer', 1.3, 0.85]], ooze: [['ear_layer', 0.82, 0.8]], last: ['ear_layer', 0.72, 0.9] },
-  peel: { bed: ['strip_peel_loop', 0.9], tick: ['stretch_bit', 0.95, 1], free: [['strand_long', 0.95, 1]], shed: [['pop_small', 0.85, 1], ['peel_bit', 0.9, 0.8]], ooze: [['strip_peel', 0.85, 0.85], ['ear_layer', 1.2, 0.6]], last: ['strand_long', 0.75, 0.9] },
+  peel: { bed: ['strip_peel_loop', 0.8], tick: ['stretch_bit', 0.95, 1], free: [['strand_long', 0.95, 1]], shed: [['pop_small', 0.85, 1], ['peel_bit', 0.9, 0.8]], ooze: [['strip_peel', 0.85, 0.85], ['ear_layer', 1.2, 0.6]], last: ['strand_long', 0.75, 0.9] },
 };
 const SOFT_TOOLS = new Set(['swab', 'brush']);
 const SCRAPED = 0.42; // how much of the wax on the walls may be left for the water
@@ -723,8 +723,8 @@ export class EarEngine {
     const k = this.pull;
     const [bed, rate] = VOICE[this.def.kind].bed;
     this.touch.play(bed, go * (0.7 + 0.3 * k), rate * (0.88 + 0.34 * k), this.pan);
-    // the long peel and hard plugs also strain under the hand
-    if (!this.wet) this.touch.play('stretch_loop', go * (this.def.kind === 'peel' ? 0.12 + 0.35 * k : 0.25 * k), 0.75 + 0.35 * k, this.pan);
+    // dry wax also strains under the hand, more and more
+    if (!this.wet) this.touch.play('stretch_loop', go * 0.25 * k, 0.75 + 0.35 * k, this.pan);
     if (this.touch.due('drag', went, lerp(0.022, 0.011, k))) this._voice('tick', 0.5 + 0.35 * k, 0.86 + 0.34 * k + Math.random() * 0.12, { pan: clamp(this.pan + (Math.random() - 0.5) * 0.4, -1, 1) });
   }
 
@@ -855,9 +855,9 @@ export class EarEngine {
       if (this.tool === 'suction') {
         if (!near) return;
         if (!this.kind.suction) return this._hint('Too hard for suction. Use the tweezers.');
-        this.touch.play('vacuum_loop', 0.7, 0.8 + this.pull * 0.35, this.pan);
+        this.touch.play('vacuum_loop', 0.4 + this.pull * 0.2, 0.8 + this.pull * 0.35, this.pan);
         this.pull = Math.min(1, this.pull + dt * (0.1 + 0.16 * this.pull));
-        this._drag(0.45 + this.pull * 0.4, dt * 0.13);
+        this._drag(0.2 + this.pull * 0.4, dt * (0.05 + 0.05 * this.pull));
         if (this._every('ooze', 1.15)) this._voice('ooze', 0.55 + this.pull * 0.4, 0.92 + this.pull * 0.16);
         this.wobble = Math.max(this.wobble, 0.35);
       } else {
