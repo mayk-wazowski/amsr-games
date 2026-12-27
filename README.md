@@ -126,7 +126,7 @@ The second game, at `/ear-perfect`. A visit cleans the left ear, then the right:
 
 - Code: `src/games/ear/`. `cases.js` has the kinds of wax, the surprises and the steps; `engine.js` is the 3D game; `EarGame.jsx` is the screens.
 - Look: the face is dressed by `src/game/character/dressHead.js`, with the same skin as Pore Perfect. `film.js` is the wax on the walls, a small picture that the pick, the water and the swab paint on.
-- Sounds: mostly Pore Perfect's own pops, pulls and squelches. The few extra ones are in `public/assets/audio/ear/`, made by `src/games/ear/audio/generate_ear_sounds.py` with the recipes in `recipes_ear.py` next to it; it also writes the list in `sounds.js`. Sounds that follow the hand go through `src/games/touch.js`: louder the faster it moves, silent while it rests.
+- Sounds: Pore Perfect's own small pops, pulls and squelches, and one set of its own for each kind of wax, in `public/assets/audio/ear/`, made by `src/games/ear/audio/generate_ear_sounds.py` with the recipes in `recipes_ear.py` next to it; it also writes the list in `sounds.js`. Sounds that follow the hand go through `src/games/touch.js`: louder the faster it moves, silent while it rests.
 - Coins and XP are shared with Pore Perfect (mode `ear` in `src/game/progression/`). It doesn't touch Pore Perfect's campaign, achievements or leaderboard.
 - Online accounts: restart the account server after updating, so it knows the new mode.
 

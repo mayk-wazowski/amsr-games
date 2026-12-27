@@ -60,7 +60,7 @@ It cuts the file into takes, trims them, matches the loudness and fills in `src/
 
 ## Ear Perfect
 
-The sounds in `public/assets/audio/ear/` are original too: synthesized by `src/games/ear/audio/generate_ear_sounds.py`, with no samples or recordings. Remade on Dec 27 from the same building blocks as Pore Perfect's version 4 (`recipes_wet.py`), and most sounds heard in the game are Pore Perfect's own.
+The sounds in `public/assets/audio/ear/` are original too: synthesized by `src/games/ear/audio/generate_ear_sounds.py`, with no samples or recordings. Remade on Dec 27 from the same building blocks as Pore Perfect's version 4 (`recipes_wet.py`), and many sounds heard in the game are Pore Perfect's own.
 
 ## Smile Perfect
 
