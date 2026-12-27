@@ -8,6 +8,16 @@ import { COMING, needsPicture, roomIsStill } from '../../src/game/scene/roomStat
 import { Strand } from '../../src/game/treatment/Fx.js';
 import { createServer } from 'vite';
 
+/** Loads a file of the game that only the build tool understands. */
+async function load(file) {
+  const vite = await createServer({ root: new URL('../..', import.meta.url).pathname, configFile: false, server: { middlewareMode: true, watch: null, hmr: false, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] } });
+  try {
+    return await vite.ssrLoadModule(file);
+  } finally {
+    await vite.close();
+  }
+}
+
 /** A loader like useGLTF: it hands out the same face until it has to forget it, and counts what is still held. */
 function loader() {
   const cache = new Map();
@@ -111,9 +121,7 @@ test('the tools get ready only when the room is all there and out of focus, or e
 });
 
 test('a popped spot gives back the places of its beads too', async () => {
-  const vite = await createServer({ root: new URL('../..', import.meta.url).pathname, configFile: false, server: { middlewareMode: true, watch: null, hmr: false, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] } });
-  const { Blemish } = await vite.ssrLoadModule('/src/game/treatment/Blemishes.js');
-  await vite.close();
+  const { Blemish } = await load('/src/game/treatment/Blemishes.js');
   const strand = new Strand(5, new THREE.MeshBasicMaterial(), 'low');
   let gone = 0;
   strand.mesh.addEventListener('dispose', () => (gone += 1));
@@ -126,4 +134,28 @@ test('a slow start does not make the picture blurry for the whole stream', () =>
   const code = readFileSync(new URL('../../src/game/scene/GameCanvas.jsx', import.meta.url), 'utf8');
   const decline = code.slice(code.indexOf('onDecline='), code.indexOf('onIncline='));
   assert.ok(decline.indexOf('toolsReady) return') > 0 && decline.indexOf('toolsReady) return') < decline.indexOf('declines.current += 1'), 'while the game loads nothing is counted');
+});
+
+test('every strip and patch gives back the pictures that were drawn for it alone, and never the shared ones', async () => {
+  const { SkinSheet, wear } = await load('/src/game/tools/MoreTools.js');
+  const gone = [];
+  const picture = (name, shared) => {
+    const t = new THREE.Texture();
+    t.userData.shared = shared;
+    t.addEventListener('dispose', () => gone.push(name));
+    return t;
+  };
+  const sheet = () => Object.assign(Object.create(SkinSheet.prototype), {
+    mesh: new THREE.Mesh(), geo: new THREE.BufferGeometry(),
+    mat: new THREE.MeshBasicMaterial({ map: picture('clean') }), mat2: new THREE.MeshBasicMaterial({ map: picture('used') }),
+  });
+  const a = sheet();
+  wear(a.mat, picture('shared clean', true));
+  wear(a.mat2, picture('shared used', true));
+  assert.deepEqual(gone, ['clean', 'used']);
+  a.dispose();
+  assert.deepEqual(gone, ['clean', 'used']);
+  gone.length = 0;
+  sheet().dispose(); // taken off before the shared pictures came
+  assert.deepEqual(gone, ['clean', 'used']);
 });
