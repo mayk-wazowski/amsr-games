@@ -1,5 +1,5 @@
 """Smile Perfect's own sounds. Most of what is heard in the game is Pore Perfect's: the small pops, slips and squelches.
-These are the few it needs besides, made with the same recipes (src/games/audio/recipes_games.py).
+These are the few it needs besides, made with the same recipes (recipes_smile.py).
 
 Usage (from this folder): python3 generate_smile_sounds.py [sound ids to render, or none for all]
 """
@@ -9,7 +9,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "../../audio"))
 from render import render  # noqa: E402
-import recipes_games as R  # noqa: E402
+import recipes_smile as R  # noqa: E402
 
 TAIL = [dict(id="wet_tail", volume=[0.3, 0.7], delay=[0.006, 0.04], rate=[0.9, 1.25], chance=0.8)]
 SOUNDS = [

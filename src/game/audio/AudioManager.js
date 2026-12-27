@@ -544,7 +544,8 @@ class AudioManager {
   // ----------------------------------------------------------------- loops
   /**
    * Starts a looping sound (idempotent: calling again just updates volume/rate).
-   * Options: key (to run two copies), volume, rate, pan (-1..1), fadeIn (s, default 0.15), bits (true: a loop with its own key plays its small one-shots too).
+   * Options: key (to run two copies), volume, rate, pan (-1..1), fadeIn (s, default 0.15), bits (true: a loop with its own key plays its small one-shots too),
+   * fresh (true: any take, from any point in it, so a loop that starts and stops all the time never opens the same way twice).
    * Loops requested before audio is unlocked start automatically once it is.
    */
   loop(id, opts = {}) {
@@ -568,6 +569,7 @@ class AudioManager {
       pan: opts.pan ?? null,
       panner: null,
       fadeIn: opts.fadeIn ?? 0.15,
+      fresh: !!opts.fresh,
       src: null,
       gain: null,
       stopping: false,
@@ -593,7 +595,7 @@ class AudioManager {
     const ctx = this._ensureContext();
     if (!ctx || rec.started || rec.stopping) return;
     rec.started = true;
-    const file = this._pickFile(rec.id, rec.def, false);
+    const file = this._pickFile(rec.id, rec.def, rec.fresh);
     this._loadFile(file).then((buffer) => {
       if (!buffer || rec.stopping || this._loops.get(rec.key) !== rec) return;
       let b = this._bounds.get(buffer);
@@ -622,7 +624,7 @@ class AudioManager {
       }
       tail.connect(this._catNodes[rec.def.category].vol);
       // long loops (music/ambience) start at a random point so repeated visits feel fresh
-      const offset = buffer.duration > 15 && rec.def.category !== 'music' ? Math.random() * (b.end - b.start) : 0;
+      const offset = rec.fresh || (buffer.duration > 15 && rec.def.category !== 'music') ? Math.random() * (b.end - b.start) : 0;
       src.start(ctx.currentTime, b.start + offset);
       rec.src = src;
       rec.gain = gain;

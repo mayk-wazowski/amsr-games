@@ -44,7 +44,7 @@ export class Touch {
       if (s.still > HOLD) {
         this.on.delete(id);
         this.fx.stop(id);
-      } else this.fx.loop(id, id, { volume: s.level < REST ? 0 : s.level, rate: s.rate, pan: s.pan, bits: true, fadeIn: 0.04 });
+      } else this.fx.loop(id, id, { volume: s.level < REST ? 0 : s.level, rate: s.rate, pan: s.pan, bits: true, fresh: true, fadeIn: 0.04 });
     }
   }
 

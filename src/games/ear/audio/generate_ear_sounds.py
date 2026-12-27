@@ -1,5 +1,5 @@
 """Ear Perfect's own sounds. Most of what is heard in the game is Pore Perfect's: the pulls, pops, squelches and small slips.
-These are the few it needs besides, made with the same recipes (src/games/audio/recipes_games.py).
+These are the few it needs besides, made with the same recipes (recipes_ear.py).
 
 Usage (from this folder): python3 generate_ear_sounds.py [sound ids to render, or none for all]
 """
@@ -9,7 +9,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "../../audio"))
 from render import render  # noqa: E402
-import recipes_games as R  # noqa: E402
+import recipes_ear as R  # noqa: E402
 
 SOUNDS = [
     # id, recipe, takes, LUFS, loop, hints, what it is
