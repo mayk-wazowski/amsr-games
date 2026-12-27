@@ -42,6 +42,7 @@ const idle = (c) => c.blemishes.filter((b) => !b.done && !b.field && b.state !==
 class FaceWash {
   constructor(c) {
     this.c = c;
+    this.face = c.faceMesh;
     this.t = 0;
     this.points = dabs(c);
     this.foam = [];
@@ -115,7 +116,7 @@ class FaceWash {
 
 class PimpleParty {
   constructor(c, by, land) {
-    Object.assign(this, { c, by, land, t: 0, at: 0, tries: 0 });
+    Object.assign(this, { c, face: c.faceMesh, by, land, t: 0, at: 0, tries: 0 });
     this.back = []; // spots that make way; the line gets them back
     const off = idle(c);
     const room = PARTY_ON_FACE - (c.blemishes.filter((b) => !b.done).length - off.length);
@@ -153,3 +154,6 @@ class PimpleParty {
 export function startSpecial(item, c, land) {
   return item.type === 'wash' ? new FaceWash(c) : new PimpleParty(c, item.by, land);
 }
+
+/** False once the streamer put another face on: the show has to start over there. */
+export const onSameFace = (show) => show.c.ready && show.c.faceMesh === show.face;

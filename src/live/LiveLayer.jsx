@@ -7,7 +7,7 @@ import { Modal } from '../components/common.jsx';
 import { cleanSession, listenToChat, savedSession, saveSession } from './chatFeed.js';
 import { COOLDOWN_CHOICES, accountOf, GIFT_LEVELS, Inbox, LiveQueue, byHand, cleanCooldown, inWords, spotFor } from './liveQueue.js';
 import { GOAL_KINDS, GOAL_PRIZES, Goal, countsAs } from './goal.js';
-import { startSpecial } from './specials.js';
+import { onSameFace, startSpecial } from './specials.js';
 import { areaInView, placeTags, tagsOn } from './tags.js';
 import { readJson, safeStorage, writeJson } from '../services/storage.js';
 import { ON_STAGE } from './onStage.js';
@@ -387,7 +387,7 @@ export default function LiveLayer({ running, tucked }) {
       const layer = layerRef.current;
       let over = false;
       try {
-        if (layer?.controller !== s.c || !s.c.ready) return void endShow(true);
+        if (layer?.controller !== s.c || !onSameFace(s.show)) return void endShow(true);
         over = s.show.step(dt, layer);
       } catch (e) {
         console.error('[live] a gift stopped early', e); // never let one gift stop the stream

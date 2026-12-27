@@ -175,6 +175,7 @@ export class TreatmentController {
   }
 
   setRoot(root) {
+    this.letGo();
     this.clearBlemishes();
     this.overlay?.dispose();
     this.overlay = null;
@@ -193,6 +194,20 @@ export class TreatmentController {
     this.keepOffHair();
     this.overlay = new SkinOverlay(this.faceMesh, root);
     this.build();
+  }
+
+  /** Another face: the tools let go of the last one, and nothing they left there comes along (a strip, a patch, foam). */
+  letGo() {
+    this.endStroke();
+    const { tools } = this;
+    if (!tools) return;
+    for (const t of Object.values(tools)) t.release?.();
+    for (const t of [tools.strip, tools.patch, tools.towel]) t.dispose();
+    // these remember what was done to the face
+    tools.towel = new TowelTool(this);
+    tools.cleanser = new CleanserTool(this);
+    tools.serum = new SerumTool(this);
+    this.zones = [];
   }
 
   /** No spots in the hair, brows or beard: painted ones are darker than the cheeks, and hair of its own lies in front. */
@@ -1120,6 +1135,13 @@ export class TreatmentController {
   /** A tool only takes the press when it starts on something it can work on. */
   shouldEngage() {
     const id = this.tool;
+    // a strip that was left on the nose comes off first, or it would stay there under every other tool
+    const { sheet, centre, size } = this.tools.strip;
+    if (this.autoTool && id !== 'strip' && sheet && this.hit.point.distanceTo(centre) < size * 1.2 && !(this.hover && !this.hover.done && !this.hover.field)) {
+      this.setTool('strip');
+      this.emit({ type: 'toolSwitch', tool: this.tool });
+      return true;
+    }
     // a packed nose takes whichever of its tools is in hand
     if (this.hover?.field && !this.hover.done && this.hover.def.tools.includes(id)) return true;
     if (id === 'tissue' && this.tools.tissue.wanted(this.hit.point)) return true;
@@ -1138,7 +1160,7 @@ export class TreatmentController {
         if (id !== 'mask' && id !== 'strip' && id !== 'patch') return false;
       }
     }
-    if (id === 'towel') return !this.tools.towel?.done;
+    if (id === 'towel' && !this.tools.towel?.done) return true; // a used towel is done, and other presses go on below
     if (id === 'tissue' && !(this.autoTool && spot && !this.tools.tissue.wanted(this.hit.point))) return true;
     if (id === 'vacuum' && this.yard.near(this.hit.point, 0.008 * this.scale).length) return true;
     if (CARE[id] && !(spot && this.autoTool)) {
@@ -1148,10 +1170,8 @@ export class TreatmentController {
       return this.zones.some((z) => z.samples.some((sm) => !sm.covered[kind]) && z.pos.distanceTo(p) < z.r * 1.6);
     }
     const p = this.hit.point;
-    if (id === 'mask') {
-      return this.blemishes.some((x) => !x.done && x.def.tools.includes('mask') && x.pos.distanceTo(p) < x.r * 1.8)
-        || this.blobs.some((bl) => bl.kind === 'mask' && bl.pos.distanceTo(p) < bl.r * 1.1);
-    }
+    if (id === 'mask' && (this.blemishes.some((x) => !x.done && x.def.tools.includes('mask') && x.pos.distanceTo(p) < x.r * 1.8)
+      || this.blobs.some((bl) => bl.kind === 'mask' && bl.pos.distanceTo(p) < bl.r * 1.1))) return true;
     if (id === 'strip' && this.tools.strip.sheet) return p.distanceTo(this.tools.strip.centre) < this.tools.strip.size * 1.2;
     if (id === 'strip' && this.blemishes.some((x) => !x.done && x.def.id === 'noseCongestion' && x.pos.distanceTo(p) < x.r * 2.2)) return true;
     if (id === 'patch' && [...this.tools.patch.on.keys()].some((x) => x.pos.distanceTo(p) < x.r * 2.6)) return true;
@@ -1181,6 +1201,8 @@ export class TreatmentController {
 
   onPointerMove(e) {
     if (!this.el) return;
+    // the button came up where the page couldn't hear it (a screenshot, Mission Control): the tool lets go now
+    if (this.stroke && e.pointerType === 'mouse' && e.buttons === 0) this.onPointerUp(e);
     if (this.stroke && e.pointerId !== this.stroke.id) return;
     if (!this.stroke && e.target !== this.el && e.pointerType === 'mouse') {
       if (this.pointer.inside) { this.pointer.inside = false; this.pointer.dirty = true; }
