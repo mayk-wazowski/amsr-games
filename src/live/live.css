@@ -60,6 +60,7 @@
 .on-stage .live-tag.giant > span { font-size: calc(17px * var(--z, 1)); }
 .on-stage .live-top { top: calc(66px + var(--safe-top)); }
 .on-stage .live-top p { padding: 7px 15px; font-size: 17px; }
+.on-stage .live-how { max-width: 20em; }
 .on-stage .live-news { font-weight: 800; }
 /* how many wait stands with how many are on the face, in place of the bar */
 .on-stage .stage-waiting:empty { display: none; }

@@ -576,11 +576,11 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     return () => clearInterval(id);
   }, []);
   const lines = [
-    <>Type <b className="word pimple">pimple</b> <b className="word blackhead">blackhead</b> or <b className="word giant">giant</b>{!ON_STAGE && ' in the chat!'}</>,
+    !ON_TALL && <>Type <b className="word pimple">pimple</b> <b className="word blackhead">blackhead</b> or <b className="word giant">giant</b>{!ON_STAGE && ' in the chat!'}</>,
     <>Add one every <b>{inWords(cooldown.regular)}</b>, or <b>{inWords(cooldown.giant)}</b> after a giant</>,
     <>Super Chat from ${GIFT_FROM.wash} for a <b>face wash</b>, ${GIFT_FROM.party} for a <b>pimple party</b>!</>,
-    <>This game is <b>Pore Perfect</b></>,
-  ].filter((_, i) => !ON_TALL || (i !== 0 && i !== 3)); // the tall page always shows the words and the name
+    !ON_TALL && <>This game is <b>Pore Perfect</b></>,
+  ].filter(Boolean); // the tall page shows the words and the name all the time
 
   const now = news[0];
   const waitingLine = waiting > 0 && (
