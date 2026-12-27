@@ -130,6 +130,8 @@ export default function TreatmentScreen() {
   const [streak, setStreak] = useState(0); // cases cleared in a row without a mistake
   const [guide, setGuide] = useState(() => (guideWanted() && !ON_STAGE ? 0 : -1)); // how-to step, -1 = off
   const [toolsOpen, setToolsOpen] = useState(false); // the tray and the view buttons are tucked behind the arrow
+  const [waitSlot, setWaitSlot] = useState(null); // on the stream page: where LiveLayer shows how many wait
+  const [goalSlot, setGoalSlot] = useState(null); // and the team goal, off the face
   const stats = useRef({ mistakes: 0, completed: 0, total: 0, startedAt: 0, treatStats: null, streak: 0, bestStreak: 0 });
   const speechTimer = useRef();
   const finished = useRef(false);
@@ -626,7 +628,7 @@ export default function TreatmentScreen() {
   }
 
   // the same one with the interface hidden (H): the chat stays linked and the pimples keep coming
-  const liveLayer = live && <LiveLayer key="live" running={toolsReady && !stopped} tucked={toolsOpen || hidden} />;
+  const liveLayer = live && <LiveLayer key="live" running={toolsReady && !stopped} tucked={toolsOpen || hidden} waitSlot={waitSlot} goalSlot={goalSlot} />;
 
   /* ---------- hidden (recording) mode ---------- */
   if (hidden) {
@@ -670,6 +672,7 @@ export default function TreatmentScreen() {
                   ? <>of {pores.total} pores<span className="hide-mobile"> · longest {pores.longest.toFixed(1)} mm</span></>
                   : left || !holes ? (left === 1 ? 'case left' : 'cases left') : holes === 1 ? 'hole to close' : 'holes to close'}
               </span>
+              {ON_STAGE && <span className="stage-waiting" ref={setWaitSlot} />}
               <span className="progress" style={{ height: 5 }}>
                 <span style={{ width: `${(pores ? pores.out / pores.total : frac) * 100}%` }} />
               </span>
@@ -783,6 +786,7 @@ export default function TreatmentScreen() {
         {guide >= 0 && toolsReady ? (
           <RoundGuide step={guide} onStep={setGuide} />
         ) : (
+          !ON_STAGE && // viewers can't press anything: that room is for the team goal
           showHints &&
           hintText &&
           !toolsOpen &&
@@ -792,6 +796,7 @@ export default function TreatmentScreen() {
             </div>
           )
         )}
+        {ON_STAGE && <div className="stage-goal" ref={setGoalSlot} />}
         {(left > 0 || holes > 0) && (
           <button className="btn next-case" onClick={nextCase} title={`Go to the next ${left ? 'case' : 'hole'} with the right tool (N)`}>
             <Icon name="target" size={18} /> Next {left ? 'case' : 'hole'}

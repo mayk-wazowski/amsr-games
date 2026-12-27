@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import './stage.css';
-import { ClockIcon, CommentIcon, GiantIcon, GiftIcon, LikeIcon, LogoO, SubIcon } from './StageArt.jsx';
-import { COOLDOWN, inWords } from './liveQueue.js';
+import { BlackheadIcon, ClockIcon, CommentIcon, GiantIcon, GiftIcon, LikeIcon, LogoO, PimpleIcon, SubIcon } from './StageArt.jsx';
+import { COOLDOWN, inWords, readCommand } from './liveQueue.js';
 import { onWall } from './chatWall.js';
 import { onBeat, sendOrder } from './onStage.js';
 import { joinRelay } from './link.js';
@@ -10,87 +10,104 @@ import { Watchdog } from './watchdog.js';
 import { Ear } from './ear.js';
 import { savedSession } from './chatFeed.js';
 
-const EMPTY = { comments: [], subs: [], likers: [], likes: 0, cooldown: COOLDOWN };
+const EMPTY = { comments: [], subs: [], likers: [], gifts: [], likes: 0, cooldown: COOLDOWN };
 const KEEP = 'poreperfect.stage'; // the watchdog's memory, when the whole page opens again
 const EAR_WAIT = 1500; // ms a restart waits at most for the page's own link to the chat
-const ICONS = { like: LikeIcon, sub: SubIcon, gift: GiftIcon };
+const WORDS = [['pimple', PimpleIcon], ['blackhead', BlackheadIcon], ['giant', GiantIcon]]; // what viewers can type
+const FEW = 3; // comments that leave room for the invitation under them
+const names = (list) => list.map((x) => x.name).join(', ');
+const number = (n) => (n < 1e6 ? n.toLocaleString('en-US') : `${(Math.floor(n / 1e5) / 10).toLocaleString('en-US')}M`);
 
-function Names({ list, empty }) {
-  if (!list.length) return <p className="stage-empty">{empty}</p>;
-  return (
-    <ul>
-      {list.map((t) => {
-        const Icon = ICONS[t.what] || LikeIcon;
-        return (
-          <li key={t.id}>
-            <Icon /> <span>{t.name}</span>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
 
-/** Live comments, new subscribers, and the likes. The text is already cleaned (chatWall.js). */
-export function Wall({ comments, subs, likers, likes }) {
+/** One comment. A command on its own looks like the word on the sign, so a busy chat reads at a glance. */
+function Comment({ name, text }) {
+  const word = readCommand(text);
   return (
     <>
-      <section className="stage-panel stage-comments">
-        <h2>Live comments</h2>
-        {comments.length ? (
-          <ul>
-            {[...comments].reverse().map((c) => (
-              <li key={c.id}>
-                <b>{c.name}</b> {c.text}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="stage-empty">Say hi! Your comment shows up here.</p>
-        )}
-      </section>
-      {/* no total here: YouTube names only public subscribers, and never says how many there are */}
-      <section className="stage-panel stage-names stage-subs">
-        <h2>
-          <SubIcon /> New subscribers
-        </h2>
-        <Names list={subs} empty="New subscribers show up here." />
-      </section>
-      <section className="stage-panel stage-names stage-likes">
-        <h2>
-          <LikeIcon /> {likes > 0 ? `${likes.toLocaleString('en-US')} ${likes === 1 ? 'like' : 'likes'}` : 'Likes'}
-        </h2>
-        <Names list={likers} empty={likes > 0 ? 'Thank you, everyone!' : 'Likes show up here.'} />
-      </section>
+      <b>{name}</b> {word ? <i className={`word ${word}`}>{word}</i> : <span>{text}</span>}
     </>
   );
 }
 
-/** The phone page has room for less: the two newest comments, the newest subscriber and the likes. */
+/** What to type, as the bubble it makes in the chat. */
+const Words = () =>
+  WORDS.map(([word, Icon]) => (
+    <li key={word}>
+      <Icon />
+      <b className={`word ${word}`}>{word}</b>
+    </li>
+  ));
+
+/** A small card: what it is, the newest one large, and the ones before it. */
+const Card = ({ className, icon, title, big, more, empty }) => (
+  <section className={`stage-panel stage-card ${className}`}>
+    <h2>{icon} {title}</h2>
+    {big ? <strong key={big} className={[...big].length > 9 ? 'long' : undefined}>{big}</strong> : <p className="stage-empty">{empty}</p>}
+    {more && <p className="stage-more">{more}</p>}
+  </section>
+);
+
+/** Live comments, new subscribers, the likes, and who sent a gift. The text is already cleaned (chatWall.js). */
+export function Wall({ comments, subs, likers, gifts = [], likes }) {
+  return (
+    <>
+      <section className="stage-panel stage-comments">
+        {comments.length > 0 && (
+          <ul>
+            {[...comments].reverse().map((c) => (
+              <li key={c.id}><Comment {...c} /></li>
+            ))}
+          </ul>
+        )}
+        {comments.length <= FEW && (
+          <div className="stage-hello">
+            <CommentIcon />
+            <h2>Say hi!</h2>
+            <p>Your comment shows up here.</p>
+          </div>
+        )}
+      </section>
+      {gifts.length > 0 && (
+        <p className="stage-gifts" key={gifts[0].id}>
+          <GiftIcon /> <span>Thank you, <b>{names(gifts)}</b></span>
+        </p>
+      )}
+      {/* no total of subscribers: YouTube names only public ones, and never says how many there are */}
+      <div className="stage-pair">
+        <Card className="stage-subs" icon={<SubIcon />} title={subs.length === 1 ? 'New sub' : 'New subs'} big={subs[0]?.name} more={names(subs.slice(1))} empty="Names show up here." />
+        <Card className="stage-likes" icon={<LikeIcon />} title={likes === 1 ? 'Like' : 'Likes'} big={likes > 0 && number(likes)} more={names(likers)} empty="The number shows up here." />
+      </div>
+    </>
+  );
+}
+
+/** The phone page has room for less: what to type, the two newest comments, the newest subscriber and the likes. */
 export function SmallWall({ comments, subs, likes }) {
   const sub = subs[0];
   return (
     <>
-      <div className="tall-comments">
-        {comments.length ? (
-          <ul>
-            {comments.slice(-2).map((c) => (
-              <li key={c.id}>
-                <b>{c.name}</b> {c.text}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="stage-empty">Say hi! Your comment shows up here.</p>
-        )}
+      <div className="tall-type">
+        <strong>Type in the chat</strong>
+        <ul><Words /></ul>
       </div>
-      <div className="tall-names">
-        <p key={sub?.id}>
-          <SubIcon /> <span>{sub ? sub.name : 'New subs'}</span>
-        </p>
-        <p>
-          <LikeIcon /> <span>{likes > 0 ? likes.toLocaleString('en-US') : 'Likes'}</span>
-        </p>
+      <div className="tall-now">
+        <div className="stage-panel tall-comments">
+          {comments.length ? (
+            <ul>
+              {comments.slice(-2).map((c) => (
+                <li key={c.id}><Comment {...c} /></li>
+              ))}
+            </ul>
+          ) : (
+            <p><b>Say hi!</b> Your comment shows up here.</p>
+          )}
+        </div>
+        {(sub || likes > 0) && (
+          <div className="stage-panel tall-names">
+            {sub && <p key={sub.id}><SubIcon /> <span>{sub.name}</span></p>}
+            {likes > 0 && <p><LikeIcon /> <span>{number(likes)}</span></p>}
+          </div>
+        )}
       </div>
     </>
   );
@@ -257,11 +274,53 @@ const Cover = () => (
   </div>
 );
 
+/** What the stream page looks like, with `game` (the frame it runs in) in the middle. */
+export function StageView({ tall, wall, game, covered }) {
+  if (tall) {
+    return (
+      <main className="stage stage-tall">
+        <div className="tall-box">
+          {game}
+          <p className="tall-name"><Logo /></p>
+          {covered && <Cover />}
+          <section className="tall-low" aria-label="What to type, live comments, newest subscriber and likes">
+            <SmallWall {...wall} />
+          </section>
+        </div>
+      </main>
+    );
+  }
+  return (
+    <main className="stage">
+      <aside className="stage-side" aria-label="Live comments, new subscribers and likes">
+        <div className="stage-col">
+          <h1>
+            <Logo />
+            <span className="stage-live">Live</span>
+          </h1>
+          <Wall {...wall} />
+        </div>
+      </aside>
+      {game}
+      {covered && <Cover />}
+      <aside className="stage-side">
+        <div className="stage-col stage-how">
+          <section className="stage-panel">
+            <h2>Type in the chat</h2>
+            <ul className="stage-words"><Words /></ul>
+            <p><ClockIcon /><span>One every {inWords(wall.cooldown.regular)}, or {inWords(wall.cooldown.giant)} after a giant</span></p>
+          </section>
+        </div>
+      </aside>
+    </main>
+  );
+}
+
 /**
  * The page to stream from a computer (/stream). The Live round sits in the middle in phone shape,
  * which is the part YouTube cuts out for people watching on phones. The sides are for computer viewers,
- * and stay calm so the eyes go to the game: comments, subscribers and likes on the left, what to do on the right.
- * The space above "Pop with us" stays plain, for a camera put over the page in OBS.
+ * and stay calm so the eyes go to the game: comments, subscribers and likes on the left, what to type on the right.
+ * The space above "Type in the chat" stays plain, for a camera put over the page in OBS.
  * With `tall` (/stream/tall) the whole page is phone shape: the game, its name, and a strip under it.
  * The game holds the one link to the chat and passes on what to show here.
  */
@@ -273,39 +332,5 @@ export default function Stage({ tall = false }) {
   const frame = (
     <iframe key={attempt} ref={game} className="stage-game" title="Pore Perfect Live" src={`/pore-perfect?screen=live&stage=${tall ? 'tall' : '1'}`} allow="autoplay; fullscreen" />
   );
-  if (tall) {
-    return (
-      <main className="stage stage-tall">
-        <div className="tall-box">
-          {frame}
-          <p className="tall-name"><Logo /></p>
-          {covered && <Cover />}
-          <section className="tall-low" aria-label="Live comments, newest subscriber and likes">
-            <SmallWall {...wall} />
-          </section>
-        </div>
-      </main>
-    );
-  }
-  return (
-    <main className="stage">
-      <aside className="stage-side" aria-label="Live comments, new subscribers and likes">
-        <h1>
-          <Logo />
-          <span className="stage-live">Live</span>
-        </h1>
-        <Wall {...wall} />
-      </aside>
-      {frame}
-      {covered && <Cover />}
-      <aside className="stage-side stage-how">
-        <section className="stage-panel">
-          <h2>Pop with us!</h2>
-          <p><CommentIcon /><span><b>Type in the chat</b> “pimple” or “blackhead”</span></p>
-          <p><GiantIcon /><span><b>Go big</b> Type “giant” for a giant one</span></p>
-          <p><ClockIcon /><span><b>Take turns</b> One every {inWords(wall.cooldown.regular)}, or {inWords(wall.cooldown.giant)} after a giant</span></p>
-        </section>
-      </aside>
-    </main>
-  );
+  return <StageView tall={tall} wall={wall} game={frame} covered={covered} />;
 }

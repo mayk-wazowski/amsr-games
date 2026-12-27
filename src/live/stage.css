@@ -7,56 +7,89 @@ html:has(.stage) { overscroll-behavior: none; }
 .stage-cover { grid-area: 1 / 2; z-index: 2; display: grid; place-content: center; justify-items: center; gap: 0.5em; background: #12332e; color: #fff; font: 400 clamp(20px, 3.6vh, 40px)/1.2 'Bagel Fat One', system-ui, sans-serif; text-align: center; }
 .stage-cover p { margin: 0; color: #8ee8cd; }
 .stage-side { container-type: size; position: relative; overflow: hidden; }
-.stage-side > * { --u: min(1cqw, 0.62cqh); position: absolute; left: 0; right: 0; margin: 0 auto; box-sizing: border-box; width: min(calc(100cqw - var(--u) * 9), calc(var(--u) * 104)); }
+.stage-col { --u: min(1cqw, 0.62cqh); position: absolute; top: 0; bottom: 0; left: 0; right: 0; margin: 0 auto; box-sizing: border-box; width: min(calc(100cqw - var(--u) * 9), calc(var(--u) * 104)); padding: 3.4cqh 0 3.5cqh; display: flex; flex-direction: column; gap: 2cqh; }
+.stage ul { list-style: none; margin: 0; padding: 0; }
+.stage p { margin: 0; }
 
-.stage h1 { top: 3.4cqh; display: flex; align-items: center; justify-content: center; gap: 0.35em; font: 400 max(15px, calc(var(--u) * 9))/1.1 'Bagel Fat One', system-ui, sans-serif; white-space: nowrap; }
+.stage h1 { flex: none; display: flex; align-items: center; justify-content: center; gap: 0.35em; margin: 0; height: 6.1cqh; font: 400 max(15px, calc(var(--u) * 9))/1.1 'Bagel Fat One', system-ui, sans-serif; white-space: nowrap; }
 .stage-logo svg { width: 0.62em; height: 0.62em; margin: 0 0.03em -0.06em; }
 .stage-live { padding: 0.12em 0.5em 0.16em; border-radius: 0.6em; background: #0b2e28; color: #fff; font-size: 0.62em; }
 
-.stage-panel { padding: calc(var(--u) * 4) calc(var(--u) * 5); border-radius: calc(var(--u) * 7); background: #f1faf6; overflow: hidden; }
-.stage-panel h2 { display: flex; align-items: center; gap: 0.35em; margin: 0; font: 400 max(15px, calc(var(--u) * 6.6))/1.15 'Bagel Fat One', system-ui, sans-serif; }
-.stage-panel ul { list-style: none; margin: 0; padding: 0; }
-.stage-panel li, .stage-empty { font-size: max(13px, calc(var(--u) * 4.7)); font-weight: 650; line-height: 1.28; }
-.stage-panel .stage-empty { margin: 0.5em 0 0; color: #3d665d; }
+.stage-panel { box-sizing: border-box; min-width: 0; padding: calc(var(--u) * 4.2) calc(var(--u) * 5); border-radius: calc(var(--u) * 7); background: #f1faf6; overflow: hidden; }
+.stage-panel h2 { display: flex; align-items: center; gap: 0.35em; margin: 0; font: 400 max(15px, calc(var(--u) * 7.2))/1.15 'Bagel Fat One', system-ui, sans-serif; }
 .stage-icon { flex: none; width: 1.05em; height: 1.05em; }
 
-.stage-comments { top: 11.5cqh; height: 41cqh; display: flex; flex-direction: column; }
-/* the newest is first and sits at the bottom. A line without room wraps out of sight as a whole, so none is ever cut in half */
-.stage-comments ul { flex: 1; min-height: 0; display: flex; flex-flow: column-reverse wrap; align-content: flex-start; gap: calc(var(--u) * 2.4) 0; overflow: hidden; margin-top: calc(var(--u) * 2); }
-.stage-comments li { flex: none; width: 100%; overflow-wrap: anywhere; animation: stage-in 0.4s ease-out; }
+/* a word viewers can type: the bubble it makes in the chat, in the colour of its spot. In a comment it is a small tag. */
+.word { flex: none; display: inline-block; padding: 0 0.45em 0.08em; border-radius: 0.45em; font: 400 0.94em/1.2 'Bagel Fat One', system-ui, sans-serif; background: #f6b89f; color: #0b2e28; }
+.word.blackhead { background: #12332e; color: #fff; }
+.word.giant { background: #f4cf6c; }
+
+/* The newest comment is the lowest one. A line without room wraps out of sight as a whole, so none is ever cut in half. */
+.stage-comments { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.stage-comments ul { flex: 1; min-height: 0; display: flex; flex-flow: column-reverse wrap; justify-content: flex-end; align-content: flex-start; gap: calc(var(--u) * 2.6) 0; overflow: hidden; }
+.stage-comments li { flex: none; width: 100%; font-size: max(13px, calc(var(--u) * 5.7)); font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; animation: stage-in 0.4s ease-out; }
 .stage-comments li b { color: #14735c; font-weight: 850; }
-.stage-names { height: 20cqh; }
-.stage-subs { top: 54.5cqh; }
-.stage-likes { top: 76.5cqh; }
-.stage-names ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--u) * 1.6) calc(var(--u) * 3); margin-top: calc(var(--u) * 2.4); }
-.stage-names li { display: flex; align-items: center; gap: 0.35em; min-width: 0; font-weight: 750; animation: stage-in 0.4s ease-out; }
-.stage-names li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stage-hello { margin: auto; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 1.5); font-size: max(13px, calc(var(--u) * 5.7)); font-weight: 650; text-align: center; }
+.stage-hello .stage-icon { width: calc(var(--u) * 19); height: calc(var(--u) * 19); }
+.stage-hello h2 { font-size: calc(var(--u) * 11); }
+
+/* only there once somebody sent one */
+.stage-gifts { flex: none; display: flex; align-items: center; gap: 0.5em; padding: calc(var(--u) * 2.2) calc(var(--u) * 5); border-radius: calc(var(--u) * 5.5); background: #f4cf6c; font-size: max(13px, calc(var(--u) * 5.2)); font-weight: 700; line-height: 1.3; animation: stage-in 0.4s ease-out; }
+.stage-gifts .stage-icon { width: 1.3em; height: 1.3em; }
+.stage-gifts span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stage-gifts b { font-weight: 900; }
+
+/* two cards of the same build: what it is, the newest one large, the ones before it */
+.stage-pair { flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--u) * 3.3); height: 19cqh; }
+.stage-card { padding: calc(var(--u) * 3.4) calc(var(--u) * 4); }
+.stage-card h2 { font: 800 max(12px, calc(var(--u) * 4.1))/1.3 'Nunito Variable', system-ui, sans-serif; white-space: nowrap; }
+.stage-card h2 .stage-icon { width: 1.35em; height: 1.35em; }
+.stage-card strong, .stage-more { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stage-card strong { margin-top: 0.12em; font: 900 max(16px, calc(var(--u) * 8.6))/1.3 'Bagel Fat One', system-ui, sans-serif; animation: stage-in 0.4s ease-out; }
+.stage-card strong.long { font-size: max(14px, calc(var(--u) * 5.8)); line-height: 1.93; }
+.stage-more, .stage-card .stage-empty { font-size: max(12px, calc(var(--u) * 4.4)); font-weight: 700; line-height: 1.35; color: #3d665d; }
+.stage-card .stage-empty { margin-top: 0.7em; }
 @keyframes stage-in { from { opacity: 0; transform: translateY(0.5em); } }
 
 /* at the bottom: the plain space above it is for the streamer's camera, put over the page in OBS */
-.stage-how .stage-panel { bottom: 3.5cqh; }
-.stage-how p { display: flex; align-items: center; gap: calc(var(--u) * 3.5); margin: calc(var(--u) * 4.5) 0 0; font-size: max(13px, calc(var(--u) * 4.9)); font-weight: 650; line-height: 1.25; }
-.stage-how p .stage-icon { width: calc(var(--u) * 9); height: calc(var(--u) * 9); }
-.stage-how b { display: block; font: 400 1.25em/1.15 'Bagel Fat One', system-ui, sans-serif; }
+.stage-how { justify-content: flex-end; }
+.stage-words { display: grid; gap: calc(var(--u) * 2.6); margin-top: calc(var(--u) * 3.4) !important; font-size: max(16px, calc(var(--u) * 8.6)); }
+.stage-words li { display: flex; align-items: center; gap: 0.35em; }
+.stage-words .stage-icon { width: 1.6em; height: 1.6em; }
+.stage-words .word { padding: 0.12em 0.6em 0.22em; border-radius: 0.6em 0.6em 0.6em 0.15em; }
+.stage-words .giant { font-size: 1.16em; }
+.stage-how p { display: flex; align-items: center; gap: 0.6em; margin-top: calc(var(--u) * 4); font-size: max(13px, calc(var(--u) * 4.9)); font-weight: 700; line-height: 1.28; }
+.stage-how p .stage-icon { width: 1.9em; height: 1.9em; }
 /* a narrow side: the words need the room */
 @container (max-width: 250px) {
-  .stage-names ul { grid-template-columns: minmax(0, 1fr); }
-  .stage-live, .stage-how p .stage-icon { display: none; }
+  .stage-pair { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .stage-live, .stage-words .stage-icon, .stage-how p .stage-icon { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .stage-panel li { animation: none; } }
 @media (max-aspect-ratio: 1/1) { .stage { grid-template-columns: 0 1fr 0; } .stage-side { display: none; } }
 
-/* The tall page (/stream/tall): phone shape, for a stream that is only watched on phones. */
+/* The tall page (/stream/tall): phone shape, for a stream that is only watched on phones. --u is a hundredth of its width. */
 .stage.stage-tall { grid-template-columns: minmax(0, 1fr); place-items: center; background: #12332e; }
-.tall-box { container-type: size; position: relative; width: min(100vw, 56.25vh); height: min(100vh, 177.78vw); display: grid; grid-template: minmax(0, 1fr) 13cqh / minmax(0, 1fr); overflow: hidden; }
+.tall-box { container-type: size; position: relative; width: min(100vw, 56.25vh); height: min(100vh, 177.78vw); display: grid; grid-template: minmax(0, 1fr) 16cqh / minmax(0, 1fr); overflow: hidden; }
 .tall-box .stage-game, .tall-box .stage-cover { grid-area: 1 / 1; }
-/* the place the customer's name has in the game (.hud-customer.for-name leaves it free) */
-.tall-name { position: absolute; z-index: 1; left: 12px; top: 12px; height: 48px; margin: 0; padding: 0 12px; display: flex; align-items: center; border-radius: 16px; background: #8ee8cd; font: 400 17px/1 'Bagel Fat One', system-ui, sans-serif; white-space: nowrap; pointer-events: none; }
-.tall-low { grid-area: 2 / 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) 34cqw; gap: 3cqw; align-items: center; padding: 1cqh 4cqw; background: #8ee8cd; }
-.tall-low ul { list-style: none; margin: 0; padding: 0; }
-.tall-low li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: max(13px, 2.1cqh); font-weight: 650; line-height: 1.6; animation: stage-in 0.4s ease-out; }
-.tall-low li b { font-weight: 850; }
-.tall-low .stage-empty { margin: 0; font-size: max(13px, 2.1cqh); color: #0b2e28; }
-.tall-names p { display: flex; align-items: center; gap: 0.35em; margin: 0; font: 400 max(14px, 2.2cqh)/1.6 'Bagel Fat One', system-ui, sans-serif; animation: stage-in 0.4s ease-out; }
+/* the place the customer's name has in the game (.hud-customer.for-name leaves it free), growing with it (stageZoom) */
+.tall-name { position: absolute; z-index: 1; left: max(12px, 2.78cqw); top: max(12px, 2.78cqw); height: max(48px, 11.11cqw); margin: 0; padding: 0 max(12px, 2.78cqw); display: flex; align-items: center; border-radius: max(16px, 3.7cqw); background: #8ee8cd; font: 400 max(17px, 3.94cqw)/1 'Bagel Fat One', system-ui, sans-serif; white-space: nowrap; pointer-events: none; }
+.tall-low { --u: 1cqw; grid-area: 2 / 1; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * 2.2); padding: 0 calc(var(--u) * 3); background: #8ee8cd; }
+.tall-type { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 2); }
+.tall-type strong { width: 4.2em; font: 400 calc(var(--u) * 4.2)/1.05 'Bagel Fat One', system-ui, sans-serif; }
+.tall-type ul { display: flex; align-items: center; gap: calc(var(--u) * 1.5); font-size: calc(var(--u) * 5.2); }
+.tall-type li { display: flex; align-items: center; }
+.tall-type .stage-icon { display: none; }
+.tall-type .word { padding: 0.22em 0.55em 0.32em; border-radius: 0.6em 0.6em 0.6em 0.15em; }
+.tall-now { display: flex; gap: calc(var(--u) * 2); }
+.tall-now .stage-panel { height: calc(var(--u) * 14); display: flex; flex-direction: column; justify-content: center; padding: 0 calc(var(--u) * 3.4); border-radius: calc(var(--u) * 4); font-size: calc(var(--u) * 3.8); font-weight: 650; line-height: 1.42; }
+.tall-comments { flex: 1; }
+/* one line each: a long name gives way before the words after it */
+.tall-comments li { display: flex; align-items: center; gap: 0.3em; white-space: nowrap; animation: stage-in 0.4s ease-out; }
+.tall-comments li b { flex: 0 1 auto; max-width: 60%; }
+.tall-comments li span { flex: 1 1 0; min-width: 0; }
+.tall-comments li b, .tall-comments li span { overflow: hidden; text-overflow: ellipsis; }
+.tall-comments b { color: #14735c; font-weight: 850; }
+.tall-names { flex: none; max-width: 36cqw; }
+.tall-names p { display: flex; align-items: center; gap: 0.35em; font: 900 calc(var(--u) * 4.2)/1.3 'Bagel Fat One', system-ui, sans-serif; animation: stage-in 0.4s ease-out; }
 .tall-names span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (prefers-reduced-motion: reduce) { .tall-low li, .tall-names p { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .stage-comments li, .stage-gifts, .stage-card strong, .tall-comments li, .tall-names p { animation: none; } }

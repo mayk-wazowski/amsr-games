@@ -4,6 +4,10 @@ export const ON_STAGE = q.has('stage');
 /** The tall page for phones (/stream/tall): the page around the game shows its name, so the customer's name leaves. */
 export const ON_TALL = q.get('stage') === 'tall';
 
+const DRAWN_FOR = 432; // px: the game's width in the window Start Live opens, which its buttons and messages are drawn for
+/** How much larger they have to be in a bigger window (a 1080 x 1920 one in OBS, say), so they stay readable on a phone. */
+export const stageZoom = (width) => (ON_STAGE ? Math.max(1, Math.round((width / DRAWN_FOR) * 100) / 100) : 1);
+
 // Between the game (an iframe on the stream page) and the page around it: signs of life one way, the streamer's
 // buttons the other way. Only the two of them listen to each other, and only on the same address.
 const BEAT = 'pore-perfect-beat';

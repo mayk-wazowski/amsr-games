@@ -33,9 +33,22 @@ export const LikeIcon = () => (
     <path d="M30 53C12 41 4 31 4 20 4 11 11 6 18 6c5 0 9 3 12 7 3-4 7-7 12-7 7 0 14 5 14 14 0 11-8 21-26 33Z" fill="#ee5f6b" />
   </Icon>
 );
+/** The three spots viewers can type for, at the sizes they have beside each other on the face. */
+export const PimpleIcon = () => (
+  <Icon>
+    <Spot x={30} y={30} r={11} />
+  </Icon>
+);
+export const BlackheadIcon = () => (
+  <Icon>
+    <circle cx="30" cy="30" r="14" fill="#f4937f" opacity="0.4" />
+    <circle cx="30" cy="30" r="8" fill="#3a2620" />
+    <circle cx="27.5" cy="27" r="2" fill="#8d6b5e" />
+  </Icon>
+);
 export const GiantIcon = () => (
   <Icon>
-    <Spot x={30} y={30} r={17} />
+    <Spot x={30} y={30} r={19} />
   </Icon>
 );
 export const ClockIcon = () => (
@@ -47,7 +60,7 @@ export const ClockIcon = () => (
 );
 export const SubIcon = () => (
   <Icon>
-    <path d="m30 4 7.6 16.4 18 2.2-13.3 12.3 3.5 17.8L30 43.8 14.2 52.7l3.5-17.8L4.400 22.600l18-2.2Z" fill="#f3b62e" stroke="#f3b62e" strokeWidth="4" strokeLinejoin="round" />
+    <path d="m30 4 7.6 16.4 18 2.2-13.3 12.3 3.5 17.8L30 43.8 14.2 52.7l3.5-17.8L4.4 22.6l18-2.2Z" fill="#f3b62e" stroke="#f3b62e" strokeWidth="4" strokeLinejoin="round" />
   </Icon>
 );
 export const GiftIcon = () => (

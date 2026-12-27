@@ -71,12 +71,12 @@ test('subscribers have their own short list, each person once, and no total', ()
   w.add({ kind: 'member', name: 'Max', platform: 'youtube' });
   let out = ticks(w, 5);
   assert.deepEqual(out.subs.map((t) => t.name), ['Max', '@mia-santos']);
-  assert.deepEqual(out.likers.map((t) => [t.name, t.what]), [['Gia', 'gift']]);
+  assert.deepEqual([out.gifts.map((t) => t.name), out.likers], [['Gia'], []], 'a gift is not a like');
   for (let i = 0; i < 300; i++) w.add({ kind: 'follow', name: `Sub${i}`, platform: 'youtube' });
   out = ticks(w, 30);
   assert.equal(out.subs.length, 4);
   assert.equal(out.subs[0].name, 'Sub299');
-  assert.deepEqual(Object.keys(out).sort(), ['comments', 'cooldown', 'likers', 'likes', 'subs']);
+  assert.deepEqual(Object.keys(out).sort(), ['comments', 'cooldown', 'gifts', 'likers', 'likes', 'subs']);
 });
 
 test('real viewers sweep the pretend ones away, and New stream clears everything', () => {
@@ -105,4 +105,10 @@ test('the feed passes on the like total the live has now', () => {
   globalThis.WebSocket = real;
   assert.deepEqual(got.filter((e) => e.kind === 'likesCounted').map((e) => e.total), [40, 43, 42]);
   assert.equal(got.length, 3, 'and nothing else');
+});
+
+test('names of gifts that an older version kept among the likes do not come back as likes', () => {
+  const w = new ChatWall();
+  w.unpack({ at: 1000, comments: [], subs: [], likers: [{ name: 'Gia', what: 'gift' }, { name: 'Jun', what: 'like' }], likes: 1 }, 2000);
+  assert.deepEqual([w.show().likers.map((x) => x.name), w.show().gifts], [['Jun'], []]);
 });

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { layerRef } from '../app/treatmentStore.js';
 import { toast } from '../app/gameStore.js';
 import { cameraApi } from '../game/scene/cameraApi.js';
@@ -10,7 +11,7 @@ import { GOAL_KINDS, GOAL_PRIZES, Goal, countsAs } from './goal.js';
 import { startSpecial } from './specials.js';
 import { areaInView, placeTags, tagsOn } from './tags.js';
 import { readJson, safeStorage, writeJson } from '../services/storage.js';
-import { ON_STAGE } from './onStage.js';
+import { ON_STAGE, ON_TALL, stageZoom } from './onStage.js';
 import { ChatWall, WALL_EVERY, sendWall } from './chatWall.js';
 import { TESTS, pretend } from './tests.js';
 import { facts, offer } from './streamer.js';
@@ -109,8 +110,9 @@ function GoalForm({ goal, onSet, onClose }) {
   );
 }
 
-/** Everything the Live round adds to the screen: viewers' names, the waiting line and the test buttons. */
-export default function LiveLayer({ running, tucked }) {
+/** Everything the Live round adds to the screen: viewers' names, the waiting line and the test buttons. On the stream page
+ *  the number waiting and the team goal go in places of their own (waitSlot, goalSlot), so they don't lie on the face. */
+export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
   const queue = useRef(null);
   queue.current ||= theLine();
   const [waiting, setWaiting] = useState(() => theLine().length); // spots waiting
@@ -135,11 +137,27 @@ export default function LiveLayer({ running, tucked }) {
   const later = useRef({ timer: 0, news: [] });
   useEffect(() => () => clearTimeout(later.current.timer), []);
 
+  // on the stream page everything over the game grows with the window (live.css)
+  const [zoom, setZoom] = useState(() => stageZoom(window.innerWidth));
+  useEffect(() => {
+    if (!ON_STAGE) return undefined;
+    const fit = () => setZoom(stageZoom(window.innerWidth));
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, []);
+  useEffect(() => {
+    if (!ON_STAGE) return;
+    document.documentElement.classList.add('on-stage');
+    document.documentElement.style.setProperty('--z', zoom);
+  }, [zoom]);
+  const zoomNow = useRef(zoom);
+  zoomNow.current = zoom;
+
   // the message gets its own room above the head
   useEffect(() => {
-    cameraApi.setHeadroom(122);
+    cameraApi.setHeadroom(Math.round(122 * zoom));
     return () => cameraApi.setHeadroom();
-  }, []);
+  }, [zoom]);
   const refresh = useCallback(() => {
     const l = later.current;
     l.timer ||= setTimeout(() => {
@@ -519,7 +537,7 @@ export default function LiveLayer({ running, tucked }) {
       const { clientWidth, clientHeight } = c?.el || box;
       // off the message at the top, the buttons below, and the spot in work
       const busy = c?.hover && !c.hover.done ? list.find((t) => t.id === c.hover.id) : null;
-      placeTags(list, { left: 6, right: clientWidth - 6, top: 118, bottom: clientHeight - 84 }, busy ? [{ id: busy.id, cx: busy.x, cy: busy.y, w: busy.r * 2, h: busy.r * 2 }] : []);
+      placeTags(list, { left: 6, right: clientWidth - 6, top: 118 * zoomNow.current, bottom: clientHeight - 84 * zoomNow.current }, busy ? [{ id: busy.id, cx: busy.x, cy: busy.y, w: busy.r * 2, h: busy.r * 2 }] : []);
       const seen = new Set();
       for (const t of list) {
         const tag = els.get(t.id);
@@ -556,13 +574,24 @@ export default function LiveLayer({ running, tucked }) {
     return () => clearInterval(id);
   }, []);
   const lines = [
-    <>Type <b>pimple</b>, <b>blackhead</b> or <b>giant</b> in the chat!</>,
+    <>Type <b className="word pimple">pimple</b> <b className="word blackhead">blackhead</b> or <b className="word giant">giant</b> in the chat!</>,
     <>One every <b>{inWords(cooldown.regular)}</b>, or <b>{inWords(cooldown.giant)}</b> after a giant</>,
     <>Super Chat from ${GIFT_FROM.wash} for a <b>face wash</b>, ${GIFT_FROM.party} for a <b>pimple party</b>!</>,
     <>This game is <b>Pore Perfect</b></>,
-  ];
+  ].filter((_, i) => !ON_TALL || (i !== 0 && i !== 3)); // the tall page always shows the words and the name
 
   const now = news[0];
+  const waitingLine = waiting > 0 && (
+    <p className="live-line">
+      <b>+{waiting.toLocaleString()}</b> waiting
+    </p>
+  );
+  const goalBar = goal.on && (
+    <p className="live-goal" role="status">
+      <span className="live-goal-fill" style={{ transform: `scaleX(${goal.have / goal.need})` }} />
+      <span className="live-goal-text">{goal.text}</span>
+    </p>
+  );
   return (
     <>
       <div className="live-tags" ref={tags} aria-hidden="true" />
@@ -575,19 +604,12 @@ export default function LiveLayer({ running, tucked }) {
           <p className="live-how">{lines[turn % lines.length]}</p>
         )}
       </div>
+      {waitSlot && createPortal(waitingLine, waitSlot)}
+      {goalSlot && createPortal(goalBar, goalSlot)}
       {!tucked && (
         <div className="live-low">
-          {waiting > 0 && (
-            <p className="live-line">
-              <b>+{waiting.toLocaleString()}</b> waiting
-            </p>
-          )}
-          {goal.on && (
-            <p className="live-goal" role="status">
-              <span className="live-goal-fill" style={{ transform: `scaleX(${goal.have / goal.need})` }} />
-              <span className="live-goal-text">{goal.text}</span>
-            </p>
-          )}
+          {!ON_STAGE && waitingLine}
+          {!ON_STAGE && goalBar}
           {session && chat !== 'on' && !ON_STAGE && <p className="live-line">{CHAT_STATE[chat]}</p>}
           {(testing || !ON_STAGE) && (
             <button className="btn live-test-btn" onClick={() => setTesting((t) => !t)} aria-expanded={testing}>

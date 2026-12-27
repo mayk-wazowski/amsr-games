@@ -13,6 +13,10 @@
 .live-top p { max-width: 100%; padding: 8px 16px; border-radius: 20px; font-size: 16px; font-weight: 700; line-height: 1.3; text-align: center; text-wrap: balance; box-shadow: var(--shadow-soft); }
 .live-how { background: #12332e; color: #fff; }
 .live-how b { color: var(--mint); }
+/* the words viewers can type, in the colours they have beside the game (stage.css) */
+.live-how .word { display: inline-block; padding: 0 0.45em 0.08em; border-radius: 0.45em; background: var(--peach); color: var(--ink); font: 400 1em/1.3 var(--font-display); }
+.live-how .blackhead { background: #f1faf6; }
+.live-how .giant { background: var(--gold); }
 .live-news { background: var(--mint); color: var(--ink); animation: live-in 0.3s var(--ease); }
 .live-news.big { background: var(--gold); }
 .live-news b { font: 400 1.1em/1 var(--font-display); }
@@ -49,3 +53,20 @@
 .live-between .btn { margin-top: 12px; }
 /* the stream page around the game puts its name here */
 .hud-customer.for-name { width: 132px; height: 48px; padding: 0; pointer-events: none; }
+
+/* On the stream page. Everything over the game is drawn for the window Start Live opens and grows with a larger one (--z). */
+.on-stage .hud-top, .on-stage .hud-bottom, .on-stage .live-top, .on-stage .live-low, .on-stage .live-between { zoom: var(--z, 1); }
+.on-stage .live-tag > span { padding: 0.15em 0.7em; border-radius: 0.9em; font-size: calc(13px * var(--z, 1)); }
+.on-stage .live-tag.giant > span { font-size: calc(17px * var(--z, 1)); }
+.on-stage .live-top { top: calc(66px + var(--safe-top)); }
+.on-stage .live-top p { padding: 7px 15px; font-size: 17px; }
+.on-stage .live-news { font-weight: 800; }
+/* how many wait stands with how many are on the face, in place of the bar */
+.on-stage .stage-waiting:empty { display: none; }
+.on-stage .stage-waiting:not(:empty) + .progress { display: none; }
+.on-stage .cases-pill .tiny { font-size: 14px; line-height: 1.2; }
+.on-stage .cases-pill .live-line { padding: 0; border-radius: 0; background: none; font-size: 14px; line-height: 1.2; white-space: nowrap; }
+/* the team goal lies between the two buttons, off the face */
+.stage-goal { flex: 1; min-width: 0; display: flex; }
+.stage-goal .live-goal { flex: 1; display: grid; align-items: center; min-height: 52px; border-radius: 18px; }
+.stage-goal .live-goal-text { padding: 4px 10px; font-size: 14px; line-height: 1.2; }
