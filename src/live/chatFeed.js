@@ -83,6 +83,8 @@ function onceKey(m) {
   const id = m.meta?.messageId ?? m.id;
   return id == null ? null : `${id}:${m.chatname}`;
 }
+/** Is that only the app's own counting? The platform's message ID and a gift streak stay the same for good. */
+const isCount = (m) => m.meta?.messageId == null && !m.meta?.tiktokGiftStreakId;
 
 /** The number of likes in a YouTube total, or null when this message isn't one. */
 export function likeTotal(m) {
@@ -153,7 +155,7 @@ export function listenToChat(session, onEvent, onState, store = null) {
   let heard = Date.now();
   let patience = QUIET;
   const gifts = new Map(); // the messages that came in already; a TikTok gift combo repeats its message with a growing count
-  const came = new Map(); // and when: the app counts from 1 again when it is opened again, so a number is only good for a while
+  const came = new Map(); // and when: the app counts from 1 again when it is opened again, so that number is only good for a while
 
   const likes = new Map(); // the likes each YouTube live has now
   let bare = []; // the newest messages that have no id of their own, as they came: catchUp() knows them by their text
@@ -172,6 +174,7 @@ export function listenToChat(session, onEvent, onState, store = null) {
 
   const take = (raw) => {
     let evt = null;
+    let count = false;
     try {
       const m = JSON.parse(raw);
       if (onceKey(m) == null || m.event === 'new_follower' || m.event === 'likes_update') bare = [...bare, raw].slice(-50);
@@ -189,13 +192,14 @@ export function listenToChat(session, onEvent, onState, store = null) {
         onEvent({ kind: 'likesCounted', platform: 'youtube', total: [...likes.values()].reduce((a, b) => a + b, 0) });
       }
       evt = readMessage(m);
+      count = !!evt && isCount(m);
     } catch {
       return;
     }
     if (!evt) return;
     if (evt.id != null) {
       const key = `${evt.platform}:${evt.id}${evt.kind === 'comment' ? `:${evt.text.slice(0, 60)}` : ''}`;
-      const old = !evt.id.startsWith('streak:') && Date.now() - came.get(key) >= SAME_CHAT;
+      const old = count && Date.now() - came.get(key) >= SAME_CHAT;
       const had = old ? undefined : gifts.get(key);
       if (had && !(evt.kind === 'gift' && outranks(evt.size, had))) return;
       gifts.delete(key); // newest last

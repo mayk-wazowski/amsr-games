@@ -71,7 +71,7 @@ test('a gift bomb of 50 memberships is one gift: those who get one add nothing',
   assert.equal(adds(page('@rich', { event: 'giftpurchase', membership: 'gift_giver', giftCount: 50, chatmessage: 'Sent 50 My channel gift memberships', subtitle: '50 Memberships' })), 'party 1');
   for (let i = 0; i < 50; i++) assert.equal(adds(page(`@lucky${i}`, { event: 'giftredemption', membership: 'MEMBERSHIP', chatmessage: 'was gifted a membership by @rich', subtitle: 'Gifted by @rich' })), '');
   assert.equal(q.gifts.length, 1);
-  assert.deepEqual(shown().likers.map((x) => x.name), ['@rich']);
+  assert.deepEqual(shown().gifts.map((x) => x.name), ['@rich']);
 });
 
 test('a member’s milestone message is a comment, whatever the app calls it', (t) => {

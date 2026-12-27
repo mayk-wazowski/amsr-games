@@ -146,6 +146,16 @@ test('after Social Stream Ninja was opened again, its numbers start at 1 and nob
   });
 });
 
+test('YouTube’s own message ID never counts again: a chat page that is opened again later doesn’t repeat a gift', (t) => {
+  chat(t, ({ events, pass, links }) => {
+    const gift = JSON.stringify({ id: 7, type: 'youtube', chatname: '@mia', hasDonation: '$10.00', event: 'superchat', meta: { messageId: 'ChwKGkNN' } });
+    links[0].onmessage({ data: gift });
+    for (let i = 0; i < 20; i++) { pass(60e3); links[0].onmessage({ data: '{}' }); }
+    links[0].onmessage({ data: gift });
+    assert.equal(events.length, 1);
+  });
+});
+
 test('a link that died without a word is told with the time it last worked, so the gap is not too short', (t) => {
   chat(t, ({ states, pass }) => {
     const from = Date.now();
