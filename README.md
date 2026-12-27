@@ -126,7 +126,7 @@ The second game, at `/ear-perfect`. A visit cleans the left ear, then the right:
 
 - Code: `src/games/ear/`. `cases.js` has the kinds of wax, the surprises and the steps; `engine.js` is the 3D game; `EarGame.jsx` is the screens.
 - Look: the face is dressed by `src/game/character/dressHead.js`, with the same skin as Pore Perfect. `film.js` is the wax on the walls, a small picture that the pick, the water and the swab paint on.
-- Sounds: `public/assets/audio/ear/`, made by `src/games/ear/audio/generate_ear_sounds.py`, which also writes the list in `sounds.js`. Sounds that follow the hand go through `src/games/touch.js`: louder the faster it moves, silent while it rests.
+- Sounds: mostly Pore Perfect's own pops, pulls and squelches. The few extra ones are in `public/assets/audio/ear/`, made by `src/games/ear/audio/generate_ear_sounds.py` with the recipes in `src/games/audio/recipes_games.py`; it also writes the list in `sounds.js`. Sounds that follow the hand go through `src/games/touch.js`: louder the faster it moves, silent while it rests.
 - Coins and XP are shared with Pore Perfect (mode `ear` in `src/game/progression/`). It doesn't touch Pore Perfect's campaign, achievements or leaderboard.
 - Online accounts: restart the account server after updating, so it knows the new mode.
 
@@ -137,7 +137,7 @@ The third game, at `/smile-perfect`. One visit cleans a whole mouth: scrape off 
 - Code: `src/games/smile/`. `cases.js` has the kinds of tartar, the surprises and the steps; `mouth.js` builds the 3D mouth; `engine.js` is the game; `SmileGame.jsx` is the screens. It shares styles, noise helpers and three tools with `src/games/ear/`.
 - **Freeplay** puts the player's own mix on the teeth (up to 20 patches, no coins or XP). **Just watch** in Freeplay cleans by itself until the first touch. Treasures found are kept on the device.
 - The scraper also shaves the yellow film off the teeth (`Paint.shave` in `mouth.js`), and tartar loses flakes before a piece breaks off (the cracks in `tartar.js`).
-- Sounds: `public/assets/audio/smile/`, made by `src/games/smile/audio/generate_smile_sounds.py`, the same way as Ear Perfect's.
+- Sounds: `public/assets/audio/smile/`, made by `src/games/smile/audio/generate_smile_sounds.py`, for what Pore Perfect's sounds don't cover, the same way as Ear Perfect's.
 - Coins and XP are shared (mode `smile`), with the same rules as Ear Perfect. Restart the account server after updating.
 
 ## Pop Perfect

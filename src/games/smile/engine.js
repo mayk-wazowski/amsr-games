@@ -715,10 +715,10 @@ export class SmileEngine {
     const soft = c.kind === 'plaque';
     const glass = LOOKS[c.kind].coat === 1;
     if (this.dust.material !== this.tartar.mats[c.kind]) this._dustLook(c.kind);
-    this.fx.play(soft ? 'squelch' : glass ? 'smile_glass' : 'smile_crack', { pan: this.pan, rate: rate * (c.kind === 'stone' || c.kind === 'boulder' ? 0.86 : 1) });
-    if (!soft) this.fx.play('smile_chip', { volume: 0.6, pan: clamp(this.pan + (Math.random() - 0.5) * 0.5, -1, 1), delay: 0.14, rate: rate * (glass ? 1.2 : 1) });
-    else this.fx.play('wet_tail', { volume: 0.5, pan: this.pan, delay: 0.08 });
-    if (c.size > 0.22 && !soft) this.fx.play('smile_chip', { volume: 0.4, pan: clamp(this.pan + (Math.random() - 0.5) * 0.7, -1, 1), delay: 0.3, rate: rate * 0.9 });
+    this.fx.play(soft ? 'pop' : glass ? 'smile_candy' : 'smile_crunch', { pan: this.pan, rate: rate * (c.kind === 'stone' || c.kind === 'boulder' ? 0.86 : 1) });
+    if (soft) this.fx.play('squelch', { volume: 0.7, pan: this.pan, delay: 0.03 });
+    // the loose bit lands somewhere on the teeth
+    else this.fx.play('strand_pull', { volume: 0.35, pan: clamp(this.pan + (Math.random() - 0.5) * 0.9, -1, 1), delay: 0.16 + Math.random() * 0.14, rate: rate * 1.15 });
     this._burst(c.mesh.position, 6);
     if (!soft) this._burst(c.mesh.position, 5, 0.9, true);
     this._puff(c.mesh.position, c.kind, c.size * 4.5);
@@ -781,8 +781,9 @@ export class SmileEngine {
   /** The hook on a tooth: shaves the yellow film off in thin curls. */
   _shave(aim, move) {
     const film = move > 0.002 ? this.paint.shave(aim.point, 9 * move, 0.17) : 0;
-    this.touch.play('smile_clean_loop', this._hand(film > 0 ? 1 : 0.5), film > 0 ? 0.94 : 1.12, this.pan);
+    this.touch.play('tissue_loop', this._hand(film > 0 ? 0.7 : 0.4), 1.1, this.pan);
     if (!film) return;
+    if (this.touch.due('film', move, 0.5)) this.fx.play('pore_tick', { volume: 0.55 + Math.random() * 0.35, rate: 0.9 + Math.random() * 0.25, pan: this.pan });
     this.shaved += film;
     if (this.shaved < 1.5) return;
     this.shaved = 0;
@@ -797,7 +798,7 @@ export class SmileEngine {
       const core = this._near(this.pieces.filter((x) => x.big), 0);
       if (core && move > 0.01) {
         core.wob = Math.max(core.wob, 0.25);
-        this.touch.play('smile_scrape_loop', this._hand(0.6), 0.8, this.pan);
+        this.touch.play('squeeze_loop', this._hand(0.7), 0.9, this.pan);
         return this._hint('It’s stuck. Clear the small pieces round its edge first.');
       }
       if (aim.on === 'gum') {
@@ -818,8 +819,9 @@ export class SmileEngine {
     const paste = c.kind === 'plaque';
     const glass = LOOKS[c.kind].coat === 1;
     const heavy = c.kind === 'stone' || c.kind === 'boulder' || c.big;
-    if (paste) this.touch.play('smile_clean_loop', this._hand(), 0.78, this.pan);
-    else this.touch.play('smile_scrape_loop', this._hand(), (glass ? 1.16 : heavy ? 0.84 : 1) + (1 - c.hp) * 0.08, this.pan);
+    // a quiet bed under the hand, and small pops on top that can be counted
+    this.touch.play(paste ? 'stretch_loop' : 'strip_peel_loop', this._hand(0.7), (glass ? 1.12 : heavy ? 0.84 : 0.98) + (1 - c.hp) * 0.08, this.pan);
+    if (!paste && this.touch.due('grain', move, 0.62)) this.fx.play('strand_pull', { volume: 0.4 + Math.random() * 0.35, rate: (glass ? 1.2 : heavy ? 0.76 : 0.92) + Math.random() * 0.3, pan: clamp(this.pan + (Math.random() - 0.5) * 0.3, -1, 1) });
     if (move < 0.0005) return;
     c.wob = Math.min(1, c.wob + move * 1.2);
     c.hp -= (move * 0.52) / c.hard;
@@ -828,7 +830,7 @@ export class SmileEngine {
     if (paste && this.rate > 0.5 && this._every('wet', 0.42)) this.fx.play('squelch', { volume: 0.3, rate: 1.15, pan: this.pan });
     // a sharp little snap each time the cracks jump further
     if (c.hp > 0 && c.hp < c.next - 0.001 && c.kind !== 'plaque') {
-      this.fx.play(glass ? 'smile_glass' : 'smile_crack', { volume: c.big ? 0.75 : 0.4, pan: this.pan, rate: c.big ? 0.84 : 1.2 });
+      this.fx.play(c.big ? (glass ? 'smile_candy' : 'smile_crunch') : 'pop_small', { volume: c.big ? 0.7 : 0.55, pan: this.pan, rate: c.big ? 0.8 : heavy ? 0.85 : 1 });
       this._burst(aim.point, c.big ? 6 : 3, 0.7, true);
       c.wob = 1;
       if (c.big) {
@@ -892,7 +894,8 @@ export class SmileEngine {
     b.from = b.mesh.position.clone();
     this.held = null;
     this.touch.stop();
-    this.fx.play('smile_pluck', { pan: this.pan });
+    this.fx.play('pop', { pan: this.pan, rate: 0.88 });
+    this.fx.play('squelch', { volume: 0.5, pan: this.pan, delay: 0.02, rate: 1.1 });
     navigator.vibrate?.(20);
     if (b.id === 'hull' && this.def.surprise === 'popcorn') this.onEvent('surprise', 'popcorn');
     this._fed();
@@ -902,7 +905,7 @@ export class SmileEngine {
     if (this.stage === 'food' && this.bits.every((x) => x.out)) this._nextStage();
   }
 
-  /** Each tooth that comes clean gets a glint and a small rubbery squeak, a little higher every time. */
+  /** Each tooth that comes clean gets a glint and a small wet kiss of a pop, a little higher every time. */
   _shine(ch) {
     if (!this.shine || this.shine.ch !== ch) {
       this.shine = { ch, n: 0, todo: this.teeth.filter((t) => t.i < 5).map((t) => ({ t, from: this.paint.left(t, ch) })).filter((q) => q.from > 200) };
@@ -915,7 +918,7 @@ export class SmileEngine {
     toothPoint(q.t, 0.45, 0.4, g.position).addScaledVector(v1.set(q.t.nx, 0, q.t.nz), 0.2);
     g.userData.t = 0;
     g.userData.once = true;
-    this.fx.play('smile_squeak', { volume: 0.7, rate: 0.94 + Math.min(12, this.shine.n) * 0.015, pan: clamp(g.position.x / 3, -0.8, 0.8), force: true });
+    this.fx.play('hole_close', { volume: 0.7, rate: 1 + Math.min(12, this.shine.n) * 0.02, pan: clamp(g.position.x / 3, -0.8, 0.8), force: true });
     navigator.vibrate?.(6);
     this.shine.n += 1;
   }
@@ -925,7 +928,7 @@ export class SmileEngine {
     if (this.stage === 'food') return this._hint('Pick out the food first.');
     if (this.stage !== 'polish') return this._hint('Polished already. Rinse the foam away.');
     const onTooth = aim.on === 'tooth';
-    this.touch.play('smile_polish', (onTooth ? 0.6 : 0.3) + this._hand(0.4), (onTooth ? 0.95 : 1.08) + this._hand(0.08), this.pan);
+    this.touch.play('smile_polish', (onTooth ? 0.65 : 0.3) + this._hand(0.35), (onTooth ? 0.95 : 1.08) + this._hand(0.08), this.pan);
     if (aim.on !== 'tooth' && aim.on !== 'gum') return;
     if (this._every('lather', 0.8)) this.fx.play('foam_lather', { volume: 0.3, pan: this.pan });
     const k = dt * (1 + Math.min(1, move * 6));
@@ -971,7 +974,7 @@ export class SmileEngine {
   _rinse(aim, move, dt) {
     if (STAGES.indexOf(this.stage) < 3) return this._hint('Save the water for after the polish.');
     if (this.stage === 'suction') return this._hint('Enough water. Suction it out.');
-    this.touch.play('smile_rinse_loop', 0.85, aim.on === 'tooth' ? 1 : 0.9, this.pan);
+    this.touch.play('smile_rinse_loop', 1, aim.on === 'tooth' ? 1 : 0.9, this.pan);
     this._spray(aim.point, dt);
     this.level = Math.min(1, this.level + dt * 0.12);
     this.paint.brush(aim.point, [0, 500 * dt, -620 * dt], 1);
@@ -1011,10 +1014,10 @@ export class SmileEngine {
   _suck(aim, move, dt) {
     if (this.stage !== 'suction') return this._hint('Suction is for the water, after the rinse.');
     const close = aim.on === 'pool' || Math.hypot(aim.point.x, (aim.point.y + 1.8) * 1.2) < 2.6;
-    this.touch.play('smile_suck_loop', close ? 0.85 : 0.35, close ? 1.1 - this.level * 0.18 : 1.2, this.pan);
+    this.touch.play('smile_suck_loop', close ? 1 : 0.4, close ? 1.1 - this.level * 0.18 : 1.2, this.pan);
     if (!close) return;
     this.level = Math.max(0, this.level - dt * 0.2);
-    if (this.level < 0.25 && this._every('slurp', 0.38)) this.fx.play('smile_slurp', { volume: 0.7, pan: this.pan });
+    if (this.level < 0.25 && this._every('slurp', 0.38)) this.fx.play('vacuum_slurp', { volume: 0.7, pan: this.pan });
     const start = this.levelStart || 1;
     this._report(1 - this.level / start);
     if (this.level <= 0) this._finish();
@@ -1030,9 +1033,9 @@ export class SmileEngine {
     this.trophyFrom = core.mesh.position.clone();
     this.trophyTurn = core.mesh.quaternion.clone();
     this.trophyScale = core.mesh.scale.clone();
-    this.fx.play('smile_big_crack', { pan: this.pan * 0.6, force: true });
-    this.fx.play('smile_chip', { volume: 0.7, pan: this.pan * 0.6, delay: 0.42, rate: 0.8 });
-    this.fx.play('smile_chip', { volume: 0.5, pan: -this.pan * 0.6, delay: 0.66, rate: 0.95 });
+    this.fx.makeWay?.();
+    this.fx.play(core.kind === 'plaque' ? 'pop_giant' : 'smile_big_break', { pan: this.pan * 0.6, force: true });
+    this.fx.play('gunk_ooze', { volume: 0.5, pan: this.pan * 0.6, delay: 0.7 });
     this.kick = this.reduceMotion ? 0 : 1;
     this._cracked(core, 0.3); // the lines stay fine while it turns in front of the camera
     this._burst(core.mesh.position, 34, 1.2);
@@ -1066,7 +1069,7 @@ export class SmileEngine {
         this._burst(front, 26, 0.7);
         this._burst(front, 12, 0.7, true);
         this._puff(front, this.core.kind, size * 0.7);
-        this.fx.play(LOOKS[this.core.kind].coat === 1 ? 'smile_glass' : 'smile_crack', { force: true });
+        this.fx.play('pop_juicy', { force: true });
         this.fx.play('sparkle', { volume: 0.5 });
         this.onEvent('surprise', this.def.surprise);
       }

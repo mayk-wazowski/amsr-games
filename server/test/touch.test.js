@@ -20,7 +20,9 @@ for (const [name, [own, page]] of Object.entries(GAMES)) {
       assert.ok(!SOUNDS[id], `${id} is also a shared sound`);
       assert.ok(def.files.length, `${id}: no files`);
       for (const f of def.files) for (const ext of ['ogg', 'mp3']) listed.add(`${f.split('/')[1]}.${ext}`);
-      if (def.bits) assert.ok(def.loop && own[def.bits.id] && !own[def.bits.id].loop, `${id}: bad bits`);
+      const all = { ...SOUNDS, ...own };
+      if (def.bits) assert.ok(def.loop && all[def.bits.id] && !all[def.bits.id].loop, `${id}: bad bits`);
+      for (const l of def.layers || []) assert.ok(all[l.id] && !all[l.id].loop && !all[l.id].layers, `${id}: bad layer`);
     }
     assert.deepEqual(fs.readdirSync(dir).sort(), [...listed].sort());
   });
@@ -44,7 +46,7 @@ for (const [name, [own, page]] of Object.entries(GAMES)) {
   });
 
   test(`${name}: sounds heard over and over have enough takes`, () => {
-    for (const [id, def] of Object.entries(own)) if (/_(bit|crumb|crackle|snap|crack|glass|chip)$/.test(id) && !/_big_/.test(id)) assert.ok(def.files.length >= 10, `${id} has only ${def.files.length}`);
+    for (const [id, def] of Object.entries(own)) if (/_(crack|crunch|candy)$/.test(id)) assert.ok(def.files.length >= 10, `${id} has only ${def.files.length}`);
   });
 }
 
@@ -72,6 +74,17 @@ test('a touch sound rises with the hand, moves with it and lets go when it rests
   hold(0.5, 0.1);
   touch.stop();
   assert.equal(on.size, 0);
+});
+
+test('small pops come with the distance the hand goes, unevenly, and never while it rests', () => {
+  const touch = new Touch({ loop() {}, stop() {} });
+  let n = 0;
+  const gaps = new Set();
+  let last = 0;
+  for (let i = 0; i < 20000; i++) if (touch.due('x', 0.01, 0.5)) { n += 1; gaps.add(i - last); last = i; }
+  assert.ok(n > 330 && n < 480, `${n}`);
+  assert.ok(gaps.size > 15);
+  for (let i = 0; i < 1000; i++) assert.ok(!touch.due('y', 0, 0.5) || i === 0);
 });
 
 test('scraping takes wax off where the pick is, and never makes more', () => {

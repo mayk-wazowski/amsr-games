@@ -17,6 +17,8 @@ export function makeFx(name, own, shared) {
     play: (id, opts) => safe(() => audio.play(id, opts)),
     loop: (key, id, opts) => safe(() => audio.loop(id, { ...opts, key: `${name}-${key}` })),
     stop: (key) => safe(() => audio.isLooping(`${name}-${key}`) && audio.stopLoop(`${name}-${key}`)),
+    /** The music steps back for a moment, so that a big pop is always heard. */
+    makeWay: () => safe(() => audio.duck('music', 0.45, 0.7)),
     react: (mood, voice, opts) => safe(() => audio.react(mood, voice, opts)),
     unlock: () => Promise.resolve(safe(() => audio.unlock())).then(() => safe(() => audio.preload(used))),
     music: (id) => safe(() => audio.playMusic(id)),

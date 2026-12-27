@@ -8,6 +8,16 @@ export class Touch {
   constructor(fx) {
     this.fx = fx;
     this.on = new Map();
+    this.went = {};
+  }
+
+  /** One small pop each time the hand has gone about this far: true when one is due. Never evenly spaced. */
+  due(key, went, every) {
+    const s = (this.went[key] ||= { left: every * Math.random() });
+    s.left -= went;
+    if (s.left > 0) return false;
+    s.left = every * (0.55 + Math.random() * 0.9);
+    return true;
   }
 
   /** Call it on every frame that the hand does this. level 0 to 1, rate 1 = as made, pan -1 to 1. */

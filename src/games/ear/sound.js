@@ -1,8 +1,9 @@
-// Ear Perfect's sounds: its own set (sounds.js, made by audio/generate_ear_sounds.py) plus the shared ones.
+// Ear Perfect's sounds: mostly Pore Perfect's pops, pulls and squelches, plus a few of its own (sounds.js, made by audio/generate_ear_sounds.py).
 import EAR from './sounds.js';
 import { makeFx } from '../fx.js';
 
 export const fx = makeFx('ear', EAR, [
-  'stretch_loop', 'stretch_bit', 'dropper_squeeze', 'squelch', 'gunk_ooze', 'wet_tail', 'hair_slip', 'tweezer_click', 'vacuum_loop', 'vacuum_slurp', 'pore_suck',
+  'pop', 'pop_small', 'pop_juicy', 'pop_giant', 'wet_tail', 'strand_pull', 'strand_long', 'stretch_loop', 'stretch_bit', 'squelch', 'gunk_ooze',
+  'strip_peel_loop', 'peel_bit', 'strip_peel', 'strip_rip', 'tissue_loop', 'swab_roll', 'dropper_squeeze', 'hair_slip', 'tweezer_click', 'vacuum_loop', 'vacuum_slurp',
   'count_milestone', 'sparkle', 'stage_complete', 'treatment_complete', 'star_1', 'star_2', 'star_3', 'coin', 'ui_click', 'ui_confirm', 'tool_select', 'glove_snap',
 ]);
