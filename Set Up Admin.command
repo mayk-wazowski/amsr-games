@@ -10,7 +10,7 @@ if ! node -e 'const [a, b] = process.versions.node.split(".").map(Number); proce
 fi
 . server/scripts/on-mac.sh
 echo "Getting ready..."
-prepare_accounts >/tmp/asmr-admin-setup.log 2>&1 || stop "That didn't work. Check your internet and try again."
+prepare_accounts >/tmp/asmr-admin-setup.log 2>&1 || stop "That didn't work. Check your internet and that this Mac has 2 GB free, then double-click Set Up Admin again."
 echo
 (cd server && node --disable-warning=ExperimentalWarning scripts/make-admin.js) || stop "The admin login was not changed. Double-click Set Up Admin to try again."
 echo
