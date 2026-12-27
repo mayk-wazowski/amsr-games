@@ -64,7 +64,8 @@ const nameKey = (name) => {
   return t.replace(/[^\p{L}\p{N}]/gu, '') || t;
 };
 // a handle belongs to one channel only, and capital letters make no difference (support.google.com/youtube/answer/11585688)
-const HANDLE = /^@[\p{L}\p{N}](?:[\p{L}\p{M}\p{N}_.·-]{0,40})$/u;
+// Today's rules want a letter or number in front; older handles can begin with a line or a dot (@_vector_), and keep it.
+const HANDLE = /^@(?=.*[\p{L}\p{N}])[\p{L}\p{M}\p{N}_.·-]{1,41}$/u;
 const handleIn = (text) => {
   const t = String(text ?? '').trim().slice(0, 80).normalize('NFC').toLowerCase();
   return HANDLE.test(t) ? t : '';
