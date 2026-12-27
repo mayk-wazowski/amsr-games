@@ -5,8 +5,8 @@ import { LINK, isRude, nameOnScreen, oneLine } from './viewerNames.js';
 import { COOLDOWN, readCommand } from './liveQueue.js';
 
 export const WALL_EVERY = 1100; // ms between two new lines
-const COMMENTS = 7; // shown at most
-const NAMES = 4; // in each of the two lists of names
+const COMMENTS = 9; // shown at most
+const NAMES = 4; // in each of the lists of names
 const WAITING = 6; // the newest ones kept while others are being shown
 const LONGEST = 90; // letters in one comment
 const REMEMBER = 5000; // viewers whose like was already counted
@@ -25,7 +25,8 @@ export function commentOnScreen(text) {
   return letters.length > LONGEST ? `${letters.slice(0, LONGEST - 1).join('').trim()}…` : t;
 }
 
-const LISTS = ['comments', 'subs', 'likers'];
+const NAMED = ['subs', 'likers', 'gifts'];
+const LISTS = ['comments', ...NAMED];
 /** "@mia-santos" and "Mia Santos" are one person. */
 const sameName = (name) => String(name).toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') || name;
 
@@ -40,8 +41,9 @@ export class ChatWall {
   clear() {
     this.comments = [];
     this.subs = []; // subscribers, followers and paid members
-    this.likers = []; // people who liked or sent a gift
-    this.waiting = { comments: [], subs: [], likers: [] };
+    this.likers = []; // people who liked
+    this.gifts = []; // people who sent a gift
+    this.waiting = { comments: [], subs: [], likers: [], gifts: [] };
     this.liked = new Set(); // whose like is in the number
     this.named = 0;
     this.total = {}; // platform -> its own like total
@@ -72,7 +74,7 @@ export class ChatWall {
       }
       return;
     }
-    const thank = (what) => this.wait(what === 'sub' ? 'subs' : 'likers', { what, name: evt.name, test, small: what === 'like' });
+    const thank = (what) => this.wait({ sub: 'subs', gift: 'gifts' }[what] || 'likers', { what, name: evt.name, test, small: what === 'like' });
     if (evt.kind === 'comment') {
       this.wait('comments', { name: evt.name, text: evt.text, test, small: !!readCommand(evt.text) });
     } else if (evt.kind === 'like') {
@@ -120,7 +122,7 @@ export class ChatWall {
       this.changed = true;
       break;
     }
-    for (const k of ['subs', 'likers']) {
+    for (const k of NAMED) {
       const line = this.waiting[k];
       for (let t = line.shift(); t; t = line.shift()) {
         const name = nameOnScreen(t.name);
@@ -139,14 +141,15 @@ export class ChatWall {
     const { test: _test, ...total } = this.total;
     const liked = [...this.liked];
     const pretend = liked.filter((who) => who.startsWith('test:')).length;
-    return { at: now, comments: real(this.comments), subs: real(this.subs), likers: real(this.likers), liked: liked.filter((who) => !who.startsWith('test:')), named: this.named - pretend, total };
+    return { at: now, comments: real(this.comments), subs: real(this.subs), likers: real(this.likers), gifts: real(this.gifts), liked: liked.filter((who) => !who.startsWith('test:')), named: this.named - pretend, total };
   }
 
   /** Goes on from what pack() kept, unless it is from another stream. */
   unpack(saved, now = Date.now()) {
     if (!saved || !(now - saved.at < SAME_WALL)) return;
     for (const k of LISTS) {
-      const list = Array.isArray(saved[k]) ? saved[k].filter((x) => x && typeof x.name === 'string') : [];
+      // an older version kept the people who sent a gift among the likes
+      const list = Array.isArray(saved[k]) ? saved[k].filter((x) => x && typeof x.name === 'string' && (k !== 'likers' || x.what !== 'gift')) : [];
       this[k] = list.map((x) => ({ ...x, id: ++this.id }));
     }
     this.liked = new Set(Array.isArray(saved.liked) ? saved.liked : []);
@@ -157,7 +160,7 @@ export class ChatWall {
 
   show() {
     this.changed = false;
-    return { comments: this.comments, subs: this.subs, likers: this.likers, likes: this.likes, cooldown: this.cooldown };
+    return { comments: this.comments, subs: this.subs, likers: this.likers, gifts: this.gifts, likes: this.likes, cooldown: this.cooldown };
   }
 }
 
