@@ -1,6 +1,7 @@
 import { Component, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { voiceFor } from './voices.js';
 import { useGLTF } from '@react-three/drei';
+import { useFrame } from '@react-three/fiber';
 import { clone as skeletonClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import * as THREE from 'three';
 import { fastRaycast } from '../treatment/fastRaycast.js';
@@ -12,6 +13,7 @@ import { computeFaceAreas, skinBox } from './faceAreas.js';
 import { smoothHead } from './smoothHead.js';
 import { fitEyelids } from './eyelids.js';
 import { setSkinZones } from './skinDetail.js';
+import { FaceShelf } from './faceShelf.js';
 
 import { assetUrl } from '../../app/assetUrl.js';
 
@@ -99,8 +101,13 @@ function finalize(root, entry, quality, shadows, isPlaceholder) {
 // phones get the light files: a third of the download and much less graphics memory
 const PHONE = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches && Math.min(window.screen.width, window.screen.height) < 600;
 
+// only the face on screen stays in memory
+const shelf = new FaceShelf((url) => useGLTF.clear(url));
+const DRAWN = 5; // pictures with the new face before the old one goes
+
 function GLBHead({ entry, quality, shadows, onReady }) {
   const url = (quality === 'low' || PHONE) && entry.urlLite ? entry.urlLite : entry.url;
+  shelf.want(abs(url));
   const gltf = useGLTF(abs(url), DRACO);
   const holder = useRef();
   const [neck, setNeck] = useState(null);
@@ -147,6 +154,15 @@ function GLBHead({ entry, quality, shadows, onReady }) {
     onReady?.(root);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [model, quality, shadows, entry]);
+
+  const drawn = useRef(0);
+  useEffect(() => {
+    drawn.current = 0;
+    return shelf.put(abs(url), [gltf.scene, model]);
+  }, [url, gltf, model]);
+  useFrame(() => {
+    if (drawn.current <= DRAWN && ++drawn.current > DRAWN) shelf.tidy(abs(url));
+  });
 
   // Blend-shape (morph target) facial expressions, if the model has them.
   useEffect(() => {
@@ -231,6 +247,7 @@ export default function CharacterModel({ url, model = 'head', pick = null, custo
       if (!live) return;
       const e = resolveCharacterEntry(m, { pick, customerId, model });
       setEntry(e && e.url ? e : null);
+      setFailed(null); // one face that didn't load must not keep the next one away
     });
     return () => {
       live = false;
