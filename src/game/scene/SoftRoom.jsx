@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { needsPicture } from './roomState.js';
 
 const SIZE = 256;
 const BLUR = 0.4;
@@ -14,7 +15,7 @@ const DIM = 0.6; // darker than the real room, so the eye stays on the face
 export default function SoftRoom({ on, children }) {
   const room = useRef();
   const { gl, scene } = useThree();
-  const state = useRef({ target: null, camera: null, meshes: -1, next: 0, back: null });
+  const state = useRef({ target: null, camera: null, meshes: -1, count: 0, next: 0, back: null });
 
   useEffect(() => {
     const s = state.current;
@@ -33,6 +34,7 @@ export default function SoftRoom({ on, children }) {
     scene.backgroundIntensity = 1;
     s.back = null;
     s.meshes = -1;
+    s.count = 0;
     s.next = 0;
     return undefined;
   }, [on, scene]);
@@ -46,17 +48,8 @@ export default function SoftRoom({ on, children }) {
       scene.backgroundIntensity = DIM;
     }
     if (clock.elapsedTime < s.next) return;
-    s.next = clock.elapsedTime + 0.7;
-    // a decoration that arrives late, or another theme, is worth a new picture
-    let meshes = 0;
-    let colors = 0;
-    room.current.traverse((o) => {
-      if (!o.isMesh) return;
-      meshes += 1;
-      if (o.material.color) colors += o.material.color.getHex();
-    });
-    if (meshes < 3 || meshes + colors === s.meshes) return;
-    s.meshes = meshes + colors;
+    s.next = clock.elapsedTime + (room.current.userData.still ? 0.7 : 0.1);
+    if (!needsPicture(room.current, s)) return;
     if (!s.target) {
       s.target = new THREE.WebGLCubeRenderTarget(SIZE, { type: THREE.HalfFloatType, generateMipmaps: false });
       s.camera = new THREE.CubeCamera(0.05, 20, s.target);

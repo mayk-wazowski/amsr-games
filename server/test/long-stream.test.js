@@ -3,6 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { FaceShelf } from '../../src/game/character/faceShelf.js';
+import { COMING, needsPicture, roomIsStill } from '../../src/game/scene/roomState.js';
+import { Strand } from '../../src/game/treatment/Fx.js';
+import { createServer } from 'vite';
 
 /** A loader like useGLTF: it hands out the same face until it has to forget it, and counts what is still held. */
 function loader() {
@@ -69,4 +72,50 @@ test('the face on screen is never taken away while another one is loading, or wh
   shelf.tidy('a');
   assert.equal(again.gltf.picture.open, true);
   assert.ok(held.has(again.gltf.map));
+});
+
+test('the tools get ready only when the room is all there and out of focus, or every shader is built again mid-round', () => {
+  const scene = new THREE.Scene();
+  const room = new THREE.Group();
+  room.name = 'Room';
+  scene.add(room);
+  const piece = (color) => new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color }));
+  const coming = new THREE.Group();
+  coming.name = COMING;
+  room.add(coming);
+  const s = { meshes: -1, count: 0 };
+  assert.equal(needsPicture(room, s), false, 'nothing to take a picture of yet');
+  assert.equal(roomIsStill(scene, true), false);
+  room.add(piece(1), piece(2), piece(3));
+  assert.equal(needsPicture(room, s), true);
+  assert.equal(needsPicture(room, s), false);
+  assert.equal(roomIsStill(scene, true), false, 'one piece is still loading');
+  assert.equal(roomIsStill(scene, false), false);
+  coming.removeFromParent();
+  const cart = piece(4);
+  room.add(cart);
+  assert.equal(needsPicture(room, s), true);
+  assert.equal(roomIsStill(scene, true), false, 'only once it was looked at without a change');
+  assert.equal(needsPicture(room, s), false);
+  assert.equal(roomIsStill(scene, true), true);
+
+  // a hot computer: the game gets simpler, furniture leaves and comes back. No new picture, that would be a hiccup
+  cart.removeFromParent();
+  assert.equal(needsPicture(room, s), false);
+  room.add(cart);
+  assert.equal(needsPicture(room, s), false);
+  assert.equal(roomIsStill(scene, true), true);
+  room.children[0].material.color.set(9); // another theme is worth one
+  assert.equal(needsPicture(room, s), true);
+});
+
+test('a popped spot gives back the places of its beads too', async () => {
+  const vite = await createServer({ root: new URL('../..', import.meta.url).pathname, configFile: false, server: { middlewareMode: true, watch: null, hmr: false, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] } });
+  const { Blemish } = await vite.ssrLoadModule('/src/game/treatment/Blemishes.js');
+  await vite.close();
+  const strand = new Strand(5, new THREE.MeshBasicMaterial(), 'low');
+  let gone = 0;
+  strand.mesh.addEventListener('dispose', () => (gone += 1));
+  Blemish.prototype.dispose.call({ strand });
+  assert.equal(gone, 1);
 });

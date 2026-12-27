@@ -305,6 +305,7 @@ export class Blemish {
       this.strand.mesh.removeFromParent();
       this.strand.mesh.geometry.dispose();
       this.strand.mesh.material.dispose();
+      this.strand.mesh.dispose(); // where each bead sits: a small buffer of its own
     }
   }
 }

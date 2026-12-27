@@ -270,6 +270,7 @@ export function setGhostAlpha(g, alpha) {
 export function disposeObject(o) {
   // loaded models are cached and shared by every round: throwing them away would freeze the next round
   if (o.userData.sharedAsset) return;
+  o.dispose?.();
   o.geometry?.dispose?.();
   if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (m.map && m.map !== _towelTex) m.map.dispose(); m.dispose(); });
   o.children.slice().forEach(disposeObject);

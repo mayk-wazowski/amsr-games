@@ -119,7 +119,7 @@ function Scene({ graphics }) {
           />
         )}
       </CharacterRig>
-      <ToolWarmup ready={!!root} quality={graphics} />
+      <ToolWarmup ready={!!root} soft={screen === 'treatment' || screen === 'results'} quality={graphics} />
       <CameraController />
       <SnapshotBridge />
       <TouchLens />
