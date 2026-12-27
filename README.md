@@ -21,7 +21,7 @@ The stream page looks after itself. When the game stops or loses its picture, vi
 
 `/stream` shows the Live round in phone shape in the middle, live comments and likes on the left, and what to do on the right. The plain space above “Pop with us!” is for a camera, added in OBS: with the page filling a 1920 x 1080 canvas, position 1294, 124 and size 596 x 335. The first start after an update takes a few minutes, because it prepares the changed game first.
 
-The left side shows the newest comments, the newest subscribers, the number of likes, and who liked or sent a gift. These are only shown: nothing in the game happens for a like, a follow or a subscribe. YouTube names only public subscribers, up to 5 minutes late, and gives only the number of likes, no names. Comments with links, phone numbers or rude words stay off the screen, but no filter catches everything, so block words in YouTube Studio too. The rules are in `src/live/chatWall.js`. The pretend viewers on `/control` fill it with “Test” names; they go after a minute, or when the first real viewer comes. Never press them in a public stream: made-up viewers are [fake engagement](https://support.google.com/youtube/answer/3399767).
+The left side shows the newest comments, the newest subscribers, the number of likes, and who liked or sent a gift. These are only shown: nothing in the game happens for a like, a follow or a subscribe. YouTube names only public subscribers, up to 5 minutes late, and gives only the number of likes, no names. Comments with links, phone numbers or rude words stay off the screen, but no filter catches everything, so block words in YouTube Studio too. The rules are in `src/live/chatWall.js`. The pretend viewers on `/control` fill it, and the first real one clears them.
 
 **To link your chat:** open the stream controls and paste the session ID from Social Stream Ninja there, never in the stream window. The link also opens with a wrong ID, so type hello in your own chat: the controls say “Everything is running” once it arrives.
 
@@ -54,6 +54,7 @@ The left side shows the newest comments, the newest subscribers, the number of l
 - A name shows when the pimple lands and again when it is popped. **Next case** goes to the viewer who has waited longest.
 - What waits, what is on the face and a show in progress survive a restarted round and a reloaded page. Gifts sent while the chat link is down never reach the game: add those by hand.
 - The **team goal** bar (“10 more gifts and we rip the strip off”) counts gifts only and is off until you turn it on. It is set on `/control`, or with the Team goal button behind the T key.
+- **Pretend viewers** show with “Test” names, and leave the names, likes and goal after a minute. Never press them in a public stream: made-up viewers are [fake engagement](https://support.google.com/youtube/answer/3399767).
 - `/control` can do all of this without showing it on the stream. The line about Super Chat has a switch there: turn it off while the channel can't get any.
 - YouTube turns Super Chat and gifts off in [private, unlisted and age-restricted streams](https://support.google.com/youtube/answer/9277801), so a private test can't show a real one.
 
