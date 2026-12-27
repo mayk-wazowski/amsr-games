@@ -12,7 +12,7 @@ import { areaInView, placeTags, tagsOn } from './tags.js';
 import { readJson, safeStorage, writeJson } from '../services/storage.js';
 import { ON_STAGE } from './onStage.js';
 import { ChatWall, WALL_EVERY, sendWall } from './chatWall.js';
-import { TESTS, pretend } from './tests.js';
+import { TESTS, TEST_STAYS, pretend } from './tests.js';
 import { facts, offer } from './streamer.js';
 import './live.css';
 
@@ -37,6 +37,7 @@ const LAND_GAP = 900; // ms between two landing sounds: soft, and never a rattle
 const COOLDOWN_KEY = 'poreperfect.live.cooldown';
 const NOBODY = { id: 0, handle: 0, other: 0, none: 0 }; // YouTube channel IDs, YouTube @handles, other platforms' IDs, neither
 const BY_NAME_KEY = 'poreperfect.live.byname';
+const PAY_LINE_KEY = 'poreperfect.live.payline';
 const nextChoice = (n) => COOLDOWN_CHOICES.find((c) => c > n) || COOLDOWN_CHOICES[0];
 
 // on the streaming page viewers see everything, so there the test buttons and the state of the chat link stay off
@@ -122,6 +123,8 @@ export default function LiveLayer({ running, tucked }) {
   // how long one viewer waits between two commands, and whether a viewer without any account may join in
   const [cooldown, setCooldown] = useState(() => cleanCooldown(readJson(COOLDOWN_KEY)));
   const [byName, setByName] = useState(() => safeStorage.getItem(BY_NAME_KEY) === 'on');
+  // the line about Super Chat can be off: on a channel that can't get any, it asks for something viewers can't send
+  const [payLine, setPayLine] = useState(() => safeStorage.getItem(PAY_LINE_KEY) !== 'off');
   queue.current.cooldown = cooldown;
   queue.current.byName = byName;
   useEffect(() => wall.setCooldown(cooldown), [cooldown]);
@@ -187,9 +190,16 @@ export default function LiveLayer({ running, tucked }) {
   const send = useCallback((evt) => inbox.current.add(evt), []);
   const feed = useRef(null); // the link to the real chat
 
+  const testOver = useRef(0); // made-up names, likes and gifts don't stay beside the game
   const test = useCallback((id) => {
     pretend(id, { likes: wall.total.test || 0 }).forEach(send);
-  }, [send]);
+    clearTimeout(testOver.current);
+    testOver.current = setTimeout(() => {
+      wall.dropTests();
+      theGoal().dropTest();
+      showGoal();
+    }, TEST_STAYS);
+  }, [send, showGoal]);
   const changeCooldown = useCallback((c) => {
     const next = cleanCooldown(c, queue.current.cooldown);
     writeJson(COOLDOWN_KEY, next);
@@ -198,6 +208,10 @@ export default function LiveLayer({ running, tucked }) {
   const changeByName = useCallback((on) => {
     safeStorage.setItem(BY_NAME_KEY, on ? 'on' : 'off');
     setByName(!!on);
+  }, []);
+  const changePayLine = useCallback((on) => {
+    safeStorage.setItem(PAY_LINE_KEY, on ? 'on' : 'off');
+    setPayLine(!!on);
   }, []);
   const newStream = useCallback(() => {
     inbox.current.clear();
@@ -421,6 +435,7 @@ export default function LiveLayer({ running, tucked }) {
     heard: lastHeard.current ? Math.round((Date.now() - lastHeard.current) / 1000) : null,
     cooldown,
     byName,
+    payLine,
     told: told.current,
     gaps: session ? gaps.current : [],
     gifts: queue.current.giftLog(),
@@ -452,6 +467,7 @@ export default function LiveLayer({ running, tucked }) {
         return '';
       }),
       offer('byName', ({ on }) => changeByName(!!on)),
+      offer('payLine', ({ on }) => changePayLine(!!on)),
       offer('newStream', () => newStream()),
       offer('clearFree', () => {
         inbox.current.finish();
@@ -466,7 +482,7 @@ export default function LiveLayer({ running, tucked }) {
       offer('link', ({ session: id }) => link(cleanSession(id))),
     ];
     return () => undo.forEach((fn) => fn());
-  }, [test, send, changeGoal, changeCooldown, changeByName, newStream, link, refresh]);
+  }, [test, send, changeGoal, changeCooldown, changeByName, changePayLine, newStream, link, refresh]);
 
   // messages, one after the other (faster when many are waiting)
   useEffect(() => {
@@ -555,10 +571,11 @@ export default function LiveLayer({ running, tucked }) {
     const id = setInterval(() => setTurn((t) => t + 1), 6000);
     return () => clearInterval(id);
   }, []);
+  const shownNow = (list) => list.filter(Boolean)[turn % list.filter(Boolean).length];
   const lines = [
     <>Type <b>pimple</b>, <b>blackhead</b> or <b>giant</b> in the chat!</>,
     <>One every <b>{inWords(cooldown.regular)}</b>, or <b>{inWords(cooldown.giant)}</b> after a giant</>,
-    <>Super Chat from ${GIFT_FROM.wash} for a <b>face wash</b>, ${GIFT_FROM.party} for a <b>pimple party</b>!</>,
+    payLine && <>Super Chat from ${GIFT_FROM.wash} for a <b>face wash</b>, ${GIFT_FROM.party} for a <b>pimple party</b>!</>,
     <>This game is <b>Pore Perfect</b></>,
   ];
 
@@ -572,7 +589,7 @@ export default function LiveLayer({ running, tucked }) {
             <b>{now.name}</b> {now.said}
           </p>
         ) : (
-          <p className="live-how">{lines[turn % lines.length]}</p>
+          <p className="live-how">{shownNow(lines)}</p>
         )}
       </div>
       {!tucked && (

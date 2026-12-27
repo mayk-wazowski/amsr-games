@@ -2,7 +2,8 @@
 // Pure data: no imports from React, Vite or Three.js, because the Node server
 // imports this file too (server-side reward validation).
 //
-// All customers are fictional. Conditions are cosmetic game targets, not medical advice.
+// All customers are fictional, and adults (18 or older): a video that shows minors can lose its live chat on YouTube.
+// Conditions are cosmetic game targets, not medical advice.
 //
 // Shape (see CONTRACTS.md):
 // { id, name, age, personality, story, intro, quotes, look, modelKey, portrait,
@@ -124,11 +125,11 @@ export const CUSTOMERS = [
     id: 'jordan',
     voice: 'm1',
     name: 'Jordan Blake',
-    age: 17,
-    personality: 'Energetic soccer player, a bit embarrassed to be here.',
+    age: 21,
+    personality: 'Energetic college soccer player, a bit embarrassed to be here.',
     story:
-      'Sweat, helmets and a packed training schedule have left Jordan with whiteheads along the forehead and jaw. Team photo day is tomorrow, and a parent booked the appointment.',
-    intro: 'Uh, hey. My mom made me come. ...Can you actually fix this?',
+      'Sweat, helmets and a packed training schedule have left Jordan with whiteheads along the forehead and jaw. Team photo day is tomorrow, and a teammate booked the appointment.',
+    intro: 'Uh, hey. My teammate made me come. ...Can you actually fix this?',
     quotes: { happy: 'Wait, that\u2019s actually sick.', ouch: 'Ow, okay, okay!', done: 'Don\u2019t tell my team I liked that.' },
     look: { skinTone: 'deep', hair: 'short curls', accent: '#3ddc97' },
     modelKey: 'head',

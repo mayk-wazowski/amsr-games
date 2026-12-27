@@ -1,10 +1,13 @@
 // Pretend viewers, to try the Live round without a real chat: buttons on the streamer's page (/control)
 // and behind the T key on the stream page. Each one makes Live events (see liveQueue.js).
 // Add a new gift or event here and it shows up in both places.
+// They are for trying things out, never for a public stream: made-up viewers there would be fake engagement
+// (support.google.com/youtube/answer/3399767). So every name starts with "Test", and what they put beside the game goes after a minute.
 
 const FAKE_NAMES = ['Mia', 'Jun', 'Carlo', 'Bea', 'Nico', 'Trish', 'Paolo', 'Kim', 'Ella', 'Migs', 'Aya', 'Ramon'];
 const any = (list) => list[Math.floor(Math.random() * list.length)];
-export const fakeName = () => `${any(FAKE_NAMES)}${Math.floor(Math.random() * 900) + 100}`;
+export const TEST_STAYS = 60000; // ms after the last press
+export const fakeName = () => `Test ${any(FAKE_NAMES)}${Math.floor(Math.random() * 900) + 100}`;
 const HELLOS = ['hello from Cebu!', 'that one was so satisfying', 'do the nose next', 'first time here, hi!', 'the sound is so good', 'who else is watching at 2 am', 'pop the big one please', 'so relaxing'];
 
 // `now` tells what the round knows: { likes: pretend likes so far }
@@ -29,7 +32,7 @@ export const TESTS = [
   // 325 commands, 75 likes, 50 subscribers and 50 gifts, all at once
   { id: 'crowd', group: 'more', label: '500 viewers', make: () => Array.from({ length: 500 }, (_, i) => {
     const k = i % 20;
-    const who = { name: `Fan${i}`, who: `pretend-fan-${i}` };
+    const who = { name: `Test Fan${i}`, who: `pretend-fan-${i}` };
     if (k < 13) return { kind: 'comment', text: k === 12 ? 'giant' : any(['pimple', 'blackhead']), ...who };
     if (k < 16) return { kind: 'like', ...who };
     if (k < 18) return { kind: 'follow', ...who };
