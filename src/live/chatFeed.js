@@ -5,7 +5,7 @@
 // It reads YouTube in two ways. From the open chat page (the usual one) a message has no account ID, only the viewer's
 // @handle as the name. In its YouTube API mode, where the streamer signs in with Google, the channel ID comes along as `userid`.
 // Likes are only shown beside the game, never rewarded. They need "Include individual likes in the event feed"
-// (TikTok) and "Send platform like totals" (YouTube). TikTok says who liked; YouTube gives only the total;
+// (TikTok) and "Send platform like totals" (YouTube, in its API mode only, as are new subscribers). TikTok says who liked; YouTube gives only the total;
 // Facebook sends nothing about likes or follows.
 
 import { giftLevel, outranks } from './liveQueue.js';
@@ -35,11 +35,15 @@ export function saveSession(id) {
 }
 
 const SIGNS = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+const MOST = 8000; // letters read of one text: nobody reads more, and it would hold up the stream
+// YouTube's emoji come as pictures with the emoji itself in "alt"; a channel's own emoji has only a code there and is left out
+const EMOJI = /^<img\b.*?\balt="([\p{Extended_Pictographic}\p{Emoji_Modifier}\p{RI}\u200d\ufe0f]{1,20})"/iu;
 /** Text without tags. "don&#39;t" reads "don't". What comes out is only ever shown as text, never as HTML. */
 const plain = (html) =>
   String(html || '')
-    .slice(0, 8000) // nobody reads more, and it would hold up the stream
-    .replace(/<[^>]*>/g, ' ')
+    .slice(0, MOST)
+    .replace(/<[^>]*>/g, (tag) => EMOJI.exec(tag)?.[1] || ' ')
+    .replace(/<img\b[^>]*$/i, '') // a picture cut in half by MOST
     .replace(/&(?:#(\d{1,6})|#x([\da-f]{1,5})|(\w+));/gi, (_, dec, hex, name) => {
       const code = dec ? Number(dec) : hex ? parseInt(hex, 16) : 0;
       return code ? (code <= 0x10ffff ? String.fromCodePoint(code) : ' ') : SIGNS[String(name).toLowerCase()] || ' ';
@@ -64,7 +68,7 @@ export function readMessage(m) {
   if (['sponsorship', 'resub', 'giftpurchase', 'subscription_gift', 'new_subscriber'].includes(event)) return { ...base, kind: 'member' };
   if (m.hasDonation || PAID.has(event)) return { ...base, kind: 'gift', size: giftLevel(dollarsOf(m)) };
   // a member's milestone message is an ordinary comment with a badge on it
-  if ((!event || event === 'membermilestone') && m.chatmessage && !isBot(m)) return { ...base, kind: 'comment', text: plain(m.chatmessage) };
+  if ((!event || event === 'membermilestone' || event === 'membershiprenewal') && m.chatmessage && !isBot(m)) return { ...base, kind: 'comment', text: plain(m.chatmessage) };
   return null;
 }
 
@@ -106,8 +110,8 @@ const WORTH = [
   [/\$/, 1],
 ];
 
-/** How many memberships were given away: the message says "gifted 5 memberships", and nothing else has the number. */
-const giftedCount = (m) => Number(m.meta?.giftCount ?? m.meta?.count ?? /\b(\d{1,3})\b/.exec(plain(`${m.chatmessage || ''} ${m.subtitle || ''}`))?.[1]) || 1;
+/** How many memberships were given away. The app says so in giftCount; without it, the message does: "gifted 5 memberships". */
+const giftedCount = (m) => Number(m.giftCount ?? m.meta?.giftCount ?? m.meta?.count ?? /\b(\d{1,3})\b/.exec(plain(`${m.chatmessage || ''} ${m.subtitle || ''}`))?.[1]) || 1;
 
 /** The number in "₱1,250.00", "1.250,00 €", "¥1,000" or "50 coins". */
 function amount(label) {

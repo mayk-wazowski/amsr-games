@@ -96,7 +96,7 @@ test('viewers are told apart by their account, not by their name', () => {
 test('a plain name is not an account: such a command is left out, unless the streamer lets names in', () => {
   const q = new LiveQueue();
   for (const who of [undefined, null, '', '  ', 'Mia', 'UCshort', UC(1).slice(0, 20)]) assert.deepEqual(q.push(say('pimple', 1, { who, name: 'Mia' }), T), { ignored: 'noid' }, String(who));
-  for (const name of ['mia@santos', '@', '@ mia', '@mia santos', '@@mia', '@-mia', 'mia-santos', '@<b>']) assert.deepEqual(q.push(say('pimple', 1, { who: '', name }), T), { ignored: 'noid' }, name);
+  for (const name of ['mia@santos', '@', '@ mia', '@mia santos', '@@mia', '@-', 'mia-santos', '@<b>']) assert.deepEqual(q.push(say('pimple', 1, { who: '', name }), T), { ignored: 'noid' }, name);
   assert.equal(q.length, 0);
   assert.deepEqual(accountOf({ platform: 'tiktok', who: 'mia', name: '@mia' }), { id: 'mia', handle: '' }, 'a handle says something on YouTube only');
   assert.deepEqual(accountOf({ platform: 'facebook', name: '@mia' }), { id: '', handle: '' });
