@@ -87,6 +87,86 @@ export class PoreHoles {
 
 /* ------------------------------------------------------------------ the case */
 
+const keptPlaces = (faceMesh, key) => faceMesh.userData.ppPores?.get(key);
+
+/** Scatters the pores over the nose: tip, wings and the lower bridge, evenly but not in rows. It stops every few rays, so it can be spread over many frames. */
+function* findPlaces(ctx, plugs) {
+  const s = ctx.scale;
+  const nose = ctx.spots?.areas?.nose || ctx.areas.nose;
+  const want = Math.round((PORES[ctx.quality] || PORES.medium) * plugs.count);
+  const gap = 0.00108 * s * Math.sqrt(PORES.high / want);
+  const tight = Math.min(1.15, Math.max(0.72, (gap / (0.00108 * s)) ** 0.8)); // packed close they are smaller, or they would run into each other
+  const nostrils = (ctx.sensitive || []).filter((z) => z.id === 'nostril');
+  const eyes = (ctx.sensitive || []).filter((z) => z.id === 'eye' || z.id === 'lips');
+  const anchors = [];
+  const cell = new Map();
+  const key = (x, y, z) => `${Math.floor(x / gap)},${Math.floor(y / gap)},${Math.floor(z / gap)}`;
+  const free = (p) => {
+    const cx = Math.floor(p.x / gap), cy = Math.floor(p.y / gap), cz = Math.floor(p.z / gap);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) {
+      const l = cell.get(`${cx + i},${cy + j},${cz + k}`);
+      if (l && l.some((q) => q.distanceToSquared(p) < gap * gap)) return false;
+    }
+    return true;
+  };
+  // the nose's own skin tone: much darker than that is a nostril or a shadow, not skin
+  const front = castOnto(ctx.faceMesh, _o.copy(nose.point).setZ(nose.point.z + 0.05 * s), _d.set(0, 0, -1), 0.1 * s);
+  const light = (c) => c.r * 0.35 + c.g * 0.5 + c.b * 0.15;
+  const tone = front ? light(sampleSkinColor(ctx.faceMesh, front)) : 0;
+  const dark = (hit) => light(sampleSkinColor(ctx.faceMesh, hit, _col)) < tone * 0.52;
+  const back = nose.point.z - 0.02 * s; // the middle of the nose, seen from above
+  for (let tries = 0; tries < want * 8 && anchors.length < want; tries++) {
+    if (tries % 6 === 5) yield;
+    // rays from all around the nose toward its middle line, a little denser around the tip
+    const h = Math.random() ** 1.25;
+    const y = nose.point.y - 0.0075 * s + h * 0.027 * s;
+    const th = (Math.random() * 2 - 1) * 1.35;
+    _c.set(nose.point.x, y, back);
+    _d.set(-Math.sin(th), 0, -Math.cos(th));
+    _o.copy(_c).addScaledVector(_d, -0.06 * s);
+    const hit = castOnto(ctx.faceMesh, _o, _d, 0.075 * s);
+    if (!hit?.face || !hit.wn) continue;
+    const p = hit.point;
+    if (p.z < nose.point.z - (0.0195 - 0.006 * h) * s) continue; // the cheek beside the nose
+    if (hit.wn.y < -0.4 || hit.wn.z < -0.05) continue; // underneath
+    if (nostrils.some((z) => p.distanceTo(z.pos) < z.r * 0.62 && hit.wn.y < -0.1) || eyes.some((z) => p.distanceTo(z.pos) < z.r * 1.05)) continue;
+    if (dark(hit)) continue; // painted nostrils
+    if (!free(p)) continue;
+    const k = key(p.x, p.y, p.z);
+    if (!cell.has(k)) cell.set(k, []);
+    cell.get(k).push(p.clone());
+    // thin out toward the edge, so the patch has no border
+    const edge = Math.max(0, h - 0.55) / 0.45 * 0.6 + Math.max(0, Math.abs(th) - 0.95) * 0.9;
+    if (Math.random() < edge) continue;
+    anchors.push(new SurfaceAnchor(ctx.faceMesh, hit));
+  }
+  const places = { tight, anchors };
+  const all = (ctx.faceMesh.userData.ppPores ||= new Map());
+  all.set(plugs.key, places);
+  if (all.size > 6) all.delete(all.keys().next().value);
+  return places;
+}
+
+/**
+ * Looks for the places other plugs will need, a little in every frame: so the nose can fill up with them later without
+ * holding the picture up. step(ms) returns true when they are there.
+ */
+export class PoreSearch {
+  constructor(ctx, saved) {
+    const plugs = plugShape(saved);
+    this.key = plugs.key;
+    this.face = ctx.faceMesh;
+    this.ready = !!keptPlaces(ctx.faceMesh, plugs.key);
+    this.search = this.ready ? null : findPlaces(ctx, plugs);
+  }
+
+  step(ms) {
+    const until = performance.now() + ms;
+    while (!this.ready && performance.now() < until) this.ready = !!this.search.next().done;
+    return this.ready;
+  }
+}
+
 export class PoreField {
   constructor(ctx, b, growing = false) {
     this.ctx = ctx;
@@ -108,61 +188,20 @@ export class PoreField {
     this.update(0);
   }
 
-  /** Scatters the pores over the nose: tip, wings and the lower bridge, evenly but not in rows. */
+  /** Its places on the nose: kept from before, or looked for now. */
   find() {
     const { ctx } = this;
-    const s = ctx.scale;
     // Finding the places takes a moment, so a face keeps them for its next packed nose. Also when the game got simpler
     // since then: a computer that falls behind is the last one that should look for them again in the middle of a round.
-    const kept = ctx.faceMesh.userData.ppPores;
-    if (kept?.key === this.plugs.key) { this.tight = kept.tight; this.pores = kept.anchors.map((a) => this.pore(a)); return; }
-    const nose = ctx.spots?.areas?.nose || ctx.areas.nose;
-    const want = Math.round((PORES[ctx.quality] || PORES.medium) * this.plugs.count);
-    const gap = 0.00108 * s * Math.sqrt(PORES.high / want);
-    this.tight = Math.min(1.15, Math.max(0.72, (gap / (0.00108 * s)) ** 0.8)); // packed close they are smaller, or they would run into each other
-    const nostrils = (ctx.sensitive || []).filter((z) => z.id === 'nostril');
-    const eyes = (ctx.sensitive || []).filter((z) => z.id === 'eye' || z.id === 'lips');
-    const cell = new Map();
-    const key = (x, y, z) => `${Math.floor(x / gap)},${Math.floor(y / gap)},${Math.floor(z / gap)}`;
-    const free = (p) => {
-      const cx = Math.floor(p.x / gap), cy = Math.floor(p.y / gap), cz = Math.floor(p.z / gap);
-      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) {
-        const l = cell.get(`${cx + i},${cy + j},${cz + k}`);
-        if (l && l.some((q) => q.distanceToSquared(p) < gap * gap)) return false;
-      }
-      return true;
-    };
-    // the nose's own skin tone: much darker than that is a nostril or a shadow, not skin
-    const front = castOnto(ctx.faceMesh, _o.copy(nose.point).setZ(nose.point.z + 0.05 * s), _d.set(0, 0, -1), 0.1 * s);
-    const light = (c) => c.r * 0.35 + c.g * 0.5 + c.b * 0.15;
-    const tone = front ? light(sampleSkinColor(ctx.faceMesh, front)) : 0;
-    const dark = (hit) => light(sampleSkinColor(ctx.faceMesh, hit, _col)) < tone * 0.52;
-    const back = nose.point.z - 0.02 * s; // the middle of the nose, seen from above
-    for (let tries = 0; tries < want * 8 && this.pores.length < want; tries++) {
-      // rays from all around the nose toward its middle line, a little denser around the tip
-      const h = Math.random() ** 1.25;
-      const y = nose.point.y - 0.0075 * s + h * 0.027 * s;
-      const th = (Math.random() * 2 - 1) * 1.35;
-      _c.set(nose.point.x, y, back);
-      _d.set(-Math.sin(th), 0, -Math.cos(th));
-      _o.copy(_c).addScaledVector(_d, -0.06 * s);
-      const hit = castOnto(ctx.faceMesh, _o, _d, 0.075 * s);
-      if (!hit?.face || !hit.wn) continue;
-      const p = hit.point;
-      if (p.z < nose.point.z - (0.0195 - 0.006 * h) * s) continue; // the cheek beside the nose
-      if (hit.wn.y < -0.4 || hit.wn.z < -0.05) continue; // underneath
-      if (nostrils.some((z) => p.distanceTo(z.pos) < z.r * 0.62 && hit.wn.y < -0.1) || eyes.some((z) => p.distanceTo(z.pos) < z.r * 1.05)) continue;
-      if (dark(hit)) continue; // painted nostrils
-      if (!free(p)) continue;
-      const k = key(p.x, p.y, p.z);
-      if (!cell.has(k)) cell.set(k, []);
-      cell.get(k).push(p.clone());
-      // thin out toward the edge, so the patch has no border
-      const edge = Math.max(0, h - 0.55) / 0.45 * 0.6 + Math.max(0, Math.abs(th) - 0.95) * 0.9;
-      if (Math.random() < edge) continue;
-      this.pores.push(this.pore(new SurfaceAnchor(ctx.faceMesh, hit)));
+    let places = keptPlaces(ctx.faceMesh, this.plugs.key);
+    if (!places) {
+      const search = findPlaces(ctx, this.plugs);
+      let step = search.next();
+      while (!step.done) step = search.next();
+      places = step.value;
     }
-    ctx.faceMesh.userData.ppPores = { key: this.plugs.key, tight: this.tight, anchors: this.pores.map((x) => x.anchor) };
+    this.tight = places.tight;
+    this.pores = places.anchors.map((a) => this.pore(a));
   }
 
   pore(anchor) {

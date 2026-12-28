@@ -282,11 +282,21 @@ export class AutoPlay {
       normal.addScaledVector(near.n, list.length * 0.5).transformDirection(ctl.faceMesh.matrixWorld);
       return { pos: near.p.clone().applyMatrix4(ctl.faceMesh.matrixWorld), normal, r: b.r, get done() { return b.done; } };
     };
-    use('extractor');
+    // every other nose starts with the spatula: rows of plugs at once
+    this.noses = (this.noses || 0) + 1;
+    const first = this.noses % 2 ? 'extractor' : 'spatula';
+    use(first);
     if (field.out > field.total * 0.3) { ctl.focusOn(place()); yield* this.wait(1); }
     yield* this.wait(0.3);
     this.press(b);
-    yield* tour.call(this, 75, 15, full);
+    if (first === 'spatula') {
+      // up and down, a little further to the side each time
+      yield* this.until(() => b.done, 13, (t) => {
+        const s = this.spot(b);
+        const k = Math.min(1, t / 12.5);
+        this.moveTo(s.x + s.r * (-0.95 + 1.9 * k), s.y + s.r * (-0.3 + 1.05 * Math.cos(k * Math.PI * 9)));
+      });
+    } else yield* tour.call(this, 75, 15, full);
     this.release();
     if (b.done) return;
     yield* this.wait(0.5);

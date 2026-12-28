@@ -37,6 +37,8 @@
 .live-link ol { display: grid; gap: 8px; padding-left: 22px; line-height: 1.45; }
 .live-link label { display: grid; gap: 6px; font-weight: 800; }
 .live-link input, .live-link select { min-height: 48px; padding: 8px 14px; border: 0; border-radius: 14px; background: #f1faf6; color: var(--ink); font: 700 17px var(--font); }
+.live-link .live-check { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.live-link .live-check input { width: 22px; height: 22px; min-height: 0; padding: 0; accent-color: var(--teal, #2a9d8f); }
 @media (max-height: 500px) {
   .live-top { top: calc(68px + var(--safe-top)); left: calc(12px + var(--safe-left)); right: 66%; justify-content: flex-start; }
   .live-low { max-width: 440px; margin: 0; left: auto; bottom: calc(66px + var(--safe-bottom)); justify-content: flex-end; }

@@ -11,6 +11,7 @@ import { GOAL_KINDS, GOAL_PRIZES, Goal, countsAs } from './goal.js';
 import { startSpecial } from './specials.js';
 import { areaInView, placeTags, tagsOn } from './tags.js';
 import { readJson, safeStorage, writeJson } from '../services/storage.js';
+import { EXTRA_KINDS, Extras, NOSE_STYLES, cleanExtras } from './extras.js';
 import { ON_STAGE, ON_TALL, stageZoom } from './onStage.js';
 import { ChatWall, WALL_EVERY, sendWall } from './chatWall.js';
 import { TESTS, TEST_STAYS, pretend } from './tests.js';
@@ -38,6 +39,7 @@ const LAND_GAP = 900; // ms between two landing sounds: soft, and never a rattle
 const COOLDOWN_KEY = 'poreperfect.live.cooldown';
 const NOBODY = { id: 0, handle: 0, other: 0, none: 0 }; // YouTube channel IDs, YouTube @handles, other platforms' IDs, neither
 const BY_NAME_KEY = 'poreperfect.live.byname';
+const EXTRAS_KEY = 'poreperfect.live.extras';
 const PAY_LINE_KEY = 'poreperfect.live.payline';
 const nextChoice = (n) => COOLDOWN_CHOICES.find((c) => c > n) || COOLDOWN_CHOICES[0];
 
@@ -111,6 +113,29 @@ function GoalForm({ goal, onSet, onClose }) {
   );
 }
 
+/** The cases the game brings by itself: on or off for each kind, and the plugs of the packed nose. */
+function ExtrasForm({ extras, onChange, onClose }) {
+  return (
+    <Modal title="New cases" onClose={onClose}>
+      <div className="live-link">
+        <p>The game adds these by itself while few viewers are waiting.</p>
+        {EXTRA_KINDS.map((k) => (
+          <label key={k.type} className="live-check">
+            <input type="checkbox" checked={extras[k.type]} onChange={(e) => onChange({ [k.type]: e.target.checked })} /> {k.label}
+          </label>
+        ))}
+        <label>
+          On the packed nose
+          <select value={extras.nose} onChange={(e) => onChange({ nose: e.target.value })}>
+            {NOSE_STYLES.map((n) => <option key={n.id} value={n.id}>{n.label}</option>)}
+          </select>
+        </label>
+        <button type="button" className="btn btn-primary btn-block" onClick={onClose}>Done</button>
+      </div>
+    </Modal>
+  );
+}
+
 /** Everything the Live round adds to the screen: viewers' names, the waiting line and the test buttons. On the stream page
  *  the number waiting and the team goal go in places of their own (waitSlot, goalSlot), so they don't lie on the face. */
 export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
@@ -127,6 +152,12 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
   const [byName, setByName] = useState(() => safeStorage.getItem(BY_NAME_KEY) === 'on');
   // the line about Super Chat can be off: on a channel that can't get any, it asks for something viewers can't send
   const [payLine, setPayLine] = useState(() => safeStorage.getItem(PAY_LINE_KEY) !== 'off');
+  // hairs, big cysts and other plugs that the game brings by itself
+  const own = useRef(null);
+  own.current ||= new Extras();
+  const [extras, setExtras] = useState(() => cleanExtras(readJson(EXTRAS_KEY)));
+  const [extrasOpen, setExtrasOpen] = useState(false);
+  own.current.choice = extras;
   queue.current.cooldown = cooldown;
   queue.current.byName = byName;
   useEffect(() => wall.setCooldown(cooldown), [cooldown]);
@@ -232,6 +263,14 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
   const changePayLine = useCallback((on) => {
     safeStorage.setItem(PAY_LINE_KEY, on ? 'on' : 'off');
     setPayLine(!!on);
+  }, []);
+  const changeExtras = useCallback((x) => {
+    const was = own.current.choice;
+    const next = cleanExtras({ ...was, ...x }, was);
+    writeJson(EXTRAS_KEY, next);
+    own.current.choice = next;
+    setExtras(next);
+    if (next.nose !== was.nose) nose.current?.(true); // the new plugs show at once
   }, []);
   const newStream = useCallback(() => {
     inbox.current.clear();
@@ -349,14 +388,29 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     let still = 0; // how long nothing new could land
     // the packed nose is the best part of the picture: a while after it was cleaned, it fills up again
     let clean = 0;
-    nose.current = () => {
+    let anew = false; // other plugs were picked
+    nose.current = (other) => {
       clean = NOSE_AGAIN;
+      anew = !!other;
     };
     const noseAgain = (layer) => {
-      clean = layer.controller.blemishes.some((b) => b.field && !b.done) ? 0 : clean + STEP;
-      if (clean < NOSE_AGAIN) return;
+      clean = !anew && layer.controller.blemishes.some((b) => b.field && !b.done) ? 0 : clean + STEP;
+      const plugs = own.current.nosePlugs();
+      const ready = layer.preparePlugs(plugs); // a little in every frame, long before they are needed
+      if (clean < NOSE_AGAIN || !ready) return;
       clean = 0;
-      layer.addLiveSpot(spotFor({ type: 'packedNose' }));
+      anew = false;
+      layer.setPlugs(plugs);
+      if (layer.addLiveSpot(spotFor({ type: 'packedNose' }))) own.current.noseDone();
+    };
+    // one of the game's own cases, when viewers leave room for it
+    const extra = (layer, open) => {
+      const type = own.current.step(STEP, { onFace: open.map((b) => b.typeId), waiting: queue.current.length, room: layer.roomForMore() });
+      if (!type) return false;
+      const landed = layer.addLiveSpot(spotFor({ type }, (area) => areaInView(layer.controller, area)));
+      own.current.done(type, landed);
+      if (landed) land(layer.controller, type);
+      return landed;
     };
     const id = setInterval(() => {
       const layer = layerRef.current;
@@ -380,6 +434,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
         refresh();
         return;
       }
+      if (extra(layer, open)) return;
       if (!q.length) {
         noseAgain(layer);
         // nobody is sending: a few of our own, so the face is never empty for long
@@ -465,6 +520,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     cooldown,
     byName,
     payLine,
+    extras,
     told: told.current,
     gaps: session ? gaps.current : [],
     gifts: queue.current.giftLog(),
@@ -495,6 +551,11 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
         changeCooldown(c);
         return '';
       }),
+      offer('extras', ({ extras: x }) => {
+        if (!x || typeof x !== 'object') return 'Pick what to change.';
+        changeExtras(x);
+        return '';
+      }),
       offer('byName', ({ on }) => changeByName(!!on)),
       offer('payLine', ({ on }) => changePayLine(!!on)),
       offer('newStream', () => newStream()),
@@ -511,7 +572,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       offer('link', ({ session: id }) => link(cleanSession(id))),
     ];
     return () => undo.forEach((fn) => fn());
-  }, [test, send, changeGoal, changeCooldown, changeByName, changePayLine, newStream, link, refresh]);
+  }, [test, send, changeGoal, changeCooldown, changeByName, changePayLine, changeExtras, newStream, link, refresh]);
 
   // messages, one after the other (faster when many are waiting)
   useEffect(() => {
@@ -663,6 +724,9 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
               <button className="btn" onClick={() => setGoalOpen(true)}>
                 Team goal
               </button>
+              <button className="btn" onClick={() => setExtrasOpen(true)}>
+                New cases
+              </button>
               <button className="btn btn-primary" onClick={() => setLinking(true)}>
                 {session ? CHAT_STATE[chat] : 'Link real chat'}
               </button>
@@ -670,6 +734,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
           )}
         </div>
       )}
+      {extrasOpen && <ExtrasForm extras={extras} onChange={changeExtras} onClose={() => setExtrasOpen(false)} />}
       {goalOpen && (
         <GoalForm
           goal={goal}

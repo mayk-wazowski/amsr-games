@@ -57,6 +57,7 @@ The left side shows the newest comments, the newest subscribers, the number of l
 - What waits, what is on the face and a show in progress survive a restarted round and a reloaded page. Gifts sent while the chat link is down never reach the game: add those by hand.
 - The **team goal** bar (“10 more gifts and we rip the strip off”) counts gifts only and is off until you turn it on. It is set on `/control`, or with the Team goal button behind the T key.
 - **Pretend viewers** show with “Test” names, and leave the names, likes and goal after a minute. Never press them in a public stream: made-up viewers are [fake engagement](https://support.google.com/youtube/answer/3399767).
+- **New cases:** in a Live round the game brings nose hair, a unibrow, beard hairs and a big cyst by itself, one at a time and at most two at once, only while four or fewer viewers' spots are waiting. The packed nose fills up with other plugs each time (usual, long, runny, stuck). Each has a switch on `/control` under **New cases**, or behind the T key. Commands and gifts don't bring them (`src/live/extras.js`).
 - `/control` can do all of this without showing it on the stream. The line about Super Chat has a switch there: turn it off while the channel can't get any.
 - YouTube turns Super Chat and gifts off in [private, unlisted and age-restricted streams](https://support.google.com/youtube/answer/9277801), so a private test can't show a real one.
 
@@ -174,8 +175,8 @@ This part is about Pore Perfect.
 5. What comes out **stays on the skin** beside its hole. The vacuum pulls it in (its glass fills up), a strip takes it along, and the **tissue** wipes it up with the blood. A strip or tissue then turns around to show everything it picked up.
 6. A **giant pimple** squeezes out a long rope of paste that coils up into a pile.
 7. A **packed nose** is one case with hundreds of pores. Hold the loop and glide: they pop one after the other. The vacuum, the pore strip and the **spatula** work on it too: slide the spatula over the skin and it pushes several plugs out at once and carries them along on its edge. At the end, hold the **cold cotton** on the empty pores and they close one after the other. The counter at the top shows the pores out and the longest one. In Freeplay four sliders set how many plugs there are, how long, how hard (runny ones slither out, stuck ones have to be worked loose until they snap; a warm towel helps) and their color. They're saved on the device, with a Reset.
-8. **Nose hair**, a **unibrow** and **beard hairs** are three cases in Freeplay. The tweezers take one hair at a time: press on a hair, drag it away until the skin comes up and the root lets go.
-9. A **big cyst** (Freeplay) takes three steps: open it with the lancet along the dotted line, squeeze it empty with the swabs, then draw the sac out with the tweezers. Auto picks the right tool for each step. With Blood off it stays clean.
+8. **Nose hair**, a **unibrow** and **beard hairs** are three cases in Freeplay, and in a Live round when the streamer has them on. The tweezers take one hair at a time: press on a hair, drag it away until the skin comes up and the root lets go.
+9. A **big cyst** (Freeplay and Live) takes three steps: open it with the lancet along the dotted line, squeeze it empty with the swabs, then draw the sac out with the tweezers. Auto picks the right tool for each step. With Blood off it stays clean.
 10. The **UV light** (bulb button or U) makes clogged pores glow. Every tool still works under it.
 11. The round ends when the face is clear and the holes are closed (or press **Finish** any time). Results: score, stars, medal, coins and XP, and a before/after slider you can save as an image card.
 

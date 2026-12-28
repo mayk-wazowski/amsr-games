@@ -3,6 +3,7 @@ import './control.css';
 import { joinRelay } from './link.js';
 import { checklist, clock, frozen, headline, lastTrouble, mainStage, missedTimes, once, sessionLooksRight, whoIsWho } from './checks.js';
 import { COOLDOWN, COOLDOWN_CHOICES, GIFT_LEVELS, inWords } from './liveQueue.js';
+import { EXTRAS, EXTRA_KINDS, NOSE_STYLES } from './extras.js';
 import { GOAL_KINDS, GOAL_PRIZES } from './goal.js';
 import { TESTS } from './tests.js';
 import { SITE } from '../hub/site.js';
@@ -380,6 +381,20 @@ export default function Control() {
             <select disabled={!ready || !s?.faces?.length} value={s?.face || ''} onChange={(e) => press({ do: 'face', id: e.target.value })}>
               {!s?.face && <option value="">–</option>}
               {(s?.faces || []).map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+            </select>
+          </label>
+        </section>
+
+        <section className="ctl-card">
+          <h2>New cases</h2>
+          <p className="ctl-small">The game adds these by itself, one at a time, while few viewers are waiting. What viewers type and send stays the same.</p>
+          {EXTRA_KINDS.map((k) => (
+            <Switch key={k.type} label={k.label} on={ready && (s.extras || EXTRAS)[k.type]} disabled={!ready} onChange={(on) => press({ do: 'extras', extras: { [k.type]: on } })} />
+          ))}
+          <label className="ctl-field">
+            On the packed nose
+            <select disabled={!ready} value={(s?.extras || EXTRAS).nose} onChange={(e) => press({ do: 'extras', extras: { nose: e.target.value } })}>
+              {NOSE_STYLES.map((n) => <option key={n.id} value={n.id}>{n.label}</option>)}
             </select>
           </label>
         </section>

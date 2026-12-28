@@ -14,8 +14,9 @@ import { FxSystem } from './Fx.js';
 import { Cue } from './Cue.js';
 import { BloodSystem } from './Blood.js';
 import { StrandYard } from './Strands.js';
-import { PoreField } from './PoreField.js';
-import { HairField, findBrows } from './HairField.js';
+import { plugShape } from '../data/plugs.js';
+import { PoreField, PoreSearch } from './PoreField.js';
+import { HairField, findBrows, findNostrils } from './HairField.js';
 import { Cyst } from './Cyst.js';
 import { CottonTool, LancetTool, SpatulaTool } from '../tools/NoseTools.js';
 import { Paste } from './Paste.js';
@@ -299,6 +300,8 @@ export class TreatmentController {
     this.emit({ type: 'ready', total: this.treatTargets().length, blemishes: this.summary() });
     this.enterStage(this.stage, true);
     if (this.free && !this.zones.length) this.buildZones();
+    this.search = null;
+    if (c?.live) { findBrows(this); findNostrils(this); } // hairs may come in the middle of a stream: what takes a moment is done now
   }
 
   /** One case on the face. A packed nose brings its own field of pores. */
@@ -352,6 +355,15 @@ export class TreatmentController {
   /** The plug sliders were moved during a round: they count from the next time the nose fills up. */
   setPlugs(plugs) {
     this.plugs = plugs || null;
+    this.preparePlugs(plugs);
+  }
+
+  /** Finds places for these plugs in the background. Returns true when they are there: then filling the nose is quick. */
+  preparePlugs(plugs) {
+    if (!this.ready || !this.faceMesh) return false;
+    const key = plugShape(plugs).key;
+    if (this.search?.key !== key || this.search.face !== this.faceMesh) this.search = new PoreSearch(this, plugs);
+    return this.search.ready;
   }
 
   /** The packed nose fills up again. Returns false when there is none. */
@@ -515,8 +527,13 @@ export class TreatmentController {
   /** Live: adds one spot without disturbing the one being worked on. Returns true if it fitted. */
   addLiveSpot(conditions, by = null) {
     if (!this.ready || !this.faceMesh) return false;
-    if (getBlemishType(conditions[0]?.type)?.interaction === 'pores') {
-      if (this.blemishes.some((b) => b.field)) return this.refillNose();
+    const field = getBlemishType(conditions[0]?.type);
+    if (FIELDS.has(field?.interaction)) {
+      if (field.interaction === 'pores' && this.blemishes.some((b) => b.field)) return this.refillNose();
+      // hairs that are still there stay; where they were pulled, new ones grow
+      const hairs = this.blemishes.find((b) => b.hairs && b.typeId === field.id);
+      if (hairs && !hairs.done) return false;
+      if (hairs) this.takeOff(hairs);
       const [p] = this.placePacked(conditions);
       if (!p || !this.makeRoom(1, 1)) return false;
       const b = this.addBlemish(p, Math.random(), 1);
@@ -1400,6 +1417,7 @@ export class TreatmentController {
         }
       }
     }
+    if (this.search && !this.search.ready) this.search.step(1.5);
     this.storeT -= dt;
     if (this.storeT <= 0) {
       this.storeT = 0.1;
@@ -1626,7 +1644,8 @@ export class TreatmentController {
     const same = this.tool ? pool.filter((x) => x.def.tools[0] === this.tool) : [];
     if (same.length) pool = same;
     // Live: nobody's pimple stays forgotten in a corner while new ones keep landing next to the camera
-    const waited = this.customer?.live ? open.filter((x) => x.by && !seen.has(x.id) && this.time - x.born > 45) : [];
+    // (a packed nose, hairs and a big cyst take longer, so they'd always lose against the small ones: they wait their turn like a viewer's)
+    const waited = this.customer?.live ? open.filter((x) => (x.by || x.field || x.hairs || x.cyst) && !seen.has(x.id) && this.time - (x.born || 0) > 45) : [];
     if (waited.length) pool = [waited.reduce((m, x) => (x.born < m.born ? x : m))];
     const b = last ? pool.reduce((m, x) => (x.pos.distanceTo(last.pos) < m.pos.distanceTo(last.pos) ? x : m)) : pool[0];
     seen.add(b.id);
