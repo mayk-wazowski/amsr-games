@@ -29,6 +29,7 @@ export function cleanExtras(x, was = EXTRAS) {
 }
 
 const EVERY = 40000; // ms between two of them
+const TRIES = 5; // looks for a free place, 6 seconds apart, before it is the next one's turn
 const AT_ONCE = 2; // unfinished ones on the face
 const SHORT_LINE = 4; // spots waiting: with more than this, viewers' spots need the room
 
@@ -52,9 +53,11 @@ export class Extras {
     return [...mine.slice(from), ...mine.slice(0, from)].find((t) => this.choice[t] && !onFace.includes(t)) || null;
   }
 
-  /** It is on the face, or (landed false) there was no place for it now: then the next one gets its try soon. */
+  /** It is on the face, or (landed false) there was no place for it now: then it tries again soon. */
   done(type, landed) {
-    this.last = type;
+    // a big cyst needs a wide free place: on a busy face it tries a few times before the next kind gets its turn
+    this.misses = landed ? 0 : (this.misses || 0) + 1;
+    if (landed || this.misses >= TRIES) { this.last = type; this.misses = 0; }
     this.wait = landed ? EVERY : 6000;
   }
 

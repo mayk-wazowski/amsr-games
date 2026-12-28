@@ -57,3 +57,13 @@ test('what viewers type and send never brings one of these', () => {
   assert.ok(!all.some((t) => own.has(t)));
   assert.deepEqual(GIFT_LEVELS.map((g) => g.from), [0, 1, 5, 10]);
 });
+
+test('one that finds no free place tries again a few times, then the next kind gets its turn', () => {
+  const x = new Extras();
+  const next = () => { for (let i = 0; i < 400; i++) { const t = x.step(450, { onFace: [], waiting: 0, room: 20 }); if (t) return t; } return null; };
+  const first = next();
+  x.done(first, false);
+  assert.equal(next(), first);
+  for (let i = 0; i < 4; i++) x.done(first, false);
+  assert.notEqual(next(), first);
+});

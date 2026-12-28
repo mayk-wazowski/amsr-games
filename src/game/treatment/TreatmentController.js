@@ -559,7 +559,8 @@ export class TreatmentController {
     }
     // finished spots stay until their place is needed
     if (!this.makeRoom(1, 1)) return false;
-    const size = (t) => getBlemishType(t).radius * (t === 'giantPimple' ? 1.2 : getBlemishType(t).category === 'bump' ? 1.7 : 1.1);
+    let tight = 1;
+    const size = (t) => tight * getBlemishType(t).radius * (t === 'giantPimple' ? 1.2 : getBlemishType(t).category === 'bump' ? 1.7 : 1.1);
     const open = this.blemishes.filter((b) => !b.done);
     const holes = this.holes().map((b) => ({ pos: b.pos, r: b.r * 0.6 }));
     // Looking for a free place on a busy face must never hold the picture up. No place in time: the line, or the party, tries again.
@@ -576,6 +577,7 @@ export class TreatmentController {
     // clear skin first; on a busy face a new spot may cover an old hole
     const find = () => search(holes) || (holes.length ? search([]) : undefined);
     let p = find();
+    if (!p && conditions[0].type === 'bigCyst') { tight = 0.62; p = find(); } // it is so wide that a busy face has no room for it with the usual distance
     // a giant one should face the viewers, not sit on the edge of the face
     if (p && conditions[0].type === 'giantPimple') {
       for (let i = 0; i < 5 && !stop(); i++) {
@@ -1766,6 +1768,8 @@ export class TreatmentController {
     if (!open.length) return this.nextHole();
     const last = this.blemishes.find((x) => x.id === this.lastNext);
     const seen = (this.seenNext = this.seenNext || new Set());
+    // Live: new spots keep coming, so one that was left unfinished (a packed nose gets a turn, then others go first) comes up again by itself
+    if (this.customer?.live) for (const x of open) if (seen.has(x.id) && x !== last && this.time - (x.turn || 0) > 30) seen.delete(x.id);
     let pool = open.filter((x) => !seen.has(x.id));
     if (!pool.length) { seen.clear(); pool = open.length > 1 ? open.filter((x) => x !== last) : open; }
     const same = this.tool ? pool.filter((x) => x.def.tools[0] === this.tool) : [];
@@ -1776,6 +1780,7 @@ export class TreatmentController {
     if (waited.length) pool = [waited.reduce((m, x) => (x.born < m.born ? x : m))];
     const b = last ? pool.reduce((m, x) => (x.pos.distanceTo(last.pos) < m.pos.distanceTo(last.pos) ? x : m)) : pool[0];
     seen.add(b.id);
+    b.turn = this.time;
     this.lastNext = b.id;
     b.flash = 1.2;
     if (!this.auto || this.closeUps === false) this.focusOn(b); // "Just watch" moves the camera itself
