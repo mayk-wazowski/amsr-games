@@ -44,7 +44,7 @@ let _mat = null;
 let _bead = null;
 export function bloodMaterial() {
   return underLamp(new THREE.MeshPhysicalMaterial({
-    vertexColors: true, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.15,
+    vertexColors: true, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 0.85,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
   }), 'vec3(0.012, 0.0, 0.01)');
 }
@@ -93,7 +93,8 @@ class Bleed {
     const { anchor } = b;
     this.unit = 1 / anchor.restToWorld;
     const small = b.typeId === 'bigCyst' ? 0.27 : b.typeId === 'giantPimple' ? 0.36 : b.typeId === 'deepBump' ? 0.46 : 0.56; // about as wide as the hole it wells up in
-    this.r = b.r * small * (0.75 + 0.4 * this.amount) * this.unit;
+    this.flat = small < 0.4; // in a wide hole it is a pool, not a marble
+    this.r = (this.flat ? 1.12 : 1) * b.r * small * (0.75 + 0.4 * this.amount) * this.unit;
     _bead ||= beadGeometry();
     this.bead = new THREE.Mesh(_bead, sys.mat);
     this.bead.frustumCulled = false;
@@ -119,9 +120,9 @@ class Bleed {
       b.anchor.computeLocal(_p, _n);
       _n.multiplyScalar(b.anchor.sign);
       const wob = 1 + 0.05 * Math.sin(this.t * 11) * Math.exp(-Math.max(0, this.t) * 2.2);
-      this.bead.position.copy(_p).addScaledVector(_n, -this.r * 0.1);
+      this.bead.position.copy(_p).addScaledVector(_n, -this.r * (this.flat ? 0.02 : 0.1));
       this.bead.quaternion.setFromUnitVectors(_up, _n).multiply(_quat.setFromAxisAngle(_up, this.seed));
-      this.bead.scale.set(this.r * k * wob, this.r * (0.3 + 0.14 * this.amount) * k / wob, this.r * k * wob);
+      this.bead.scale.set(this.r * k * wob, this.r * (this.flat ? 0.15 : 0.26 + 0.12 * this.amount) * k / wob, this.r * k * wob);
     }
     for (const r of this.runs) r.update(dt, frame);
     return true;

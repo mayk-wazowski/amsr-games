@@ -26,7 +26,14 @@ const _z = new THREE.Vector3();
 const _m = new THREE.Matrix4();
 
 export function pasteMaterial() {
-  const m = new THREE.MeshPhysicalMaterial({ color: '#e2c68c', roughness: 0.42, clearcoat: 0.9, clearcoatRoughness: 0.16, envMapIntensity: 0.45, vertexColors: true });
+  const m = new THREE.MeshPhysicalMaterial({ color: '#e2c68c', roughness: 0.42, clearcoat: 0.8, clearcoatRoughness: 0.2, envMapIntensity: 0.45, vertexColors: true });
+  // light goes a little way into it: its rim is soft and warm, where plain gloss would draw a dark line around it
+  m.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nfloat pasteRim = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.5);\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= 1.0 - 0.85 * pasteRim;\n#endif')
+      .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * vec3(0.5, 0.36, 0.22) * pasteRim;\n#include <opaque_fragment>');
+  };
+  m.customProgramCacheKey = () => 'paste-v2';
   return underLamp(m, 'vec3(1.5, 0.42, 0.03) * (0.12 + ppL)');
 }
 let _mat = null;
