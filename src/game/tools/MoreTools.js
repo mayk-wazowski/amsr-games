@@ -581,6 +581,7 @@ export class StripTool {
         ctx.hint('Set! Now drag to peel the strip off slowly.', 'strip-ready');
       }
     }
+    if (this.alone) { this.tug = 0.6; this.peel = Math.min(1, this.peel + dt * 0.75); if (this.peel >= 1) return this.finish(); }
     sh.peel = this.peel;
     this.tug = Math.max(0, this.tug - dt * 3.5);
     if (this.phase === 'peeling') ctx.sfx.follow('stripPeelLoop', this.tug, 0.88 + 0.3 * this.peel);
@@ -596,6 +597,17 @@ export class StripTool {
     if (this.phase !== 'none' && this.targets[0] && !this.targets[0].done) {
       ctx.cueState = { mode: 1, b: this.targets[0], progress: this.targets[0].progress, arrow: 0 };
     }
+  }
+
+  /** "Just watch" moves on: a strip that is still on the nose comes off by itself, with all that sticks to it. */
+  comeOff() {
+    if (!this.sheet) return;
+    this.set = 1;
+    this.sheet.mat.opacity = 1;
+    this.sheet.mat.transparent = false;
+    this.phase = 'peeling';
+    this.held = false;
+    this.alone = true;
   }
 
   /** Peeling: everything under the sheet comes up with it, stretching out of its pore first. */
@@ -678,6 +690,7 @@ export class StripTool {
     }
     ctx.fx.sparkle(this.centre, sh.normal, 16, this.size);
     this.tug = 0;
+    this.alone = false;
     ctx.sfx.unfollow('stripPeelLoop');
     ctx.sfx.play('stripRip', { volume: 0.9, rate: 0.95 + Math.random() * 0.1, gap: 60 });
     ctx.react('relief');
@@ -695,7 +708,7 @@ export class StripTool {
   dispose() {
     this.ctx.sfx.unfollow('stripPeelLoop');
     this.sheet?.dispose();
-    Object.assign(this, { sheet: null, stuck: [], caught: null, pack: null, targets: [], phase: 'none', held: false, peel: 0, set: 0, tug: 0 });
+    Object.assign(this, { sheet: null, stuck: [], caught: null, pack: null, targets: [], phase: 'none', held: false, alone: false, peel: 0, set: 0, tug: 0 });
   }
 }
 

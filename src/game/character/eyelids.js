@@ -5,6 +5,7 @@
 
 import * as THREE from 'three';
 import { weld } from './smoothHead.js';
+import { lashGeometry, wearLashes } from './lashes.js';
 import { sampleSkinColor } from '../treatment/Blemishes.js';
 
 const COLS = 48; // steps across the eye
@@ -223,7 +224,7 @@ const swing = (y, z, angle) => [y * Math.cos(angle * deg) + z * Math.sin(angle *
 export function fitEyelids(face, hair) {
   const g = face.geometry;
   const shape = g.morphAttributes.position?.[face.morphTargetDictionary?.eyesClosed];
-  if (g.attributes.ppLid) return true;
+  if (g.attributes.ppLid) { wearLashes(face); return true; }
   if (!shape || !g.morphTargetsRelative || !g.attributes.uv || !g.index) return false;
   const P = flat(g.attributes.position);
   const { uv, normal } = g.attributes;
@@ -337,6 +338,7 @@ export function fitEyelids(face, hair) {
   g.setAttribute('ppLid', new THREE.BufferAttribute(lid, 4));
   g.setAttribute('ppLidSkin', new THREE.BufferAttribute(skin, 4));
 
+  let own = false; // lashes that came with the hair
   const lash = hair?.geometry.morphAttributes.position?.[hair.morphTargetDictionary?.eyesClosed];
   if (lash && hair.geometry.morphTargetsRelative) {
     const H = hair.geometry.attributes.position;
@@ -348,6 +350,7 @@ export function fitEyelids(face, hair) {
     for (let t = 0; t < net.length; t += 3) for (const k of [1, 2]) top[find(part[net[t + k]])] = find(part[net[t]]);
     const lashes = new Set();
     for (let i = 0; i < H.count; i++) if (Math.abs(lash.getX(i)) + Math.abs(lash.getY(i)) + Math.abs(lash.getZ(i)) >= 1e-5) lashes.add(find(part[i]));
+    own = lashes.size > 0;
     for (let i = 0; i < H.count; i++) {
       if (!lashes.has(find(part[i]))) continue;
       const e = eyes[H.getX(i) > 0 ? 1 : 0];
@@ -365,5 +368,6 @@ export function fitEyelids(face, hair) {
     }
     lash.needsUpdate = true;
   }
+  if (!own) { g.userData.lashes = lashGeometry(eyes, LIFT); wearLashes(face); }
   return true;
 }

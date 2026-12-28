@@ -8,6 +8,7 @@ const EYE_RE = /(eye|cornea|iris|sclera)/i;
 const HAIR_RE = /(hair|brow|lash|beard)/i;
 
 export const isSkinMesh = (mesh, faceMeshName) => {
+  if (mesh.name === 'LidFringe') return false; // eyelashes hang on the face, but they are hair
   if (faceMeshName && (mesh.name === faceMeshName || mesh.parent?.name === faceMeshName)) return true;
   const n = `${mesh.name} ${mesh.material?.name || ''}`;
   return SKIN_RE.test(n) && !NOT_SKIN_RE.test(n);

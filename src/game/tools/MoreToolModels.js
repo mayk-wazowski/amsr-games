@@ -93,6 +93,7 @@ export function makeSwabs() {
   const g = new THREE.Group();
   g.name = 'SwabsTool';
   const stickMat = satin('#f3efe6', 0.6);
+  Object.assign(stickMat, { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -700000 }); // never cut by a brow or a nose
   const dir = new THREE.Vector3(0, Math.sin(0.75), -Math.cos(0.75));
   const swabs = [];
   const wool = new THREE.MeshPhysicalMaterial({ color: '#fbf8f1', roughness: 1, sheen: 1, sheenRoughness: 0.6, sheenColor: new THREE.Color('#ffffff') });

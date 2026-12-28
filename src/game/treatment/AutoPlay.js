@@ -227,6 +227,7 @@ export class AutoPlay {
     this.press(b);
     const { x, y } = this;
     yield* this.until(() => b.done || (once && strip.phase === 'none'), 6, (t) => this.moveTo(x + Math.sin(t * 2.2) * 60, y + (1 - Math.cos(t * 1.1)) * 35));
+    if (strip.sheet) { strip.comeOff(); this.release(); yield* this.until(() => !strip.sheet, 3); }
   }
 
   /** A packed nose: glide the loop along the pores, clear up with the vacuum, then a strip for the rest. */
