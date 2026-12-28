@@ -143,6 +143,9 @@ export function stripTexture() {
   // fine fabric weave
   c.globalAlpha = 0.08;
   for (let i = 0; i < s; i += 3) { c.fillStyle = i % 6 ? '#d8d0c4' : '#ffffff'; c.fillRect(i, 0, 1, s / 2); }
+  c.globalAlpha = 0.16;
+  c.fillStyle = '#a99c8a';
+  for (let y = 6; y < s / 2; y += 8) for (let x = 6; x < s; x += 8) c.fillRect(x, y, 1.5, 1.5);
   c.globalAlpha = 1;
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -321,8 +324,6 @@ export function upgradeGhost(id, g) {
 }
 
 export const SHEET_TEXTURES = {
-  stripClean: '/assets/textures/tools/pore_strip_clean.png',
-  stripUsed: '/assets/textures/tools/pore_strip_used.png',
   patchClean: '/assets/textures/tools/pimple_patch_clean.png',
   patchUsed: '/assets/textures/tools/pimple_patch_used.png',
 };

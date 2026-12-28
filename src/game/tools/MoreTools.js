@@ -560,8 +560,6 @@ export class StripTool {
     const sheet = new SkinSheet(ctx, this.centre, facing, { w: this.size * 1.7, h: this.size * 0.75, sx: 20, sy: 8, map: stripTexture(), map2: stripDotsTexture(Math.floor(b.seed * 1000)) });
     if (!sheet.ok) { sheet.dispose(); ctx.hint('Put the strip on the nose.', 'strip-place'); return false; }
     this.sheet = sheet;
-    toolTexture(SHEET_TEXTURES.stripClean).then((t) => { if (t && !sheet.disposed) wear(sheet.mat, t); });
-    toolTexture(SHEET_TEXTURES.stripUsed).then((t) => { if (t && !sheet.disposed && sheet.mat2) wear(sheet.mat2, t); });
     sheet.mat.color.set('#dfe8ea');
     sheet.mat.transparent = true;
     sheet.mat.opacity = 0.82;

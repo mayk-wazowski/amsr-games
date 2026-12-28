@@ -44,15 +44,15 @@ async function buildItems(items, holder, quality, stopped) {
   const cloth = towelMaterial();
   cloth.transparent = true;
   add(new THREE.Mesh(sheetGeo, cloth));
-  const [stripClean, stripUsed, patchClean, patchUsed] = await Promise.all(
-    [SHEET_TEXTURES.stripClean, SHEET_TEXTURES.stripUsed, SHEET_TEXTURES.patchClean, SHEET_TEXTURES.patchUsed].map(toolTexture),
+  const [patchClean, patchUsed] = await Promise.all(
+    [SHEET_TEXTURES.patchClean, SHEET_TEXTURES.patchUsed].map(toolTexture),
   );
   const sheets = add(new THREE.Group());
   for (const m of [
-    sheetMaterial({ map: stripClean || stripTexture(), opacity: 1 }), // a set strip is solid
-    sheetMaterial({ map: stripClean || stripTexture(), opacity: 0.82 }), // while it sets, and flying off
+    sheetMaterial({ map: stripTexture(), opacity: 1 }), // a set strip is solid
+    sheetMaterial({ map: stripTexture(), opacity: 0.82 }), // while it sets, and flying off
     sheetMaterial({ map: patchClean || patchTexture(), round: true }),
-    sheetTopMaterial(stripUsed || stripTexture(), THREE.BackSide),
+    sheetTopMaterial(stripTexture(), THREE.BackSide),
     sheetTopMaterial(patchUsed || patchTexture()),
   ]) sheets.add(new THREE.Mesh(sheetGeo, m));
 
