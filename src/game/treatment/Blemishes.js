@@ -123,9 +123,9 @@ float dmNoise(vec2 p){ vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 
         }`)
       .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\n#ifdef USE_CLEARCOAT\nclearcoatNormal = normal;\n#endif')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        totalEmissiveRadiance += uHead * vec3(1.0, 0.8, 0.55) * 0.035 * tone * tone * hy + uRed * 0.035 * uRedAmt * (1.0 - vDomeY);`);
+        totalEmissiveRadiance += uHead * vec3(1.0, 0.8, 0.55) * 0.035 * tone * tone * hy + uRed * 0.035 * tone * uRedAmt * (1.0 - vDomeY);`);
   };
-  mat.customProgramCacheKey = () => 'pp-dome-v10';
+  mat.customProgramCacheKey = () => 'pp-dome-v11';
   underLamp(mat, 'mix(vec3(0.012, 0.002, 0.055) * (0.25 + 1.5 * ppL) + vec3(0.4, 0.05, 0.03) * uRedAmt * vDomeY, vec3(1.3, 0.42, 0.04), hy)');
   mat.userData.u = u;
   return mat;
@@ -217,7 +217,9 @@ export class Blemish {
       const m = domeMaterial();
       const u = m.userData.u;
       sampleSkinColor(mesh, hit, u.uSkin.value);
-      u.uRed.value.copy(u.uSkin.value).multiply(new THREE.Color(1.0, 0.55, 0.5)).lerp(new THREE.Color('#c4554a'), 0.35);
+      const skin = u.uSkin.value;
+      const fair = THREE.MathUtils.smoothstep(skin.r * 0.3 + skin.g * 0.6 + skin.b * 0.1, 0.05, 0.26); // sore dark skin is a deep red brown
+      u.uRed.value.copy(skin).multiply(new THREE.Color(1.0, 0.55 + 0.1 * (1 - fair), 0.5 + 0.12 * (1 - fair))).lerp(new THREE.Color('#c4554a').multiplyScalar(0.4 + 0.6 * fair), 0.35);
       u.uHead.value.set(def.colors?.head || '#f2e3b3');
       u.uSeed.value = seed % 1;
       if (def.id === 'deepBump') { u.uHeadAmt.value = 0.35; u.uHeadStart.value = 0.8; }

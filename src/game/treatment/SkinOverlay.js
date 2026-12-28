@@ -95,6 +95,8 @@ if (uPPS.w > 0.5) {
     ppIn = -(ux * dFdx(vPPRest) + uy * dFdy(vPPRest)) * uPPS.x / c;
   }
   vec3 ppCol = diffuseColor.rgb;
+  float ppFair = ppSS(0.05, 0.26, dot(ppCol, vec3(0.3, 0.6, 0.1))); // 0 dark skin .. 1 fair skin
+  float ppSore = 0.0; // how red it is here already
   float ppScale = uPPS.x;
   float ppK = uPPV > 0.001 ? ppLamp(-vViewPosition) : 0.0; // the UV lamp
   vec3 ppGlow = vec3(0.0);
@@ -115,7 +117,10 @@ if (uPPS.w > 0.5) {
     vec3 q = vPPRest / r;
     // inflamed halo, slightly mottled like real skin
     float halo = red * exp(-d * d * 0.42) * (0.75 + 0.5 * ppNoise(q * 1.7 + seed * 13.0));
-    ppCol = mix(ppCol, ppCol * vec3(1.06, 0.56, 0.52) + vec3(0.035, 0.0, 0.0), clamp(halo, 0.0, 1.0) * 0.9);
+    // where several meet the skin doesn't get redder and redder, and on dark skin it turns a deep red brown, never a bright one
+    halo = clamp(halo, 0.0, 1.0) * 0.9 * (1.0 - ppSore);
+    ppSore += halo;
+    ppCol = mix(ppCol, ppCol * mix(vec3(1.02, 0.66, 0.64), vec3(1.06, 0.56, 0.52), ppFair) + vec3(0.035 * ppFair, 0.0, 0.0), halo);
     if (ppK > 0.0) {
       vec3 g = t == 2 || t == 4 ? vec3(0.85, 0.12, 0.16) : (t == 8 ? vec3(0.45, 0.6, 0.95) : (t == 9 ? vec3(0.2, 0.75, 0.6) : vec3(1.0, 0.24, 0.015)));
       float wide = t >= 7 ? 1.1 : 0.55;
@@ -449,7 +454,7 @@ export class SkinOverlay {
     };
     target.customProgramCacheKey = function key() {
       const base = typeof prevKey === 'function' ? prevKey.call(this) : '';
-      return `${base}|pp-overlay-v7`;
+      return `${base}|pp-overlay-v8`;
     };
     target.userData.__ppOverlay = this;
     target.needsUpdate = true;
