@@ -159,15 +159,16 @@ function brushed() {
   cv.height = 256;
   const c = cv.getContext('2d');
   const g = c.createLinearGradient(0, 256, 0, 0);
-  g.addColorStop(0, '#ffffff');
-  g.addColorStop(0.05, '#d3dade');
-  g.addColorStop(0.09, '#a9b4bb');
-  g.addColorStop(1, '#bcc5ca');
+  g.addColorStop(0, '#f4f7f9');
+  g.addColorStop(0.035, '#dfe5e8');
+  g.addColorStop(0.05, '#8e979e');
+  g.addColorStop(0.4, '#9aa3aa');
+  g.addColorStop(1, '#838c93');
   c.fillStyle = g;
   c.fillRect(0, 0, 128, 256);
   for (let i = 0; i < 420; i++) {
-    c.fillStyle = `rgba(${i % 2 ? '255,255,255' : '70,84,94'},${0.03 + Math.random() * 0.1})`;
-    c.fillRect(Math.random() * 128, Math.random() * 256, 0.6 + Math.random(), 30 + Math.random() * 120);
+    c.fillStyle = `rgba(${i % 2 ? '255,255,255' : '70,84,94'},${0.015 + Math.random() * 0.045})`;
+    c.fillRect(Math.random() * 128, Math.random() * 256, 0.5 + Math.random() * 0.6, 60 + Math.random() * 180);
   }
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -176,7 +177,7 @@ function brushed() {
 
 /** Cotton: soft tangled fibres (white on grey, used as colour and as relief). */
 let cottonCanvas = null; // drawn once
-function fibres() {
+export function fibres() {
   if (cottonCanvas) return fibreTexture();
   const s = 384;
   const cv = cottonCanvas = document.createElement('canvas');
@@ -230,11 +231,11 @@ export function makeSpatula() {
   sheet.side = THREE.DoubleSide;
   sheet.map = brushed();
   sheet.roughnessMap = sheet.map;
-  sheet.roughness = 0.42;
-  sheet.metalness = 0.72;
-  sheet.envMapIntensity = 1.05;
-  sheet.emissive.set('#93a2ac');
-  sheet.emissiveIntensity = 0.16;
+  sheet.roughness = 0.5;
+  sheet.metalness = 0.92;
+  sheet.envMapIntensity = 1.25;
+  sheet.emissive.set('#7f8b94');
+  sheet.emissiveIntensity = 0.3;
   Object.assign(sheet, { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -BLADE_FRONT });
   // the neck and handle draw a little in front of the face, so the nose and lips never cut through them
   const front = (m) => Object.assign(m, { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -140000 });

@@ -1536,7 +1536,7 @@ export class TreatmentController {
       n = this.hover.normal;
     }
     if (!ext?.grab && this.hover?.cyst && !this.stroke && !this.hover.done) p = _v2.copy(p).addScaledVector(this.hover.normal, this.hover.r * this.hover.cyst.high * Math.max(0, 1 - p.distanceTo(this.hover.pos) / (this.hover.r * 1.3)));
-    const atHair = !!ext?.grab || (id === 'swabs' && !!ext?.t?.cyst) || (id === 'tweezers' && !!(this.hover?.hairs || this.hover?.cyst));
+    const atHair = !!ext?.grab || id === 'swabs' || (id === 'tweezers' && !!(this.hover?.hairs || this.hover?.cyst));
     const atSac = id === 'tweezers' && !!(ext?.grab?.sac || (!ext?.grab && this.hover?.cyst)); // from the side, or the sac would hang in front of them
     if (atHair) n = _z.subVectors(this.camera.position, p).normalize(); // out of the skin, toward the player
     const pressed = !!this.stroke;
@@ -1565,8 +1565,8 @@ export class TreatmentController {
     const sc = s * (0.98 + 0.02 * this.ghostVisible);
     g.scale.setScalar(sc);
     // see-through while working, so the case under it stays visible
-    // (the loop is thin and open, so it stays solid)
-    setGhostAlpha(g, id === 'extractor' || id === 'spatula' ? 1 : id === 'cotton' ? 0.94 : id === 'tissue' ? 0.88 : ext?.grab || (id === 'swabs' && ext?.t?.cyst) ? 0.88 : pressed ? 0.28 : 0.75);
+    // (what is thin, or works from the sides, stays solid)
+    setGhostAlpha(g, id === 'extractor' || id === 'spatula' || id === 'tweezers' || id === 'swabs' ? 1 : id === 'cotton' ? 0.94 : id === 'tissue' ? 0.88 : pressed ? 0.28 : 0.75);
     g.updateMatrixWorld(true);
     ext?.ride?.(g);
     if (id === 'vacuum') this.mouth.copy(g.userData.mouth).applyMatrix4(g.matrixWorld);

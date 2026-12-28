@@ -346,8 +346,9 @@ export class TweezersTool extends ExtractorTool {
     if (parts) {
       const close = this.held ? 1 : 0;
       this.closeAmt = (this.closeAmt || 0) + (close - (this.closeAmt || 0)) * Math.min(1, dt * 18);
-      for (const a of parts.arms) a.position.x = a.userData.side * 0.0016 * (1 - 0.8 * this.closeAmt);
-      if (parts.prongs) parts.prongs.scale.z = 1 - 0.75 * this.closeAmt;
+      // squeezed, the arms turn in until their tips touch
+      for (const a of parts.arms) a.rotation.z = -a.userData.side * 0.022 * (1 - this.closeAmt);
+      for (const a of parts.arms) a.position.x = a.userData.side * (0.0016 * (1 - this.closeAmt) - 0.00026);
     }
   }
 }
@@ -400,9 +401,8 @@ export class SwabsTool {
     const parts = ctx.ghostParts('swabs');
     const target = this.held ? 1 : 0;
     this.squeeze += (target - this.squeeze) * Math.min(1, dt * (this.held ? 4 : 10));
-    // (a cyst is pressed from both sides, which the modelled pair can't do)
-    if (parts?.asset && parts.asset.visible === !!b?.cyst) { parts.asset.visible = !b?.cyst; for (const s of parts.swabs) s.visible = !!b?.cyst; }
-    if (parts) for (const s of parts.swabs) s.position.x = s.userData.side * (b?.cyst ? (b.r / ctx.scale) * (1.12 - 0.3 * this.squeeze) : 0.0075 - 0.0042 * this.squeeze);
+    // one on each side of the spot, coming together as it is squeezed: what comes out stays in view
+    if (parts) for (const s of parts.swabs) s.position.x = s.userData.side * (b ? (b.cyst ? (b.r / ctx.scale) * (1.12 - 0.3 * this.squeeze) : 0.0021 + (b.r / ctx.scale) * (1.05 - 0.32 * this.squeeze)) : 0.0062);
     if (!b) return;
     if (b.done) { this.t = null; return; }
     if (b.cyst) { this.empty(b, dt); return; }

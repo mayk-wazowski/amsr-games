@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { makeTissue } from './TissueTool.js';
-import { makeCotton, makeLancet, makeSpatula } from './NoseTools.js';
+import { fibres, makeCotton, makeLancet, makeSpatula } from './NoseTools.js';
 import { assetUrl } from '../../app/assetUrl.js';
 
 const steel = () => new THREE.MeshPhysicalMaterial({ color: '#dfe3e8', metalness: 0.9, roughness: 0.2, clearcoat: 0.5 });
@@ -21,23 +21,70 @@ function along(mesh, from, dir, len) {
   return mesh;
 }
 
+/** One arm of the tweezers: a springy strip of steel with a rounded outside, fine at the tip. +Y runs up the arm, +X is the outside. */
+function tweezerArm(side) {
+  const L = 0.086;
+  const N = 130;
+  const ring = 14;
+  const pos = [];
+  const col = [];
+  const idx = [];
+  const s = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  for (let i = 0; i <= N; i++) {
+    const k = (i / N) ** 1.35;
+    const w = 0.0004 + 0.0021 * s(0.02, 0.5, k) - 0.0005 * s(0.6, 1, k); // half the width of the strip
+    const t = 0.00034 + 0.00022 * s(0, 0.3, k); // half its thickness
+    const out = 0.0062 * Math.sin(Math.PI * Math.min(1, k * 0.98 + 0.02)) ** 0.9 ; // the arms bow away from each other and meet at the top
+    const rib = s(0.36, 0.38, k) * (1 - s(0.52, 0.54, k)) * (0.5 + 0.5 * Math.cos(k * 520)); // the ribbed grip
+    for (let a = 0; a < ring; a++) {
+      const g = (a / ring) * Math.PI * 2;
+      const c = Math.cos(g);
+      const z = Math.sin(g);
+      // flat inside, rounded outside, with soft edges
+      const x = c > 0 ? c * (t * 2.5 - rib * 0.00022) : -((-c) ** 0.45) * t * 0.7;
+      pos.push(side * (out + x), k * L, Math.sign(z) * Math.abs(z) ** 0.8 * w);
+      // steel is never one even grey: darker toward one edge, polished at the tip, dull in the ribs
+      const v = (0.5 + 0.38 * (0.5 - 0.5 * z) ** 1.2 + 0.2 * (1 - s(0, 0.14, k)) + 0.05 * Math.sin(k * 21 + z * 1.4)) * (1 - 0.45 * rib);
+      col.push(v * 0.98, v, v * 1.03);
+    }
+  }
+  for (let i = 0; i < N; i++) for (let a = 0; a < ring; a++) {
+    const p = i * ring + a;
+    const q = i * ring + ((a + 1) % ring);
+    if (side > 0) idx.push(p, p + ring, q, q, p + ring, q + ring); else idx.push(p, q, p + ring, q, q + ring, p + ring);
+  }
+  const cap = pos.length / 3; // the end of the tip
+  pos.push(side * 0.0002, -0.0002, 0);
+  col.push(0.8, 0.8, 0.82);
+  for (let a = 0; a < ring; a++) idx.push(...(side > 0 ? [cap, a, (a + 1) % ring] : [cap, (a + 1) % ring, a]));
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
 export function makeTweezers() {
   const g = new THREE.Group();
   g.name = 'TweezersTool';
-  const m = steel();
-  const dir = new THREE.Vector3(0, Math.sin(0.55), -Math.cos(0.55));
+  const m = new THREE.MeshPhysicalMaterial({ color: '#b9c1c9', vertexColors: true, metalness: 0.96, roughness: 0.3, clearcoat: 0.08, envMapIntensity: 1.1, emissive: '#6b757d', emissiveIntensity: 0.22, side: THREE.DoubleSide });
+  // they draw a little in front of the face, so lips and cheeks never cut through them (as with the loop)
+  Object.assign(m, { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -700000 });
+  const body = new THREE.Group();
+  body.quaternion.setFromUnitVectors(UP, new THREE.Vector3(0, 0.878, -0.479));
+  const turned = new THREE.Group();
+  turned.rotation.y = 0.8; // a little from the side, so both arms and their flat faces show
   const arms = [];
   for (const side of [-1, 1]) {
     const arm = new THREE.Group();
-    const tip = along(new THREE.Mesh(new THREE.BoxGeometry(0.0011, 0.03, 0.0005), m), new THREE.Vector3(0, 0.0003, 0), dir, 0.03);
-    const body = along(new THREE.Mesh(new THREE.BoxGeometry(0.0026, 0.06, 0.0007), m), new THREE.Vector3(0, 0, 0).addScaledVector(dir, 0.03), dir, 0.06);
-    arm.add(tip, body);
+    arm.add(new THREE.Mesh(tweezerArm(side), m));
     arm.userData.side = side;
-    arm.position.x = side * 0.0016;
-    arm.rotation.y = side * 0.03;
-    g.add(arm);
+    turned.add(arm);
     arms.push(arm);
   }
+  body.add(turned);
+  g.add(body);
   g.userData.parts = { arms };
   return g;
 }
@@ -48,13 +95,31 @@ export function makeSwabs() {
   const stickMat = satin('#f3efe6', 0.6);
   const dir = new THREE.Vector3(0, Math.sin(0.75), -Math.cos(0.75));
   const swabs = [];
+  const wool = new THREE.MeshPhysicalMaterial({ color: '#fbf8f1', roughness: 1, sheen: 1, sheenRoughness: 0.6, sheenColor: new THREE.Color('#ffffff') });
+  wool.map = wool.bumpMap = fibres();
+  wool.map.wrapS = wool.map.wrapT = THREE.RepeatWrapping;
+  wool.map.repeat.set(2, 1);
+  wool.bumpScale = 1.1;
+  wool.emissive.set('#fff6ea');
+  wool.emissiveIntensity = 0.13;
+  const bud = new THREE.SphereGeometry(0.0026, 40, 32);
+  {
+    // wound by hand: thicker in the middle, with a loose uneven surface
+    const p = bud.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const y = p.getY(i) / 0.0026, a = Math.atan2(p.getZ(i), p.getX(i));
+      const k = 1 + 0.028 * Math.sin(a * 2 + y * 3) + 0.014 * Math.sin(a * 5 - y * 7) - 0.12 * Math.max(0, -y);
+      p.setXYZ(i, p.getX(i) * k, p.getY(i), p.getZ(i) * k);
+    }
+    bud.computeVertexNormals();
+  }
   for (const side of [-1, 1]) {
     const s = new THREE.Group();
-    const bud = new THREE.Mesh(new THREE.SphereGeometry(0.0026, 16, 12), cotton());
-    bud.scale.set(1, 1.7, 1);
-    bud.position.y = 0.0028;
+    const tip = new THREE.Mesh(bud, wool);
+    tip.scale.set(1, 1.75, 1);
+    tip.position.y = 0.0028;
     const stick = along(new THREE.Mesh(new THREE.CylinderGeometry(0.0007, 0.0007, 0.07, 8), stickMat), new THREE.Vector3(0, 0.004, 0), dir, 0.07);
-    s.add(bud, stick);
+    s.add(tip, stick);
     s.position.x = side * 0.0075;
     s.rotation.z = -side * 0.25;
     s.userData.side = side;
@@ -195,7 +260,8 @@ export const MORE_TOOL_MODELS = {
 // The procedural ghosts above show at once; the models replace them when loaded.
 
 
-const ASSET_IDS = { tweezers: 'tweezers', swabs: 'swab', strip: 'poreStrip', mask: 'clayMask', patch: 'patch' };
+const OWN = new Set(['tweezers', 'swabs']); // drawn in code: they have to move while they work
+const ASSET_IDS = { strip: 'poreStrip', mask: 'clayMask', patch: 'patch' };
 let manifestP = null;
 const glbCache = {};
 
@@ -206,7 +272,7 @@ export function toolAsset(id) {
       .then((m) => Object.fromEntries((m?.tools || []).map((t) => [t.id, t])))
       .catch(() => ({}));
   }
-  return manifestP.then((m) => m[ASSET_IDS[id] || id] || null);
+  return manifestP.then((m) => (OWN.has(id) ? null : m[ASSET_IDS[id] || id] || null));
 }
 
 function loadGlb(url) {
@@ -231,12 +297,6 @@ export function upgradeGhost(id, g) {
     const off = new THREE.Vector3();
     if (tip) tip.getWorldPosition(off);
     model.position.sub(off);
-    if (id === 'tweezers') {
-      // they draw a little in front of the face, so lips and cheeks never cut through them (as with the loop)
-      model.traverse((o) => {
-        if (o.isMesh && !o.material.polygonOffset) Object.assign(o.material, { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -140000, needsUpdate: true });
-      });
-    }
     if (id === 'strip' || id === 'patch') {
       // flat sheets: their face normal is +Z, ours is +Y
       holder.rotation.x = -Math.PI / 2;

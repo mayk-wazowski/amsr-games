@@ -130,6 +130,8 @@ function* findPlaces(ctx, plugs) {
     if (p.z < nose.point.z - (0.0195 - 0.006 * h) * s) continue; // the cheek beside the nose
     if (hit.wn.y < -0.4 || hit.wn.z < -0.05) continue; // underneath
     if (nostrils.some((z) => p.distanceTo(z.pos) < z.r * 0.62 && hit.wn.y < -0.1) || eyes.some((z) => p.distanceTo(z.pos) < z.r * 1.05)) continue;
+    if (nostrils.some((z) => { const dx = Math.abs(p.x - z.pos.x); return (dx < z.r * 0.4 && p.y < z.pos.y + z.r * 1.45 && p.z < z.pos.z - z.r * 0.1) || (dx < z.r * 1.2 && p.y < z.pos.y + z.r * 0.75 && p.z < z.pos.z - z.r * 0.3); })) continue; // behind the opening
+    if (nostrils.some((z) => Math.abs(p.x - z.pos.x) < z.r * 1.35 && p.y < z.pos.y + z.r * 0.25 && (hit.wn.y < 0.12 || p.y < z.pos.y - z.r * 0.25))) continue; // the rim of a nostril and the lip below it
     if (dark(hit)) continue; // painted nostrils
     if (!free(p)) continue;
     const k = key(p.x, p.y, p.z);
