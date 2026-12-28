@@ -39,13 +39,13 @@ export const BLEMISH_TYPES = {
   },
   blackhead: {
     id: 'blackhead', name: 'Blackhead', short: 'Hold the vacuum over it until the plug lifts out.',
-    tools: ['vacuum', 'extractor', 'strip'], interaction: 'suction', category: 'spot',
+    tools: ['vacuum', 'extractor', 'strip', 'spatula'], interaction: 'suction', category: 'spot',
     radius: 0.0016, redness: 0.05, difficulty: 1, parTimeSec: 4, points: 60, content: 'plug',
     colors: { core: '#2a1f19' },
   },
   cloggedPore: {
     id: 'cloggedPore', name: 'Clogged pores', short: 'Sweep the vacuum slowly across the cluster.',
-    tools: ['vacuum'], interaction: 'suction', category: 'patch',
+    tools: ['vacuum', 'spatula'], interaction: 'suction', category: 'patch',
     radius: 0.0105, redness: 0.1, difficulty: 1, parTimeSec: 7, points: 90, content: 'plug',
     colors: { core: '#3b2c22' },
   },
@@ -108,8 +108,8 @@ export const BLEMISH_TYPES = {
   },
   // Hundreds of small pores, treated as one case. The loop, the vacuum and the strip all work on it.
   packedNose: {
-    id: 'packedNose', name: 'Packed nose', short: 'Hold the loop and glide over the pores. The vacuum and the strip work too.',
-    tools: ['extractor', 'vacuum', 'strip'], interaction: 'pores', category: 'patch',
+    id: 'packedNose', name: 'Packed nose', short: 'Hold the loop and glide over the pores. The spatula, the vacuum and the strip work too.',
+    tools: ['extractor', 'vacuum', 'strip', 'spatula'], interaction: 'pores', category: 'patch',
     radius: 0.0125, redness: 0.05, difficulty: 1, parTimeSec: 30, points: 400, content: null,
     colors: { core: '#2a1f19' },
   },

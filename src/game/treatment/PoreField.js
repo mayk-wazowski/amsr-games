@@ -184,6 +184,7 @@ export class PoreField {
     x.shut = 0;
     x.done = false;
     x.loose = 0;
+    x.cold = 0; // closed by the cold cotton, 0..1
     const { tone, soft, hard } = this.plugs;
     x.strand = this.ctx.yard.add({ anchor: x.anchor, len: x.len, rad: x.r * 0.9, dark: 0.75 + 0.25 * Math.random(), owner: this.b, grow: delay ? -delay : 1, curl: 0.9 + Math.random() * 1.6 + soft,
       tone: Math.max(0, Math.min(1, tone + (Math.random() - 0.5) * 0.16 * (1 - Math.abs(tone * 2 - 1)) * (tone === 0.5 ? 0 : 1))), snap: hard - soft });
@@ -225,6 +226,35 @@ export class PoreField {
       if (d < radius) out.push([d, x]);
     }
     return out.sort((a, b) => a[0] - b[0]).map((e) => e[1]);
+  }
+
+  /** Is an empty pore still open within `radius` of p? */
+  open(p, radius) {
+    if (this.b.healed >= 1) return false;
+    _w.copy(p).applyMatrix4(_inv.copy(this.ctx.faceMesh.matrixWorld).invert());
+    return this.pores.some((x) => x.done && (x.cold || 0) < 1 && x.p.distanceTo(_w) * x.anchor.restToWorld < radius);
+  }
+
+  /** The cold cotton is on the skin at p: the empty pores under it draw together. Returns how many closed just now. */
+  chill(p, radius, dt) {
+    _w.copy(p).applyMatrix4(_inv.copy(this.ctx.faceMesh.matrixWorld).invert());
+    let n = 0;
+    for (const x of this.pores) {
+      if (!x.done || x.cold >= 1) continue;
+      const d = (x.p.distanceTo(_w) * x.anchor.restToWorld) / radius;
+      if (d > 1) continue;
+      x.cold = Math.min(1, (x.cold || 0) + dt * (2.1 - 0.9 * d) * (0.7 + 0.6 * x.seed));
+      if (x.cold >= 1) n += 1;
+    }
+    return n;
+  }
+
+  /** The part of the empty pores the cold has closed. */
+  get coldPart() {
+    let n = 0;
+    let all = 0;
+    for (const x of this.pores) if (x.done) { all += 1; n += x.cold || 0; }
+    return all ? n / all : 0;
   }
 
   /** Seconds a tool has to work on a pore before it lets go. Only for the harder half of the slider. */
@@ -299,7 +329,7 @@ export class PoreField {
         moved = true;
       }
       const open = x.done ? 1 : 0;
-      const shut = x.done ? Math.max(0, Math.min(1, b.healed * 1.5 - x.seed * 0.5)) : 0;
+      const shut = x.done ? Math.max(0, Math.min(1, Math.max(x.cold || 0, b.healed * 1.5 - x.seed * 0.5))) : 0;
       if (this.all || x.open !== open || x.shut !== shut) {
         x.open = open > x.open ? Math.min(open, x.open + dt * 7) : open;
         x.shut = shut;

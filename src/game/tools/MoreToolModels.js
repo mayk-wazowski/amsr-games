@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { makeTissue } from './TissueTool.js';
-import { makeLancet } from './NoseTools.js';
+import { makeCotton, makeLancet, makeSpatula } from './NoseTools.js';
 import { assetUrl } from '../../app/assetUrl.js';
 
 const steel = () => new THREE.MeshPhysicalMaterial({ color: '#dfe3e8', metalness: 0.9, roughness: 0.2, clearcoat: 0.5 });
@@ -181,6 +181,8 @@ export function makePatch() {
 export const MORE_TOOL_MODELS = {
   tissue: makeTissue,
   lancet: makeLancet,
+  spatula: makeSpatula,
+  cotton: makeCotton,
   tweezers: makeTweezers,
   swabs: makeSwabs,
   strip: makeStrip,

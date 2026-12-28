@@ -19,6 +19,8 @@ export const TOOL_UNLOCKS = {
   mask: 1,
   patch: 1,
   lancet: 1,
+  spatula: 1,
+  cotton: 1,
   // add new tools here with the level they unlock at (ids must match src/game/data/tools.js)
 };
 

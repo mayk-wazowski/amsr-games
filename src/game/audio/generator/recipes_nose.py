@@ -1,7 +1,7 @@
 """Sounds for the newer Freeplay cases: hard and soft plugs, single hairs, a big cyst. Built from the same wet building blocks as recipes_wet.py."""
 import numpy as np
-from dsp import lp, hp, place
-from recipes_wet import Mix, _again, _film, _n, _tail, bub, burst, events, flick, knock, lumps, mouth, squelch_, tvres, wander
+from dsp import SR, lp, hp, place
+from recipes_wet import Mix, _again, _fibre, _film, _loop, _n, _tail, bub, burst, events, flick, knock, lumps, mouth, squelch_, tvres, wander
 
 
 # ------------------------------------------------------------------ plugs of different hardness (the Freeplay sliders)
@@ -156,3 +156,105 @@ def sac_out(g):
     m.wide(lambda: squelch_(g, t, c, 50 + 120 * after, after, 1.3, 0.45, 12), d + 0.012, 0.6)
     flick(g, m, d + 0.03, d + 0.3, 6, 0.22)
     return m.done(g, 0.004, 0.1, room=0.07)
+
+
+# ------------------------------------------------------------------ the spatula and the cold cotton
+def blade_touch(g):
+    """A thin steel edge settles on damp skin: a soft 'tk', a breath of ring, a tacky film."""
+    m = Mix(0.2)
+    side = g.u(-0.3, 0.3)
+    m.at(knock(g, g.u(150, 210), 0.014), 0.0003, 0.6, side)
+    f = g.u(900, 1300)
+    m.at(burst(g, f, f * 1.25, 0.006, g.u(170, 230), 0.0005, 0.35, 0.8), 0.0005, 0.5, side)
+    # steel, but thin and damped by the hand: two short high notes, very quiet
+    n = _n(0.09)
+    t = np.arange(n) / SR
+    y = sum(a * np.sin(2 * np.pi * f1 * t) * np.exp(-t * r) for a, f1, r in ((0.6, g.u(2900, 3500), 70), (0.4, g.u(4700, 5600), 110)))
+    m.at(y * np.minimum(1, t / 0.0006), 0.0006, 0.1, side)
+    m.wide(_tail(g, g.u(0.03, 0.05), 0.7), 0.006, 0.22)
+    return m.done(g, fout=0.03, room=0.03)
+
+
+def scrape_loop(g):
+    """The blade slides over oily, packed skin: a smooth hiss with a grainy, wet edge. Volume and speed follow the hand."""
+    L, d = 5.0, 5.65
+    n = _n(d)
+    e = wander(g, n, 6, 0.45, 1.0)
+    c = 0.35 + wander(g, n, 5, -0.12, 0.14)
+
+    def make():
+        grain = events(g, n, 520 * e, e, (0.0002, 0.0008), (2800, 8000), 0.55, 0.35)
+        wet = squelch_(g, d, np.clip(c * 0.8, 0, 1), 90 * e, e, 0.9, 0.5, 5, (0.0003, 0.0012), (2200, 7000), 1.0)
+        return mouth(grain, c, 0.85, 0.9, raw=0.2, g=g) + 0.75 * wet
+    return _loop(g, L, make)
+
+
+def scoop_pop(g):
+    """Several plugs leave their pores along the edge: a quick uneven run of tiny wet pops over a short slurp."""
+    count = g.ui(3, 6)
+    span = g.u(0.05, 0.11)
+    m = Mix(span + 0.2)
+    ts = sorted(g.u(0, span) for _ in range(count))
+    for i, t in enumerate(ts):
+        f = np.exp(g.u(np.log(620), np.log(1750)))
+        side = g.u(-0.7, 0.7)
+        gain = g.u(0.45, 1.0) * (1 if i else 1.1)
+        m.at(burst(g, f, f * g.u(1.6, 2.2), g.u(0.004, 0.009), g.u(120, 200), 0.0005, 0.8, 1.1), 0.0004 + t, gain, side)
+        m.at(knock(g, g.u(130, 210), 0.012), 0.0004 + t, 0.25 * gain, side)
+    d = span + 0.06
+    n = _n(d)
+    k = np.arange(n) / n
+    env = np.sin(np.pi * np.clip(k, 0, 1)) ** 0.7
+    m.wide(lambda: squelch_(g, d, np.interp(k, [0, 1], [0.25, 0.7]), 110 * env + 20, env, g.u(0.8, 1.0), 0.45, 6), 0, 0.42)
+    return m.done(g, fout=0.04, room=0.04)
+
+
+def cold_dab(g):
+    """Ice cold, damp cotton meets warm skin: a soft pat, a wet kiss, and the frost ticking as it warms."""
+    m = Mix(0.62)
+    m.at(knock(g, g.u(95, 130), 0.024), 0.0003, 0.8, g.u(-0.15, 0.15))
+    d = 0.1
+    n = _n(d)
+    k = np.arange(n) / n
+    e = np.interp(k, [0, 0.08, 1], [0, 1, 0]) ** 1.3
+    m.wide(lambda: _fibre(g, d, e, 0.1, 0.4, 0.8), 0, 0.5)
+    m.wide(lambda: squelch_(g, d, 0.3 + 0.3 * k, 110, e, 1.1, 0.5, 5), 0.004, 0.4)
+    # frost: a handful of thin glassy ticks, spread out and dying away
+    for t in sorted(g.u(0.05, 0.5) for _ in range(g.ui(8, 13))):
+        f = np.exp(g.u(np.log(2600), np.log(6200)))
+        nn = _n(0.022)
+        tt = np.arange(nn) / SR
+        y = np.sin(2 * np.pi * f * tt) * np.exp(-tt * g.u(220, 420)) * np.minimum(1, tt / 0.0003)
+        m.at(y, t, g.u(0.05, 0.17) * (1 - 0.7 * t / 0.5), g.u(-0.9, 0.9))
+    return m.done(g, fout=0.05, room=0.05)
+
+
+def cold_loop(g):
+    """Damp cold cotton gliding over skin: soft and close, with now and then a thin tick of ice."""
+    L, d = 5.0, 5.65
+    n = _n(d)
+    e = wander(g, n, 4, 0.5, 1.0)
+
+    def make():
+        y = _fibre(g, d, e, 0.1, 0.45, 0.9)
+        ice = np.zeros(n)
+        for t in [g.u(0, d - 0.05) for _ in range(26)]:
+            nn = _n(0.02)
+            tt = np.arange(nn) / SR
+            place(ice, np.sin(2 * np.pi * np.exp(g.u(np.log(2600), np.log(5600))) * tt) * np.exp(-tt * 330) * np.minimum(1, tt / 0.0004), _n(t), g.u(0.2, 1))
+        return y + 0.12 * np.max(np.abs(y)) * ice
+    return _loop(g, L, make)
+
+
+def pore_close(g):
+    """A pore draws together: a tiny wet kiss that bends downward and stops dry."""
+    m = Mix(0.14)
+    side = g.u(-0.6, 0.6)
+    f = np.exp(g.u(np.log(900), np.log(1700)))
+    m.at(burst(g, f, f * g.u(0.55, 0.7), g.u(0.006, 0.01), g.u(110, 160), 0.0007, 0.35, 1.0), 0.0004, 1.0, side)
+    d = g.u(0.03, 0.05)
+    n = _n(d)
+    k = np.arange(n) / n
+    env = np.interp(k, [0, 0.3, 1], [0.2, 1, 0])
+    m.wide(lambda: squelch_(g, d, np.interp(k, [0, 1], [0.6, 0.15]), 120, env, 0.7, 0.5, 2), 0, 0.5)
+    return m.done(g, fout=0.02, room=0.04)

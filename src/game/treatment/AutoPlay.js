@@ -145,11 +145,28 @@ export class AutoPlay {
       const b = ctl.blemishes.find((x) => x.id === next.id);
       yield* this.wait(i ? 0.8 : 1.1);
       if (!b?.open) continue;
+      if (b.field) { yield* this.cool(b); ctl.setTool(tool); ctl.emit({ type: 'toolSwitch', tool }); yield* this.wait(0.4); continue; }
       this.press(b);
       yield* this.until(() => !b.open, 3.5, (t) => this.circle(b, t, 0.8));
       yield* this.wait(0.15);
       this.release();
     }
+  }
+
+  /** A whole nose of open pores: the cold cotton goes up and down over it. */
+  * cool(b) {
+    const { ctl } = this;
+    ctl.setTool('cotton');
+    ctl.emit({ type: 'toolSwitch', tool: 'cotton' });
+    yield* this.wait(0.4);
+    this.press(b);
+    yield* this.until(() => !b.open, 7, (t) => {
+      const s = this.spot(b);
+      this.moveTo(s.x + Math.sin(t * 2.3) * s.r * 0.95, s.y + (0.75 * Math.cos(t * 0.95) - 0.25) * s.r);
+    });
+    this.release();
+    if (b.open) b.selfHeal = 0.7; // the pores it couldn't reach from here close by themselves
+    yield* this.wait(0.6);
   }
 
   /* ---------- one way of working for each kind ---------- */

@@ -25,6 +25,12 @@ export const TOOLS = [
     upgrades: [{ level: 1, speed: 1, grace: 1 }, { level: 2, speed: 1.2, grace: 1.1 }, { level: 3, speed: 1.4, grace: 1.2 }],
   },
   {
+    id: 'spatula', name: 'Spatula', icon: '🥄', stage: 'treat', interaction: 'scrape', unlockLevel: 1,
+    desc: 'Slide it over a packed nose or blackheads. It pushes several plugs out at once and carries them along on its edge.',
+    hint: 'Packed noses, blackheads and clogged pores.',
+    targets: ['packedNose', 'blackhead', 'cloggedPore'],
+  },
+  {
     id: 'brush', name: 'Cleansing Brush', icon: '🪥', stage: 'treat', interaction: 'scrub', unlockLevel: 1,
     desc: 'Drag the spinning brush across oily, flaky or dirty patches.',
     hint: 'Oily patches, dry flakes, makeup residue and grime.',
@@ -76,6 +82,11 @@ export const TOOLS = [
     id: 'tissue', name: 'Tissue', icon: '🧻', stage: 'clean', interaction: 'wipe', unlockLevel: 1,
     desc: 'Wipe up the strands and blood that pops leave on the skin, then see what it picked up.',
     hint: 'Loose strands and blood.',
+  },
+  {
+    id: 'cotton', name: 'Cold Cotton', icon: '❄️', stage: 'clean', interaction: 'chill', unlockLevel: 1,
+    desc: 'Hold the ice cold cotton on empty pores and watch them close.',
+    hint: 'Open pores and holes.',
   },
   {
     id: 'cleanser', name: 'Foam Cleanser', icon: '🫧', stage: 'clean', interaction: 'lather', unlockLevel: 1,

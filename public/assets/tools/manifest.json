@@ -252,6 +252,16 @@
       "id": "lancet",
       "name": "Lancet",
       "icon": "/assets/icons/tool_lancet.png"
+    },
+    {
+      "id": "spatula",
+      "name": "Spatula",
+      "icon": "/assets/icons/tool_spatula.png"
+    },
+    {
+      "id": "cotton",
+      "name": "Cold Cotton",
+      "icon": "/assets/icons/tool_cotton.png"
     }
   ],
   "props": [

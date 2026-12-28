@@ -83,9 +83,9 @@ export function toggleFullscreen() {
 
 
 // case tools first, then the optional care tools
-const TOOL_KEYS = ['extractor', 'swabs', 'tweezers', 'vacuum', 'strip', 'brush', 'mask', 'patch', 'lancet', 'towel', 'cleanser', 'serum', 'tissue'];
+const TOOL_KEYS = ['extractor', 'swabs', 'tweezers', 'vacuum', 'strip', 'brush', 'mask', 'patch', 'lancet', 'spatula', 'towel', 'cleanser', 'serum', 'tissue', 'cotton'];
 const TOUCH = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
-const OPTIONAL_TOOLS = new Set(['towel', 'tissue', 'cleanser', 'serum']);
+const OPTIONAL_TOOLS = new Set(['towel', 'tissue', 'cleanser', 'serum', 'cotton', 'spatula']);
 
 const pauseStream = (on) => treatmentStore.setState((s) => {
   const next = typeof on === 'function' ? on(!!s.between) : on;

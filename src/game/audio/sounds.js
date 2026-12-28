@@ -53,6 +53,18 @@ export const SOUNDS = {
   sac_slide: { category: "asmr", files: ["asmr/sac_slide_01", "asmr/sac_slide_02", "asmr/sac_slide_03", "asmr/sac_slide_04", "asmr/sac_slide_05", "asmr/sac_slide_06", "asmr/sac_slide_07", "asmr/sac_slide_08", "asmr/sac_slide_09", "asmr/sac_slide_10", "asmr/sac_slide_11", "asmr/sac_slide_12"], loop: false, maxVoices: 3, rateJitter: 0.08, minInterval: 80 },
   // The whole sac comes out: 'shlup', and the hollow behind it.
   sac_out: { category: "asmr", files: ["asmr/sac_out_01", "asmr/sac_out_02", "asmr/sac_out_03", "asmr/sac_out_04", "asmr/sac_out_05", "asmr/sac_out_06"], loop: false, maxVoices: 2, rateJitter: 0.04 },
+  // The spatula's edge settles on damp skin.
+  blade_touch: { category: "asmr", files: ["asmr/blade_touch_01", "asmr/blade_touch_02", "asmr/blade_touch_03", "asmr/blade_touch_04", "asmr/blade_touch_05", "asmr/blade_touch_06", "asmr/blade_touch_07", "asmr/blade_touch_08"], loop: false, maxVoices: 2, rateJitter: 0.08, minInterval: 80 },
+  // The spatula slides over packed skin. Volume and rate follow the hand.
+  scrape_loop: { category: "asmr", files: ["asmr/scrape_loop_01"], loop: true, preload: true },
+  // Several plugs leave their pores along the spatula's edge.
+  scoop_pop: { category: "asmr", files: ["asmr/scoop_pop_01", "asmr/scoop_pop_02", "asmr/scoop_pop_03", "asmr/scoop_pop_04", "asmr/scoop_pop_05", "asmr/scoop_pop_06", "asmr/scoop_pop_07", "asmr/scoop_pop_08", "asmr/scoop_pop_09", "asmr/scoop_pop_10", "asmr/scoop_pop_11", "asmr/scoop_pop_12", "asmr/scoop_pop_13", "asmr/scoop_pop_14", "asmr/scoop_pop_15", "asmr/scoop_pop_16"], loop: false, crowd: 0.25, maxVoices: 4, rateJitter: 0.08, minInterval: 45 },
+  // Ice cold cotton meets warm skin: a soft pat and ticking frost.
+  cold_dab: { category: "asmr", files: ["asmr/cold_dab_01", "asmr/cold_dab_02", "asmr/cold_dab_03", "asmr/cold_dab_04", "asmr/cold_dab_05", "asmr/cold_dab_06"], loop: false, maxVoices: 2, rateJitter: 0.05, minInterval: 120 },
+  // Cold damp cotton gliding over skin. Volume and rate follow the hand.
+  cold_loop: { category: "asmr", files: ["asmr/cold_loop_01"], loop: true, preload: true },
+  // A pore draws together: a tiny wet kiss.
+  pore_close: { category: "asmr", files: ["asmr/pore_close_01", "asmr/pore_close_02", "asmr/pore_close_03", "asmr/pore_close_04", "asmr/pore_close_05", "asmr/pore_close_06", "asmr/pore_close_07", "asmr/pore_close_08", "asmr/pore_close_09", "asmr/pore_close_10", "asmr/pore_close_11", "asmr/pore_close_12", "asmr/pore_close_13", "asmr/pore_close_14"], loop: false, maxVoices: 4, rateJitter: 0.08, minInterval: 60 },
   // A runny plug slithers out: a small creamy 'slup'.
   plug_soft: { category: "asmr", files: ["asmr/plug_soft_01", "asmr/plug_soft_02", "asmr/plug_soft_03", "asmr/plug_soft_04", "asmr/plug_soft_05", "asmr/plug_soft_06", "asmr/plug_soft_07", "asmr/plug_soft_08", "asmr/plug_soft_09", "asmr/plug_soft_10", "asmr/plug_soft_11", "asmr/plug_soft_12"], loop: false, volume: 1.2, crowd: 0.15, maxVoices: 8, rateJitter: 0.12, minInterval: 25 },
   // The strip comes free: the glue runs, pores pop, the sheet flaps loose.

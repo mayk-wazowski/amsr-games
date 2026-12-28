@@ -17,7 +17,7 @@ import { StrandYard } from './Strands.js';
 import { PoreField } from './PoreField.js';
 import { HairField, findBrows } from './HairField.js';
 import { Cyst } from './Cyst.js';
-import { LancetTool } from '../tools/NoseTools.js';
+import { CottonTool, LancetTool, SpatulaTool } from '../tools/NoseTools.js';
 import { Paste } from './Paste.js';
 import { UVLight } from './UVLight.js';
 import { scoreTreatment } from './Scoring.js';
@@ -39,7 +39,7 @@ const SEARCH_MS = 8; // ms a viewer's spot may look for its place in one go
 const cameraMod = Object.values(import.meta.glob('../scene/cameraApi.js', { eager: true }))[0] || null;
 const cameraApi = cameraMod?.cameraApi || null;
 
-const CARE = { cleanser: 'foam', serum: 'sheen' }; // the tools that close a hole, and what they leave on the skin
+const CARE = { cleanser: 'foam', serum: 'sheen', cotton: 'cold' }; // the tools that close a hole, and what they leave on the skin
 const TREAT_STAGES = new Set(['treat']);
 const DEFAULT_CONDITIONS = [
   { type: 'whitehead', count: 2, area: 'forehead' },
@@ -176,6 +176,8 @@ export class TreatmentController {
         patch: new PatchTool(this),
         tissue: new TissueTool(this),
         lancet: new LancetTool(this),
+        spatula: new SpatulaTool(this),
+        cotton: new CottonTool(this),
       };
     }
     if (gl && !this.listeners) this.bindInput(gl.domElement);
@@ -210,7 +212,7 @@ export class TreatmentController {
     const { tools } = this;
     if (!tools) return;
     for (const t of Object.values(tools)) t.release?.();
-    for (const t of [tools.strip, tools.patch, tools.towel]) t.dispose();
+    for (const t of [tools.strip, tools.patch, tools.towel, tools.spatula]) t.dispose();
     // these remember what was done to the face
     tools.towel = new TowelTool(this);
     tools.cleanser = new CleanserTool(this);
@@ -406,12 +408,12 @@ export class TreatmentController {
   }
 
   /** The cleanser or serum is on the skin at p: every hole under it gets cleaned out and closes. */
-  careAt(p, dt, kind) {
+  careAt(p, dt, kind, dry = false) {
     const near = this.holeAt(p, 1.4);
     this.blood?.wipe(p, 0.006 * this.scale, dt, 3);
-    this.yard?.fade(this.yard.near(p, 0.007 * this.scale));
+    if (!dry) this.yard?.fade(this.yard.near(p, 0.007 * this.scale));
     for (const b of this.blemishes) {
-      if (!b.open || (b !== near && b.pos.distanceTo(p) > 0.006 * this.scale)) continue;
+      if (!b.open || (dry && b.field) || (b !== near && b.pos.distanceTo(p) > 0.006 * this.scale)) continue;
       if (b.care(dt)) this.holeClosed(b, kind);
       else if (b === near) this.cueState = { mode: 1, b, progress: b.cared, arrow: 0, care: true };
     }
@@ -1217,7 +1219,7 @@ export class TreatmentController {
     if (hole && !(spot && spot.pos.distanceTo(this.hit.point) <= hole.pos.distanceTo(this.hit.point))) {
       if (CARE[id]) return true;
       if (this.autoTool && !this.peeling()) {
-        this.setTool('cleanser');
+        this.setTool(hole.field ? 'cotton' : 'cleanser'); // cold cotton is made for a whole nose of open pores
         this.emit({ type: 'toolSwitch', tool: this.tool });
         return true;
       }
@@ -1229,6 +1231,8 @@ export class TreatmentController {
     if (id === 'towel' && !this.tools.towel?.done) return true; // a used towel is done, and other presses go on below
     if (id === 'tissue' && !(this.autoTool && spot && !this.tools.tissue.wanted(this.hit.point))) return true;
     if (id === 'vacuum' && this.yard.near(this.hit.point, 0.008 * this.scale).length) return true;
+    if (id === 'cotton' && !(spot && this.autoTool && !this.tools.cotton.wanted(this.hit.point))) return true; // (it says so when there is nothing to close)
+    if (id === 'spatula' && this.tools.spatula.wanted(this.hit.point)) return true;
     if (CARE[id] && !(spot && this.autoTool)) {
       if (!this.zones.length) this.buildZones();
       const kind = CARE[id];
@@ -1485,11 +1489,12 @@ export class TreatmentController {
     _camUp.set(0, 1, 0).applyQuaternion(this.camera.quaternion);
     // the handle comes in from the lower right and lies low, so the target stays in view
     _camRight.set(1, 0, 0).applyQuaternion(this.camera.quaternion);
-    const flat = id === 'towel' || id === 'tissue';
+    const flat = id === 'towel' || id === 'tissue' || id === 'cotton';
     _y.copy(n).multiplyScalar(flat ? 1 : atHair ? 1.05 : 0.45).addScaledVector(_camUp, flat ? 0 : atSac ? 0.12 : -0.75).addScaledVector(_camRight, flat ? 0 : atSac ? 1.15 : 0.6).normalize();
     _z.copy(_camUp).addScaledVector(_y, -_camUp.dot(_y));
     if (_z.lengthSq() < 1e-6) _z.set(0, 0, 1);
     _z.normalize();
+    ext?.pose?.(n, _camUp, _camRight, _y, _z);
     _x.crossVectors(_y, _z).normalize();
     _m.makeBasis(_x, _y, _z);
     _q.setFromRotationMatrix(_m);
@@ -1504,8 +1509,9 @@ export class TreatmentController {
     g.scale.setScalar(sc);
     // see-through while working, so the case under it stays visible
     // (the loop is thin and open, so it stays solid)
-    setGhostAlpha(g, id === 'extractor' ? 1 : id === 'tissue' ? 0.88 : ext?.grab || (id === 'swabs' && ext?.t?.cyst) ? 0.88 : pressed ? 0.28 : 0.75);
+    setGhostAlpha(g, id === 'extractor' || id === 'spatula' ? 1 : id === 'cotton' ? 0.94 : id === 'tissue' ? 0.88 : ext?.grab || (id === 'swabs' && ext?.t?.cyst) ? 0.88 : pressed ? 0.28 : 0.75);
     g.updateMatrixWorld(true);
+    ext?.ride?.(g);
     if (id === 'vacuum') this.mouth.copy(g.userData.mouth).applyMatrix4(g.matrixWorld);
   }
 
@@ -1643,7 +1649,7 @@ export class TreatmentController {
     const b = last ? pool.reduce((m, x) => (x.pos.distanceTo(last.pos) < m.pos.distanceTo(last.pos) ? x : m)) : pool[0];
     this.lastNext = b.id;
     cameraApi?.focus?.(b.pos.clone(), b.normal.clone(), 0.24 * this.scale);
-    return { id: b.id, tool: CARE[this.tool] ? this.tool : 'cleanser' };
+    return { id: b.id, tool: CARE[this.tool] && !(b.field && this.autoTool) ? this.tool : b.field && this.autoTool ? 'cotton' : 'cleanser' };
   }
 
   /** "Just watch" on or off. */
@@ -1675,6 +1681,7 @@ export class TreatmentController {
     this.tools?.towel?.dispose();
     this.tools?.strip?.dispose();
     this.tools?.patch?.dispose();
+    this.tools?.spatula?.dispose();
     Object.values(this.ghosts).forEach((g) => { g.removeFromParent(); disposeObject(g); });
     this.ghosts = {};
     this.mainCue?.dispose();
