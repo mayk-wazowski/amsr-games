@@ -62,6 +62,11 @@ export class Goal {
     this.save();
   }
 
+  /** Pretend gifts leave the bar. */
+  dropTest() {
+    this.test = 0;
+  }
+
   startOver() {
     this.state.have = 0;
     this.test = 0;

@@ -358,7 +358,7 @@ export default function Control() {
 
         <section className="ctl-card">
           <h2>Pretend viewers</h2>
-          <p className="ctl-small">These show on the stream too. The first real viewer sweeps them away.</p>
+          <p className="ctl-small">Only for trying things out. They show on the stream page as “Test” names, so don’t press these in a public stream: YouTube doesn’t allow made-up viewers. They leave the lists after a minute, or when the first real viewer comes.</p>
           <h3>Gifts</h3>
           <div className="ctl-grid">{testButtons(gifts)}</div>
           <h3>Chat</h3>
@@ -382,6 +382,12 @@ export default function Control() {
               {(s?.faces || []).map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
             </select>
           </label>
+        </section>
+
+        <section className="ctl-card">
+          <h2>On the stream</h2>
+          <Switch label="Show the Super Chat line" on={ready && s.payLine !== false} disabled={!ready} onChange={(on) => press({ do: 'payLine', on })} />
+          <p className="ctl-small">“Super Chat from ${GIFT_LEVELS[2].from} for a face wash…” Turn it off while your channel can’t get Super Chats yet.</p>
         </section>
 
         <section className="ctl-card">

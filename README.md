@@ -56,7 +56,9 @@ The left side shows the newest comments, the newest subscribers, the number of l
 - A name shows when the pimple lands and again when it is popped. **Next case** goes to the viewer who has waited longest.
 - What waits, what is on the face and a show in progress survive a restarted round and a reloaded page. Gifts sent while the chat link is down never reach the game: add those by hand.
 - The **team goal** bar (“10 more gifts and we rip the strip off”) counts gifts only and is off until you turn it on. It is set on `/control`, or with the Team goal button behind the T key.
-- `/control` can do all of this without showing it on the stream.
+- **Pretend viewers** show with “Test” names, and leave the names, likes and goal after a minute. Never press them in a public stream: made-up viewers are [fake engagement](https://support.google.com/youtube/answer/3399767).
+- `/control` can do all of this without showing it on the stream. The line about Super Chat has a switch there: turn it off while the channel can't get any.
+- YouTube turns Super Chat and gifts off in [private, unlisted and age-restricted streams](https://support.google.com/youtube/answer/9277801), so a private test can't show a real one.
 
 Update the copy you stream from the day before, never on the day itself, and try it once with a test chat.
 
