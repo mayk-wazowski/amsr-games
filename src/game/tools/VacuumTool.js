@@ -191,7 +191,10 @@ export class VacuumTool {
     const { ctx } = this;
     if (b.strand) ctx.fx.fling(b.strand, b.normal.clone().multiplyScalar(0.05 * ctx.scale), ctx.mouth);
     ctx.fx.burst(b.pos, b.normal, { count: 5, color: 0x3a2b1f, speed: 0.03 * ctx.scale, r: b.r * 0.2 });
-    ctx.sfx.play('suckPop', { volume: 0.9, rate: 0.9 + Math.random() * 0.2, gap: 40 });
+    // it lets go with a pop of its own, not only the slurp: nobody should miss it
+    ctx.sfx.play('suckPop', { volume: 1, rate: 0.9 + Math.random() * 0.2, gap: 40 });
+    ctx.sfx.play('strandLong', { volume: 0.7, rate: 1.15 + Math.random() * 0.15, gap: 40 });
+    ctx.sfx.play('pop', { volume: 0.6, rate: 1.08 + Math.random() * 0.12, gap: 40 });
     ctx.fx.sparkle(b.pos, b.normal, 6, b.r * 3);
     b.amount = 0;
     ctx.complete(b, 1);

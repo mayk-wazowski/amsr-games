@@ -1520,7 +1520,7 @@ export class TreatmentController {
     // once the warm towel is lying on the face, the folded towel in hand is no longer shown
     const towelOn = id === 'towel' && !!this.tools?.towel?.cloth?.visible;
     // a strip on the nose is the strip: nothing left in the hand
-    const inUse = towelOn || (id === 'strip' && !!this.tools?.strip?.sheet) || (id === 'tissue' && this.hauls.length > 0 && !this.stroke);
+    const inUse = towelOn || (id === 'strip' && !!this.tools?.strip?.sheet) || ((id === 'tissue' || id === 'strip') && this.hauls.length > 0 && !this.stroke);
     const inHand = this.tools[id]?.grab; // a hair or a sac: the tweezers go with it, also past the edge of the face
     const show = !!(this.hit || inHand) && !inUse && (this.pointer.type === 'mouse' || this.stroke || (this.pointer.type === 'auto' && this.auto?.reach));
     this.ghostVisible += ((show ? 1 : 0) - this.ghostVisible) * Math.min(1, dt * 16);

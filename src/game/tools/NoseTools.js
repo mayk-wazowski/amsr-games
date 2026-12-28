@@ -153,8 +153,10 @@ const BLADE_FRONT = 60000; // so much the blade draws in front of the skin, or a
 const BLADE = 0.0105; // how wide the blade is (metres at a head height of 0.24)
 
 /** Brushed steel: fine lines along the blade, a little brighter at the edge. */
+let steelCanvas = null; // drawn once
 function brushed() {
-  const cv = document.createElement('canvas');
+  if (steelCanvas) return steelTexture();
+  const cv = steelCanvas = document.createElement('canvas');
   cv.width = 128;
   cv.height = 256;
   const c = cv.getContext('2d');
@@ -170,7 +172,11 @@ function brushed() {
     c.fillStyle = `rgba(${i % 2 ? '255,255,255' : '70,84,94'},${0.015 + Math.random() * 0.045})`;
     c.fillRect(Math.random() * 128, Math.random() * 256, 0.5 + Math.random() * 0.6, 60 + Math.random() * 180);
   }
-  const t = new THREE.CanvasTexture(cv);
+  return steelTexture();
+}
+
+function steelTexture() {
+  const t = new THREE.CanvasTexture(steelCanvas);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
