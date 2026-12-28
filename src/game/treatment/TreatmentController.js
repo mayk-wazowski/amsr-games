@@ -890,6 +890,7 @@ export class TreatmentController {
         if (blood > 0.6) this.fx.burst(b.pos.clone().addScaledVector(b.normal, b.r * 0.4), b.normal, { count: Math.round(3 + blood * 4), color: 0x8c0a10, speed: 0.05 * this.scale, r: Math.min(b.r * 0.07, 0.00045 * this.scale), spread: 1, gravity: -0.7, life: 0.6 });
       }
     }
+    else if (b.def.content === 'plug') this.leaveStrand(b);
     if (b.cyst) b.residue = 0.4; // (its crumbs would be huge)
     if (b.def.id === 'blackhead' || b.def.id === 'cloggedPore') b.residue = 0.7;
     if (b.def.id === 'inflamedSpot') b.residue = 0.25; // most of it left with the patch
@@ -912,20 +913,55 @@ export class TreatmentController {
     this.refreshMarkers();
   }
 
-  /** What came out of a bump stays on the skin beside its hole, until something wipes it up. */
+  /** While a spot is worked on, what is in it slides out as one long strand: creamy from a pimple, waxy with a dark head from a blackhead. */
+  squeezeOut(b) {
+    const c = b.def.content;
+    if ((c !== 'sebum' && c !== 'pearl' && c !== 'plug') || b.typeId === 'giantPimple' || b.typeId === 'cloggedPore' || b.cyst || b.field) return null;
+    if (!b.out) {
+      const plug = c === 'plug', pearl = c === 'pearl', x = (b.seed * 31.7) % 1;
+      const mm = this.scale / 1000;
+      b.out = this.yard.add({
+        anchor: b.anchor, state: 'held', owner: b, dark: plug ? 1 : 0, pale: plug ? 0.3 + 0.6 * x : 0.5 + 0.4 * x, tone: plug ? 0.5 : 0.36, side: b.pullDir,
+        len: pearl ? b.r * 0.95 : plug ? (7 + 8 * x * x) * mm : Math.min(b.r * (3 + 1.8 * x), 24 * mm),
+        rad: pearl ? b.r * 0.42 : plug ? Math.min(b.r * 0.5, 0.95 * mm) : Math.min(b.r * 0.27, 1.6 * mm),
+        curl: 0.9 + x,
+      });
+      if (!b.out) return null;
+      b.out.flat = b.areaId === 'nose' ? 1 : b.areaId === 'chin' ? 0.45 : 0.2; // a cheek is much flatter than a nose
+      b.out.lift = b.dome ? b.r * b.domeH * 0.75 * b.out.unit : 0;
+    }
+    return b.out;
+  }
+
+  /** The strand of a spot in work, as far out as the tool has got it. */
+  updateStrand(b) {
+    if (b.done || (!b.out && b.emerge < 0.02)) return;
+    const it = this.squeezeOut(b);
+    if (!it || it.state !== 'held') return;
+    // it comes in little starts, not like a machine
+    const want = b.emerge * 0.85;
+    it.out += (want - it.out) * 0.22;
+    it.grow = it.out < 0.01 ? 0 : 1;
+    if (this.tool === 'vacuum') { it.curl = 0.75; _v.subVectors(this.mouth, b.pos); } // up into the glass
+    else _v.copy(b.pullDir);
+    this.yard.turn(it, _v.applyQuaternion(this.faceMesh.getWorldQuaternion(_q).invert()));
+  }
+
+  /** What came out stays on the skin beside its hole, until something wipes it up. The vacuum swallows it. */
   leaveStrand(b) {
-    if ((b.def.content !== 'sebum' && b.def.content !== 'pearl') || b.typeId === 'giantPimple' || b.cyst) return; // these have their rope of paste
-    const pearl = b.def.content === 'pearl';
-    const down = _v.set(b.pullDir.x || Math.random() - 0.5, Math.min(b.pullDir.y, 0.2) - 0.35, b.pullDir.z);
-    const it = this.yard.add({
-      anchor: b.anchor, state: 'rise', owner: b, dark: 0, pale: 0.45 + Math.random() * 0.4, side: down,
-      len: pearl ? b.r * 0.9 : Math.min(b.r * (2.1 + Math.random() * 1.1), 0.019 * this.scale),
-      rad: pearl ? b.r * 0.42 : Math.min(b.r * 0.2, 0.0013 * this.scale), curl: 1.1 + Math.random(),
-    });
+    const it = this.squeezeOut(b);
     if (!it) return;
-    it.t = 0.16; // it was already halfway out
-    it.speed = 0.9;
-    it.shift = b.r * 0.75 * it.unit; // and it lies next to the hole, not in it
+    b.out = null;
+    if (this.tool === 'vacuum' && this.mouth) { it.out = Math.max(it.out, 0.85); this.yard.suck([it], this.mouth); return; }
+    if (this.tool === 'strip') { it.gone = true; return; } // it hangs on the strip
+    if (this.tool === 'spatula') { it.gone = true; return; } // it is in the heap on the blade
+    const down = _v.set(b.pullDir.x || Math.random() - 0.5, Math.min(b.pullDir.y, 0.2) - 0.35, b.pullDir.z);
+    this.yard.turn(it, down.applyQuaternion(this.faceMesh.getWorldQuaternion(_q).invert()));
+    it.state = 'rise';
+    it.up = it.out / 0.42; // from where it is now
+    it.t = 0.1;
+    it.speed = 0.85;
+    it.shift = (b.def.content === 'plug' ? b.r * 1.3 : b.r * 0.75) * it.unit; // and it lies next to the hole, not in it
   }
 
   /** A quick ring that spreads over the skin after a pop (a little 'ripple'). */
@@ -1369,6 +1405,7 @@ export class TreatmentController {
       b.update(dt, this.time);
       b.field?.update(dt);
       b.hairs?.update(dt);
+      this.updateStrand(b);
       if ((b.cyst ? b.cyst.squeezed > 0.02 : b.typeId === 'giantPimple' && b.progress > 0.16) && !b.paste && !b.pasteGone) b.paste = new Paste(this, b);
       if (b.paste && !b.paste.update(dt)) { b.paste.dispose(); b.paste = null; b.pasteGone = true; }
     }

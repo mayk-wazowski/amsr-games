@@ -170,13 +170,20 @@ if (uPPS.w > 0.5) {
         ppCol = mix(ppCol, ppCol * vec3(0.38, 0.33, 0.32), line * 0.75 * amt);
       }
     } else if (t == 5) {
-      float core = ppSS(0.95, 0.68, d + (ppNoise(q * 1.8 + seed) - 0.5) * 0.3) * amt;
-      float ring = exp(-pow((d - 1.05) / 0.3, 2.0)) * amt;
-      ppCol = mix(ppCol, ppCol * vec3(0.72, 0.5, 0.45), ring * 0.7); // the pore's edge
-      ppCol = mix(ppCol, mix(vec3(0.075, 0.045, 0.026), vec3(0.016, 0.011, 0.009), ppSS(0.95, 0.1, d + (ppNoise(q * 4.0 + seed) - 0.5) * 0.5)), core * 0.96);
-      ppRough -= core * 0.25;
+      // a plug level with the skin in a stretched pore: honey brown at its edge, almost black in the middle, dry and grainy
+      float g1 = ppNoise(q * 1.7 + seed * 9.0) - 0.5; float g2 = ppNoise(q * 5.0 + seed * 4.0); float g3 = ppNoise(q * 13.0 + seed);
+      float dc = d + g1 * 0.34 + (g2 - 0.5) * 0.08;
+      float core = ppSS(0.9, 0.62, dc) * amt;
+      float lipB = (dc - 1.02) / 0.3;
+      float ring = exp(-lipB * lipB) * amt;
+      ppCol = mix(ppCol, ppCol * vec3(0.8, 0.56, 0.48), ring * 0.75); // the pore's edge
+      vec3 plug = mix(vec3(0.15, 0.062, 0.034), vec3(0.03, 0.015, 0.012), ppSS(0.72, 0.18, dc + (g2 - 0.5) * 0.3));
+      plug = mix(plug, vec3(0.26, 0.13, 0.075), ppSS(0.66, 0.82, g3) * 0.4) * (0.7 + 0.6 * g3);
+      ppCol = mix(ppCol, plug, core * 0.97);
+      ppRough += core * (g3 - 0.62) * 0.5;
       vec3 dir = dv / max(length(dv), 1e-7);
-      ppG += dir * ppScale * 0.18 * exp(-d * d * 2.0) * (-4.0 * d) * amt;
+      ppG += dir * ppScale * 0.05 * ring * (-2.0 * lipB) / 0.3; // the skin is pushed up around it
+      ppH += rw * 0.035 * core * g2;
       float shut = (1.0 - amt) * (1.0 - healed);
       float pit = ppSS(0.95, 0.55, length(dv / r + ppIn * 0.5) * 0.5 + d * 0.5) * shut;
       float lip = (d - 1.15) / 0.36;
@@ -412,7 +419,7 @@ export class SkinOverlay {
     };
     target.customProgramCacheKey = function key() {
       const base = typeof prevKey === 'function' ? prevKey.call(this) : '';
-      return `${base}|pp-overlay-v4`;
+      return `${base}|pp-overlay-v5`;
     };
     target.userData.__ppOverlay = this;
     target.needsUpdate = true;

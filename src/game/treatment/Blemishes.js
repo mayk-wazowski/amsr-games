@@ -17,8 +17,8 @@ const _up = new THREE.Vector3(0, 1, 0);
 const _ax = new THREE.Vector3();
 
 let _domeGeo = null;
-// a mound that runs out into the skin and rises into a soft ripe tip, with no edge between the two
-const domeShape = (r) => 0.76 * Math.exp(-((r / 0.78) ** 2) * 1.2) + (r < 0.62 ? 0.24 * (1 - (r / 0.62) ** 2) ** 2 : 0);
+// a tight, swollen mound with a broad top that runs out into the skin: what makes it ripe is the color under the skin, not a bead on top
+const domeShape = (r) => 0.8 * Math.exp(-((r / 0.82) ** 2.2)) + 0.2 * Math.exp(-((r / 0.42) ** 2));
 export function domeGeometry() {
   if (_domeGeo) return _domeGeo;
   const profile = [];
@@ -51,35 +51,69 @@ export function domeMaterial() {
     uHeadAmt: { value: 1 },
     uHeadStart: { value: 0.6 }, // a small ripe tip on a wide pink mound
     uHL: { value: 0 },
+    uSeed: { value: 0 },
   };
   const mat = new THREE.MeshPhysicalMaterial({
-    color: '#ffffff', roughness: 0.5, specularIntensity: 0.55, clearcoat: 0.6, clearcoatRoughness: 0.26, ior: 1.4, envMapIntensity: 0.8, transparent: true,
+    color: '#ffffff', roughness: 0.5, specularIntensity: 0.55, clearcoat: 0.75, clearcoatRoughness: 0.2, ior: 1.4, envMapIntensity: 0.8, transparent: true,
   });
   mat.onBeforeCompile = (shader) => {
     softLight(shader);
     Object.assign(shader.uniforms, u);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying float vDomeY;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDomeY = position.y;');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vDome; varying float vDomeW; uniform float uSeed;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        {
+          // no two are the same: a little longer one way, and lumpy
+          float a = atan(position.z, position.x + 1e-5); float q = length(position.xz);
+          float out1 = 1.0 + (0.09 * sin(a * 2.0 + uSeed * 40.0) + 0.05 * sin(a * 3.0 + uSeed * 71.0)) * smoothstep(0.0, 0.5, q);
+          transformed.xz *= out1;
+          transformed.y *= 1.0 + 0.1 * sin(position.x * 3.1 + uSeed * 19.0) * cos(position.z * 2.7 + uSeed * 33.0);
+        }
+        vDome = position; vDomeW = length(modelMatrix[0].xyz);`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vDomeY;\nuniform vec3 uSkin; uniform vec3 uRed; uniform vec3 uHead; uniform float uRedAmt; uniform float uHeadAmt; uniform float uHeadStart; uniform float uHL;\nfloat roughnessFactorFoot = 0.0;')
-      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= 1.0 - roughnessFactorFoot; // no wet shine at the foot, or its edge shows\n#endif')
+      .replace('#include <common>', `#include <common>
+varying vec3 vDome; varying float vDomeW;
+uniform vec3 uSkin; uniform vec3 uRed; uniform vec3 uHead; uniform float uRedAmt; uniform float uHeadAmt; uniform float uHeadStart; uniform float uHL; uniform float uSeed;
+float domeFoot = 0.0;
+float dmHash(vec2 p){ p = fract(p * vec2(0.1031, 0.1137) + 0.37); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
+float dmNoise(vec2 p){ vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(dmHash(i), dmHash(i + vec2(1.0, 0.0)), f.x), mix(dmHash(i + vec2(0.0, 1.0)), dmHash(i + vec2(1.0)), f.x), f.y); }`)
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= 1.0 - domeFoot; // no wet shine at the foot, or its edge shows\n#endif')
       .replace('#include <map_fragment>', `#include <map_fragment>
-        float hy = smoothstep(uHeadStart, mix(1.0, uHeadStart, 0.08), vDomeY) * uHeadAmt * 0.92; // a little of the skin shows through
-        // skin at the foot, an angry ring below the head, then the ripe head
-        vec3 base = mix(uSkin, uRed, uRedAmt * smoothstep(0.0, 0.55, vDomeY));
-        base = mix(base, uRed * vec3(1.0, 0.66, 0.6), 0.7 * uRedAmt * uHeadAmt * smoothstep(uHeadStart - 0.35, uHeadStart, vDomeY));
-        diffuseColor.rgb = mix(base, mix(mix(base, uHead * vec3(0.95, 0.74, 0.5), 0.6), uHead * vec3(1.0, 0.92, 0.76), smoothstep(uHeadStart + 0.06, 0.97, vDomeY)), hy);
+        float vDomeY = vDome.y;
+        vec2 dq = vDome.xz + uSeed * 37.0;
+        float n1 = dmNoise(dq * 1.7), n2 = dmNoise(dq * 3.9 + 9.0), n3 = dmNoise(dq * 9.0 + 4.0);
+        float rr = length(vDome.xz) + (n1 - 0.5) * 0.2 + (n2 - 0.5) * 0.05;
+        // how far the ripe part reaches, and how thick it lies under the skin
+        float reach = (1.0 - uHeadStart) * 1.2;
+        float hy = smoothstep(reach + 0.26, reach - 0.2, rr) * uHeadAmt;
+        float thick = smoothstep(reach + 0.04, reach * 0.15, rr) * uHeadAmt;
+        // skin at the foot, an angry ring around the head, then the ripe head, which shines through a thin skin
+        vec3 base = mix(uSkin, uRed, uRedAmt * smoothstep(0.0, 0.6, vDomeY) * (0.8 + 0.35 * n1));
+        base = mix(base, uRed * vec3(1.0, 0.62, 0.56), 0.6 * uRedAmt * uHeadAmt * smoothstep(reach + 0.55, reach + 0.05, rr));
+        vec3 pus = mix(uHead * vec3(1.0, 0.76, 0.6), uHead * vec3(1.0, 0.94, 0.86), thick) * (0.93 + 0.1 * n2);
+        diffuseColor.rgb = mix(base, pus, hy * mix(0.5, 0.92, thick));
+        // the pore it grew from: a small dent, sometimes a little darker
+        float eye = smoothstep(0.13, 0.03, length(vDome.xz - vec2(fract(uSeed * 7.3) - 0.5, fract(uSeed * 3.1) - 0.5) * 0.3) + (n3 - 0.5) * 0.05);
+        diffuseColor.rgb *= vec3(1.0) - vec3(0.2, 0.42, 0.55) * eye * uHeadAmt * 0.7 * step(0.6, fract(uSeed * 5.7)) * step(uHeadStart, 0.7) * step(0.35, uHeadStart);
         diffuseColor.rgb *= 1.0 + 0.08 * uHL;
-        roughnessFactorFoot = 1.0 - smoothstep(0.35, 0.75, vDomeY);
-        diffuseColor.a *= smoothstep(0.1, 0.62, vDomeY); // the foot melts into the skin, which is already raised there`)
+        domeFoot = 1.0 - smoothstep(0.35, 0.75, vDomeY);
+        diffuseColor.a *= smoothstep(0.08, 0.6, vDomeY); // the foot melts into the skin, which is already raised there`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        roughnessFactor = mix(roughnessFactor, 0.36, hy);
-        roughnessFactor = mix(roughnessFactor, 0.62, roughnessFactorFoot);`)
+        roughnessFactor = mix(roughnessFactor, 0.34, hy) + (n3 - 0.5) * 0.06;
+        roughnessFactor = mix(roughnessFactor, 0.62, domeFoot);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        {
+          // uneven like skin that is stretched over something soft
+          vec3 dp = -vViewPosition; vec3 sx = dFdx(dp), sy = dFdy(dp);
+          float hh = (n1 * 0.13 + n2 * 0.022 + n3 * 0.003 - eye * 0.022 * uHeadAmt) * vDomeW;
+          vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
+          normal = normalize(abs(det) * normal - sign(det) * (dFdx(hh) * r1 + dFdy(hh) * r2));
+        }`)
+      .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\n#ifdef USE_CLEARCOAT\nclearcoatNormal = normal;\n#endif')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        totalEmissiveRadiance += uHead * 0.03 * hy + uRed * 0.035 * uRedAmt * (1.0 - vDomeY);`);
+        totalEmissiveRadiance += uHead * vec3(1.0, 0.8, 0.55) * 0.035 * hy + uRed * 0.035 * uRedAmt * (1.0 - vDomeY);`);
   };
-  mat.customProgramCacheKey = () => 'pp-dome-v6';
+  mat.customProgramCacheKey = () => 'pp-dome-v7';
   underLamp(mat, 'mix(vec3(0.012, 0.002, 0.055) * (0.25 + 1.5 * ppL) + vec3(0.4, 0.05, 0.03) * uRedAmt * vDomeY, vec3(1.3, 0.42, 0.04), hy)');
   mat.userData.u = u;
   return mat;
@@ -135,7 +169,7 @@ export class Blemish {
     this.areaId = areaId;
     this.seed = seed;
     this.anchor = new SurfaceAnchor(mesh, hit);
-    this.r = def.radius * scale * (0.85 + 0.3 * ((seed * 7.13) % 1));
+    this.r = def.radius * scale * (def.category === 'bump' ? 0.82 + 0.5 * ((seed * 7.13) % 1) ** 1.6 : 0.85 + 0.3 * ((seed * 7.13) % 1));
     this.restR = this.r / this.anchor.restToWorld;
     this.difficulty = Math.max(1, Math.min(5, def.difficulty + (difficulty - 1) * 0.5));
     this.pos = new THREE.Vector3();
@@ -173,6 +207,7 @@ export class Blemish {
       sampleSkinColor(mesh, hit, u.uSkin.value);
       u.uRed.value.copy(u.uSkin.value).multiply(new THREE.Color(1.0, 0.55, 0.5)).lerp(new THREE.Color('#c4554a'), 0.35);
       u.uHead.value.set(def.colors?.head || '#f2e3b3');
+      u.uSeed.value = seed % 1;
       if (def.id === 'deepBump') { u.uHeadAmt.value = 0.35; u.uHeadStart.value = 0.8; }
       if (def.id === 'milia') { u.uHeadAmt.value = 0.95; u.uHeadStart.value = 0.3; u.uRedAmt.value = 0.1; }
       if (def.id === 'ingrownHair') { u.uHeadAmt.value = 0.2; u.uHeadStart.value = 0.75; }
@@ -182,10 +217,8 @@ export class Blemish {
       this.domeH = { whitehead: 0.42, deepBump: 0.3, milia: 0.46, ingrownHair: 0.36 }[def.id] || 0.4;
     }
     const content = def.content;
-    if (content && fx && def.id !== 'giantPimple' && def.id !== 'bigCyst') { // a giant one squeezes out a rope (Paste.js)
-      const n = { sebum: 14, pearl: 3, hair: 18, plug: 5 }[content] || 10;
-      this.strand = fx.strand(content, n);
-    }
+    // what comes out of the others is one long strand of the yard (TreatmentController.squeezeOut), and a rope from a giant one (Paste.js)
+    if (content === 'hair' && fx) this.strand = fx.strand(content, 18);
   }
 
   get done() {
@@ -280,11 +313,7 @@ export class Blemish {
         const R = this.r;
         const top = (this.dome ? this.domeH * (1 + 0.55 * this.press) : 0.1) * R * 0.8;
         _p.copy(this.pos).addScaledVector(this.normal, top);
-        const c = this.def.content;
-        if (c === 'sebum') this.strand.shape(_p, this.normal, this.pullDir, e * R * (this.def.id === 'deepBump' ? 2.4 : 2.0), R * 0.4, R * 0.24, 1.3 * e, time * 2);
-        else if (c === 'pearl') this.strand.shape(_p, this.normal, this.pullDir, e * R * 0.6, R * 0.55, R * 0.5, 0);
-        else if (c === 'hair') this.strand.shape(_p, this.normal, this.pullDir, e * R * 5, R * 0.075, R * 0.06, 2.4 * e);
-        else if (c === 'plug') this.strand.shape(_p.copy(this.pos), this.normal, this.pullDir, e * R * 1.8, R * 0.85, R * 0.6, 0.3);
+        this.strand.shape(_p, this.normal, this.pullDir, e * R * 5, R * 0.075, R * 0.06, 2.4 * e);
       }
     }
   }
@@ -300,6 +329,7 @@ export class Blemish {
   }
 
   dispose() {
+    if (this.out && this.out.state === 'held') this.out.gone = true;
     this.field?.dispose();
     this.hairs?.dispose();
     this.cyst?.dispose();

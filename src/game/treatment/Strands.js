@@ -18,7 +18,7 @@ const _inv = new THREE.Matrix4();
 /** A tube along +Y from 0 to 1 with a radius of 1; the shader gives it its real shape. */
 function tubeGeometry(quality) {
   const along = quality === 'low' ? 9 : 16;
-  const around = quality === 'low' ? 5 : 7;
+  const around = quality === 'low' ? 5 : 8;
   const pos = [];
   const idx = [];
   for (let i = 0; i <= along; i++) {
@@ -107,7 +107,7 @@ const FRAG = /* glsl */ `
 let _material = null;
 export function strandMaterial() {
   if (_material) return _material;
-  const m = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.42, clearcoat: 0.3, clearcoatRoughness: 0.35, envMapIntensity: 0.32 });
+  const m = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.4, clearcoat: 0.6, clearcoatRoughness: 0.24, envMapIntensity: 0.32 });
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>\n${VERT}`)
@@ -308,9 +308,10 @@ export class StrandYard {
           if (it.lay >= 1) { it.state = 'lie'; it.out = 1; }
           break;
         }
+        case 'held': move = true; break; // on its way out: its spot says how far (out)
         case 'suck': {
           move = true;
-          const k = Math.min(1, it.t / 0.2);
+          const k = Math.min(1, it.t / (0.16 + Math.min(0.24, it.mm * 0.016))); // a long one takes longer
           this.toLocal(it.target, _w);
           it.out = Math.min(1, it.out + dt * 9);
           it.lay = it.lay0 * (1 - Math.min(1, k * 2.5));
@@ -347,9 +348,10 @@ export class StrandYard {
     // a plug shows only its dark head, a little above the skin
     const g = Math.max(0, it.grow);
     if (it.shift && it.lay) _p.copy(it.p).addScaledVector(it.side, it.shift * it.lay); else _p.copy(it.p);
+    if (it.lift) _p.addScaledVector(it.n, it.lift * (1 - it.lay)); // out of the top of a pimple, not out of flat skin
     const plug = it.state === 'plug';
     const len = plug ? Math.max(it.rad * (0.55 + 0.5 * it.seed) * g, it.len * it.up * 0.42) : Math.max(it.rad * 1.2, it.len * it.out) * (it.state === 'fade' ? 0.4 + 0.6 * g : 1);
-    this.set.set(i, _p, it.n, it.side, len, it.rad * (plug ? 0.92 : 1) * Math.sqrt(g), plug ? it.curl * it.up * 0.3 : it.curl * it.out, it.lay, it.seed, plug ? it.dark + 1 - Math.min(1, it.up * 1.6) : it.dark, it.pale, round * it.anchor.restToWorld, it.tone);
+    this.set.set(i, _p, it.n, it.side, len, it.rad * (plug ? 0.92 : 1) * Math.sqrt(g), plug ? it.curl * it.up * 0.3 : it.curl * it.out, it.lay, it.seed, plug ? it.dark + 1 - Math.min(1, it.up * 1.6) : it.dark, it.pale, round * it.anchor.restToWorld * (it.flat || 1), it.tone);
   }
 
   clear(owner) {

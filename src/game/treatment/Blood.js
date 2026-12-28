@@ -70,7 +70,7 @@ function paint(g) {
 }
 /** deep 0..1: thickness of the blood here. dry 0..1. */
 function shade(c, i, deep, dry) {
-  const k = 1 - 0.6 * deep;
+  const k = 1.08 - 0.66 * deep;
   c[i * 3] = (0.5 * k * k + 0.03) * (1 - 0.62 * dry);
   c[i * 3 + 1] = 0.006 * k * (1 - 0.3 * dry);
   c[i * 3 + 2] = 0.008 * k * (1 - 0.4 * dry);
@@ -92,7 +92,7 @@ class Bleed {
     // sizes are in the face mesh's own units
     const { anchor } = b;
     this.unit = 1 / anchor.restToWorld;
-    const small = b.typeId === 'bigCyst' ? 0.27 : b.typeId === 'giantPimple' ? 0.36 : b.typeId === 'deepBump' ? 0.5 : 0.72;
+    const small = b.typeId === 'bigCyst' ? 0.27 : b.typeId === 'giantPimple' ? 0.36 : b.typeId === 'deepBump' ? 0.46 : 0.56; // about as wide as the hole it wells up in
     this.r = b.r * small * (0.75 + 0.4 * this.amount) * this.unit;
     _bead ||= beadGeometry();
     this.bead = new THREE.Mesh(_bead, sys.mat);

@@ -95,7 +95,7 @@ export class VacuumTool {
           b.state = 'working';
           b.inspected = true;
           b.progress = Math.min(1, b.progress + dt * 0.55 * cf * still * up.speed * ctx.prepBonus);
-          b.emerge = smooth(0.35, 1, b.progress);
+          b.emerge = smooth(0.2, 0.95, b.progress);
           b.amount = 1 - smooth(0.7, 1, b.progress) * 0.5;
           if (b.progress >= 1) this.finish(b);
         }
