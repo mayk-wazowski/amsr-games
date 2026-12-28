@@ -144,7 +144,7 @@ export class AutoPlay {
         this.release();
         yield* this.glide(b.done ? null : b, 0.3);
       }
-      if (b.done && b.paste) yield* this.clearAway(b);
+      if (b.done && b.paste) { yield* this.clearAway(b); yield* this.soothe(b); }
       if (b.done && b.field && b.open) yield* this.polish(b);
     }
   }
@@ -173,7 +173,24 @@ export class AutoPlay {
     });
     this.release();
     yield* this.glide(null, 0.3);
-    yield* this.wait(1.5); // what it took off, and the clean skin
+    yield* this.wait(1.2); // what it took off
+  }
+
+  /** The big hole that is left: cold cotton on it until it has closed, and a look at the smooth skin. */
+  * soothe(b) {
+    const { ctl } = this;
+    if (!b.open) return;
+    if (ctl.blemishes.filter((x) => !x.done).length >= 8) { b.selfHeal = 0.9; return; } // many are waiting: it closes by itself
+    ctl.setTool('cotton');
+    ctl.emit({ type: 'toolSwitch', tool: 'cotton' });
+    ctl.film(b, 'close');
+    yield* this.glide(b, 0.7);
+    this.press(b);
+    yield* this.until(() => !b.open, 4, (t) => this.circle(b, t, 0.5));
+    this.release();
+    this.reach = 0; // the hand is gone
+    yield* this.until(() => !ctl.hauls.length, 2);
+    yield* this.wait(0.9);
   }
 
   /** The tissue first, when a few strands or some blood lie around. */

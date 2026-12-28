@@ -275,6 +275,7 @@ export class Blemish {
       this.popT += dt;
       this.redness += (this.def.redness * 0.35 * (1 - this.healed) - this.redness) * Math.min(1, dt * 0.8);
       if (!HOLES.has(this.typeId)) this.healed = Math.min(1, this.healed + dt * 0.05);
+      else if (this.pasteGone && this.healed < 0.3 && !this.selfHeal) this.healed += dt * 0.16; // a big one is empty: the hole draws together by itself a little
       else if (this.selfHeal) {
         this.residue = Math.max(0, this.residue - dt * this.selfHeal);
         this.healed = Math.min(1, this.healed + dt * this.selfHeal);
