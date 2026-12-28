@@ -58,6 +58,8 @@ export const TreatmentLayer = forwardRef(function TreatmentLayer(
     setPlugs: (plugs) => ctl.setPlugs(plugs),
     preparePlugs: (plugs) => ctl.preparePlugs(plugs),
     shiftClock: (ms) => ctl.shiftClock(ms),
+    showpiece: () => ctl.showpiece(),
+    tidy: () => ctl.tidy(),
     getSummary: () => ctl.summary(),
     controller: ctl,
   }), [ctl]);

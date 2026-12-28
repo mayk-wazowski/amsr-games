@@ -8,7 +8,7 @@ import RoomEnvironment, { useEnvironmentManifest } from './RoomEnvironment.jsx';
 import { assetUrl } from '../../app/assetUrl.js';
 import SoftRoom from './SoftRoom.jsx';
 import CameraController from './CameraController.jsx';
-import { snapshot } from './snapshot.js';
+import { closeCamera, snapshot } from './snapshot.js';
 import { themeById, DEFAULT_DECORATIONS, DEFAULT_THEME } from './clinicThemes.js';
 import CharacterModel from '../character/CharacterModel.jsx';
 import TouchLens from './TouchLens.jsx';
@@ -27,7 +27,7 @@ import { TreatmentLayer } from '../../app/modules.js';
 function SnapshotBridge() {
   const { gl, scene, camera } = useThree();
   useEffect(() => {
-    snapshot._register(({ width = 720, quality = 0.86 } = {}) => {
+    snapshot._register(({ width = 720, quality = 0.86, close = null } = {}) => {
       // hide on-screen helpers (target rings, the tool in hand, sparkles) so the photo shows only the face
       const hidden = [];
       scene.traverse((o) => {
@@ -36,14 +36,17 @@ function SnapshotBridge() {
           hidden.push(o);
         }
       });
-      gl.render(scene, camera);
+      gl.render(scene, close ? closeCamera(camera, close) : camera);
       hidden.forEach((o) => (o.visible = true));
       const src = gl.domElement;
-      const scale = Math.min(1, width / src.width);
+      // a close-up is square: the middle of the picture
+      const w = close ? Math.min(src.width, src.height) : src.width;
+      const h = close ? w : src.height;
+      const scale = Math.min(1, width / w);
       const cv = document.createElement('canvas');
-      cv.width = Math.round(src.width * scale);
-      cv.height = Math.round(src.height * scale);
-      cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height);
+      cv.width = Math.round(w * scale);
+      cv.height = Math.round(h * scale);
+      cv.getContext('2d').drawImage(src, (src.width - w) / 2, (src.height - h) / 2, w, h, 0, 0, cv.width, cv.height);
       return cv.toDataURL('image/jpeg', quality);
     });
     return () => snapshot._register(null);

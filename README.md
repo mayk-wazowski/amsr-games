@@ -178,7 +178,7 @@ This part is about Pore Perfect.
 8. **Nose hair**, a **unibrow** and **beard hairs** are three cases in Freeplay, and in a Live round when the streamer has them on. The tweezers take one hair at a time: press on a hair, drag it away until the skin comes up and the root lets go.
 9. A **big cyst** (Freeplay and Live) takes three steps: open it with the lancet along the dotted line, squeeze it empty with the swabs, then draw the sac out with the tweezers. Auto picks the right tool for each step. With Blood off it stays clean.
 10. The **UV light** (bulb button or U) makes clogged pores glow. Every tool still works under it.
-11. The round ends when the face is clear and the holes are closed (or press **Finish** any time). Results: score, stars, medal, coins and XP, and a before/after slider you can save as an image card.
+11. The round ends when the face is clear and the holes are closed (or press **Finish** any time). Results: score, stars, medal, coins and XP, and a before/after slider. With a packed nose, hairs, a big cyst or a giant pimple the slider shows that place from close by. **Save picture** makes one picture of before and after side by side with the pores cleared, the longest one and the hairs, wide on a computer and tall on a phone.
 
 | Tool | For | How |
 |---|---|---|

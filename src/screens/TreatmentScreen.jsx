@@ -142,6 +142,7 @@ export default function TreatmentScreen() {
   const speechTimer = useRef();
   const finished = useRef(false);
   const treatmentId = useRef(null);
+  const closeUp = useRef(null); // where the close before and after pictures are taken
   const snapTaken = useRef(false);
 
   const sandbox = mode === 'sandbox' || !!customer?.sandbox;
@@ -174,6 +175,7 @@ export default function TreatmentScreen() {
     }
     finished.current = false;
     snapTaken.current = false;
+    closeUp.current = null;
     treatmentId.current = null;
     stats.current = { mistakes: 0, completed: 0, total: plannedTotal, startedAt: performance.now(), treatStats: null, streak: 0, bestStreak: 0 };
     setStreak(0);
@@ -278,8 +280,10 @@ export default function TreatmentScreen() {
     sfx(['treatment_complete', 'success_chime']);
     reactions.emit('happy');
     say(pick(lines.happy), 2200);
+    layerRef.current?.tidy?.();
     await new Promise((r) => setTimeout(r, 900));
     setSnapshot('after', snapshot.capture());
+    if (closeUp.current) setSnapshot('closeAfter', snapshot.capture({ close: closeUp.current, width: 1000, quality: 0.9 }));
     const s = stats.current;
     const t = s.treatStats || {};
     const completed = t.completed ?? s.completed;
@@ -326,6 +330,17 @@ export default function TreatmentScreen() {
     showResults({ ...result, saved: saved || null });
   }, [customer, mode, sandbox, plannedTotal, lines, say, faceNames, root]);
 
+  // a close look at the best case, before and after, for the picture at the end
+  const takeCloseUp = useCallback(() => {
+    if (finished.current) return;
+    const best = layerRef.current?.showpiece?.();
+    if (!best || (closeUp.current && closeUp.current.rank <= best.rank)) return;
+    const url = snapshot.capture({ close: best, width: 1000, quality: 0.9 });
+    if (!url) return;
+    closeUp.current = best;
+    setSnapshot('closeBefore', url);
+  }, []);
+
   /* ---------- events from the 3D layer ---------- */
   const onEvent = useCallback(
     (evt) => {
@@ -340,7 +355,7 @@ export default function TreatmentScreen() {
           if (!snapTaken.current && !customer?.live) {
             snapTaken.current = true;
             // the before photo, taken from the starting view once the cases are on the face
-            setTimeout(() => setSnapshot('before', snapshot.capture()), 900);
+            setTimeout(() => { setSnapshot('before', snapshot.capture()); takeCloseUp(); }, 900);
           }
           break;
         case 'casesAdded':
@@ -351,6 +366,8 @@ export default function TreatmentScreen() {
             setLeftByType(open.reduce((m, b) => ((m[b.type] = (m[b.type] || 0) + 1), m), {}));
             setCounts({ done: evt.total - open.length, total: evt.total });
           }
+          // something worth a close-up may have come: its picture is taken once the new plugs have grown
+          if (!customer?.live) setTimeout(takeCloseUp, 1900);
           break;
         case 'allClear':
           sfx(['treatment_complete', 'success_chime']);

@@ -1671,6 +1671,32 @@ export class TreatmentController {
     return { id: b.id, tool: CARE[this.tool] && !(b.field && this.autoTool) ? this.tool : b.field && this.autoTool ? 'cotton' : 'cleanser' };
   }
 
+  /**
+   * The case that shows best from close by, for the before and after picture: { rank, pos, dir, high }, or null when only
+   * small spots are there. The place stays the same after it is treated.
+   */
+  showpiece() {
+    const order = ['packedNose', 'bigCyst', 'giantPimple', 'noseHair', 'browHair', 'beardHair'];
+    let b = null;
+    for (const x of this.blemishes) if (!x.done && order.includes(x.typeId) && (!b || order.indexOf(x.typeId) < order.indexOf(b.typeId))) b = x;
+    if (!b) return null;
+    const s = this.scale;
+    const rank = order.indexOf(b.typeId);
+    if (b.field) return { rank, pos: b.pos.clone().add(new THREE.Vector3(0, 0.001 * s, 0)), dir: new THREE.Vector3(0, 0.1, 1), high: 0.054 * s };
+    if (b.typeId === 'noseHair') return { rank, pos: b.pos.clone(), dir: new THREE.Vector3(0, -0.28, 1), high: 0.05 * s };
+    const dir = b.normal.clone();
+    dir.z = Math.max(0.35, dir.z);
+    return { rank, pos: b.pos.clone(), dir, high: (b.hairs ? 0.062 : 0.056) * s };
+  }
+
+  /** Wipes up what lies around, for the last picture. */
+  tidy() {
+    this.endStroke();
+    this.yard?.fade(this.yard.items.filter((it) => it.state === 'lie' || it.owner?.done), 3);
+    this.blood?.fadeAll(3);
+    for (const b of this.blemishes) if (b.paste && b.done) b.paste.fade = 3;
+  }
+
   /** "Just watch" on or off. */
   setAuto(on) {
     if (!!on === !!this.auto) return;

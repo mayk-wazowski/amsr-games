@@ -99,3 +99,18 @@ test('the spatula works on pores and the cold cotton closes them', async () => {
   const { readFile } = await import('node:fs/promises');
   for (const id of ['spatula', 'cotton']) assert.ok((await readFile(new URL(`../../public/assets/icons/tool_${id}.png`, import.meta.url))).length > 2000);
 });
+
+test('the picture to keep tells the pores, the longest one and the hairs', async () => {
+  const { cardFacts, drawResultCard } = await import('../../src/game/resultCard.js');
+  assert.deepEqual(cardFacts({ pores: 1311, longest: 5.93, hairs: 1, stats: { completed: 9 } }).map((f) => `${f.value} ${f.label}`), ['1,311 pores cleared', '5.9 mm the longest one', '1 hair plucked', '9 spots treated']);
+  assert.deepEqual(cardFacts({ stats: { completed: 1 } }), [{ value: '1', label: 'spot treated' }]);
+  for (const odd of [null, {}, { pores: NaN, longest: 'x', hairs: -3 }]) assert.deepEqual(cardFacts(odd), []);
+  // it can be drawn with pictures missing, wide and tall, and every word stays on it
+  for (const tall of [false, true]) {
+    const words = [];
+    const ctx = new Proxy({ measureText: (t) => ({ width: String(t).length * 20 }), createRadialGradient: () => ({ addColorStop() {} }), fillText: (t, x, y) => words.push([t, x, y]) }, { get: (o, k) => o[k] ?? (() => {}), set: () => true });
+    const cv = drawResultCard({ before: null, after: null, result: { pores: 320, longest: 4.2, hairs: 26, completed: 12 }, name: 'A very long name for one card indeed', stars: 3, tall }, (width, height) => ({ width, height, getContext: () => ctx }));
+    for (const word of ['Pore Perfect', 'Before', 'After', '320', '4.2 mm', '26', '12']) assert.ok(words.some(([t]) => t === word), word);
+    for (const [t, x, y] of words) assert.ok(x > 0 && x < cv.width && y > 0 && y < cv.height, t);
+  }
+});

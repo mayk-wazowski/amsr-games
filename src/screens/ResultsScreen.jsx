@@ -28,6 +28,7 @@ async function nextRound(customer) {
   startTreatment(customer);
 }
 import { medalFor } from './scoring.js';
+import { cardFacts, drawResultCard } from '../game/resultCard.js';
 import { isCustomerUnlocked } from './customerLogic.js';
 
 function BeforeAfter({ before, after }) {
@@ -85,60 +86,44 @@ function BeforeAfter({ before, after }) {
   );
 }
 
-async function makeShareCard({ before, after, result, customer }) {
-  const W = 1200;
-  const H = 675;
-  const cv = document.createElement('canvas');
-  cv.width = W;
-  cv.height = H;
-  const g = cv.getContext('2d');
-  const grad = g.createLinearGradient(0, 0, W, H);
-  grad.addColorStop(0, '#12221f');
-  grad.addColorStop(1, '#0b1415');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, W, H);
-  const load = (src) =>
-    new Promise((res) => {
-      if (!src) return res(null);
-      const im = new Image();
-      im.onload = () => res(im);
-      im.onerror = () => res(null);
-      im.src = src;
-    });
-  const [b, a] = await Promise.all([load(before), load(after)]);
-  const drawImg = (im, x, label) => {
-    if (!im) return;
-    const w = 520;
-    const h = 420;
-    const s = Math.max(w / im.width, h / im.height);
-    const sw = w / s;
-    const sh = h / s;
-    g.save();
-    g.beginPath();
-    g.roundRect(x, 150, w, h, 24);
-    g.clip();
-    g.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, x, 150, w, h);
-    g.restore();
-    g.fillStyle = 'rgba(0,0,0,0.55)';
-    g.beginPath();
-    g.roundRect(x + 16, 166, 110, 32, 16);
-    g.fill();
-    g.fillStyle = '#fff';
-    g.font = '700 16px system-ui, sans-serif';
-    g.fillText(label, x + 36, 188);
-  };
-  drawImg(b, 60, 'BEFORE');
-  drawImg(a, 620, 'AFTER');
-  g.fillStyle = '#f5f1ec';
-  g.font = '800 46px system-ui, sans-serif';
-  g.fillText('Pore Perfect', 60, 92);
-  g.fillStyle = '#7fe0c4';
-  g.font = '600 24px system-ui, sans-serif';
-  g.fillText(`${customer?.name || 'Customer'} · Score ${result.score} · ${'★'.repeat(result.stars)}${'☆'.repeat(3 - result.stars)}`, 60, 128);
-  g.fillStyle = '#8fa19f';
-  g.font = '500 18px system-ui, sans-serif';
-  g.fillText('A fictional cosmetic skincare game', 60, 625);
-  return cv.toDataURL('image/png');
+const loadPicture = (src) =>
+  new Promise((res) => {
+    if (!src) return res(null);
+    const im = new Image();
+    im.onload = () => res(im);
+    im.onerror = () => res(null);
+    im.src = src;
+    return undefined;
+  });
+
+/** The card as a file: tall on a phone held upright, wide everywhere else. */
+async function makeCard({ pictures, result, stars, customer }) {
+  const [before, after] = await Promise.all(pictures.map(loadPicture));
+  await document.fonts?.ready;
+  const cv = drawResultCard({ before, after, result, stars, name: (result.customerName || customer?.name || '').split(' ')[0], tall: window.innerHeight > window.innerWidth });
+  return new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('no picture'))), 'image/png'));
+}
+
+/** Phones keep a picture through their own share sheet ("Save image"); a computer downloads it. */
+async function keepPicture(blob, name) {
+  const file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
+  if (file && window.matchMedia?.('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      return 'shared';
+    } catch (e) {
+      if (e?.name === 'AbortError') return 'closed';
+    }
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 20000);
+  return 'saved';
 }
 
 export default function ResultsScreen() {
@@ -150,6 +135,7 @@ export default function ResultsScreen() {
   const { admin } = useAdmin();
   const [revealed, setRevealed] = useState(false);
   const [doubled, setDoubled] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (!result) {
@@ -198,13 +184,19 @@ export default function ResultsScreen() {
         ? 'Whole face cleared. Go slower on the pulls to avoid mistakes and earn more stars.'
         : null;
 
+  // the close look at the nose, the cyst or the hairs shows more than the whole face
+  const pictures = snapshots.closeBefore && snapshots.closeAfter ? [snapshots.closeBefore, snapshots.closeAfter] : [snapshots.before, snapshots.after];
   const share = async () => {
-    const url = await makeShareCard({ before: snapshots.before, after: snapshots.after, result: { ...result, score, stars }, customer });
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `pore-perfect-${customer?.id || 'result'}.png`;
-    a.click();
-    toast('Result card saved as an image.', 'good');
+    if (saving) return;
+    setSaving(true);
+    try {
+      const blob = await makeCard({ pictures, result: { ...result, score }, stars, customer });
+      const how = await keepPicture(blob, `pore-perfect-${customer?.id || 'result'}.png`);
+      if (how === 'saved') toast('Picture saved.', 'good');
+    } catch {
+      toast('The picture could not be made. Try it once more.', 'bad');
+    }
+    setSaving(false);
   };
 
   return (
@@ -218,7 +210,7 @@ export default function ResultsScreen() {
               {happy >= 40 ? '!' : '.'}
             </h2>
           </div>
-          <BeforeAfter before={snapshots.before} after={snapshots.after} />
+          <BeforeAfter before={pictures[0]} after={pictures[1]} />
           <p className="tiny muted">Drag across the picture to compare before and after.</p>
         </div>
 
@@ -230,7 +222,11 @@ export default function ResultsScreen() {
             </span>
             <span className="muted">points</span>
             {medal && <div className={`medal ${medal}`}>{medal[0].toUpperCase() + medal.slice(1)}</div>}
-            {result.pores > 0 && <span className="chip peach">{result.pores} pores cleared, longest {result.longest.toFixed(1)} mm</span>}
+            {(result.pores > 0 || result.hairs > 0) && (
+              <div className="results-facts">
+                {cardFacts(result).map((f) => <span key={f.label} className="chip peach"><b>{f.value}</b> {f.label}</span>)}
+              </div>
+            )}
             {result.bestStreak >= 3 && <span className="chip mint">Best streak: {result.bestStreak} in a row</span>}
           </div>
           {tip && <p className="small results-tip">{tip}</p>}
@@ -318,8 +314,8 @@ export default function ResultsScreen() {
               <button className="btn" style={{ flex: 1 }} onClick={() => nextRound({ ...customer })}>
                 <Icon name="reset" size={16} /> Replay
               </button>
-              <button className="btn" style={{ flex: 1 }} onClick={share}>
-                <Icon name="download" size={16} /> Save card
+              <button className="btn" style={{ flex: 1 }} onClick={share} disabled={saving}>
+                <Icon name="download" size={16} /> Save picture
               </button>
               {admin ? (
                 <button className="btn" style={{ flex: 1 }} onClick={() => go('menu')}>
