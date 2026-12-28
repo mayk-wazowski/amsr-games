@@ -928,7 +928,7 @@ export class TreatmentController {
       const mm = this.scale / 1000;
       b.out = this.yard.add({
         anchor: b.anchor, state: 'held', owner: b, dark: plug ? 1 : 0, pale: plug ? 0.3 + 0.6 * x : 0.5 + 0.4 * x, tone: plug ? 0.5 : 0.36, side: b.pullDir,
-        len: pearl ? b.r * 0.95 : plug ? (7 + 8 * x * x) * mm : Math.min(b.r * (3 + 1.8 * x), 24 * mm),
+        len: pearl ? b.r * 0.95 : plug ? (8 + 12 * x * x) * mm : Math.min(b.r * (3 + 1.8 * x), 24 * mm),
         rad: pearl ? b.r * 0.42 : plug ? Math.min(b.r * 0.5, 0.95 * mm) : Math.min(b.r * 0.27, 1.6 * mm),
         curl: 0.9 + x,
       });
@@ -1309,7 +1309,8 @@ export class TreatmentController {
     const b = this.hover;
     if (!b || b.done) return false;
     // auto tool: always the best tool for this case, even when the one in hand would do
-    if (this.autoTool && b.def.tools[0] !== id) {
+    // (a blackhead is fine with the cotton buds too, when they are in hand)
+    if (this.autoTool && b.def.tools[0] !== id && !(id === 'swabs' && b.typeId === 'blackhead')) {
       this.setTool(b.def.tools[0]);
       this.emit({ type: 'toolSwitch', tool: this.tool });
       return true;

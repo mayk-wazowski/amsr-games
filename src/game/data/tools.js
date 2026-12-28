@@ -46,9 +46,9 @@ export const TOOLS = [
   },
   {
     id: 'swabs', name: 'Cotton Swabs', icon: '🦴', stage: 'treat', interaction: 'squeeze', unlockLevel: 1,
-    desc: 'Hold the two swabs on a juicy pimple to squeeze it until it pops.',
-    hint: 'Juicy pimples.',
-    targets: ['juicyPimple', 'bigCyst'],
+    desc: 'Hold the two swabs on a juicy pimple or a blackhead to squeeze it out.',
+    hint: 'Juicy pimples and blackheads.',
+    targets: ['juicyPimple', 'blackhead', 'bigCyst'],
     upgrades: [{ level: 1, speed: 1, grace: 1 }, { level: 2, speed: 1.2, grace: 1.1 }, { level: 3, speed: 1.4, grace: 1.2 }],
   },
   {

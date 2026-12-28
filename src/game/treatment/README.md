@@ -53,6 +53,7 @@ const s = useTreatmentState(); // { stage, tool, done, total, progress, hover, h
 
 - **Warm towel (prep):** press on the face. The towel drapes over the real surface, steam rises; hold until warm. Softened skin makes treatment 20% easier.
 - **Extraction loop (treat):** snaps onto the bump under the pointer. Whiteheads, milia, ingrown hairs (and blackheads): press, then drag along the arrow; sideways wobble or a yank slips. Deep bumps: hold to build pressure, release to ease, keep the needle in the green arc.
+- **Cotton swabs (treat):** also squeeze a blackhead out whole, when they are in hand.
 - **Pore vacuum (treat):** hold and glide over blackheads and clogged pores; plugs lift out and shoot up the nozzle. On bare skin the LED turns amber; parking there is a small mistake.
 - **Cleansing brush (treat):** spinning head, needs movement; oily, flaky, makeup and grime patches clear in blotches with a foam trail. Scrubbing a raised bump makes them wince.
 - **UV lamp** (`UVLight.js`, switch `uvLamp` in `store.js`, key U): a violet circle that follows the pointer. `underLamp(material, glow)` lets a material react to it. The lamp is always part of the shaders, so turning it on builds nothing new.

@@ -39,7 +39,7 @@ export const BLEMISH_TYPES = {
   },
   blackhead: {
     id: 'blackhead', name: 'Blackhead', short: 'Hold the vacuum over it until the plug lifts out.',
-    tools: ['vacuum', 'extractor', 'strip', 'spatula'], interaction: 'suction', category: 'spot',
+    tools: ['vacuum', 'extractor', 'swabs', 'strip', 'spatula'], interaction: 'suction', category: 'spot',
     radius: 0.0016, redness: 0.05, difficulty: 1, parTimeSec: 4, points: 60, content: 'plug',
     colors: { core: '#2a1f19' },
   },

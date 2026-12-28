@@ -446,7 +446,7 @@ export class SwabsTool {
     const target = this.held ? 1 : 0;
     this.squeeze += (target - this.squeeze) * Math.min(1, dt * (this.held ? 4 : 10));
     // one on each side of the spot, coming together as it is squeezed: what comes out stays in view
-    if (parts) for (const s of parts.swabs) s.position.x = s.userData.side * (b ? (b.cyst ? (b.r / ctx.scale) * (1.12 - 0.3 * this.squeeze) : 0.0021 + (b.r / ctx.scale) * (1.05 - 0.32 * this.squeeze)) : 0.0062);
+    if (parts) for (const s of parts.swabs) s.position.x = s.userData.side * (b ? (b.cyst ? (b.r / ctx.scale) * (1.12 - 0.3 * this.squeeze) : (b.def.content === 'plug' ? 0.0034 : 0.0021) + (b.r / ctx.scale) * (1.05 - 0.32 * this.squeeze)) : 0.0062);
     if (!b) return;
     if (b.done) { this.t = null; return; }
     if (b.cyst) { this.empty(b, dt); return; }
@@ -467,7 +467,7 @@ export class SwabsTool {
     } else if (b.progress > 0) {
       b.progress = Math.max(0, b.progress - dt * 0.05);
     }
-    b.emerge = smooth(0.45, 1, b.progress) * 0.85;
+    b.emerge = smooth(b.def.content === 'plug' ? 0.12 : 0.45, 1, b.progress) * (b.def.content === 'plug' ? 1 : 0.85); // a blackhead comes out slowly, its dark head first
     ctx.cueState = { mode: 1, b, progress: b.progress, arrow: 0 };
     if (b.progress >= 1) this.pop(b);
   }
@@ -504,7 +504,7 @@ export class SwabsTool {
     ctx.sfx.unfollow('holdLoop');
     const n = b.normal;
     if (b.strand) ctx.fx.fling(b.strand, n.clone().multiplyScalar(0.1 * ctx.scale));
-    ctx.fx.burst(b.pos.clone().addScaledVector(n, b.r * 0.6), n, { count: 14, color: 0xf1e3b2, speed: 0.1 * ctx.scale, r: Math.min(b.r * 0.15, 0.0007 * ctx.scale), spread: 0.85 });
+    ctx.fx.burst(b.pos.clone().addScaledVector(n, b.r * 0.6), n, { count: b.def.content === 'plug' ? 5 : 14, color: 0xf1e3b2, speed: 0.1 * ctx.scale, r: Math.min(b.r * 0.15, 0.0007 * ctx.scale), spread: 0.85 });
     ctx.fx.sparkle(b.pos, n, 5, b.r * 2.2);
     ctx.sfx.play(b.def.id === 'giantPimple' ? 'popGiant' : 'popJuicy', { volume: 1, rate: 0.96 + Math.random() * 0.08, gap: 30 });
     ctx.complete(b, b.quality);
