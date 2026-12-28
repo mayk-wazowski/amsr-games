@@ -83,6 +83,8 @@ const CUES = {
   plugTug: ['plug_tug', 'stretch_bit'],
   plugSnap: ['plug_snap', 'strand_pull'],
   plugSoft: ['plug_soft', 'strand_pull'],
+  hairTug: ['hair_tug', 'stretch_bit'],
+  hairPluck: ['hair_pluck', 'hair_pull'],
   poreSuck: ['pore_suck', 'pore_tick'],
   vacuumEmpty: ['vacuum_empty', 'squelch'],
   stripHaul: ['strip_haul', 'strip_peel'],

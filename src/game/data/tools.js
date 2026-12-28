@@ -33,9 +33,9 @@ export const TOOLS = [
   },
   {
     id: 'tweezers', name: 'Tweezers', icon: '🪮', stage: 'treat', interaction: 'tweeze', unlockLevel: 1,
-    desc: 'Grab an ingrown hair and pull it out slowly along the arrow.',
-    hint: 'Ingrown hairs.',
-    targets: ['ingrownHair'],
+    desc: 'Grab a hair and pull: one at a time for nose hair, brows and beards, slowly along the arrow for ingrown ones.',
+    hint: 'Nose hair, unibrows, beards and ingrown hairs.',
+    targets: ['ingrownHair', 'noseHair', 'browHair', 'beardHair'],
     upgrades: [{ level: 1, speed: 1, grace: 1 }, { level: 2, speed: 1.15, grace: 1.15 }, { level: 3, speed: 1.3, grace: 1.3 }],
   },
   {

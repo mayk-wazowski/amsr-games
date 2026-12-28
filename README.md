@@ -174,8 +174,9 @@ This part is about Pore Perfect.
 5. What comes out **stays on the skin** beside its hole. The vacuum pulls it in (its glass fills up), a strip takes it along, and the **tissue** wipes it up with the blood. A strip or tissue then turns around to show everything it picked up.
 6. A **giant pimple** squeezes out a long rope of paste that coils up into a pile.
 7. A **packed nose** is one case with hundreds of pores. Hold the loop and glide: they pop one after the other. The vacuum and the pore strip work on it too. The counter at the top shows the pores out and the longest one. In Freeplay four sliders set how many plugs there are, how long, how hard (runny ones slither out, stuck ones have to be worked loose until they snap; a warm towel helps) and their color. They're saved on the device, with a Reset.
-8. The **UV light** (bulb button or U) makes clogged pores glow. Every tool still works under it.
-9. The round ends when the face is clear and the holes are closed (or press **Finish** any time). Results: score, stars, medal, coins and XP, and a before/after slider you can save as an image card.
+8. **Nose hair**, a **unibrow** and **beard hairs** are three cases in Freeplay. The tweezers take one hair at a time: press on a hair, drag it away until the skin comes up and the root lets go.
+9. The **UV light** (bulb button or U) makes clogged pores glow. Every tool still works under it.
+10. The round ends when the face is clear and the holes are closed (or press **Finish** any time). Results: score, stars, medal, coins and XP, and a before/after slider you can save as an image card.
 
 | Tool | For | How |
 |---|---|---|
@@ -183,6 +184,7 @@ This part is about Pore Perfect.
 | Cotton swabs | juicy pimples | hold until it pops |
 | Extraction loop, vacuum or strip | a packed nose | glide the loop or the vacuum over it, or lay a strip across |
 | Tissue | loose strands and blood | hold and wipe |
+| Tweezers | nose hair, unibrows, beard hairs | press on one hair and drag it away |
 | Tweezers | ingrown hairs | grab and pull slowly along the arrow |
 | Pore vacuum | blackheads, clogged pores | hold and glide over them |
 | Pore strip | blackhead clusters on the nose | press and hold until it sets, then drag to peel slowly |

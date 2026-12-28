@@ -37,7 +37,7 @@ function dabs(c) {
 }
 
 /** Spots nobody works on at this moment. */
-const idle = (c) => c.blemishes.filter((b) => !b.done && !b.field && b.state !== 'working' && b !== c.hover && !c.tools?.patch?.on?.has(b));
+const idle = (c) => c.blemishes.filter((b) => !b.done && !b.field && !b.hairs && b.state !== 'working' && b !== c.hover && !c.tools?.patch?.on?.has(b));
 
 class FaceWash {
   constructor(c) {

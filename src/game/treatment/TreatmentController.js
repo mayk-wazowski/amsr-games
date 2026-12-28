@@ -15,6 +15,7 @@ import { Cue } from './Cue.js';
 import { BloodSystem } from './Blood.js';
 import { StrandYard } from './Strands.js';
 import { PoreField } from './PoreField.js';
+import { HairField, findBrows } from './HairField.js';
 import { Paste } from './Paste.js';
 import { UVLight } from './UVLight.js';
 import { scoreTreatment } from './Scoring.js';
@@ -66,6 +67,10 @@ const _z = new THREE.Vector3();
 const _camUp = new THREE.Vector3();
 const _camRight = new THREE.Vector3();
 const _ndc = new THREE.Vector2();
+
+// Cases that are a whole field of small things, each at its own place on the face
+const FIELDS = new Set(['pores', 'pluck']);
+const FIELD_AREA = { packedNose: 'nose', noseHair: 'nose', browHair: 'forehead', beardHair: 'chin' };
 
 function mulberry32(a) {
   return function rng() {
@@ -268,11 +273,11 @@ export class TreatmentController {
     const packed = this.placePacked(valid);
     // big cases first, so clusters and patches get their area before the small spots fill it
     valid.sort((a, b) => b.def.radius - a.def.radius);
-    const placed = placeConditions(this.faceMesh, this.spots.areas, valid.filter((x) => x.def.interaction !== 'pores').map((x) => ({ ...x, type: x.def.id })), {
+    const placed = placeConditions(this.faceMesh, this.spots.areas, valid.filter((x) => !FIELDS.has(x.def.interaction)).map((x) => ({ ...x, type: x.def.id })), {
       scale: this.scale,
       rng,
       reach: this.spots.reach,
-      avoid: [...this.sensitive, ...packed.map((p) => this.packedZone(p.hit.point))],
+      avoid: [...this.sensitive, ...packed.map((p) => this.fieldZone(p.typeId, p.hit.point))],
       radiusOf: (t) => getBlemishType(t).radius * (getBlemishType(t).category === 'bump' ? 2.2 : getBlemishType(t).category === 'patch' ? 0.75 : 1.5),
     }).slice(0, MAX_BLEMISHES - packed.length);
     const difficulty = c?.difficulty || 1;
@@ -299,17 +304,38 @@ export class TreatmentController {
       b.field = new PoreField(this, b);
       this.packed = b;
     }
+    if (b.def.interaction === 'pluck') b.hairs = new HairField(this, b);
     this.blemishes.push(b);
     return b;
   }
 
-  /** Where a packed nose goes: always the middle of the nose, and only one at a time. */
+  /** Where a packed nose goes: always the middle of the nose. Hairs have their own places too. Only one of each at a time. */
   placePacked(list) {
-    const want = list.find((x) => getBlemishType(x.type)?.interaction === 'pores');
-    const nose = want && (this.spots.areas.nose || this.areas.nose);
-    if (!nose) return [];
-    const hit = castOnto(this.faceMesh, _v.copy(nose.point).setZ(nose.point.z + 0.05 * this.scale), _v2.set(0, 0, -1), 0.12 * this.scale);
-    return hit?.face ? [{ typeId: getBlemishType(want.type).id, areaId: 'nose', hit, r: 0 }] : [];
+    const out = [];
+    const s = this.scale;
+    for (const [type, areaId] of Object.entries(FIELD_AREA)) {
+      if (!list.some((x) => getBlemishType(x.type)?.id === type)) continue;
+      const a = this.spots.areas[areaId] || this.areas[areaId];
+      if (!a) continue;
+      if (type === 'noseHair') {
+        const [z] = this.sensitive.filter((x) => x.id === 'nostril');
+        if (!z) continue;
+        _v.set(a.point.x, z.pos.y - 0.016 * s, z.pos.z + 0.03 * s);
+        _v2.set(0, 0.45, -1).normalize();
+      } else {
+        _v.copy(a.point).setZ(a.point.z + 0.05 * s);
+        if (type === 'browHair') _v.set(this.areas.nose.point.x, findBrows(this).y, this.areas.nose.point.z + 0.05 * s);
+        _v2.set(0, 0, -1);
+      }
+      const hit = castOnto(this.faceMesh, _v, _v2, 0.12 * s);
+      if (hit?.face) out.push({ typeId: type, areaId, hit, r: 0 });
+    }
+    return out;
+  }
+
+  /** Other spots stay out of the way of these. */
+  fieldZone(type, pos) {
+    return type === 'packedNose' ? this.packedZone(pos) : { pos, r: { noseHair: 0.009, browHair: 0.013, beardHair: 0.02 }[type] * this.scale };
   }
 
   /** Keeps other spots off a packed nose. */
@@ -422,17 +448,21 @@ export class TreatmentController {
       let i = this.blemishes.findIndex((b) => b.done && !b.open && b.popT > minAge);
       if (i < 0) i = this.blemishes.findIndex((b) => b.done && b.popT > minAge);
       if (i < 0) return false;
-      const [old] = this.blemishes.splice(i, 1);
-      old.gone = true;
-      this.yard.clear(old);
-      if (this.packed === old) this.packed = null;
-      old.dome?.removeFromParent();
-      old.dispose();
-      if (this.hover === old) this.hover = null;
-      this.cleared += 1;
+      this.takeOff(this.blemishes[i]);
     }
     this.holesChanged();
     return true;
+  }
+
+  takeOff(old) {
+    this.blemishes.splice(this.blemishes.indexOf(old), 1);
+    old.gone = true;
+    this.yard.clear(old);
+    if (this.packed === old) this.packed = null;
+    old.dome?.removeFromParent();
+    old.dispose();
+    if (this.hover === old) this.hover = null;
+    this.cleared += 1;
   }
 
   /** How many more cases fit on the face right now. */
@@ -449,6 +479,10 @@ export class TreatmentController {
       const nose = this.blemishes.find((b) => b.field);
       if (nose) { this.refillNose(); conditions = conditions.filter((c) => getBlemishType(c.type)?.interaction !== 'pores'); }
     }
+    // hairs that are still there stay; where they were pulled, new ones grow
+    const hairy = new Set(this.blemishes.filter((b) => b.hairs && !b.done).map((b) => b.typeId));
+    conditions = conditions.filter((c) => !hairy.has(getBlemishType(c.type)?.id));
+    for (const b of this.blemishes.filter((x) => x.hairs && x.done && conditions.some((c) => getBlemishType(c.type)?.id === x.typeId))) this.takeOff(b);
     const open = this.blemishes.filter((b) => !b.done);
     const wanted = conditions.reduce((n, c) => n + (c.count || 1), 0);
     this.makeRoom(Math.min(wanted, MAX_BLEMISHES - open.length));
@@ -458,11 +492,11 @@ export class TreatmentController {
     const size = (t) => getBlemishType(t).radius * (getBlemishType(t).category === 'bump' ? 2.2 : 1.2);
     const valid = conditions.filter((x) => getBlemishType(x.type)).sort((a, b) => getBlemishType(b.type).radius - getBlemishType(a.type).radius);
     const packed = this.placePacked(valid);
-    const placed = placeConditions(this.faceMesh, this.spots.areas, valid.filter((x) => getBlemishType(x.type).interaction !== 'pores'), {
+    const placed = placeConditions(this.faceMesh, this.spots.areas, valid.filter((x) => !FIELDS.has(getBlemishType(x.type).interaction)), {
       scale: this.scale,
       rng: Math.random,
       reach: this.spots.reach,
-      avoid: [...this.sensitive, ...packed.map((p) => this.packedZone(p.hit.point)), ...(this.packed && !this.packed.done ? [this.packedZone(this.packed.pos)] : []), ...open.map((b) => ({ pos: b.pos, r: size(b.typeId) * this.scale })), ...this.holes().map((b) => ({ pos: b.pos, r: b.r * 0.6 }))],
+      avoid: [...this.sensitive, ...packed.map((p) => this.fieldZone(p.typeId, p.hit.point)), ...open.map((b) => (b.field || b.hairs ? this.fieldZone(b.typeId, b.pos) : { pos: b.pos, r: size(b.typeId) * this.scale })), ...this.holes().map((b) => ({ pos: b.pos, r: b.r * 0.6 }))],
       radiusOf: size,
     }).slice(0, MAX_BLEMISHES - open.length - packed.length);
     placed.unshift(...packed);
@@ -501,7 +535,7 @@ export class TreatmentController {
       scale: this.scale,
       rng: Math.random,
       reach: this.spots.reach,
-      avoid: [...this.sensitive, ...open.map((b) => (b.field ? this.packedZone(b.pos) : { pos: b.pos, r: size(b.typeId) * this.scale })), ...keepOff],
+      avoid: [...this.sensitive, ...open.map((b) => (b.field || b.hairs ? this.fieldZone(b.typeId, b.pos) : { pos: b.pos, r: size(b.typeId) * this.scale })), ...keepOff],
       radiusOf: size,
     })[0];
     // clear skin first; on a busy face a new spot may cover an old hole
@@ -935,7 +969,7 @@ export class TreatmentController {
     if (this.stage === 'examine') for (const b of this.blemishes) if (!b.done) want.push({ pos: b, color: '#ffffff', px: 46 });
     // rings show what the tool in hand can treat; with auto tool that is everything, so none are needed
     if (this.stage === 'treat' && !this.autoTool && this.tool && TOOL_BY_ID[this.tool]?.stage === 'treat') {
-      for (const b of this.blemishes) if (!b.done && !b.field && b.def.tools.includes(this.tool)) want.push({ pos: b, color: '#7fe3d6', px: 34, faint: true });
+      for (const b of this.blemishes) if (!b.done && !b.field && !b.hairs && b.def.tools.includes(this.tool)) want.push({ pos: b, color: '#7fe3d6', px: 34, faint: true });
     }
     if (this.stage === 'treat' && CARE[this.tool]) for (const b of this.holes()) want.push({ pos: b, color: '#bfe9ff', px: 30, faint: true, care: true });
     if ((this.stage === 'clean' || this.stage === 'finish') && !this.reported[`stage:${this.stage}`]) {
@@ -1019,19 +1053,21 @@ export class TreatmentController {
       let bestScore = Infinity;
       for (const b of this.blemishes) {
         if (b.done) continue;
-        const pick = b.field ? b.r * 1.45 : Math.max(b.r * 2.2, (touch ? 26 : 16) * this.worldPerPx(b.pos));
-        const d = b.pos.distanceTo(this.hit.point);
+        const pick = b.field || b.hairs ? b.r * 1.45 : Math.max(b.r * 2.2, (touch ? 26 : 16) * this.worldPerPx(b.pos));
+        let d = b.pos.distanceTo(this.hit.point);
+        // a hair stands far off its root: right on a hair is right on the case
+        if (b.hairs && b.hairs.closest(((this.pointer.x + 1) / 2) * this.size.width, ((1 - this.pointer.y) / 2) * this.size.height, touch ? 34 : 18)) d = Math.min(d, b.r * 0.25);
         if (d < pick) {
           // prefer targets the current tool can treat, then the nearest
           const fits = this.tool && b.def.tools.includes(this.tool) ? 0 : pick;
-          const score = d + fits + (b.field ? b.r * 0.5 : 0); // a single spot beside the packed nose comes first
+          const score = d + fits + (b.field || b.hairs ? b.r * 0.5 : 0); // a single spot beside the packed nose comes first
           if (score < bestScore) { bestScore = score; best = b; }
         }
       }
     }
     // keep the working target while a stroke is on it
     const ext = this.tools?.[this.tool];
-    if (this.stroke && (this.tool === 'extractor' || this.tool === 'tweezers' || this.tool === 'swabs') && ext?.t) best = ext.t;
+    if (this.stroke && (this.tool === 'extractor' || this.tool === 'tweezers' || this.tool === 'swabs') && (ext?.t || ext?.grab)) best = ext.t || ext.grab.b;
     if (best !== this.hover) {
       this.hover = best;
       if (best && !best.inspected) {
@@ -1294,6 +1330,7 @@ export class TreatmentController {
       if (b.def.interaction === 'pull' || b.def.id === 'blackhead') b.updatePullDir(this.camera);
       b.update(dt, this.time);
       b.field?.update(dt);
+      b.hairs?.update(dt);
       if (b.typeId === 'giantPimple' && b.progress > 0.16 && !b.paste && !b.pasteGone) b.paste = new Paste(this, b);
       if (b.paste && !b.paste.update(dt)) { b.paste.dispose(); b.paste = null; b.pasteGone = true; }
     }
@@ -1412,21 +1449,24 @@ export class TreatmentController {
     let n = this.hit.wn;
     const snapTool = id === 'extractor' || id === 'tweezers' || id === 'swabs' || id === 'patch';
     const ext = this.tools[id];
-    if (snapTool && ext?.t && (this.stroke || ext.held)) { p = ext.t.pos; n = ext.t.normal; }
-    else if (snapTool && this.hover && this.hover.def.tools.includes(id)) {
+    if (ext?.grab) p = ext.grab.tip; // a hair in hand: the tweezers go where it is held
+    else if (snapTool && ext?.t && (this.stroke || ext.held)) { p = ext.t.pos; n = ext.t.normal; }
+    else if (snapTool && this.hover && !this.hover.hairs && this.hover.def.tools.includes(id)) {
       // magnetic snap onto the bump under the pointer
       p = _v2.copy(this.hit.point).lerp(this.hover.pos, 0.85);
       n = this.hover.normal;
     }
+    const atHair = !!ext?.grab || (id === 'tweezers' && !!this.hover?.hairs);
+    if (atHair) n = _z.subVectors(this.camera.position, p).normalize(); // out of the skin, toward the player
     const pressed = !!this.stroke;
-    const lift = id === 'serum' ? 0 : id === 'towel' ? 0.004 * s : (pressed ? 0.0002 : 0.0025) * s;
+    const lift = id === 'serum' ? 0 : id === 'towel' ? 0.004 * s : (ext?.grab ? 0 : pressed ? 0.0002 : 0.0025) * s;
     _v.copy(p).addScaledVector(n, lift);
     // handle leans toward the bottom of the screen
     _camUp.set(0, 1, 0).applyQuaternion(this.camera.quaternion);
     // the handle comes in from the lower right and lies low, so the target stays in view
     _camRight.set(1, 0, 0).applyQuaternion(this.camera.quaternion);
     const flat = id === 'towel' || id === 'tissue';
-    _y.copy(n).multiplyScalar(flat ? 1 : 0.45).addScaledVector(_camUp, flat ? 0 : -0.75).addScaledVector(_camRight, flat ? 0 : 0.6).normalize();
+    _y.copy(n).multiplyScalar(flat ? 1 : atHair ? 1.05 : 0.45).addScaledVector(_camUp, flat ? 0 : -0.75).addScaledVector(_camRight, flat ? 0 : 0.6).normalize();
     _z.copy(_camUp).addScaledVector(_y, -_camUp.dot(_y));
     if (_z.lengthSq() < 1e-6) _z.set(0, 0, 1);
     _z.normalize();
@@ -1443,7 +1483,7 @@ export class TreatmentController {
     g.scale.setScalar(sc);
     // see-through while working, so the case under it stays visible
     // (the loop is thin and open, so it stays solid)
-    setGhostAlpha(g, id === 'extractor' ? 1 : id === 'tissue' ? 0.88 : pressed ? 0.28 : 0.75);
+    setGhostAlpha(g, id === 'extractor' ? 1 : id === 'tissue' ? 0.88 : ext?.grab ? 0.85 : pressed ? 0.28 : 0.75);
     g.updateMatrixWorld(true);
     if (id === 'vacuum') this.mouth.copy(g.userData.mouth).applyMatrix4(g.matrixWorld);
   }
@@ -1462,7 +1502,7 @@ export class TreatmentController {
     this.cueState = null;
     if (cs?.care) {
       c.show(1, cs.b.pos, { px: 84, color: '#bfe9ff', progress: cs.progress });
-    } else if (this.hover?.field && !cs) {
+    } else if ((this.hover?.field || this.hover?.hairs) && !cs) {
       c.hide(); // the pores themselves show what is left
     } else if (cs && cs.b && !cs.b.done) {
       const b = cs.b;

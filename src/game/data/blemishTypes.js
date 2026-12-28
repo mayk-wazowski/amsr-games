@@ -106,6 +106,25 @@ export const BLEMISH_TYPES = {
     radius: 0.0125, redness: 0.05, difficulty: 1, parTimeSec: 30, points: 400, content: null,
     colors: { core: '#2a1f19' },
   },
+  // Hairs, one at a time (HairField.js). Freeplay only.
+  noseHair: {
+    id: 'noseHair', name: 'Nose hair', short: 'Grab one hair with the tweezers and drag it away until it lets go.',
+    tools: ['tweezers'], interaction: 'pluck', category: 'patch',
+    radius: 0.011, redness: 0, difficulty: 1, parTimeSec: 18, points: 200, content: null,
+    colors: { core: '#1d130d' },
+  },
+  browHair: {
+    id: 'browHair', name: 'Unibrow', short: 'Grab one hair with the tweezers and drag it away until it lets go.',
+    tools: ['tweezers'], interaction: 'pluck', category: 'patch',
+    radius: 0.0105, redness: 0, difficulty: 1, parTimeSec: 26, points: 240, content: null,
+    colors: { core: '#1d130d' },
+  },
+  beardHair: {
+    id: 'beardHair', name: 'Beard hairs', short: 'Grab one hair with the tweezers and drag it away until it lets go.',
+    tools: ['tweezers'], interaction: 'pluck', category: 'patch',
+    radius: 0.0165, redness: 0, difficulty: 1, parTimeSec: 32, points: 280, content: null,
+    colors: { core: '#1d130d' },
+  },
   congestedZone: {
     id: 'congestedZone', name: 'Congested skin', short: 'Paint clay mask over it, let it dry, then wipe it off.',
     tools: ['mask'], interaction: 'mask', category: 'patch',
@@ -125,7 +144,7 @@ export const BLEMISH_ALIASES = {
   makeup: 'makeupResidue', residue: 'makeupResidue',
   dirt: 'dirtPatch', grime: 'dirtPatch',
   ingrown: 'ingrownHair', juicy: 'juicyPimple', angrySpot: 'inflamedSpot', inflamed: 'inflamedSpot',
-  noseBlackheads: 'noseCongestion', packed: 'packedNose', congested: 'congestedZone', mask: 'congestedZone', ingrownHairs: 'ingrownHair', ingrown_hair: 'ingrownHair',
+  noseBlackheads: 'noseCongestion', packed: 'packedNose', congested: 'congestedZone', mask: 'congestedZone', ingrownHairs: 'ingrownHair', ingrown_hair: 'ingrownHair', noseHairs: 'noseHair', unibrow: 'browHair', beard: 'beardHair',
 };
 
 export function getBlemishType(type) {

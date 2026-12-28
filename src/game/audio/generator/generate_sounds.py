@@ -54,6 +54,8 @@ REGISTRY = [
     ("strand_long", "asmr", W.strand_long, 8, "oneshot", -20, dict(preload=True, maxVoices=3, rateJitter=0.08), "A long strand slides out: sticky slips that climb, then a soft wet pop."),
     ("plug_tug", "asmr", N.plug_tug, 12, "oneshot", -26, dict(maxVoices=3, rateJitter=0.12, minInterval=60), "A stuck plug being worked at: the skin creaks and gives, nothing comes out yet."),
     ("plug_snap", "asmr", N.plug_snap, 14, "oneshot", -21, dict(volume=1.2, crowd=0.2, maxVoices=6, rateJitter=0.1, minInterval=30, _peak=-3), "A hard plug snaps out: a dry crack and an empty little pock."),
+    ("hair_tug", "asmr", N.hair_tug, 10, "oneshot", -29, dict(maxVoices=3, rateJitter=0.1, minInterval=50), "A single hair goes tight in the tweezers: a tiny dry creak."),
+    ("hair_pluck", "asmr", N.hair_pluck, 16, "oneshot", -20, dict(volume=1.2, crowd=0.2, maxVoices=4, rateJitter=0.08, minInterval=30, _peak=-2.5), "One hair comes out with its root: a quick zip and a crisp little 'tk'."),
     ("plug_soft", "asmr", N.plug_soft, 12, "oneshot", -23, dict(volume=1.2, crowd=0.15, maxVoices=8, rateJitter=0.12, minInterval=25, _peak=-3), "A runny plug slithers out: a small creamy 'slup'."),
     ("strip_rip", "asmr", W.strip_rip, 7, "oneshot", -17, dict(preload=True, maxVoices=2, rateJitter=0.05), "The strip comes free: the glue runs, pores pop, the sheet flaps loose."),
     ("strip_haul", "asmr", W.strip_haul, 4, "oneshot", -25, dict(maxVoices=1, rateJitter=0.05), "The peeled strip turned over to show what it pulled."),

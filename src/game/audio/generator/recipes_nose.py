@@ -52,3 +52,34 @@ def plug_soft(g):
     f = g.u(480, 900)
     m.at(burst(g, f, f * g.u(1.4, 1.9), 0.011, g.u(130, 190), 0.0008, 0.3, 1.0), d * 0.9, 0.45, g.u(-0.4, 0.4))
     return m.done(g, 0.003, 0.03, room=0.03)
+
+
+# ------------------------------------------------------------------ one hair at a time
+def hair_tug(g):
+    """The hair goes tight and the skin comes up with it: a tiny dry creak that climbs."""
+    d = g.u(0.05, 0.1)
+    m = Mix(d + 0.05)
+    n = _n(d)
+    k = np.arange(n) / n
+    x = events(g, n, 160 + 260 * k, np.interp(k, [0, 0.4, 1], [0.15, 0.7, 1]) * np.interp(k, [0.92, 1], [1, 0]), (0.0002, 0.0006), (2800, 8000), 0.5, 0.35)
+    m.wide(lambda: mouth(x, 0.28 + 0.4 * k + wander(g, n, 14, -0.06, 0.06), g.u(0.7, 0.9), 1.1, raw=0.18, g=g), 0, 0.9)
+    return m.done(g, 0.002, 0.015, room=0.02)
+
+
+def hair_pluck(g):
+    """One hair, root and all: a quick zip up the hair, a crisp 'tk' as the root lets go, and the skin falls back."""
+    m = Mix(0.26)
+    side = g.u(-0.45, 0.45)
+    d = g.u(0.022, 0.042)
+    n = _n(d)
+    k = np.arange(n) / n
+    zip_ = mouth(events(g, n, 700 + 1500 * k, 0.15 + 0.85 * k ** 1.6, (0.00012, 0.0004), (5000, 11000), 0.4, 0.2), 0.45 + 0.5 * k, 0.7, 0.8, raw=0.25)
+    m.at(zip_, 0, 0.34, side)
+    f = np.exp(g.u(np.log(1150), np.log(2300)))
+    m.at(burst(g, f, f * g.u(1.4, 1.9), g.u(0.0035, 0.006), g.u(150, 240), 0.0004, 1.1, 1.0), d, 1.0, side)
+    # the root: small, round and a bit wet
+    r = g.u(420, 700)
+    m.at(burst(g, r, r * g.u(1.5, 2.0), 0.008, g.u(120, 170), 0.0006, 0.2, 1.1), d + 0.004, 0.5, side)
+    m.at(knock(g, g.u(140, 200), 0.013), d + 0.003, 0.26, side)
+    m.wide(_tail(g, g.u(0.03, 0.05), 0.6), d + 0.01, 0.13)
+    return m.done(g, fout=0.02, room=0.04)

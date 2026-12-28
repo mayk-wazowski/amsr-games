@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { ExtractorTool } from './ExtractorTool.js';
 import { castOnto, SurfaceAnchor } from '../treatment/Surface.js';
 import { Haul } from '../treatment/Haul.js';
+import { haptic } from '../treatment/sfx.js';
 import { stripTexture, stripDotsTexture, patchTexture, toolTexture, SHEET_TEXTURES } from './MoreToolModels.js';
 
 const _v = new THREE.Vector3();
@@ -209,6 +210,8 @@ export class SkinSheet {
 
 /* ------------------------------------------------------------------ tweezers */
 
+const STINGS = ['Ow! That one had roots.', 'Ah! My eyes are watering.', 'Ouch, that tickles and stings!', 'Eek! Got it?', 'Whoa, that was a deep one.'];
+
 export class TweezersTool extends ExtractorTool {
   constructor(ctx) {
     super(ctx);
@@ -222,8 +225,81 @@ export class TweezersTool extends ExtractorTool {
     return b && !b.done && b.def.tools.includes('tweezers');
   }
 
+  /* ---------- hairs: one for each grab. Take one, pull until the skin comes along, and out it goes ---------- */
+
+  down() {
+    const { ctx } = this;
+    const b = ctx.hover;
+    if (!b?.hairs || b.done) return super.down();
+    this.release();
+    const { width, height } = ctx.size;
+    const px = ((ctx.pointer.x + 1) / 2) * width;
+    const py = ((1 - ctx.pointer.y) / 2) * height;
+    const x = b.hairs.closest(px, py, ctx.pointer.type === 'mouse' ? 46 : 64);
+    b.state = 'working';
+    b.inspected = true;
+    ctx.startWork(b);
+    this.held = true;
+    ctx.sfx.play('tweezerGrab', { volume: x ? 0.6 : 0.3, rate: 0.95 + Math.random() * 0.12, gap: 60 });
+    if (!x) { ctx.hint('Press right on a hair, then drag it away.', 'hair-miss'); this.grab = { b, x: null, px, py, tip: ctx.hit.point.clone(), from: ctx.hit.point.clone() }; return true; }
+    const from = b.hairs.point(x, 0.7, new THREE.Vector3());
+    this.grab = { b, x, px, py, from, tip: from.clone(), got: false, heard: 0 };
+    return true;
+  }
+
+  /** While a hair is in hand the tweezers go where the pointer goes, on a plane through the grab. */
+  plucking(dt) {
+    const { ctx, grab } = this;
+    const { x, b } = grab;
+    const px = ((ctx.pointer.x + 1) / 2) * ctx.size.width - grab.px;
+    const py = ((1 - ctx.pointer.y) / 2) * ctx.size.height - grab.py;
+    const w = ctx.worldPerPx(grab.from);
+    const far = Math.hypot(px, py) * w;
+    _v.set(px * w, -py * w, Math.min(far * 0.45, 0.006 * ctx.scale)).applyQuaternion(ctx.camera.quaternion).add(grab.from);
+    grab.tip.lerp(_v, Math.min(1, dt * 30));
+    if (!x) return;
+    b.hairs.tip = grab.tip;
+    if (!grab.got) {
+      const over = b.hairs.pull(x, grab.tip, Math.hypot(px, py));
+      const k = Math.min(1, over);
+      ctx.sfx.follow('stretchLoop', k > 0.05 ? 0.12 + 0.4 * k : 0, 1.25 + 0.5 * k);
+      if (k - grab.heard > 0.28) { grab.heard = k; ctx.sfx.play('hairTug', { volume: 0.35 + 0.35 * k, rate: 0.9 + 0.35 * k, gap: 60 }); }
+      if (k < grab.heard) grab.heard = k;
+      if (over >= 1) {
+        grab.got = true;
+        const thick = Math.min(1, Math.max(0, (x.mm - 4.5) / 6));
+        b.hairs.pluck(x);
+        ctx.sfx.unfollow('stretchLoop');
+        ctx.sfx.play('hairPluck', { volume: 0.85, rate: 1.1 - 0.25 * thick + Math.random() * 0.1, gap: 30 });
+        haptic(12);
+        // now and then it stings. Never a mistake: this is what it feels like
+        if (!b.done && Math.random() < 0.13 && ctx.time - (this.stung || -9) > 6) { this.stung = ctx.time; ctx.react('wince', STINGS[Math.floor(Math.random() * STINGS.length)]); }
+      }
+    }
+  }
+
+  up() {
+    super.up();
+    this.letGoHair();
+  }
+
+  release() {
+    this.letGoHair();
+    super.release();
+  }
+
+  letGoHair() {
+    const g = this.grab;
+    if (!g) return;
+    this.grab = null;
+    this.held = false;
+    this.ctx.sfx.unfollow('stretchLoop');
+    if (!g.b.done) g.b.state = 'active';
+    if (g.x) { g.b.hairs.drop(g.x); g.b.hairs.fall(g.x); g.b.hairs.tip = null; }
+  }
+
   update(dt) {
-    super.update(dt);
+    if (this.grab) this.plucking(dt); else super.update(dt);
     const parts = this.ctx.ghostParts('tweezers');
     if (parts) {
       const close = this.held ? 1 : 0;

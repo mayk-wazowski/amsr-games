@@ -44,6 +44,7 @@ const HOW = {
   strip: 'Hold until it sets, then peel slowly.',
   mask: 'Paint it on, let it dry, then wipe it off.',
   pores: 'Hold and glide over the pores.',
+  pluck: 'Grab a hair and drag it away.',
 };
 
 const isImg = (icon) => typeof icon === 'string' && /\.(png|svg|webp|jpg)$/i.test(icon);
@@ -128,7 +129,7 @@ export default function TreatmentScreen() {
   }, []);
   const [elapsed, setElapsed] = useState(0);
   const [mistakes, setMistakes] = useState(0);
-  const [pores, setPores] = useState(null); // a packed nose being worked on: { out, total, longest }
+  const [pores, setPores] = useState(null); // a packed nose or hairs being worked on: { out, total, longest }
   const poresTimer = useRef();
   const [streak, setStreak] = useState(0); // cases cleared in a row without a mistake
   const [guide, setGuide] = useState(() => (guideWanted() && !ON_STAGE ? 0 : -1)); // how-to step, -1 = off
@@ -308,6 +309,7 @@ export default function TreatmentScreen() {
       bestStreak: s.bestStreak,
       pores: s.pores || 0,
       longest: s.longest || 0,
+      hairs: s.hairs || 0,
       rewards: rewardOf(customer),
       stagesDone: ['treat'],
     };
@@ -388,6 +390,13 @@ export default function TreatmentScreen() {
         }
         case 'toolSwitch':
           treatmentStore.setState({ activeTool: evt.tool });
+          break;
+        case 'hairs':
+          // one hair at a time: the counter counts those too
+          stats.current.hairs = (stats.current.hairs || 0) + 1;
+          clearTimeout(poresTimer.current);
+          setPores({ ...evt, hairs: true });
+          poresTimer.current = setTimeout(() => setPores(null), evt.out >= evt.total ? 2500 : 5000);
           break;
         case 'pores':
           // while the pores come out, the counter at the top counts them
@@ -673,7 +682,7 @@ export default function TreatmentScreen() {
             <span className="col" style={{ gap: 4, minWidth: 90 }}>
               <span className="tiny" style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
                 {pores
-                  ? <>of {pores.total} pores<span className="hide-mobile"> · longest {pores.longest.toFixed(1)} mm</span></>
+                  ? <>of {pores.total} {pores.hairs ? 'hairs' : 'pores'}<span className="hide-mobile"> · longest {pores.longest.toFixed(1)} mm</span></>
                   : left || !holes ? (left === 1 ? 'case left' : 'cases left') : holes === 1 ? 'hole to close' : 'holes to close'}
               </span>
               {ON_STAGE && <span className="stage-waiting" ref={setWaitSlot} />}

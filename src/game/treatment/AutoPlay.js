@@ -288,6 +288,49 @@ export class AutoPlay {
     if (!b.done && field.out - before < 3) field.ending = true; // nothing left that it can reach: the last ones come out by themselves
   }
 
+  /** Hairs: one after the other, the nearest first. The last ones it can't reach come out by themselves. */
+  * pluck(b) {
+    const { ctl } = this;
+    const { hairs } = b;
+    const at = (x) => {
+      const r = ctl.el.getBoundingClientRect();
+      const q = hairs.point(x, 0.6, b.pos.clone()).project(ctl.camera);
+      return { x: r.left + ((q.x + 1) / 2) * r.width, y: r.top + ((1 - q.y) / 2) * r.height };
+    };
+    const tried = new Map();
+    while (!b.done) {
+      let best = null;
+      let least = 1e9;
+      for (const x of hairs.hairs) {
+        if (x.state !== 'in' || (tried.get(x) || 0) > 1) continue;
+        const q = at(x);
+        const d = Math.hypot(q.x - this.x, q.y - this.y) + (tried.get(x) || 0) * 400;
+        if (d < least) { least = d; best = x; }
+      }
+      if (!best) { hairs.ending = true; yield* this.until(() => b.done, 8); return; }
+      tried.set(best, (tried.get(best) || 0) + 1);
+      const from = { x: this.x, y: this.y };
+      yield* this.until(() => false, 0.16, (t) => this.moveTo(from.x + (at(best).x - from.x) * Math.min(1, t / 0.14), from.y + (at(best).y - from.y) * Math.min(1, t / 0.14)));
+      const q = at(best);
+      this.x = q.x;
+      this.y = q.y;
+      ctl.onPointerDown(this.event());
+      this.isDown = true;
+      yield* this.wait(0.08);
+      // away from the root, with the hair
+      const root = b.pos.clone();
+      hairs.point(best, 0, root).project(ctl.camera);
+      const r = ctl.el.getBoundingClientRect();
+      const dx = q.x - (r.left + ((root.x + 1) / 2) * r.width);
+      const dy = q.y - (r.top + ((1 - root.y) / 2) * r.height);
+      const l = Math.max(1, Math.hypot(dx, dy));
+      yield* this.until(() => best.state !== 'held' && best.state !== 'in', 0.9, (t) => this.moveTo(q.x + (dx / l) * t * 210, q.y + (dy / l) * t * 210));
+      yield* this.wait(0.14);
+      this.release();
+      yield* this.wait(0.08);
+    }
+  }
+
   * mask(b) {
     const { ctl } = this;
     const near = () => ctl.blobs.filter((m) => m.kind === 'mask' && m.pos.distanceTo(b.pos) < m.r + b.r);

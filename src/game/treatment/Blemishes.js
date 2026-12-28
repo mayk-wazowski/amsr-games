@@ -290,6 +290,7 @@ export class Blemish {
 
   /** Writes this blemish into the overlay uniform slot i. */
   writeUniforms(overlay, i) {
+    if (this.hairs) { this.hairs.writeUniforms(overlay, i); return; }
     const u = overlay.uniforms;
     const r = this.anchor.rest;
     u.uPPA.value[i].set(r.x, r.y, r.z, this.restR * Math.max(0.05, this.grow));
@@ -299,6 +300,7 @@ export class Blemish {
 
   dispose() {
     this.field?.dispose();
+    this.hairs?.dispose();
     this.paste?.dispose();
     if (this.dome) this.dome.material.dispose();
     if (this.strand) {

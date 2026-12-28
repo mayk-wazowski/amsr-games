@@ -1,7 +1,10 @@
-// The nose cases: the plug sliders of Freeplay.
+// The nose cases of Freeplay: the plug sliders, and hairs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PLUG_DEFAULTS, PLUG_SLIDERS, cleanPlugs, plugShape, plugWord, sameAsUsual, warmed } from '../../src/game/data/plugs.js';
+import { BLEMISH_TYPES } from '../../src/game/data/blemishTypes.js';
+import { FREEPLAY_KINDS, FREEPLAY_MAX, randomConditions, randomCounts, spreadCounts } from '../../src/game/data/caseMix.js';
+import { TOOL_BY_ID } from '../../src/game/data/tools.js';
 import { SOUNDS } from '../../src/game/audio/sounds.js';
 
 test('plug sliders in the middle are exactly the usual packed nose', () => {
@@ -43,4 +46,33 @@ test('plug sliders are kept on the device, and Reset puts them back', async (t) 
 
 test('hard and soft plugs have their own sounds', () => {
   for (const id of ['plug_tug', 'plug_snap', 'plug_soft']) assert.ok(SOUNDS[id]?.files.length >= 10, id);
+});
+
+const HAIRS = { noseHair: 'nose', browHair: 'forehead', beardHair: 'chin' };
+
+test('nose hair, unibrow and beard hairs can each be picked in Freeplay, once', () => {
+  for (const [type, area] of Object.entries(HAIRS)) {
+    const kind = FREEPLAY_KINDS.find((k) => k.type === type);
+    assert.equal(kind?.max, 1, type);
+    assert.equal(BLEMISH_TYPES[type].interaction, 'pluck');
+    assert.deepEqual(BLEMISH_TYPES[type].tools, ['tweezers']);
+    assert.ok(TOOL_BY_ID.tweezers.targets.includes(type));
+    assert.deepEqual(spreadCounts({ [type]: 1 }, 5), [{ type, area, count: 1 }]);
+  }
+  // all of them beside a packed nose and a full face of pimples
+  const all = spreadCounts({ packedNose: 1, noseHair: 1, browHair: 1, beardHair: 1, juicyPimple: 12, whitehead: 8 }, 9);
+  assert.equal(all.reduce((n, c) => n + c.count, 0), FREEPLAY_MAX);
+});
+
+test('hairs never get into the customers\' rounds, and a random Freeplay mix has at most one of each', () => {
+  for (let seed = 1; seed <= 60; seed++) {
+    for (const c of randomConditions({ id: 'x', difficulty: 1 + (seed % 5), conditions: [{ type: 'whitehead', count: 12, area: 'nose' }] }, seed)) assert.ok(!HAIRS[c.type], c.type);
+    const mix = randomCounts(24, seed);
+    for (const type of Object.keys(HAIRS)) assert.ok((mix[type] || 0) <= 1);
+    assert.equal(Object.values(mix).reduce((a, n) => a + n, 0), 24);
+  }
+});
+
+test('hair sounds are there', () => {
+  for (const id of ['hair_tug', 'hair_pluck']) assert.ok(SOUNDS[id]?.files.length >= 10, id);
 });

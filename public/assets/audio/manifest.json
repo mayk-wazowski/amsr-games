@@ -114,6 +114,18 @@
    "variants": 14,
    "description": "A hard plug snaps out: a dry crack and an empty little pock."
   },
+  "hair_tug": {
+   "category": "asmr",
+   "loop": false,
+   "variants": 10,
+   "description": "A single hair goes tight in the tweezers: a tiny dry creak."
+  },
+  "hair_pluck": {
+   "category": "asmr",
+   "loop": false,
+   "variants": 16,
+   "description": "One hair comes out with its root: a quick zip and a crisp little 'tk'."
+  },
   "plug_soft": {
    "category": "asmr",
    "loop": false,
@@ -1080,6 +1092,166 @@
    "seam": null
   },
   {
+   "id": "hair_pluck",
+   "file": "asmr/hair_pluck_01",
+   "seconds": 0.128,
+   "channels": 2,
+   "lufs": -21.2,
+   "truePeakDb": -2.5,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "hair_pluck",
+   "file": "asmr/hair_pluck_02",
+   "seconds": 0.137,
+   "channels": 2,
+   "lufs": -21.4,
+   "truePeakDb": -2.5,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "hair_pluck",
+   "file": "asmr/hair_pluck_03",
+   "seconds": 0.135,
+   "channels": 2,
+   "lufs": -21.2,
+   "truePeakDb": -2.5,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "hair_pluck",
+   "file": "asmr/hair_pluck_04",
+   "seconds": 0.12,
+   "channels": 2,
+   "lufs": -21.5,
+   "truePeakDb": -2.5,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "hair_pluck",
+   "file": "asmr/hair_pluck_05",
+   "seconds": 0.135,
+   "channels": 2,
+   "lufs": -21.4,
+   "truePeakDb": -2.5,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "hair_pluck",
+   "file": "asmr/hair_pluck_06",
+   "seconds": 0.135,
+   "channels": 2,
+   "lufs": -21.2,
+   "truePeakDb": -2.5,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "hair_pluck",
+   "file": "asmr/hair_pluck_07",
+   "seconds": 0.128,
+   "channels": 2,
+   "lufs": -21.2,
+   "truePeakDb": -2.5,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "hair_pluck",
+   "file": "asmr/hair_pluck_08",
+   "seconds": 0.128,
+   "channels": 2,
+   "lufs": -21.4,
+   "truePeakDb": -2.5,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "hair_pluck",
+   "file": "asmr/hair_pluck_09",
+   "seconds": 0.125,
+   "channels": 2,
+   "lufs": -21.3,
+   "truePeakDb": -2.5,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "hair_pluck",
+   "file": "asmr/hair_pluck_10",
+   "seconds": 0.126,
+   "channels": 2,
+   "lufs": -21.2,
+   "truePeakDb": -2.5,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "hair_pluck",
+   "file": "asmr/hair_pluck_11",
+   "seconds": 0.129,
+   "channels": 2,
+   "lufs": -21.1,
+   "truePeakDb": -2.5,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "hair_pluck",
+   "file": "asmr/hair_pluck_12",
+   "seconds": 0.123,
+   "channels": 2,
+   "lufs": -21.4,
+   "truePeakDb": -2.5,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "hair_pluck",
+   "file": "asmr/hair_pluck_13",
+   "seconds": 0.135,
+   "channels": 2,
+   "lufs": -21.4,
+   "truePeakDb": -2.5,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "hair_pluck",
+   "file": "asmr/hair_pluck_14",
+   "seconds": 0.136,
+   "channels": 2,
+   "lufs": -21.4,
+   "truePeakDb": -2.5,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "hair_pluck",
+   "file": "asmr/hair_pluck_15",
+   "seconds": 0.143,
+   "channels": 2,
+   "lufs": -21.2,
+   "truePeakDb": -2.5,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "hair_pluck",
+   "file": "asmr/hair_pluck_16",
+   "seconds": 0.129,
+   "channels": 2,
+   "lufs": -21.2,
+   "truePeakDb": -2.5,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
    "id": "hair_pull",
    "file": "asmr/hair_pull_01",
    "seconds": 0.203,
@@ -1147,6 +1319,106 @@
    "lufs": -20.2,
    "truePeakDb": -1.46,
    "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "hair_tug",
+   "file": "asmr/hair_tug_01",
+   "seconds": 0.149,
+   "channels": 2,
+   "lufs": -29.0,
+   "truePeakDb": -14.76,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "hair_tug",
+   "file": "asmr/hair_tug_02",
+   "seconds": 0.122,
+   "channels": 2,
+   "lufs": -29.0,
+   "truePeakDb": -13.53,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "hair_tug",
+   "file": "asmr/hair_tug_03",
+   "seconds": 0.113,
+   "channels": 2,
+   "lufs": -29.0,
+   "truePeakDb": -9.91,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "hair_tug",
+   "file": "asmr/hair_tug_04",
+   "seconds": 0.126,
+   "channels": 2,
+   "lufs": -29.0,
+   "truePeakDb": -13.37,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "hair_tug",
+   "file": "asmr/hair_tug_05",
+   "seconds": 0.118,
+   "channels": 2,
+   "lufs": -29.0,
+   "truePeakDb": -13.12,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "hair_tug",
+   "file": "asmr/hair_tug_06",
+   "seconds": 0.148,
+   "channels": 2,
+   "lufs": -29.0,
+   "truePeakDb": -14.12,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "hair_tug",
+   "file": "asmr/hair_tug_07",
+   "seconds": 0.126,
+   "channels": 2,
+   "lufs": -29.0,
+   "truePeakDb": -13.48,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "hair_tug",
+   "file": "asmr/hair_tug_08",
+   "seconds": 0.135,
+   "channels": 2,
+   "lufs": -29.0,
+   "truePeakDb": -15.34,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "hair_tug",
+   "file": "asmr/hair_tug_09",
+   "seconds": 0.138,
+   "channels": 2,
+   "lufs": -29.0,
+   "truePeakDb": -14.68,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "hair_tug",
+   "file": "asmr/hair_tug_10",
+   "seconds": 0.144,
+   "channels": 2,
+   "lufs": -29.0,
+   "truePeakDb": -12.38,
+   "limitedDb": 0.0,
    "seam": null
   },
   {
