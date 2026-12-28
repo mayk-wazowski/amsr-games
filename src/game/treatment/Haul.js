@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { StrandSet } from './Strands.js';
+import { HairSet, HOLD, restAt } from './HairField.js';
 
 const _f = new THREE.Vector3();
 const _u = new THREE.Vector3();
@@ -93,6 +94,8 @@ export class Haul {
     const wave = (x, y) => (flat
       ? 0.035 * Math.sin(x * 9 + 1) * Math.cos(y * 7) + 0.03 * Math.sin(y * 13 + x * 4) + 0.05 * Math.abs(x * y) * 4
       : -0.16 * x * x * 4 * 0.5 + 0.012 * Math.sin(x * 14)) * w;
+    this.size = { w, h };
+    this.wave = wave;
     const geo = new THREE.PlaneGeometry(w, h, flat ? 18 : 16, flat ? 18 : 6);
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) pos.setZ(i, wave(pos.getX(i) / w, pos.getY(i) / h));
@@ -121,6 +124,27 @@ export class Haul {
     this.group.traverse((o) => { o.renderOrder = 6; });
     ctx.group.add(this.group);
     this.update(0);
+  }
+
+  /** A wax strip: hairs lie on it, stuck by their tips, their pale roots in the air. */
+  wax(list, color, tint) {
+    this.sheet.material.color.copy(tint);
+    const { w, h } = this.size;
+    this.hairs = new HairSet(Math.max(1, list.length), this.ctx.quality);
+    list.forEach((k, i) => {
+      const a = Math.random() * 6.2831;
+      const n = 0.25 + Math.random() * 0.75; // some stand up, some lie flat
+      const x = {
+        p: new THREE.Vector3(k.u * w + Math.cos(a) * k.len * 0.35, k.v * h + Math.sin(a) * k.len * 0.35, this.wave(k.u, k.v) + k.len * 0.62 * n),
+        dir: new THREE.Vector3(-Math.cos(a) * 0.7, -Math.sin(a) * 0.7, -0.62 * n).normalize(), bend: new THREE.Vector3((Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.5, 0.12),
+        hold: new THREE.Vector3(), tight: 0, len: k.len, rad: k.rad * 1.15, seed: k.seed, out: 1, left: 1, shade: k.shade,
+      };
+      restAt(x, HOLD, x.hold);
+      this.hairs.set(i, x, color);
+    });
+    this.hairs.flush(list.length);
+    this.hairs.mesh.renderOrder = 6;
+    this.group.add(this.hairs.mesh);
   }
 
   update(dt) {
@@ -159,6 +183,7 @@ export class Haul {
     if (!this.sheet.material.map?.userData?.shared) this.sheet.material.map?.dispose();
     this.sheet.material.dispose();
     this.set.dispose();
+    this.hairs?.dispose();
     this.piles.forEach(({ mesh }) => mesh.geometry.dispose()); // (the material is shared by every pile)
   }
 }

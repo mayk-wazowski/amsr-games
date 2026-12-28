@@ -55,7 +55,7 @@ test('nose hair, unibrow and beard hairs can each be picked in Freeplay, once', 
     const kind = FREEPLAY_KINDS.find((k) => k.type === type);
     assert.equal(kind?.max, 1, type);
     assert.equal(BLEMISH_TYPES[type].interaction, 'pluck');
-    assert.deepEqual(BLEMISH_TYPES[type].tools, ['tweezers']);
+    assert.deepEqual(BLEMISH_TYPES[type].tools, type === 'noseHair' ? ['tweezers'] : ['tweezers', 'strip']); // a strip rips brows and beards out
     assert.ok(TOOL_BY_ID.tweezers.targets.includes(type));
     assert.deepEqual(spreadCounts({ [type]: 1 }, 5), [{ type, area, count: 1 }]);
   }

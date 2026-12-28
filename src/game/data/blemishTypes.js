@@ -121,14 +121,14 @@ export const BLEMISH_TYPES = {
     colors: { core: '#1d130d' },
   },
   browHair: {
-    id: 'browHair', name: 'Unibrow', short: 'Grab one hair with the tweezers and drag it away until it lets go.',
-    tools: ['tweezers'], interaction: 'pluck', category: 'patch',
+    id: 'browHair', name: 'Unibrow', short: 'Grab one hair with the tweezers and drag it away, or put a strip on and rip them out together.',
+    tools: ['tweezers', 'strip'], interaction: 'pluck', category: 'patch',
     radius: 0.0105, redness: 0, difficulty: 1, parTimeSec: 26, points: 240, content: null,
     colors: { core: '#1d130d' },
   },
   beardHair: {
-    id: 'beardHair', name: 'Beard hairs', short: 'Grab one hair with the tweezers and drag it away until it lets go.',
-    tools: ['tweezers'], interaction: 'pluck', category: 'patch',
+    id: 'beardHair', name: 'Beard hairs', short: 'Grab one hair with the tweezers and drag it away, or put a strip on and rip them out together.',
+    tools: ['tweezers', 'strip'], interaction: 'pluck', category: 'patch',
     radius: 0.0165, redness: 0, difficulty: 1, parTimeSec: 32, points: 280, content: null,
     colors: { core: '#1d130d' },
   },

@@ -469,6 +469,30 @@ export class AutoPlay {
   }
 
   /** Hairs: one after the other, the nearest first. The last ones it can't reach come out by themselves. */
+  /** The strip goes where most of the hairs are left. */
+  * wax(b) {
+    const { ctl } = this;
+    const { strip } = ctl.tools;
+    ctl.setTool('strip');
+    ctl.emit({ type: 'toolSwitch', tool: 'strip' });
+    const list = b.hairs.hairs.filter((x) => x.state === 'in');
+    const at = (x) => b.hairs.point(x, 0, b.pos.clone()).lerp(b.hairs.point(x, 0.7, b.pos.clone()), 0.7); // over the hairs, not only their roots
+    let best = null;
+    let most = 0;
+    for (const x of list) {
+      const p = at(x);
+      const n = list.reduce((t, q) => { const o = at(q); return t + (Math.abs(o.x - p.x) < 0.015 * ctl.scale && Math.abs(o.y - p.y) < 0.008 * ctl.scale ? 1 : 0); }, 0);
+      if (n > most) { most = n; best = p; }
+    }
+    if (!best) return;
+    const place = { pos: best, normal: b.normal, r: b.r, get done() { return b.done; } };
+    yield* this.glide(place, 0.7);
+    yield* this.strip(place, true);
+    this.release();
+    if (strip.sheet) { strip.comeOff(); yield* this.until(() => !strip.sheet, 3); }
+    yield* this.wait(b.hairs.left > 9 ? 1.7 : 2.6); // a look at the strip full of hairs
+  }
+
   * pluck(b) {
     const { ctl } = this;
     const { hairs } = b;
@@ -478,7 +502,13 @@ export class AutoPlay {
       return { x: r.left + ((q.x + 1) / 2) * r.width, y: r.top + ((1 - q.y) / 2) * r.height };
     };
     const tried = new Map();
+    let single = 0;
+    let strips = 0;
     while (!b.done) {
+      // brows and beards: a few one by one, then the wax strip takes the rest in one go
+      if (b.def.tools.includes('strip') && single >= (b.typeId === 'beardHair' ? 5 : 7) && hairs.left > 9 && strips < 3) { strips += 1; yield* this.wax(b); if (b.done) return; continue; }
+      if (ctl.tool !== 'tweezers') { ctl.setTool('tweezers'); ctl.emit({ type: 'toolSwitch', tool: 'tweezers' }); yield* this.wait(0.4); }
+      single += 1;
       let best = null;
       let least = 1e9;
       for (const x of hairs.hairs) {
@@ -487,6 +517,7 @@ export class AutoPlay {
         const d = Math.hypot(q.x - this.x, q.y - this.y) + (tried.get(x) || 0) * 400;
         if (d < least) { least = d; best = x; }
       }
+      if (strips && single > 13) best = null; // the last few come out by themselves
       if (!best) { hairs.ending = true; yield* this.until(() => b.done, 8); return; }
       tried.set(best, (tried.get(best) || 0) + 1);
       const from = { x: this.x, y: this.y };

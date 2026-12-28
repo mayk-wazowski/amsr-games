@@ -60,8 +60,8 @@ export const TOOLS = [
   {
     id: 'strip', name: 'Pore Strip', icon: '🩹', stage: 'treat', interaction: 'strip', unlockLevel: 1,
     desc: 'Press the strip on the nose, hold until it sets, then drag to peel it off.',
-    hint: 'Blackhead clusters on the nose.',
-    targets: ['noseCongestion', 'blackhead', 'packedNose'],
+    hint: 'Blackhead clusters on the nose. On a unibrow or a beard it is a wax strip.',
+    targets: ['noseCongestion', 'blackhead', 'packedNose', 'browHair', 'beardHair'],
     upgrades: [{ level: 1, speed: 1, grace: 1 }, { level: 2, speed: 1.2, grace: 1.1 }, { level: 3, speed: 1.4, grace: 1.2 }],
   },
   {

@@ -19,7 +19,7 @@ const _inv = new THREE.Matrix4();
 const _col = new THREE.Color();
 const UP = new THREE.Vector3(0, 1, 0);
 
-const HOLD = 0.7; // how far along the hair the tweezers take it
+export const HOLD = 0.7; // how far along the hair the tweezers take it
 
 /**
  * What grows where. Lengths and widths in metres at a head height of 0.24.
@@ -181,7 +181,7 @@ export class HairSet {
 }
 
 /** The same path the shader draws, for the hold point: from the root, in the mesh's own space. */
-function restAt(x, t, out) {
+export function restAt(x, t, out) {
   out.set(0.31, 0.2, 0.93);
   _a.crossVectors(x.dir, out).normalize();
   return out.copy(x.dir).multiplyScalar(t).addScaledVector(x.bend, t * t).addScaledVector(_a, 0.05 * Math.sin(t * 5 + x.seed * 40) * t).multiplyScalar(x.len);
@@ -387,6 +387,73 @@ export class HairField {
     return best;
   }
 
+  /** Is there a hair left within `far` of p? */
+  near(p, far) {
+    return this.hairs.some((x) => x.state === 'in' && this.point(x, 0, _v).distanceTo(p) < far);
+  }
+
+  /** A strip presses the hairs flat: k = how much of the way in this frame. */
+  flatten(list, k) {
+    for (const x of list) {
+      for (const v of [x.dir, x.bend]) v.addScaledVector(x.n, (-0.13 - v.dot(x.n)) * k);
+      x.dir.normalize();
+      restAt(x, HOLD, x.rest);
+      x.hold.copy(x.rest);
+    }
+    this.all = true;
+  }
+
+  /** A strip is coming off with hair x stuck to it at `at`. down: which way its underside looks (world). True when its root just let go. */
+  wax(x, at, down) {
+    const m = this.ctx.faceMesh.matrixWorld;
+    _inv.copy(m).invert();
+    _w.copy(at).applyMatrix4(_inv);
+    if (x.state === 'in') { x.state = 'wax'; x.lean = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5); }
+    if (x.state === 'wax') {
+      const reach = x.rest.length();
+      const d = _w.distanceTo(x.p);
+      x.hold.subVectors(_w, x.p);
+      x.tight = Math.min(1, Math.max(0, (d / reach - 0.5) / 0.4));
+      if (d < reach * 1.08) return false;
+      this.outNow(x, 'waxed');
+      return true;
+    }
+    // it hangs from the strip, root last
+    x.free = Math.min(1, (x.free || 0) + 0.1);
+    _v.copy(down).transformDirection(_inv).addScaledVector(x.lean, 1.1).normalize().multiplyScalar(x.rest.length()).add(_w);
+    x.p.lerp(_v, x.free);
+    x.hold.subVectors(_w, x.p);
+    x.tight = Math.max(0.35, x.tight - 0.05);
+    return false;
+  }
+
+  outNow(x, state) {
+    const { b } = this;
+    x.state = state;
+    x.out = 1;
+    x.lift = 0;
+    this.out += 1;
+    this.longest = Math.max(this.longest, x.mm);
+    b.progress = this.out / this.total;
+    if (!this.left) { this.tell(true); this.ctx.complete(b, b.quality); }
+  }
+
+  /** The strip is off: what it took is on it now, and the skin under it is pink for a while. */
+  waxed(list, middle) {
+    for (const x of list) Object.assign(x, { state: 'gone', left: 0, len: 0, rad: 0 });
+    let least = 1e9;
+    for (const x of this.hairs) {
+      x.anchor.world(_v, _w);
+      const d = _v.distanceTo(middle);
+      if (d < least) { least = d; this.at = x; }
+    }
+    this.pulled = 0;
+    this.sore = 1.4;
+    this.pink = 1;
+    this.all = true;
+    this.tell(true);
+  }
+
   /** The tweezers have hair x at `tip` (world). Returns how far the skin has come along: at 1 the root lets go. */
   pull(x, tip, px = 0) {
     const m = this.ctx.faceMesh.matrixWorld;
@@ -455,7 +522,7 @@ export class HairField {
     const { aPos, aUp, aPore } = this.pores;
     let moved = this.all;
     this.hairs.forEach((x, i) => {
-      if (x.state !== 'free' && x.state !== 'fall' && x.state !== 'gone' && (this.all || i % 8 === this.round || x.state === 'held')) {
+      if (x.state !== 'free' && x.state !== 'fall' && x.state !== 'gone' && x.state !== 'waxed' && (this.all || i % 8 === this.round || x.state === 'held')) {
         x.anchor.computeLocal(x.p, x.n);
         x.n.multiplyScalar(x.anchor.sign);
         if (x.state === 'held' && x.lift) x.p.addScaledVector(x.n, 0.0011 * ctx.scale * x.unit * x.lift).addScaledVector(_v.copy(x.hold).normalize(), 0.0008 * ctx.scale * x.unit * x.lift);
@@ -463,6 +530,7 @@ export class HairField {
         aUp.setXYZ(i, x.n.x, x.n.y, x.n.z);
         moved = true;
       }
+      if (x.state === 'wax' || x.state === 'waxed') moved = true;
       if (x.state === 'in' && x.wob > 0) {
         // back it springs
         x.wob = Math.max(0, x.wob - dt * 3.2);
@@ -502,7 +570,7 @@ export class HairField {
     });
     this.all = false;
     if (moved) { this.set.flush(this.total); aPos.needsUpdate = true; aUp.needsUpdate = true; aPore.needsUpdate = true; }
-    this.sore = Math.max(0, this.sore - dt * 0.45);
+    this.sore = Math.max(0, this.sore - dt * (this.pink ? 0.1 : 0.45));
     this.pull01 = (this.pull01 || 0) + ((this.at?.state === 'held' ? this.pulled || 0 : 0) - (this.pull01 || 0)) * Math.min(1, dt * 22);
     this.raise();
   }
@@ -546,7 +614,7 @@ export class HairField {
     if (!x) return;
     const u = overlay.uniforms;
     const r = x.anchor.rest;
-    u.uPPA.value[i].set(r.x, r.y, r.z, 0.0019 * this.ctx.scale * x.unit);
+    u.uPPA.value[i].set(r.x, r.y, r.z, (this.pink ? 0.009 : 0.0019) * this.ctx.scale * x.unit);
     u.uPPB.value[i].set(1, this.pull01 * 0.8, this.sore * 0.7 * (1 - this.b.healed), x.seed);
     u.uPPC.value[i].set(0, 0, 1, 0);
   }

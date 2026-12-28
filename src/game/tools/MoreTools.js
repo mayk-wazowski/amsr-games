@@ -545,29 +545,34 @@ export class StripTool {
       return false;
     }
     const pack = ctx.hit && ctx.packedAt(ctx.hit.point);
-    const b = pack || (ctx.hover && ctx.hover.def.id === 'noseCongestion' && !ctx.hover.done ? ctx.hover : null) || (ctx.hit && this.near(ctx.hit.point));
+    const hairy = !pack && ctx.hit && ctx.hairyAt(ctx.hit.point);
+    const b = pack || hairy || (ctx.hover && ctx.hover.def.id === 'noseCongestion' && !ctx.hover.done ? ctx.hover : null) || (ctx.hit && this.near(ctx.hit.point));
     if (!b) {
       if (ctx.hover && !ctx.hover.done) ctx.wrongTool(ctx.hover);
       return false;
     }
-    this.pack = pack;
-    this.size = pack ? 0.0215 * ctx.scale : Math.max(b.r * 2.6, 0.018 * ctx.scale);
+    this.pack = pack || hairy;
+    this.hairy = hairy || null;
+    this.size = pack ? 0.0215 * ctx.scale : hairy ? 0.02 * ctx.scale : Math.max(b.r * 2.6, 0.018 * ctx.scale);
     // over a packed nose it goes where the player presses, across the middle of the nose
-    this.centre = pack ? _w.copy(ctx.hit.point).setX(THREE.MathUtils.lerp(ctx.hit.point.x, b.pos.x, 0.7)).clone() : b.pos.clone();
-    const mid = pack ? castOnto(ctx.faceMesh, _w.copy(this.centre).setZ(this.centre.z + 0.04 * ctx.scale), _n.set(0, 0, -1), 0.1 * ctx.scale) : null;
+    this.centre = hairy ? ctx.hit.point.clone() : pack ? _w.copy(ctx.hit.point).setX(THREE.MathUtils.lerp(ctx.hit.point.x, b.pos.x, 0.7)).clone() : b.pos.clone();
+    const mid = this.pack ? castOnto(ctx.faceMesh, _w.copy(this.centre).setZ(this.centre.z + 0.04 * ctx.scale), _n.set(0, 0, -1), 0.1 * ctx.scale) : null;
     if (mid) this.centre.copy(mid.point);
     const facing = mid ? _n.copy(mid.wn).setX(mid.wn.x * 0.3).normalize().clone() : b.normal;
-    const sheet = new SkinSheet(ctx, this.centre, facing, { w: this.size * 1.7, h: this.size * 0.75, sx: 20, sy: 8, map: stripTexture(), map2: stripDotsTexture(Math.floor(b.seed * 1000)) });
+    const sheet = new SkinSheet(ctx, this.centre, facing, { w: this.size * 1.7, h: this.size * (hairy ? 0.92 : 0.75), sx: 20, sy: 8, map: stripTexture(), map2: stripDotsTexture(Math.floor(b.seed * 1000)) });
     if (!sheet.ok) { sheet.dispose(); ctx.hint('Put the strip on the nose.', 'strip-place'); return false; }
     this.sheet = sheet;
-    sheet.mat.color.set('#dfe8ea');
+    this.flat = null;
+    this.wet = new THREE.Color(hairy ? '#d99a45' : '#dfe8ea'); // on hairs it is a wax strip
+    this.dry = new THREE.Color(hairy ? '#f3d29a' : '#ffffff');
+    sheet.mat.color.copy(this.wet);
     sheet.mat.transparent = true;
     sheet.mat.opacity = 0.82;
     // everything under the strip comes off with it
     this.stuck = [];
     this.caught = null;
     this.toLocal = null;
-    this.targets = ctx.blemishes.filter((x) => !x.done && !x.field && (x === b || (x.def.tools.includes('strip') && x.pos.distanceTo(b.pos) < this.size * 0.95)));
+    this.targets = ctx.blemishes.filter((x) => !x.done && !x.field && !x.hairs && (x === b || (x.def.tools.includes('strip') && x.pos.distanceTo(b.pos) < this.size * 0.95)));
     this.targets.forEach((x) => { x.state = 'working'; x.inspected = true; });
     this.set = 0;
     this.peel = 0;
@@ -614,16 +619,20 @@ export class StripTool {
     if (this.phase === 'setting' && this.held) {
       const up = ctx.upgrade('strip');
       this.set = Math.min(1, this.set + (dt / 1.4) * up.speed * ctx.prepBonus);
-      sh.mat.color.lerpColors(new THREE.Color('#dfe8ea'), new THREE.Color('#ffffff'), this.set);
+      sh.mat.color.lerpColors(this.wet, this.dry, this.set);
       sh.mat.opacity = 0.82 + 0.18 * this.set;
       if (this.set >= 1) {
         this.phase = 'ready';
-        sh.mat.transparent = false;
+        sh.mat.transparent = !!this.hairy; // (the empty pores under wax would show through a solid one)
         ctx.sfx.play('sparkle', { volume: 0.3, gap: 200 });
         ctx.hint('Set! Now drag to peel the strip off slowly.', 'strip-ready');
       }
     }
     if (this.alone) { this.tug = 0.6; this.peel = Math.min(1, this.peel + dt * 0.75); if (this.peel >= 1) return this.finish(); }
+    if (this.hairy && this.phase === 'setting') {
+      this.flat ||= this.hairy.hairs.hairs.filter((x) => x.state === 'in' && sh.under(this.hairy.hairs.point(x, 0, _w)));
+      this.hairy.hairs.flatten(this.flat, Math.min(1, dt * 14));
+    }
     sh.peel = this.peel;
     this.tug = Math.max(0, this.tug - dt * 3.5);
     if (this.phase === 'peeling') ctx.sfx.follow('stripPeelLoop', this.tug, 0.88 + 0.3 * this.peel);
@@ -646,7 +655,7 @@ export class StripTool {
     if (!this.sheet) return;
     this.set = 1;
     this.sheet.mat.opacity = 1;
-    this.sheet.mat.transparent = false;
+    this.sheet.mat.transparent = !!this.hairy;
     this.phase = 'peeling';
     this.held = false;
     this.alone = true;
@@ -671,11 +680,20 @@ export class StripTool {
         const at = sh.under(_w.copy(it.p).applyMatrix4(ctx.faceMesh.matrixWorld));
         if (at) this.caught.push({ ...at, it });
       }
+      if (this.hairy) for (const x of this.hairy.hairs.hairs) {
+        if (x.state !== 'in') continue;
+        const at = sh.under(this.hairy.hairs.point(x, 0, _w));
+        if (at) this.caught.push({ ...at, hair: x });
+      }
       this.caught.sort((a, b) => a.u - b.u);
     }
     const toLocal = (this.toLocal ||= new THREE.Matrix4()).copy(ctx.faceMesh.matrixWorld).invert();
     for (const c of this.caught) {
       if (!sh.point(c.u, c.v, _p, _under)) continue;
+      if (c.hair) {
+        if (this.hairy.hairs.wax(c.hair, _p, _under)) { this.tug = 1; ctx.sfx.play('hairPluck', { volume: 0.75, rate: 0.9 + Math.random() * 0.3, gap: 28 }); }
+        continue;
+      }
       const { it } = c;
       if (!c.off) {
         c.off = true;
@@ -720,7 +738,14 @@ export class StripTool {
       }));
     }
     const map = sh.mat.map?.userData?.shared ? sh.mat.map : stripTexture();
-    ctx.showHaul(new Haul(ctx, { kind: 'strip', w: sh.w, h: sh.h, map, strands: list, from: this.centre.clone().addScaledVector(sh.normal, 0.012 * ctx.scale) }));
+    const haul = new Haul(ctx, { kind: 'strip', w: sh.w, h: sh.h, map, strands: list, from: this.centre.clone().addScaledVector(sh.normal, 0.012 * ctx.scale) });
+    ctx.showHaul(haul);
+    if (this.hairy) {
+      const list = this.caught.filter((c) => c.hair);
+      for (const { hair } of list) if (hair.state !== 'waxed') this.hairy.hairs.outNow(hair, 'waxed');
+      haul.wax(list.map(({ u, v, hair: x }) => ({ u: u - 0.5, v: v - 0.5, len: x.len / x.unit, rad: x.rad / x.unit, shade: x.shade, seed: x.seed })), this.hairy.hairs.color, this.dry);
+      this.hairy.hairs.waxed(list.map((c) => c.hair), this.centre);
+    }
     sh.dispose();
   }
 
@@ -741,12 +766,13 @@ export class StripTool {
     this.tug = 0;
     this.alone = false;
     ctx.sfx.unfollow('stripPeelLoop');
-    ctx.sfx.play('stripRip', { volume: 0.9, rate: 0.95 + Math.random() * 0.1, gap: 60 });
+    ctx.sfx.play('stripRip', { volume: this.hairy ? 1 : 0.9, rate: 0.95 + Math.random() * 0.1, gap: 60 });
     ctx.react('relief');
     this.sheet = null;
     this.stuck = [];
     this.caught = null;
     this.pack = null;
+    this.hairy = null;
     this.targets = [];
     this.phase = 'none';
     this.held = false;
@@ -757,7 +783,7 @@ export class StripTool {
   dispose() {
     this.ctx.sfx.unfollow('stripPeelLoop');
     this.sheet?.dispose();
-    Object.assign(this, { sheet: null, stuck: [], caught: null, pack: null, targets: [], phase: 'none', held: false, alone: false, peel: 0, set: 0, tug: 0 });
+    Object.assign(this, { sheet: null, stuck: [], caught: null, pack: null, hairy: null, targets: [], phase: 'none', held: false, alone: false, peel: 0, set: 0, tug: 0 });
   }
 }
 

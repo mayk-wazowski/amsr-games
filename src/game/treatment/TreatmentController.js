@@ -396,6 +396,11 @@ export class TreatmentController {
     return b && !b.gone && !b.done && b.pos.distanceTo(p) < b.r * 1.5 * wide ? b : null;
   }
 
+  /** Brows or a beard that still have hairs near p: the strip rips many of them out at once. */
+  hairyAt(p, far = 0.0075) {
+    return this.blemishes.find((b) => b.hairs && !b.done && b.def.tools.includes('strip') && b.hairs.near(p, far * this.scale)) || null;
+  }
+
   showHaul(h) {
     this.hauls.forEach((x) => x.hurry());
     this.hauls.push(h);
@@ -1207,7 +1212,7 @@ export class TreatmentController {
       if (started) {
         this.stroke = { tool, id: e.pointerId };
         if (cameraApi && !this.locked) { cameraApi.lock(); this.locked = true; }
-        this.ghostVisible = 1;
+        if (!(this.tool === 'strip' && this.tools.strip.sheet)) this.ghostVisible = 1; // (a strip that lies on the skin isn't in the hand)
       }
     } else if (!this.free && this.tool && TOOL_BY_ID[this.tool] && TOOL_BY_ID[this.tool].stage !== this.stage) {
       const s = TOOL_BY_ID[this.tool].stage;
@@ -1305,6 +1310,7 @@ export class TreatmentController {
     if (id === 'mask' && (this.blemishes.some((x) => !x.done && x.def.tools.includes('mask') && x.pos.distanceTo(p) < x.r * 1.8)
       || this.blobs.some((bl) => bl.kind === 'mask' && bl.pos.distanceTo(p) < bl.r * 1.1))) return true;
     if (id === 'strip' && this.tools.strip.sheet) return p.distanceTo(this.tools.strip.centre) < this.tools.strip.size * 1.2;
+    if (id === 'strip' && this.hairyAt(p)) return true;
     if (id === 'strip' && this.blemishes.some((x) => !x.done && x.def.id === 'noseCongestion' && x.pos.distanceTo(p) < x.r * 2.2)) return true;
     if (id === 'patch' && [...this.tools.patch.on.keys()].some((x) => x.pos.distanceTo(p) < x.r * 2.6)) return true;
     const b = this.hover;
@@ -1535,13 +1541,18 @@ export class TreatmentController {
     // once the warm towel is lying on the face, the folded towel in hand is no longer shown
     const towelOn = id === 'towel' && !!this.tools?.towel?.cloth?.visible;
     // a strip on the nose is the strip: nothing left in the hand
-    const inUse = towelOn || (id === 'strip' && !!this.tools?.strip?.sheet) || ((id === 'tissue' || id === 'strip') && this.hauls.length > 0 && !this.stroke);
+    const inUse = towelOn || (id === 'strip' && !!this.tools?.strip?.sheet) || ((id === 'tissue' || id === 'strip') && this.hauls.length > 0 && (!this.stroke || id === 'strip'));
     const inHand = this.tools[id]?.grab; // a hair or a sac: the tweezers go with it, also past the edge of the face
     const show = !!(this.hit || inHand) && !inUse && (this.pointer.type === 'mouse' || this.stroke || (this.pointer.type === 'auto' && this.auto?.reach));
     this.ghostVisible += ((show ? 1 : 0) - this.ghostVisible) * Math.min(1, dt * 16);
     g.visible = this.ghostVisible > 0.02;
     this.setCursor(show && this.pointer.type === 'mouse');
     if (!this.hit && !inHand) return;
+    if (id === 'strip') {
+      // over hairs it is a wax strip
+      const wax = !!this.hit && !!this.hairyAt(this.hit.point, 0.03);
+      if (wax !== !!g.userData.wax) { g.userData.wax = wax; g.traverse((o) => { if (o.material?.color) o.material.color.set(wax ? '#e0a650' : '#ffffff'); }); }
+    }
     // where the tip goes
     const s = this.scale;
     let p = this.hit?.point || inHand.tip;
@@ -1763,7 +1774,7 @@ export class TreatmentController {
     if (this.closeUps === false) { if (shot !== 'creep') this.focusOn(b); return; }
     const s = this.scale;
     const tall = this.size ? Math.min(1.45, Math.max(1, (this.size.height / this.size.width) ** 0.6)) : 1; // a narrow picture shows less to the sides
-    const near = b.field ? 0.118 : b.typeId === 'noseHair' ? 0.105 : b.hairs || b.cyst ? 0.13 : THREE.MathUtils.clamp(0.08 + (b.r / s) * 7, 0.088, 0.135);
+    const near = b.field ? 0.118 : b.typeId === 'noseHair' ? 0.105 : b.typeId === 'browHair' ? 0.108 : b.hairs || b.cyst ? 0.13 : THREE.MathUtils.clamp(0.08 + (b.r / s) * 7, 0.088, 0.135);
     const [far, seconds] = { wide: [Math.max(0.21, near * 1.4), 0.3], close: [near, 0.36], creep: [near * 0.87, 1.6] }[shot];
     const from = b.typeId === 'noseHair' ? new THREE.Vector3(0, -0.3, 1) : b.normal.clone(); // the nostrils look down, the camera only looks up a little
     cameraApi.focus(b.pos.clone(), from, far * tall * s, seconds);

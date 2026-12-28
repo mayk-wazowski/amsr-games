@@ -179,7 +179,7 @@ This part is about Pore Perfect.
 5. What comes out **stays on the skin** beside its hole. The vacuum pulls it in (its glass fills up), a strip takes it along, and the **tissue** wipes it up with the blood. A strip or tissue then turns around to show everything it picked up.
 6. A **giant pimple** squeezes out a long rope of paste that coils up into a pile.
 7. A **packed nose** is one case with hundreds of pores. Hold the loop and glide: they pop one after the other. The vacuum, the pore strip and the **spatula** work on it too: slide the spatula over the skin and it pushes several plugs out at once and carries them along on its edge. At the end, hold the **cold cotton** on the empty pores and they close one after the other. The skin stays damp and shiny for a while. **Just watch** does it as soon as a nose is empty: tissue, cold cotton, then a look at the clean nose. The counter at the top shows the pores out and the longest one. In Freeplay four sliders set how many plugs there are, how long, how hard (runny ones slither out, stuck ones have to be worked loose until they snap; a warm towel helps) and their color. They're saved on the device, with a Reset.
-8. **Nose hair**, a **unibrow** and **beard hairs** are three cases in Freeplay, and in a Live round when the streamer has them on. The tweezers take one hair at a time: press on a hair, drag it away until the skin comes up and the root lets go.
+8. **Nose hair**, a **unibrow** and **beard hairs** are three cases in Freeplay, and in a Live round when the streamer has them on. The tweezers take one hair at a time: press on a hair, drag it away until the skin comes up and the root lets go. On a unibrow or a beard the strip is a **wax strip**: press it on, wait until it sets, then peel it off with all the hairs. **Just watch** plucks a few and waxes the rest.
 9. A **big cyst** (Freeplay and Live) takes three steps: open it with the lancet along the dotted line, squeeze it empty with the swabs, then draw the sac out with the tweezers. Auto picks the right tool for each step. With Blood off it stays clean.
 10. The **UV light** (bulb button or U) makes clogged pores glow. Every tool still works under it.
 11. The round ends when the face is clear and the holes are closed (or press **Finish** any time). Results: score, stars, medal, coins and XP, and a before/after slider. With a packed nose, hairs, a big cyst or a giant pimple the slider shows that place from close by. **Save picture** makes one picture of before and after side by side with the pores cleared, the longest one and the hairs, wide on a computer and tall on a phone.
@@ -196,7 +196,7 @@ This part is about Pore Perfect.
 | Tweezers | nose hair, unibrows, beard hairs | press on one hair and drag it away |
 | Tweezers | ingrown hairs | grab and pull slowly along the arrow |
 | Pore vacuum | blackheads, clogged pores | hold and glide over them |
-| Pore strip | blackhead clusters on the nose | press and hold until it sets, then drag to peel slowly |
+| Pore strip | blackhead clusters on the nose; wax for unibrows and beards | press and hold until it sets, then drag to peel slowly |
 | Cleansing brush | oily, flaky, makeup and grime patches | scrub across |
 | Clay mask | congested skin | paint it on, wait until it dries pale, then wipe it off |
 | Pimple patch | angry spots | tap to stick it on, wait until it turns white, then drag to peel |
