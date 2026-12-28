@@ -23,6 +23,7 @@ import { Paste } from './Paste.js';
 import { UVLight } from './UVLight.js';
 import { scoreTreatment } from './Scoring.js';
 import { sfx, haptic } from './sfx.js';
+import { reactions } from '../character/reactions.js';
 import { treatmentStore } from './store.js';
 import { TOOL_MODEL_FACTORY, disposeObject, setGhostAlpha } from '../tools/ToolModels.js';
 import { ExtractorTool } from '../tools/ExtractorTool.js';
@@ -886,6 +887,7 @@ export class TreatmentController {
     b.quality = Math.max(0.3, Math.min(1, quality));
     b.lean = 0;
     b.pressTarget = 0;
+    if (b.typeId === 'giantPimple' || b.cyst) this.hurt = 0.3;
     if (b.def.category === 'bump') {
       b.residue = 1;
       b.redness = Math.min(1, b.redness + 0.15);
@@ -1448,6 +1450,7 @@ export class TreatmentController {
     this.blood.update(dt);
     this.uv.update(dt);
     this.writeOverlay();
+    this.feel(dt);
     this.updateGhost(dt, usable);
     this.updateCues(dt);
     this.updateRipples(dt);
@@ -1492,6 +1495,23 @@ export class TreatmentController {
       for (const b of this.blemishes) if (b.selfHeal && !b.open) b.selfHeal = 0;
       this.holesChanged();
     }
+  }
+
+  /** The face shows it: brows and mouth tighten while something big is squeezed, cut, pulled or ripped off, and let go after it. */
+  feel(dt) {
+    let to = 0;
+    const tool = this.tools[this.tool];
+    const b = tool?.grab?.b || tool?.t || tool?.b;
+    const down = !!this.stroke;
+    if (down && b && !b.done) {
+      if (this.tool === 'swabs') to = b.typeId === 'giantPimple' || b.cyst ? 0.5 + 0.35 * Math.min(1, b.progress || 0) : b.typeId === 'blackhead' ? 0.18 : 0.38;
+      else if (this.tool === 'lancet') to = 0.55;
+      else if (b.hairs && this.tool === 'tweezers') to = 0.6 * (b.hairs.pulled || 0);
+    }
+    reactions.hold = !!this.tools.strip.sheet; // the paper would crumple: it comes when the strip is off
+    if (this.hurt > 0 && !this.tools.strip.sheet) { this.hurt -= dt; to = Math.max(to, 0.85); } // the pop itself
+    const was = reactions.strain;
+    reactions.strain = was + (to - was) * Math.min(1, dt * (to > was ? 5 : 2.2));
   }
 
   writeOverlay() {
@@ -1846,6 +1866,8 @@ export class TreatmentController {
   }
 
   dispose() {
+    reactions.strain = 0;
+    reactions.hold = false;
     this.uv.dispose();
     this.setAuto(false);
     this.endStroke();

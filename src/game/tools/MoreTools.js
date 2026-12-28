@@ -589,7 +589,7 @@ export class StripTool {
     const { ctx } = this;
     const d = Math.hypot(dx, dy);
     const up = ctx.upgrade('strip');
-    if (speedPx > 1900 * up.grace) {
+    if (speedPx > 1900 * up.grace && ctx.pointer.type !== 'auto') { // (a slow computer isn't a rough hand)
       this.tooFast = (this.tooFast || 0) + d;
       if (this.tooFast > 60) {
         this.tooFast = 0;
@@ -766,8 +766,9 @@ export class StripTool {
     this.tug = 0;
     this.alone = false;
     ctx.sfx.unfollow('stripPeelLoop');
+    if (this.hairy) { ctx.hurt = 0.7; ctx.react('wince', STINGS[Math.floor(Math.random() * STINGS.length)]); }
     ctx.sfx.play('stripRip', { volume: this.hairy ? 1 : 0.9, rate: 0.95 + Math.random() * 0.1, gap: 60 });
-    ctx.react('relief');
+    if (!this.hairy) ctx.react('relief');
     this.sheet = null;
     this.stuck = [];
     this.caught = null;

@@ -2,19 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { reactions } from './reactions.js';
-
-// Common blend-shape names (ARKit / Ready Player Me / CC style) for expressions.
-const EXPRESSIONS = {
-  // 'wince' / 'relief' / 'happy' are the blend shapes on the Pore Perfect head; the rest are ARKit-style fallbacks.
-  wince: { wince: 1, eyeSquintLeft: 0.8, eyeSquintRight: 0.8, browDownLeft: 0.7, browDownRight: 0.7, mouthStretchLeft: 0.4, mouthStretchRight: 0.4, noseSneerLeft: 0.4, noseSneerRight: 0.4, eyesClosed: 0.6 },
-  relief: { relief: 1, eyesClosed: 1, eyeBlinkLeft: 0.7, eyeBlinkRight: 0.7, mouthSmileLeft: 0.25, mouthSmileRight: 0.25, browInnerUp: 0.2 },
-  happy: { happy: 1, mouthSmileLeft: 0.7, mouthSmileRight: 0.7, cheekSquintLeft: 0.4, cheekSquintRight: 0.4, eyeSquintLeft: 0.25, eyeSquintRight: 0.25 },
-  // touched a sensitive spot: a hard flinch, eyes screwed shut
-  flinch: { wince: 1, eyesClosed: 1, eyeBlinkLeft: 1, eyeBlinkRight: 1, eyeSquintLeft: 1, eyeSquintRight: 1, browDownLeft: 0.9, browDownRight: 0.9, noseSneerLeft: 0.6, noseSneerRight: 0.6, mouthStretchLeft: 0.5, mouthStretchRight: 0.5 },
-  annoyed: { eyesClosed: 0.45, wince: 0.5, browDownLeft: 1, browDownRight: 1, eyeSquintLeft: 0.6, eyeSquintRight: 0.6, mouthPressLeft: 0.6, mouthPressRight: 0.6 },
-  neutral: {},
-};
-const ALL_KEYS = [...new Set(Object.values(EXPRESSIONS).flatMap((e) => Object.keys(e)))];
+import { express } from './expression.js';
 
 /** Wraps the character: idle breathing, small head moves and reactions. */
 export default function CharacterRig({ children, targetRef, reduceMotion, still = false }) {
@@ -59,6 +47,7 @@ export default function CharacterRig({ children, targetRef, reduceMotion, still 
       rx += Math.sin(Math.min(1, r.t * 1.6) * Math.PI * 2) * 0.03 * k;
       rz += 0.02 * k;
     }
+    if (still && !reduceMotion) rz += Math.sin(t * 33) * 0.0012 * reactions.strain; // it trembles a little while it hurts
     const fast = r.mood === 'flinch' || r.mood === 'annoyed' ? 22 : 8;
     g.rotation.x = THREE.MathUtils.damp(g.rotation.x, rx, fast, dt);
     g.rotation.y = THREE.MathUtils.damp(g.rotation.y, ry, 4, dt);
@@ -67,15 +56,7 @@ export default function CharacterRig({ children, targetRef, reduceMotion, still 
 
     const root = targetRef?.current;
     if (root?.userData?.setExpression) {
-      const target = EXPRESSIONS[k > 0 ? r.mood : 'neutral'] || {};
-      const w = weights.current;
-      const out = {};
-      for (const key of ALL_KEYS) {
-        // customers relax with their eyes closed while they are treated
-        const rest = key === 'eyesClosed' && still ? 1 : 0;
-        w[key] = THREE.MathUtils.damp(w[key] || 0, k > 0 && r.mood !== 'neutral' ? target[key] || (r.mood === 'happy' ? 0 : rest) : rest, 10, dt);
-        out[key] = w[key];
-      }
+      const out = express(weights.current, r.mood, k, { strain: reactions.strain * (reduceMotion ? 0.5 : 1), hold: reactions.hold }, still, dt);
       root.userData.setExpression(out);
     }
   });
