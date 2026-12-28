@@ -31,6 +31,7 @@ export function bleedAmount(b, rnd = Math.random) {
   const rough = Math.min(0.35, b.mistakes * 0.18);
   switch (b.typeId) {
     case 'giantPimple': return 1;
+    case 'bigCyst': return 0.85 + rough;
     case 'deepBump': return 0.7 + rnd() * 0.2 + rough;
     case 'juicyPimple': return rough || rnd() < 0.5 ? 0.3 + rnd() * 0.35 + rough : 0;
     case 'ingrownHair': return rough || rnd() < 0.6 ? 0.2 + rnd() * 0.15 + rough : 0;
@@ -91,7 +92,7 @@ class Bleed {
     // sizes are in the face mesh's own units
     const { anchor } = b;
     this.unit = 1 / anchor.restToWorld;
-    const small = b.typeId === 'giantPimple' || b.typeId === 'deepBump' ? 0.56 : 0.72;
+    const small = b.typeId === 'bigCyst' ? 0.27 : b.typeId === 'giantPimple' || b.typeId === 'deepBump' ? 0.56 : 0.72;
     this.r = b.r * small * (0.75 + 0.4 * this.amount) * this.unit;
     _bead ||= beadGeometry();
     this.bead = new THREE.Mesh(_bead, sys.mat);

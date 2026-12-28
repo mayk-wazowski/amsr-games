@@ -247,6 +247,11 @@
       },
       "diameterM": 0.012,
       "note": "Place with +Z along the skin normal; swap to the used look (white dot) when lifted."
+    },
+    {
+      "id": "lancet",
+      "name": "Lancet",
+      "icon": "/assets/icons/tool_lancet.png"
     }
   ],
   "props": [

@@ -35,15 +35,21 @@ export const TOOLS = [
     id: 'tweezers', name: 'Tweezers', icon: '🪮', stage: 'treat', interaction: 'tweeze', unlockLevel: 1,
     desc: 'Grab a hair and pull: one at a time for nose hair, brows and beards, slowly along the arrow for ingrown ones.',
     hint: 'Nose hair, unibrows, beards and ingrown hairs.',
-    targets: ['ingrownHair', 'noseHair', 'browHair', 'beardHair'],
+    targets: ['ingrownHair', 'noseHair', 'browHair', 'beardHair', 'bigCyst'],
     upgrades: [{ level: 1, speed: 1, grace: 1 }, { level: 2, speed: 1.15, grace: 1.15 }, { level: 3, speed: 1.3, grace: 1.3 }],
   },
   {
     id: 'swabs', name: 'Cotton Swabs', icon: '🦴', stage: 'treat', interaction: 'squeeze', unlockLevel: 1,
     desc: 'Hold the two swabs on a juicy pimple to squeeze it until it pops.',
     hint: 'Juicy pimples.',
-    targets: ['juicyPimple'],
+    targets: ['juicyPimple', 'bigCyst'],
     upgrades: [{ level: 1, speed: 1, grace: 1 }, { level: 2, speed: 1.2, grace: 1.1 }, { level: 3, speed: 1.4, grace: 1.2 }],
+  },
+  {
+    id: 'lancet', name: 'Lancet', icon: '🖊️', stage: 'treat', interaction: 'cut', unlockLevel: 1,
+    desc: 'Open a big cyst: draw the tip along the dotted line. Then squeeze it with the swabs and take the sac out with the tweezers.',
+    hint: 'Big cysts.',
+    targets: ['bigCyst'],
   },
   {
     id: 'strip', name: 'Pore Strip', icon: '🩹', stage: 'treat', interaction: 'strip', unlockLevel: 1,

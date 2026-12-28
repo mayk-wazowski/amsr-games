@@ -122,7 +122,7 @@ export function sampleSkinColor(mesh, hit, out = new THREE.Color()) {
 }
 
 // A pop leaves an open hole with bits of gunk around it. It stays until the cleanser or serum closes it.
-const HOLES = new Set(['whitehead', 'juicyPimple', 'giantPimple', 'deepBump', 'milia', 'ingrownHair', 'inflamedSpot', 'blackhead', 'cloggedPore', 'noseCongestion', 'packedNose']);
+const HOLES = new Set(['whitehead', 'juicyPimple', 'giantPimple', 'bigCyst', 'deepBump', 'milia', 'ingrownHair', 'inflamedSpot', 'blackhead', 'cloggedPore', 'noseCongestion', 'packedNose']);
 
 let _uid = 0;
 
@@ -182,7 +182,7 @@ export class Blemish {
       this.domeH = { whitehead: 0.42, deepBump: 0.3, milia: 0.46, ingrownHair: 0.36 }[def.id] || 0.4;
     }
     const content = def.content;
-    if (content && fx && def.id !== 'giantPimple') { // a giant one squeezes out a rope (Paste.js)
+    if (content && fx && def.id !== 'giantPimple' && def.id !== 'bigCyst') { // a giant one squeezes out a rope (Paste.js)
       const n = { sebum: 14, pearl: 3, hair: 18, plug: 5 }[content] || 10;
       this.strand = fx.strand(content, n);
     }
@@ -233,7 +233,8 @@ export class Blemish {
       }
     }
     this.press += ((this.state === 'working' ? this.pressTarget || 0 : 0) - this.press) * Math.min(1, dt * 12);
-    if (this.dome) {
+    if (this.cyst) this.cyst.update(dt, time);
+    else if (this.dome) {
       const d = this.dome;
       const u = d.material.userData.u;
       let h = this.domeH;
@@ -301,6 +302,7 @@ export class Blemish {
   dispose() {
     this.field?.dispose();
     this.hairs?.dispose();
+    this.cyst?.dispose();
     this.paste?.dispose();
     if (this.dome) this.dome.material.dispose();
     if (this.strand) {

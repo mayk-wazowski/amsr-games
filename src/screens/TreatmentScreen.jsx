@@ -45,6 +45,8 @@ const HOW = {
   mask: 'Paint it on, let it dry, then wipe it off.',
   pores: 'Hold and glide over the pores.',
   pluck: 'Grab a hair and drag it away.',
+  cut: 'Draw the tip along the dotted line.',
+  sac: 'Grab the sac and draw it out slowly.',
 };
 
 const isImg = (icon) => typeof icon === 'string' && /\.(png|svg|webp|jpg)$/i.test(icon);
@@ -81,7 +83,7 @@ export function toggleFullscreen() {
 
 
 // case tools first, then the optional care tools
-const TOOL_KEYS = ['extractor', 'swabs', 'tweezers', 'vacuum', 'strip', 'brush', 'mask', 'patch', 'towel', 'cleanser', 'serum', 'tissue'];
+const TOOL_KEYS = ['extractor', 'swabs', 'tweezers', 'vacuum', 'strip', 'brush', 'mask', 'patch', 'lancet', 'towel', 'cleanser', 'serum', 'tissue'];
 const TOUCH = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
 const OPTIONAL_TOOLS = new Set(['towel', 'tissue', 'cleanser', 'serum']);
 
@@ -575,8 +577,9 @@ export default function TreatmentScreen() {
     if (area) cameraApi.focus(area.point, area.normal, d);
     sfx(['ui_click']);
   };
-  const hintText = hover && HOW[BLEMISH_TYPES?.[hover.type]?.interaction]
-    ? HOW[BLEMISH_TYPES[hover.type].interaction]
+  const how = hover && (hover.how || BLEMISH_TYPES?.[hover.type]?.interaction); // (a big cyst changes with each step)
+  const hintText = HOW[how]
+    ? HOW[how]
     : hover
     ? `${hover.name || blemishName(hover.type)}: ${hover.hint || `use the ${TOOLS.find((t) => t.id === hover.tool)?.name || 'right tool'}`}`
     : counts.done > 0

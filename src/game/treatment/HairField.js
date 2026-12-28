@@ -81,7 +81,7 @@ export function hairMaterial() {
         float wide = aShape.y * (1.0 - 0.72 * tt * tt);
         // never thinner than the picture can show
         wide = max(wide, -(modelViewMatrix * vec4(mid, 1.0)).z * uThin * (1.0 - 0.35 * tt));
-        float bulb = vRoot * exp(-pow((tt - 0.045) / 0.035, 2.0));
+        float off = (tt - 0.045) / 0.035; float bulb = vRoot * exp(-off * off);
         wide *= (1.0 + 1.9 * bulb) * smoothstep(1.02, 0.97, tt) * mix(1.0, smoothstep(-0.02, 0.02, tt), vRoot);
         vec3 transformed = mid + ring * wide;`);
     s.fragmentShader = s.fragmentShader

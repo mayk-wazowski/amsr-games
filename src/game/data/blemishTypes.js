@@ -87,6 +87,13 @@ export const BLEMISH_TYPES = {
     radius: 0.0115, redness: 0.8, difficulty: 5, parTimeSec: 12, points: 250, content: 'sebum',
     colors: { head: '#f5e7b9', core: '#f1e3b2' },
   },
+  // Three steps with three tools (Cyst.js): open it, squeeze it empty, take the sac out. Freeplay only.
+  bigCyst: {
+    id: 'bigCyst', name: 'Big cyst', short: 'Open it along the dotted line with the lancet.',
+    tools: ['lancet', 'swabs', 'tweezers'], interaction: 'cut', category: 'bump',
+    radius: 0.0125, redness: 0.55, difficulty: 3, parTimeSec: 22, points: 350, content: 'sebum',
+    colors: { head: '#e9d3a2', core: '#e6d2a0' },
+  },
   inflamedSpot: {
     id: 'inflamedSpot', name: 'Angry spot', short: 'Stick a pimple patch on it, wait, then peel it off.',
     tools: ['patch'], interaction: 'patch', category: 'bump',

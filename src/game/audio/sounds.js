@@ -45,6 +45,14 @@ export const SOUNDS = {
   hair_tug: { category: "asmr", files: ["asmr/hair_tug_01", "asmr/hair_tug_02", "asmr/hair_tug_03", "asmr/hair_tug_04", "asmr/hair_tug_05", "asmr/hair_tug_06", "asmr/hair_tug_07", "asmr/hair_tug_08", "asmr/hair_tug_09", "asmr/hair_tug_10"], loop: false, maxVoices: 3, rateJitter: 0.1, minInterval: 50 },
   // One hair comes out with its root: a quick zip and a crisp little 'tk'.
   hair_pluck: { category: "asmr", files: ["asmr/hair_pluck_01", "asmr/hair_pluck_02", "asmr/hair_pluck_03", "asmr/hair_pluck_04", "asmr/hair_pluck_05", "asmr/hair_pluck_06", "asmr/hair_pluck_07", "asmr/hair_pluck_08", "asmr/hair_pluck_09", "asmr/hair_pluck_10", "asmr/hair_pluck_11", "asmr/hair_pluck_12", "asmr/hair_pluck_13", "asmr/hair_pluck_14", "asmr/hair_pluck_15", "asmr/hair_pluck_16"], loop: false, volume: 1.2, crowd: 0.2, maxVoices: 4, rateJitter: 0.08, minInterval: 30 },
+  // The lancet draws through taut skin: a short, close zip.
+  cyst_cut: { category: "asmr", files: ["asmr/cyst_cut_01", "asmr/cyst_cut_02", "asmr/cyst_cut_03", "asmr/cyst_cut_04", "asmr/cyst_cut_05", "asmr/cyst_cut_06", "asmr/cyst_cut_07", "asmr/cyst_cut_08", "asmr/cyst_cut_09", "asmr/cyst_cut_10", "asmr/cyst_cut_11", "asmr/cyst_cut_12"], loop: false, maxVoices: 4, rateJitter: 0.08, minInterval: 40 },
+  // A big cyst opens: a tight 'p-tock' and thick stuff behind it.
+  cyst_open: { category: "asmr", files: ["asmr/cyst_open_01", "asmr/cyst_open_02", "asmr/cyst_open_03", "asmr/cyst_open_04", "asmr/cyst_open_05", "asmr/cyst_open_06"], loop: false, maxVoices: 2, rateJitter: 0.05 },
+  // The sac of a cyst gives a little: a rubbery slither.
+  sac_slide: { category: "asmr", files: ["asmr/sac_slide_01", "asmr/sac_slide_02", "asmr/sac_slide_03", "asmr/sac_slide_04", "asmr/sac_slide_05", "asmr/sac_slide_06", "asmr/sac_slide_07", "asmr/sac_slide_08", "asmr/sac_slide_09", "asmr/sac_slide_10", "asmr/sac_slide_11", "asmr/sac_slide_12"], loop: false, maxVoices: 3, rateJitter: 0.08, minInterval: 80 },
+  // The whole sac comes out: 'shlup', and the hollow behind it.
+  sac_out: { category: "asmr", files: ["asmr/sac_out_01", "asmr/sac_out_02", "asmr/sac_out_03", "asmr/sac_out_04", "asmr/sac_out_05", "asmr/sac_out_06"], loop: false, maxVoices: 2, rateJitter: 0.04 },
   // A runny plug slithers out: a small creamy 'slup'.
   plug_soft: { category: "asmr", files: ["asmr/plug_soft_01", "asmr/plug_soft_02", "asmr/plug_soft_03", "asmr/plug_soft_04", "asmr/plug_soft_05", "asmr/plug_soft_06", "asmr/plug_soft_07", "asmr/plug_soft_08", "asmr/plug_soft_09", "asmr/plug_soft_10", "asmr/plug_soft_11", "asmr/plug_soft_12"], loop: false, volume: 1.2, crowd: 0.15, maxVoices: 8, rateJitter: 0.12, minInterval: 25 },
   // The strip comes free: the glue runs, pores pop, the sheet flaps loose.

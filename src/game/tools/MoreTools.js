@@ -230,6 +230,7 @@ export class TweezersTool extends ExtractorTool {
   down() {
     const { ctx } = this;
     const b = ctx.hover;
+    if (b?.cyst && !b.done && b.cyst.step === 'sac') return this.takeSac(b);
     if (!b?.hairs || b.done) return super.down();
     this.release();
     const { width, height } = ctx.size;
@@ -247,6 +248,45 @@ export class TweezersTool extends ExtractorTool {
     return true;
   }
 
+  /** The empty sac of a cyst: grab it in the opening and draw it out, not too fast. */
+  takeSac(b) {
+    const { ctx } = this;
+    this.release();
+    b.state = 'working';
+    b.inspected = true;
+    ctx.startWork(b);
+    this.held = true;
+    const { sac } = b.cyst;
+    const from = sac.out > 0.06 ? sac.tip.clone() : b.cyst.top(new THREE.Vector3());
+    this.grab = { b, sac, px: ((ctx.pointer.x + 1) / 2) * ctx.size.width, py: ((1 - ctx.pointer.y) / 2) * ctx.size.height, from, tip: from.clone(), got: false, next: 0 };
+    ctx.sfx.play('tweezerGrab', { volume: 0.6, gap: 60 });
+    ctx.sfx.play('squish', { volume: 0.4, rate: 1.2, gap: 100 });
+    return true;
+  }
+
+  drawing(dt) {
+    const { ctx, grab } = this;
+    const { b, sac } = grab;
+    if (grab.got) { sac.tip.copy(grab.tip); sac.held = true; return; }
+    const before = sac.out;
+    const out = b.cyst.pull(grab.tip, dt, ctx.upgrade('tweezers').speed * ctx.prepBonus);
+    const going = Math.min(1, ((sac.out - before) / Math.max(dt, 1e-3)) * 2.2);
+    ctx.sfx.follow('stretchLoop', Math.max(0.55 * going, 0.5 * sac.stretch), 0.7 + 0.35 * sac.out);
+    grab.next -= dt * (0.4 + going);
+    if (going > 0.12 && grab.next <= 0) { grab.next = 0.3; ctx.sfx.play('sacSlide', { volume: 0.4 + 0.3 * going, rate: 0.85 + 0.3 * sac.out + Math.random() * 0.08, gap: 120 }); }
+    if (!sac.stretch && going < 0.05 && this.ctx.time - (this.toldSlow || -9) > 8 && sac.out < 0.1) { this.toldSlow = ctx.time; ctx.hint('Drag the tweezers away, slowly.', 'sac-pull'); }
+    ctx.cueState = { mode: 1, b, progress: sac.out, arrow: 0 };
+    if (!out) return;
+    grab.got = true;
+    b.cyst.free();
+    ctx.sfx.unfollow('stretchLoop');
+    ctx.sfx.play('sacOut', { volume: 1, gap: 100 });
+    haptic(24);
+    ctx.fx.burst(b.cyst.top(_w), b.normal, { count: 14, color: 0xf0dfb8, speed: 0.09 * ctx.scale, r: 0.0007 * ctx.scale, spread: 0.9, gravity: -0.6, life: 0.7 });
+    ctx.fx.sparkle(b.pos, b.normal, 7, b.r * 1.8);
+    ctx.complete(b, b.quality);
+  }
+
   /** While a hair is in hand the tweezers go where the pointer goes, on a plane through the grab. */
   plucking(dt) {
     const { ctx, grab } = this;
@@ -257,6 +297,7 @@ export class TweezersTool extends ExtractorTool {
     const far = Math.hypot(px, py) * w;
     _v.set(px * w, -py * w, Math.min(far * 0.45, 0.006 * ctx.scale)).applyQuaternion(ctx.camera.quaternion).add(grab.from);
     grab.tip.lerp(_v, Math.min(1, dt * 30));
+    if (grab.sac) { this.drawing(dt); return; }
     if (!x) return;
     b.hairs.tip = grab.tip;
     if (!grab.got) {
@@ -295,6 +336,7 @@ export class TweezersTool extends ExtractorTool {
     this.held = false;
     this.ctx.sfx.unfollow('stretchLoop');
     if (!g.b.done) g.b.state = 'active';
+    if (g.sac) g.b.cyst?.letGo();
     if (g.x) { g.b.hairs.drop(g.x); g.b.hairs.fall(g.x); g.b.hairs.tip = null; }
   }
 
@@ -358,9 +400,12 @@ export class SwabsTool {
     const parts = ctx.ghostParts('swabs');
     const target = this.held ? 1 : 0;
     this.squeeze += (target - this.squeeze) * Math.min(1, dt * (this.held ? 4 : 10));
-    if (parts) for (const s of parts.swabs) s.position.x = s.userData.side * (0.0075 - 0.0042 * this.squeeze);
+    // (a cyst is pressed from both sides, which the modelled pair can't do)
+    if (parts?.asset && parts.asset.visible === !!b?.cyst) { parts.asset.visible = !b?.cyst; for (const s of parts.swabs) s.visible = !!b?.cyst; }
+    if (parts) for (const s of parts.swabs) s.position.x = s.userData.side * (b?.cyst ? (b.r / ctx.scale) * (1.12 - 0.3 * this.squeeze) : 0.0075 - 0.0042 * this.squeeze);
     if (!b) return;
     if (b.done) { this.t = null; return; }
+    if (b.cyst) { this.empty(b, dt); return; }
     if (this.held) ctx.sfx.follow('holdLoop', 0.25 + 0.6 * b.progress, 0.85 + 0.35 * b.progress);
     // drifting off the pimple stops the squeeze
     if (this.held && ctx.hit && ctx.hit.point.distanceTo(b.pos) > b.r * 4) this.up();
@@ -381,6 +426,33 @@ export class SwabsTool {
     b.emerge = smooth(0.45, 1, b.progress) * 0.85;
     ctx.cueState = { mode: 1, b, progress: b.progress, arrow: 0 };
     if (b.progress >= 1) this.pop(b);
+  }
+
+  /** A cyst that was opened: hold, and it empties in thick surges. What is out stays out. */
+  empty(b, dt) {
+    const { ctx } = this;
+    const c = b.cyst;
+    if (c.step !== 'squeeze') { this.t = null; this.held = false; return; }
+    if (this.held && ctx.hit && ctx.hit.point.distanceTo(b.pos) > b.r * 2.6) this.up();
+    if (!this.held) return;
+    const surge = 0.55 + 0.9 * Math.max(0, Math.sin(ctx.time * 3.4)) ** 2;
+    c.squeezed = Math.min(1, c.squeezed + dt * 0.185 * ctx.upgrade('swabs').speed * ctx.prepBonus * this.squeeze * surge);
+    b.pressTarget = (0.45 + 0.55 * this.squeeze) * (0.75 + 0.25 * surge);
+    c.within(c.squeezed);
+    ctx.sfx.follow('holdLoop', 0.35 + 0.4 * surge, 0.72 + 0.2 * c.squeezed);
+    this.nextSquish -= dt;
+    if (this.nextSquish <= 0) {
+      this.nextSquish = 0.42;
+      ctx.sfx.play(Math.random() < 0.45 ? 'ooze' : 'squish', { volume: 0.5 + 0.2 * surge, rate: 0.75 + Math.random() * 0.18, gap: 160 });
+    }
+    ctx.cueState = { mode: 1, b, progress: c.squeezed, arrow: 0 };
+    if (c.squeezed >= 1) {
+      ctx.sfx.unfollow('holdLoop');
+      this.t = null;
+      this.held = false;
+      haptic(16);
+      c.emptied();
+    }
   }
 
   pop(b) {

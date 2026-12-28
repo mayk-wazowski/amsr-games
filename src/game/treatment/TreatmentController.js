@@ -16,6 +16,8 @@ import { BloodSystem } from './Blood.js';
 import { StrandYard } from './Strands.js';
 import { PoreField } from './PoreField.js';
 import { HairField, findBrows } from './HairField.js';
+import { Cyst } from './Cyst.js';
+import { LancetTool } from '../tools/NoseTools.js';
 import { Paste } from './Paste.js';
 import { UVLight } from './UVLight.js';
 import { scoreTreatment } from './Scoring.js';
@@ -173,6 +175,7 @@ export class TreatmentController {
         mask: new MaskTool(this),
         patch: new PatchTool(this),
         tissue: new TissueTool(this),
+        lancet: new LancetTool(this),
       };
     }
     if (gl && !this.listeners) this.bindInput(gl.domElement);
@@ -278,7 +281,7 @@ export class TreatmentController {
       rng,
       reach: this.spots.reach,
       avoid: [...this.sensitive, ...packed.map((p) => this.fieldZone(p.typeId, p.hit.point))],
-      radiusOf: (t) => getBlemishType(t).radius * (getBlemishType(t).category === 'bump' ? 2.2 : getBlemishType(t).category === 'patch' ? 0.75 : 1.5),
+      radiusOf: (t) => getBlemishType(t).radius * (t === 'bigCyst' ? 1.5 : getBlemishType(t).category === 'bump' ? 2.2 : getBlemishType(t).category === 'patch' ? 0.75 : 1.5),
     }).slice(0, MAX_BLEMISHES - packed.length);
     const difficulty = c?.difficulty || 1;
     for (const p of [...packed, ...placed]) this.addBlemish(p, rng(), difficulty);
@@ -305,6 +308,7 @@ export class TreatmentController {
       this.packed = b;
     }
     if (b.def.interaction === 'pluck') b.hairs = new HairField(this, b);
+    if (b.typeId === 'bigCyst') b.cyst = new Cyst(this, b, p.hit);
     this.blemishes.push(b);
     return b;
   }
@@ -489,7 +493,7 @@ export class TreatmentController {
     this.hover = null;
     this.allClearT = 0;
     this.waitHoles = false;
-    const size = (t) => getBlemishType(t).radius * (getBlemishType(t).category === 'bump' ? 2.2 : 1.2);
+    const size = (t) => getBlemishType(t).radius * (t === 'bigCyst' ? 1.5 : getBlemishType(t).category === 'bump' ? 2.2 : 1.2);
     const valid = conditions.filter((x) => getBlemishType(x.type)).sort((a, b) => getBlemishType(b.type).radius - getBlemishType(a.type).radius);
     const packed = this.placePacked(valid);
     const placed = placeConditions(this.faceMesh, this.spots.areas, valid.filter((x) => !FIELDS.has(getBlemishType(x.type).interaction)), {
@@ -550,6 +554,7 @@ export class TreatmentController {
     }
     if (!p) return false;
     const b = new Blemish({ def: getBlemishType(p.typeId), mesh: this.faceMesh, hit: p.hit, scale: this.scale, areaId: p.areaId, seed: Math.random(), difficulty: 1, fx: this.fx });
+    if (b.typeId === 'bigCyst') b.cyst = new Cyst(this, b, p.hit);
     b.by = by;
     b.born = this.time;
     b.grow = 0;
@@ -866,6 +871,7 @@ export class TreatmentController {
         if (blood > 0.6) this.fx.burst(b.pos.clone().addScaledVector(b.normal, b.r * 0.4), b.normal, { count: Math.round(3 + blood * 4), color: 0x8c0a10, speed: 0.05 * this.scale, r: Math.min(b.r * 0.07, 0.00045 * this.scale), spread: 1, gravity: -0.7, life: 0.6 });
       }
     }
+    if (b.cyst) b.residue = 0.4; // (its crumbs would be huge)
     if (b.def.id === 'blackhead' || b.def.id === 'cloggedPore') b.residue = 0.7;
     if (b.def.id === 'inflamedSpot') b.residue = 0.25; // most of it left with the patch
     haptic(14);
@@ -889,7 +895,7 @@ export class TreatmentController {
 
   /** What came out of a bump stays on the skin beside its hole, until something wipes it up. */
   leaveStrand(b) {
-    if ((b.def.content !== 'sebum' && b.def.content !== 'pearl') || b.typeId === 'giantPimple') return; // a giant one has its rope of paste
+    if ((b.def.content !== 'sebum' && b.def.content !== 'pearl') || b.typeId === 'giantPimple' || b.cyst) return; // these have their rope of paste
     const pearl = b.def.content === 'pearl';
     const down = _v.set(b.pullDir.x || Math.random() - 0.5, Math.min(b.pullDir.y, 0.2) - 0.35, b.pullDir.z);
     const it = this.yard.add({
@@ -1053,7 +1059,7 @@ export class TreatmentController {
       let bestScore = Infinity;
       for (const b of this.blemishes) {
         if (b.done) continue;
-        const pick = b.field || b.hairs ? b.r * 1.45 : Math.max(b.r * 2.2, (touch ? 26 : 16) * this.worldPerPx(b.pos));
+        const pick = b.field || b.hairs ? b.r * 1.45 : b.cyst ? b.r * 1.5 : Math.max(b.r * 2.2, (touch ? 26 : 16) * this.worldPerPx(b.pos));
         let d = b.pos.distanceTo(this.hit.point);
         // a hair stands far off its root: right on a hair is right on the case
         if (b.hairs && b.hairs.closest(((this.pointer.x + 1) / 2) * this.size.width, ((1 - this.pointer.y) / 2) * this.size.height, touch ? 34 : 18)) d = Math.min(d, b.r * 0.25);
@@ -1067,7 +1073,7 @@ export class TreatmentController {
     }
     // keep the working target while a stroke is on it
     const ext = this.tools?.[this.tool];
-    if (this.stroke && (this.tool === 'extractor' || this.tool === 'tweezers' || this.tool === 'swabs') && (ext?.t || ext?.grab)) best = ext.t || ext.grab.b;
+    if (this.stroke && (this.tool === 'extractor' || this.tool === 'tweezers' || this.tool === 'swabs' || this.tool === 'lancet') && (ext?.t || ext?.grab)) best = ext.t || ext.grab.b;
     if (best !== this.hover) {
       this.hover = best;
       if (best && !best.inspected) {
@@ -1075,8 +1081,19 @@ export class TreatmentController {
         if (this.stage === 'examine') sfx.play('hover', { volume: 0.4, gap: 60 });
         this.checkInspected();
       }
-      this.emit({ type: 'hover', blemish: best ? { id: best.id, type: best.typeId, name: best.def.name, tool: best.def.tools[0], hint: best.def.short, done: best.done } : null });
+      this.tellHover();
     }
+  }
+
+  tellHover() {
+    const b = this.hover;
+    this.emit({ type: 'hover', blemish: b ? { id: b.id, type: b.typeId, name: b.def.name, tool: b.def.tools[0], how: b.def.interaction, hint: b.def.short, done: b.done } : null });
+  }
+
+  /** A case needs another tool now (a cyst's next step). */
+  hoverNews(b) {
+    if (this.hover === b) this.tellHover();
+    this.emit({ type: 'step', id: b.id, tool: b.def.tools[0] });
   }
 
   checkInspected() {
@@ -1331,7 +1348,7 @@ export class TreatmentController {
       b.update(dt, this.time);
       b.field?.update(dt);
       b.hairs?.update(dt);
-      if (b.typeId === 'giantPimple' && b.progress > 0.16 && !b.paste && !b.pasteGone) b.paste = new Paste(this, b);
+      if ((b.cyst ? b.cyst.squeezed > 0.02 : b.typeId === 'giantPimple' && b.progress > 0.16) && !b.paste && !b.pasteGone) b.paste = new Paste(this, b);
       if (b.paste && !b.paste.update(dt)) { b.paste.dispose(); b.paste = null; b.pasteGone = true; }
     }
     this.yard.update(dt);
@@ -1438,25 +1455,28 @@ export class TreatmentController {
     const towelOn = id === 'towel' && !!this.tools?.towel?.cloth?.visible;
     // a strip on the nose is the strip: nothing left in the hand
     const inUse = towelOn || (id === 'strip' && !!this.tools?.strip?.sheet) || (id === 'tissue' && this.hauls.length > 0 && !this.stroke);
-    const show = !!this.hit && !inUse && (this.pointer.type === 'mouse' || this.stroke);
+    const inHand = this.tools[id]?.grab; // a hair or a sac: the tweezers go with it, also past the edge of the face
+    const show = !!(this.hit || inHand) && !inUse && (this.pointer.type === 'mouse' || this.stroke);
     this.ghostVisible += ((show ? 1 : 0) - this.ghostVisible) * Math.min(1, dt * 16);
     g.visible = this.ghostVisible > 0.02;
     this.setCursor(show && this.pointer.type === 'mouse');
-    if (!this.hit) return;
+    if (!this.hit && !inHand) return;
     // where the tip goes
     const s = this.scale;
-    let p = this.hit.point;
-    let n = this.hit.wn;
+    let p = this.hit?.point || inHand.tip;
+    let n = this.hit?.wn || inHand.b.normal;
     const snapTool = id === 'extractor' || id === 'tweezers' || id === 'swabs' || id === 'patch';
     const ext = this.tools[id];
     if (ext?.grab) p = ext.grab.tip; // a hair in hand: the tweezers go where it is held
-    else if (snapTool && ext?.t && (this.stroke || ext.held)) { p = ext.t.pos; n = ext.t.normal; }
-    else if (snapTool && this.hover && !this.hover.hairs && this.hover.def.tools.includes(id)) {
+    else if (snapTool && ext?.t && (this.stroke || ext.held)) { p = ext.t.cyst ? _v2.copy(ext.t.pos).addScaledVector(ext.t.normal, ext.t.r * 0.3) : ext.t.pos; n = ext.t.normal; }
+    else if (snapTool && this.hover && !this.hover.hairs && this.hover.def.tools.includes(id) && !this.hover.cyst) {
       // magnetic snap onto the bump under the pointer
       p = _v2.copy(this.hit.point).lerp(this.hover.pos, 0.85);
       n = this.hover.normal;
     }
-    const atHair = !!ext?.grab || (id === 'tweezers' && !!this.hover?.hairs);
+    if (!ext?.grab && this.hover?.cyst && !this.stroke && !this.hover.done) p = _v2.copy(p).addScaledVector(this.hover.normal, this.hover.r * this.hover.cyst.high * Math.max(0, 1 - p.distanceTo(this.hover.pos) / (this.hover.r * 1.3)));
+    const atHair = !!ext?.grab || (id === 'swabs' && !!ext?.t?.cyst) || (id === 'tweezers' && !!(this.hover?.hairs || this.hover?.cyst));
+    const atSac = id === 'tweezers' && !!(ext?.grab?.sac || (!ext?.grab && this.hover?.cyst)); // from the side, or the sac would hang in front of them
     if (atHair) n = _z.subVectors(this.camera.position, p).normalize(); // out of the skin, toward the player
     const pressed = !!this.stroke;
     const lift = id === 'serum' ? 0 : id === 'towel' ? 0.004 * s : (ext?.grab ? 0 : pressed ? 0.0002 : 0.0025) * s;
@@ -1466,7 +1486,7 @@ export class TreatmentController {
     // the handle comes in from the lower right and lies low, so the target stays in view
     _camRight.set(1, 0, 0).applyQuaternion(this.camera.quaternion);
     const flat = id === 'towel' || id === 'tissue';
-    _y.copy(n).multiplyScalar(flat ? 1 : atHair ? 1.05 : 0.45).addScaledVector(_camUp, flat ? 0 : -0.75).addScaledVector(_camRight, flat ? 0 : 0.6).normalize();
+    _y.copy(n).multiplyScalar(flat ? 1 : atHair ? 1.05 : 0.45).addScaledVector(_camUp, flat ? 0 : atSac ? 0.12 : -0.75).addScaledVector(_camRight, flat ? 0 : atSac ? 1.15 : 0.6).normalize();
     _z.copy(_camUp).addScaledVector(_y, -_camUp.dot(_y));
     if (_z.lengthSq() < 1e-6) _z.set(0, 0, 1);
     _z.normalize();
@@ -1479,11 +1499,12 @@ export class TreatmentController {
     this.ghostQuat.slerp(_q, snap ? 1 : 1 - Math.exp(-dt * 14));
     g.position.copy(this.ghostPos);
     g.quaternion.copy(this.ghostQuat);
+    if (ext?.grab && id === 'tweezers') g.position.addScaledVector(_v.set(0, 0.878, -0.479).applyQuaternion(g.quaternion), -0.0024 * s); // they have a good hold of it, not just its end
     const sc = s * (0.98 + 0.02 * this.ghostVisible);
     g.scale.setScalar(sc);
     // see-through while working, so the case under it stays visible
     // (the loop is thin and open, so it stays solid)
-    setGhostAlpha(g, id === 'extractor' ? 1 : id === 'tissue' ? 0.88 : ext?.grab ? 0.85 : pressed ? 0.28 : 0.75);
+    setGhostAlpha(g, id === 'extractor' ? 1 : id === 'tissue' ? 0.88 : ext?.grab || (id === 'swabs' && ext?.t?.cyst) ? 0.88 : pressed ? 0.28 : 0.75);
     g.updateMatrixWorld(true);
     if (id === 'vacuum') this.mouth.copy(g.userData.mouth).applyMatrix4(g.matrixWorld);
   }
@@ -1502,7 +1523,7 @@ export class TreatmentController {
     this.cueState = null;
     if (cs?.care) {
       c.show(1, cs.b.pos, { px: 84, color: '#bfe9ff', progress: cs.progress });
-    } else if ((this.hover?.field || this.hover?.hairs) && !cs) {
+    } else if ((this.hover?.field || this.hover?.hairs || this.hover?.cyst) && !cs) {
       c.hide(); // the pores themselves show what is left
     } else if (cs && cs.b && !cs.b.done) {
       const b = cs.b;

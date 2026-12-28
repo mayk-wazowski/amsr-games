@@ -62,6 +62,8 @@ export class Paste {
       this.coil.push(s);
     }
     this.max = this.arc + s;
+    this.top = 0; // how high over the skin it comes out (a cyst stands out a lot)
+    this.loose = 0; // 0..1 once a cyst is empty: the end slides out of the opening onto the pile
     const g = new THREE.BufferGeometry();
     const n = RINGS * AROUND;
     this.pos = new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage);
@@ -120,7 +122,7 @@ export class Paste {
     out.set(0, 0, 0)
       .addScaledVector(_a, v * v * v)
       .addScaledVector(_b, 3 * v * v * u);
-    out.y += 3 * v * u * u * high + u * u * u * -this.r * 1.2;
+    out.y += 3 * v * u * u * (high + this.top * 0.9) + u * u * u * (this.top - this.r * 1.2);
     out.z += 3 * v * u * u * this.hole * 0.25;
     return out;
   }
@@ -128,9 +130,16 @@ export class Paste {
   /** progress 0..1 of the squeeze; after the pop the rest follows by itself. */
   update(dt) {
     const { b } = this;
-    const k = b.done ? 1 : Math.max(0, (b.progress - 0.16) / 0.84) * 0.62;
+    const c = b.cyst;
+    const over = c ? c.step === 'sac' : b.done;
+    if (c) {
+      const top = over ? this.top : (b.r * c.high) / b.anchor.restToWorld;
+      if (over && this.loose < 1 && this.len >= this.want) { this.loose = Math.min(1, this.loose + dt * 1.6); this.shape(); }
+      if (Math.abs(top - this.top) > this.r * 0.02) { this.top = top; if (this.len) this.shape(); }
+    }
+    const k = over ? 1 : c ? c.squeezed * 0.8 : Math.max(0, (b.progress - 0.16) / 0.84) * 0.62;
     this.want = Math.max(this.want, k * this.max);
-    const speed = this.max * (b.done ? 0.42 : 0.55);
+    const speed = this.max * (over ? 0.42 : 0.55);
     const before = this.len;
     if (this.len < this.want) this.len = Math.min(this.want, this.len + speed * dt);
     this.moving = this.len > before;
@@ -145,7 +154,7 @@ export class Paste {
       this.sound = (this.sound || 0) - dt;
       if (this.sound <= 0) {
         this.sound = 0.34;
-        this.ctx.sfx.play('strandLong', { volume: b.done ? 0.6 : 0.4, rate: 0.78 + Math.random() * 0.16, gap: 200 });
+        this.ctx.sfx.play('strandLong', { volume: over ? 0.6 : 0.4, rate: 0.78 + Math.random() * 0.16, gap: 200 });
       }
     }
     return true;
@@ -170,7 +179,8 @@ export class Paste {
   }
 
   shape() {
-    const { len, r } = this;
+    const { r } = this;
+    const len = this.len - Math.min(this.len, this.arc) * 0.8 * this.loose;
     const ds = r * 0.35;
     for (let i = 0; i < RINGS; i++) {
       const s = (i / (RINGS - 1)) * len;
@@ -184,7 +194,8 @@ export class Paste {
       _z.crossVectors(_x, _t);
       const tip = Math.min(1, s / (r * 1.4));
       const lumps = 1 + 0.09 * Math.sin(s / r * 0.8 + this.seed) + 0.06 * Math.sin(s / r * 2.1 + this.seed * 3);
-      const w = r * Math.sqrt(1 - (1 - tip) ** 2) * lumps;
+      const tail = this.loose ? Math.min(1, (len - s) / (r * 1.6)) : 1; // the other end is round too, once it is out
+      const w = r * Math.sqrt(1 - (1 - tip) ** 2) * Math.sqrt(1 - (1 - tail) ** 2) * lumps;
       const shade = 0.9 + 0.12 * Math.sin(s / r * 0.55 + this.seed * 2);
       for (let a = 0; a < AROUND; a++) {
         const ang = (a / AROUND) * Math.PI * 2;
@@ -194,6 +205,7 @@ export class Paste {
         _n.set(0, 0, 0).addScaledVector(_x, c).addScaledVector(_z, d);
         this.pos.setXYZ(j, _p.x + _n.x * w, _p.y + _n.y * w, _p.z + _n.z * w);
         if (tip < 1) _n.addScaledVector(_t, -(1 - tip) * 1.2).normalize();
+        else if (tail < 1) _n.addScaledVector(_t, (1 - tail) * 1.6).normalize();
         this.nor.setXYZ(j, _n.x, _n.y, _n.z);
         // darker where the coils press together
         const low = 0.72 + 0.28 * Math.min(1, Math.max(0, (_n.y + 0.9) / 1.3));

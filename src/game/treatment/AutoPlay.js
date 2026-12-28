@@ -98,8 +98,10 @@ export class AutoPlay {
         ctl.emit({ type: 'toolSwitch', tool: next.tool });
       }
       yield* this.wait(1.1); // the camera glides over
-      const how = this[b.def.interaction];
-      for (let i = 0; how && i < 3 && !b.done; i++) {
+      for (let i = 0; i < (b.cyst ? 9 : 3) && !b.done; i++) {
+        const how = this[b.def.interaction]; // a big cyst goes on with another tool after each step
+        if (!how) break;
+        if (b.cyst && ctl.tool !== b.def.tools[0]) { ctl.setTool(b.def.tools[0]); ctl.emit({ type: 'toolSwitch', tool: b.def.tools[0] }); yield* this.wait(0.5); }
         yield* how.call(this, b);
         this.release();
         yield* this.wait(0.35);
@@ -173,7 +175,7 @@ export class AutoPlay {
 
   * squeeze(b) {
     this.press(b);
-    yield* this.until(() => b.done, 7);
+    yield* this.until(() => b.done || (b.cyst && b.cyst.step !== 'squeeze'), b.cyst ? 14 : 7);
   }
 
   * suction(b) {
@@ -286,6 +288,33 @@ export class AutoPlay {
     this.release();
     yield* this.wait(3);
     if (!b.done && field.out - before < 3) field.ending = true; // nothing left that it can reach: the last ones come out by themselves
+  }
+
+  /** A big cyst, first step: along the dotted line from its left end. */
+  * cut(b) {
+    const { cyst } = b;
+    const at = (k) => {
+      const r = this.ctl.el.getBoundingClientRect();
+      const q = cyst.onLine(k, b.pos.clone()).project(this.ctl.camera);
+      return { x: r.left + ((q.x + 1) / 2) * r.width, y: r.top + ((1 - q.y) / 2) * r.height };
+    };
+    const s = at(-1);
+    this.x = s.x;
+    this.y = s.y;
+    this.ctl.onPointerMove(this.event());
+    this.ctl.onPointerDown(this.event());
+    this.isDown = true;
+    yield* this.until(() => cyst.step !== 'cut', 4, (t) => { const q = at(Math.min(1, -1 + t * 1.3)); this.moveTo(q.x, q.y); });
+    this.release();
+    yield* this.wait(0.5);
+  }
+
+  /** The last step: the sac comes out upward, slowly. */
+  * sac(b) {
+    this.press(b);
+    const { x, y } = this;
+    yield* this.until(() => b.done, 7, (t) => this.moveTo(x + Math.sin(t * 2) * 10 + t * 14, y - Math.min(240, t * 60)));
+    yield* this.wait(1);
   }
 
   /** Hairs: one after the other, the nearest first. The last ones it can't reach come out by themselves. */

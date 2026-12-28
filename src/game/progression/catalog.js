@@ -18,6 +18,7 @@ export const TOOL_UNLOCKS = {
   strip: 1,
   mask: 1,
   patch: 1,
+  lancet: 1,
   // add new tools here with the level they unlock at (ids must match src/game/data/tools.js)
 };
 

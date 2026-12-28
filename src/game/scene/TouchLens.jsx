@@ -5,7 +5,7 @@ import { layerRef } from '../../app/treatmentStore.js';
 import { useSettings } from '../../app/settings.js';
 
 // Tools that work on one small spot, which a fingertip covers completely.
-const SPOT_TOOLS = new Set(['extractor', 'swabs', 'tweezers', 'vacuum', 'patch', 'strip']);
+const SPOT_TOOLS = new Set(['extractor', 'swabs', 'tweezers', 'lancet', 'vacuum', 'patch', 'strip']);
 const SIZE = 104; // px on screen
 const AFTER = 260; // ms it stays once the spot has popped
 const ZOOM = 1.6;
@@ -52,7 +52,8 @@ export default function TouchLens() {
         cv.classList.toggle('on', show);
       }
       if (!show) return;
-      _v.copy(spot.pos).project(camera);
+      const held = c.tools?.[c.tool]?.grab; // a hair, a sac or the lancet's tip: the bubble goes along with it
+      _v.copy(held?.tip || spot.pos).project(camera);
       const x = ((_v.x + 1) / 2) * size.width;
       const y = ((1 - _v.y) / 2) * size.height;
       const k = gl.domElement.width / size.width;

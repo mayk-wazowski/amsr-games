@@ -73,6 +73,16 @@ test('hairs never get into the customers\' rounds, and a random Freeplay mix has
   }
 });
 
+test('a big cyst is a Freeplay case with a tool for each of its three steps', () => {
+  const kind = FREEPLAY_KINDS.find((k) => k.type === 'bigCyst');
+  assert.ok(kind.max >= 1);
+  assert.deepEqual(BLEMISH_TYPES.bigCyst.tools, ['lancet', 'swabs', 'tweezers']);
+  for (const id of BLEMISH_TYPES.bigCyst.tools) assert.ok(TOOL_BY_ID[id].targets.includes('bigCyst'), id);
+  assert.equal(spreadCounts({ bigCyst: 3 }, 4).reduce((n, c) => n + c.count, 0), 3);
+  for (let seed = 1; seed <= 40; seed++) assert.ok(!randomConditions({ id: 'x', difficulty: 5, conditions: [{ type: 'whitehead', count: 12, area: 'nose' }] }, seed).some((c) => c.type === 'bigCyst'));
+  for (const id of ['cyst_cut', 'cyst_open', 'sac_slide', 'sac_out']) assert.ok(SOUNDS[id]?.files.length >= 6, id);
+});
+
 test('hair sounds are there', () => {
   for (const id of ['hair_tug', 'hair_pluck']) assert.ok(SOUNDS[id]?.files.length >= 10, id);
 });

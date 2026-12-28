@@ -14,6 +14,7 @@ export { CASES_BY_DIFFICULTY };
 const AREA_WEIGHTS = {
   juicyPimple: { forehead: 3, chin: 3, leftCheek: 2, rightCheek: 2, nose: 0.4 },
   giantPimple: { forehead: 3, leftCheek: 2, rightCheek: 2 },
+  bigCyst: { forehead: 3, leftCheek: 2.5, rightCheek: 2.5 },
   whitehead: { forehead: 3, chin: 3, leftCheek: 2, rightCheek: 2, nose: 0.6 },
   inflamedSpot: { forehead: 2, chin: 3, leftCheek: 2, rightCheek: 2 },
   deepBump: { leftCheek: 3, rightCheek: 3, chin: 2, forehead: 1 },
@@ -34,9 +35,9 @@ const AREA_WEIGHTS = {
 };
 
 // How much room a case takes in an area, and how much room each area has.
-const COST = { nose: 4.4, hairs: 0, patch: 3, cluster: 2, bump: 1, spot: 0.6 };
+const COST = { nose: 4.4, hairs: 0, big: 4.5, patch: 3, cluster: 2, bump: 1, spot: 0.6 };
 const KIND = {
-  packedNose: 'nose', noseHair: 'hairs', browHair: 'hairs', beardHair: 'patch', noseCongestion: 'cluster', cloggedPore: 'cluster', congestedZone: 'patch', oilyPatch: 'patch', dryFlake: 'patch',
+  packedNose: 'nose', noseHair: 'hairs', browHair: 'hairs', beardHair: 'patch', bigCyst: 'big', noseCongestion: 'cluster', cloggedPore: 'cluster', congestedZone: 'patch', oilyPatch: 'patch', dryFlake: 'patch',
   makeupResidue: 'patch', dirtPatch: 'patch', blackhead: 'spot', milia: 'spot',
 };
 const ROOM = { forehead: 11, nose: 4.4, leftCheek: 9, rightCheek: 9, chin: 5 };
@@ -130,6 +131,7 @@ export const FREEPLAY_MAX = 24;
 /** Kinds in the order the list shows them, with the most that fit on a face and how often a random mix picks them. */
 export const FREEPLAY_KINDS = [
   { type: 'packedNose', label: 'Packed nose', max: 1, weight: 1.5 },
+  { type: 'bigCyst', label: 'Big cysts', max: 3, weight: 0.9 },
   { type: 'noseHair', label: 'Nose hair', max: 1, weight: 0.7 },
   { type: 'browHair', label: 'Unibrow', max: 1, weight: 0.7 },
   { type: 'beardHair', label: 'Beard hairs', max: 1, weight: 0.5 },

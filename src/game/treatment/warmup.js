@@ -19,6 +19,7 @@ import { beadGeometry, bloodMaterial } from './Blood.js';
 import { StrandSet } from './Strands.js';
 import { PoreHoles } from './PoreField.js';
 import { hairMaterial, tentMaterial } from './HairField.js';
+import { cystGeometry, cystMaterial, sacMaterial } from './Cyst.js';
 import { haulMaterial, tissueTexture } from './Haul.js';
 import { pasteMaterial } from './Paste.js';
 import { Cue } from './Cue.js';
@@ -72,7 +73,7 @@ async function buildItems(items, holder, quality, stopped) {
   pores.aUp.setXYZ(0, 0, 1, 0);
   pores.aPore.setXYZW(0, 1, 1, 0, 0.5);
   pores.geo.instanceCount = 1;
-  add(new THREE.Group()).add(strands.mesh, pores.mesh, new THREE.Mesh(sheetGeo, hairMaterial()), new THREE.Mesh(sheetGeo, tentMaterial()), new THREE.Mesh(sheetGeo, haulMaterial(tissueTexture())), new THREE.Mesh(beadGeometry(), pasteMaterial()));
+  add(new THREE.Group()).add(strands.mesh, pores.mesh, new THREE.Mesh(sheetGeo, hairMaterial()), new THREE.Mesh(sheetGeo, tentMaterial()), new THREE.Mesh(cystGeometry(), cystMaterial()), new THREE.Mesh(beadGeometry(), sacMaterial()), new THREE.Mesh(sheetGeo, haulMaterial(tissueTexture())), new THREE.Mesh(beadGeometry(), pasteMaterial()));
 }
 
 function texturesOf(root) {

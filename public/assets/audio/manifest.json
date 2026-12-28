@@ -126,6 +126,30 @@
    "variants": 16,
    "description": "One hair comes out with its root: a quick zip and a crisp little 'tk'."
   },
+  "cyst_cut": {
+   "category": "asmr",
+   "loop": false,
+   "variants": 12,
+   "description": "The lancet draws through taut skin: a short, close zip."
+  },
+  "cyst_open": {
+   "category": "asmr",
+   "loop": false,
+   "variants": 6,
+   "description": "A big cyst opens: a tight 'p-tock' and thick stuff behind it."
+  },
+  "sac_slide": {
+   "category": "asmr",
+   "loop": false,
+   "variants": 12,
+   "description": "The sac of a cyst gives a little: a rubbery slither."
+  },
+  "sac_out": {
+   "category": "asmr",
+   "loop": false,
+   "variants": 6,
+   "description": "The whole sac comes out: 'shlup', and the hollow behind it."
+  },
   "plug_soft": {
    "category": "asmr",
    "loop": false,
@@ -948,6 +972,186 @@
    "channels": 2,
    "lufs": -29.0,
    "truePeakDb": -14.66,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "cyst_cut",
+   "file": "asmr/cyst_cut_01",
+   "seconds": 0.148,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -10.06,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "cyst_cut",
+   "file": "asmr/cyst_cut_02",
+   "seconds": 0.138,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -7.95,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "cyst_cut",
+   "file": "asmr/cyst_cut_03",
+   "seconds": 0.125,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -10.54,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "cyst_cut",
+   "file": "asmr/cyst_cut_04",
+   "seconds": 0.158,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -12.39,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "cyst_cut",
+   "file": "asmr/cyst_cut_05",
+   "seconds": 0.145,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -10.45,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "cyst_cut",
+   "file": "asmr/cyst_cut_06",
+   "seconds": 0.147,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -9.98,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "cyst_cut",
+   "file": "asmr/cyst_cut_07",
+   "seconds": 0.144,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -11.76,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "cyst_cut",
+   "file": "asmr/cyst_cut_08",
+   "seconds": 0.152,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -12.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "cyst_cut",
+   "file": "asmr/cyst_cut_09",
+   "seconds": 0.139,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -10.41,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "cyst_cut",
+   "file": "asmr/cyst_cut_10",
+   "seconds": 0.162,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -11.48,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "cyst_cut",
+   "file": "asmr/cyst_cut_11",
+   "seconds": 0.138,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -10.23,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "cyst_cut",
+   "file": "asmr/cyst_cut_12",
+   "seconds": 0.15,
+   "channels": 2,
+   "lufs": -24.0,
+   "truePeakDb": -8.15,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "cyst_open",
+   "file": "asmr/cyst_open_01",
+   "seconds": 0.487,
+   "channels": 2,
+   "lufs": -17.0,
+   "truePeakDb": -4.29,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "cyst_open",
+   "file": "asmr/cyst_open_02",
+   "seconds": 0.403,
+   "channels": 2,
+   "lufs": -17.0,
+   "truePeakDb": -3.57,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "cyst_open",
+   "file": "asmr/cyst_open_03",
+   "seconds": 0.367,
+   "channels": 2,
+   "lufs": -17.0,
+   "truePeakDb": -3.64,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "cyst_open",
+   "file": "asmr/cyst_open_04",
+   "seconds": 0.357,
+   "channels": 2,
+   "lufs": -17.0,
+   "truePeakDb": -4.91,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "cyst_open",
+   "file": "asmr/cyst_open_05",
+   "seconds": 0.422,
+   "channels": 2,
+   "lufs": -17.0,
+   "truePeakDb": -4.53,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "cyst_open",
+   "file": "asmr/cyst_open_06",
+   "seconds": 0.427,
+   "channels": 2,
+   "lufs": -17.0,
+   "truePeakDb": -4.02,
    "limitedDb": 0.0,
    "seam": null
   },
@@ -2688,6 +2892,186 @@
    "channels": 2,
    "lufs": -26.5,
    "truePeakDb": -5.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "sac_out",
+   "file": "asmr/sac_out_01",
+   "seconds": 0.595,
+   "channels": 2,
+   "lufs": -16.0,
+   "truePeakDb": -3.84,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "sac_out",
+   "file": "asmr/sac_out_02",
+   "seconds": 0.602,
+   "channels": 2,
+   "lufs": -16.0,
+   "truePeakDb": -3.73,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "sac_out",
+   "file": "asmr/sac_out_03",
+   "seconds": 0.625,
+   "channels": 2,
+   "lufs": -16.0,
+   "truePeakDb": -2.48,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "sac_out",
+   "file": "asmr/sac_out_04",
+   "seconds": 0.644,
+   "channels": 2,
+   "lufs": -16.0,
+   "truePeakDb": -2.43,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "sac_out",
+   "file": "asmr/sac_out_05",
+   "seconds": 0.595,
+   "channels": 2,
+   "lufs": -16.0,
+   "truePeakDb": -3.89,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "sac_out",
+   "file": "asmr/sac_out_06",
+   "seconds": 0.643,
+   "channels": 2,
+   "lufs": -16.0,
+   "truePeakDb": -3.11,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "sac_slide",
+   "file": "asmr/sac_slide_01",
+   "seconds": 0.278,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -11.47,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "sac_slide",
+   "file": "asmr/sac_slide_02",
+   "seconds": 0.254,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -8.43,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "sac_slide",
+   "file": "asmr/sac_slide_03",
+   "seconds": 0.26,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -9.95,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "sac_slide",
+   "file": "asmr/sac_slide_04",
+   "seconds": 0.351,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -11.46,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "sac_slide",
+   "file": "asmr/sac_slide_05",
+   "seconds": 0.315,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -10.32,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "sac_slide",
+   "file": "asmr/sac_slide_06",
+   "seconds": 0.259,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -7.78,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "sac_slide",
+   "file": "asmr/sac_slide_07",
+   "seconds": 0.356,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -10.86,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "sac_slide",
+   "file": "asmr/sac_slide_08",
+   "seconds": 0.261,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -7.53,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "sac_slide",
+   "file": "asmr/sac_slide_09",
+   "seconds": 0.319,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -10.73,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "sac_slide",
+   "file": "asmr/sac_slide_10",
+   "seconds": 0.252,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -8.68,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "sac_slide",
+   "file": "asmr/sac_slide_11",
+   "seconds": 0.256,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -8.21,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "sac_slide",
+   "file": "asmr/sac_slide_12",
+   "seconds": 0.362,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -9.09,
    "limitedDb": 0.0,
    "seam": null
   },
