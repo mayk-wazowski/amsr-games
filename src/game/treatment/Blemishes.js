@@ -94,7 +94,7 @@ float dmNoise(vec2 p){ vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 
         diffuseColor.rgb = mix(base, pus, hy * mix(0.5, 0.92, thick));
         // the pore it grew from: a small dent, sometimes a little darker
         float eye = smoothstep(0.13, 0.03, length(vDome.xz - vec2(fract(uSeed * 7.3) - 0.5, fract(uSeed * 3.1) - 0.5) * 0.3) + (n3 - 0.5) * 0.05);
-        diffuseColor.rgb *= vec3(1.0) - vec3(0.2, 0.42, 0.55) * eye * uHeadAmt * 0.7 * step(0.6, fract(uSeed * 5.7)) * step(uHeadStart, 0.7) * step(0.35, uHeadStart);
+        diffuseColor.rgb *= vec3(1.0) - vec3(0.2, 0.42, 0.55) * eye * uHeadAmt * 0.35 * step(0.6, fract(uSeed * 5.7)) * step(uHeadStart, 0.7) * step(0.35, uHeadStart);
         diffuseColor.rgb *= 1.0 + 0.08 * uHL;
         domeFoot = 1.0 - smoothstep(0.35, 0.75, vDomeY);
         diffuseColor.a *= smoothstep(0.08, 0.6, vDomeY); // the foot melts into the skin, which is already raised there`)
@@ -105,7 +105,7 @@ float dmNoise(vec2 p){ vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 
         {
           // uneven like skin that is stretched over something soft
           vec3 dp = -vViewPosition; vec3 sx = dFdx(dp), sy = dFdy(dp);
-          float hh = (n1 * 0.13 + n2 * 0.022 + n3 * 0.003 - eye * 0.022 * uHeadAmt) * vDomeW;
+          float hh = (n1 * 0.13 + n2 * 0.022 + n3 * 0.003 - eye * 0.01 * uHeadAmt) * vDomeW;
           vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
           normal = normalize(abs(det) * normal - sign(det) * (dFdx(hh) * r1 + dFdy(hh) * r2));
         }`)
@@ -209,6 +209,7 @@ export class Blemish {
       u.uHead.value.set(def.colors?.head || '#f2e3b3');
       u.uSeed.value = seed % 1;
       if (def.id === 'deepBump') { u.uHeadAmt.value = 0.35; u.uHeadStart.value = 0.8; }
+      if (def.id === 'inflamedSpot') { u.uHeadAmt.value = 0.5; u.uHeadStart.value = 0.74; } // sore and red, hardly ripe
       if (def.id === 'milia') { u.uHeadAmt.value = 0.95; u.uHeadStart.value = 0.3; u.uRedAmt.value = 0.1; }
       if (def.id === 'ingrownHair') { u.uHeadAmt.value = 0.2; u.uHeadStart.value = 0.75; }
       this.dome = new THREE.Mesh(domeGeometry(), m);

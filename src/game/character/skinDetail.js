@@ -32,6 +32,7 @@ uniform float uSkinOn;
 varying vec4 vPPZone;  // pores, oil, redness, open to the light (0 = inside a nostril)
 varying vec3 vSkinP;
 varying vec3 vSkinN;
+varying float vLidFold;
 varying vec4 vLid;     // color of the closed eyelid, and how much of this is lid
 uniform mat3 normalMatrix;
 vec3 skinG = vec3(0.0);
@@ -55,10 +56,11 @@ vec4 skinSample(vec3 p, vec3 w) {
 const COLOR = /* glsl */ `
 {
   // closing the eye stretches the face's picture, so the lid has a smooth color of its own, with a soft crease above it
-  float lid = smoothstep(0.2, 0.75, vLid.a);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vLid.rgb * diffuse, 0.7 * lid + 0.3 * smoothstep(1.0, 1.6, vLid.a));
-  diffuseColor.rgb *= 1.0 - vec3(0.10, 0.17, 0.19) * smoothstep(0.1, 0.45, vLid.a) * smoothstep(0.8, 0.45, vLid.a);
-  diffuseColor.rgb *= 1.0 + 0.16 * smoothstep(0.45, 0.72, vLid.a) * smoothstep(1.0, 0.72, vLid.a) - vec3(0.26, 0.34, 0.34) * smoothstep(0.86, 1.0, vLid.a);
+  float lid = smoothstep(0.05, 0.7, vLid.a);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vLid.rgb * diffuse * 1.12, 0.74 * lid + 0.26 * smoothstep(1.0, 1.6, vLid.a));
+  diffuseColor.rgb *= 1.0 - vec3(0.17, 0.27, 0.29) * clamp(vLidFold, 0.0, 2.2);
+  // thin skin: small veins and a little unevenness show through
+  diffuseColor.rgb *= 1.0 + lid * (skinNoise(vSkinP * vec3(3.0, 9.0, 6.0)) - 0.5) * vec3(0.05, 0.12, 0.1);
   vec3 n = normalize(vSkinN);
   vec3 w = n * n; w *= w; w /= w.x + w.y + w.z;
   vec4 fine = skinSample(vSkinP, w);
@@ -89,7 +91,7 @@ const ROUGH = /* glsl */ `
 `;
 
 const NORMAL = /* glsl */ `
-normal = normalize(mix(normal, nonPerturbedNormal, smoothstep(0.2, 0.75, vLid.a)));
+normal = normalize(mix(normal, nonPerturbedNormal, smoothstep(0.05, 0.6, vLid.a)));
 skinSoftN = normal;
 normal = normalize(normal - normalMatrix * skinG / length(normalMatrix[0]) * faceDirection);
 #ifdef USE_CLEARCOAT
@@ -156,12 +158,12 @@ export function addSkinDetail(mat, full) {
     shader.uniforms.uSkinScale = mat.userData.skinScale;
     const lid = mat.userData.lid; // the number of the "eyesClosed" shape, on faces that have it
     let v = shader.vertexShader;
-    v = put(v, '#include <common>', '#include <common>\nattribute vec4 ppZone;\nuniform float uSkinScale;\nvarying vec4 vPPZone;\nvarying vec3 vSkinP;\nvarying vec3 vSkinN;\nvarying vec4 vLid;' + (lid >= 0 ? '\nattribute vec3 ppLid;\nattribute vec4 ppLidSkin;' : ''));
-    v = put(v, '#include <begin_vertex>', '#include <begin_vertex>\nvPPZone = ppZone; vSkinP = position * uSkinScale; vSkinN = normal; vLid = vec4(0.0);' + (lid >= 0 ? `\n#ifdef USE_MORPHTARGETS\nvLid = vec4(ppLidSkin.rgb, ppLidSkin.a * clamp(morphTargetInfluences[${lid}], 0.0, 1.0));\n#endif` : ''));
+    v = put(v, '#include <common>', '#include <common>\nattribute vec4 ppZone;\nuniform float uSkinScale;\nvarying vec4 vPPZone;\nvarying vec3 vSkinP;\nvarying vec3 vSkinN;\nvarying vec4 vLid;\nvarying float vLidFold;' + (lid >= 0 ? '\nattribute vec4 ppLid;\nattribute vec4 ppLidSkin;' : ''));
+    v = put(v, '#include <begin_vertex>', '#include <begin_vertex>\nvPPZone = ppZone; vSkinP = position * uSkinScale; vSkinN = normal; vLid = vec4(0.0); vLidFold = 0.0;' + (lid >= 0 ? `\n#ifdef USE_MORPHTARGETS\nvLid = vec4(ppLidSkin.rgb, ppLidSkin.a * clamp(morphTargetInfluences[${lid}], 0.0, 1.0)); vLidFold = ppLid.w * clamp(morphTargetInfluences[${lid}], 0.0, 1.0);\n#endif` : ''));
     // ppLid: the way the skin faces when the eye is closed
     if (lid >= 0) v = put(v, '#include <morphnormal_vertex>', `#include <morphnormal_vertex>
       #ifdef USE_MORPHTARGETS
-        if (dot(ppLid, ppLid) > 0.1) objectNormal = normalize(mix(objectNormal, ppLid, clamp(morphTargetInfluences[${lid}], 0.0, 1.0)));
+        if (dot(ppLid.xyz, ppLid.xyz) > 0.1) objectNormal = normalize(mix(objectNormal, ppLid.xyz, clamp(morphTargetInfluences[${lid}], 0.0, 1.0)));
       #endif`);
     shader.vertexShader = v;
     let f = shader.fragmentShader;
@@ -178,7 +180,7 @@ export function addSkinDetail(mat, full) {
   };
   mat.userData.skinScale = { value: 1 / TILE };
   mat.customProgramCacheKey = function key() {
-    return `${prevKey?.call(this) || ''}|skin-v2-${!!full}-${mat.userData.lid ?? ''}`;
+    return `${prevKey?.call(this) || ''}|skin-v3-${!!full}-${mat.userData.lid ?? ''}`;
   };
   mat.needsUpdate = true;
   return mat;

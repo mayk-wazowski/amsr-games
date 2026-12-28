@@ -218,13 +218,19 @@ if (uPPS.w > 0.5) {
         ppRough -= 0.5 * vis;
         ppCol = mix(ppCol, ppCol * vec3(1.06, 1.02, 0.86), 0.35 * vis);
       } else if (t == 8) {
-        float fl = ppSS(0.52, 0.6, ppNoise(q * 3.2 + seed)) * vis;
-        float fine = ppSS(0.55, 0.62, ppNoise(q * 7.5 + seed * 2.0)) * vis;
-        float f = max(fl, fine * 0.7);
-        ppCol = mix(ppCol, vec3(0.86, 0.78, 0.72) * (0.92 + 0.12 * ppNoise(q * 20.0)), f * 0.8);
-        ppCol = mix(ppCol, ppCol * vec3(1.02, 0.9, 0.88), 0.25 * vis);
-        ppRough += 0.4 * f;
-        ppH += rw * 0.012 * f;
+        // small thin scales that come loose at one side: pale at the lifted edge, see-through where they still hold on
+        vec3 pk = q * 7.5 + seed * 3.0 + 0.5 * vec3(ppNoise(q * 9.0), ppNoise(q * 9.0 + 5.0), ppNoise(q * 9.0 + 9.0));
+        vec4 k = ppCellV(pk);
+        float kd = length(k.xyz); float lift = dot(k.xyz, normalize(vec3(sin(k.w * 40.0), cos(k.w * 40.0), 0.3))) / max(kd, 1e-4) * 0.5 + 0.5;
+        float size = 0.3 + 0.3 * fract(k.w * 9.7);
+        float on = step(0.3, fract(k.w * 23.0)) * vis;
+        float scale = ppSS(size, size * 0.86, kd) * on;
+        float rim = ppSS(size * 0.5, size * 0.92, kd) * scale * (0.25 + 0.75 * lift);
+        float dust = ppSS(0.6, 0.75, ppNoise(q * 26.0 + seed)) * vis;
+        ppCol = mix(ppCol, ppCol * vec3(1.03, 0.86, 0.82), 0.4 * vis); // sore and dull underneath
+        ppCol = mix(ppCol, ppCol * 0.45 + vec3(0.46, 0.40, 0.36), 0.26 * scale + 0.5 * rim + 0.22 * dust);
+        ppRough += 0.35 * vis;
+        ppH += rw * (0.016 * scale * (0.4 + 0.6 * lift) + 0.004 * dust);
       } else if (t == 11) {
         // congested skin: dull shine with dark, packed pores
         vec2 cc = ppCell(vPPRest / (r * 0.16) + seed * 5.0);
@@ -239,8 +245,11 @@ if (uPPS.w > 0.5) {
         ppRough -= 0.08 * smear;
       } else {
         float g = vis * (0.6 + 0.4 * ppFbm(q * 3.0 + seed));
-        float specks = ppSS(0.7, 0.78, ppNoise(q * 14.0 + seed)) * vis;
-        ppCol = mix(ppCol, vec3(0.2, 0.15, 0.1), g * 0.42 + specks * 0.5);
+        // soot rubbed into the skin: a soft brown smear, thicker in streaks, with fine grit
+        float streak = ppSS(0.35, 0.8, ppNoise(vec3(q.x * 2.2 + q.y * 1.6, q.y * 9.0 - q.x * 7.0, q.z * 5.0) + seed * 7.0)) * vis;
+        float grit = ppSS(0.72, 0.86, ppNoise(q * 46.0 + seed)) * vis;
+        ppCol = mix(ppCol, ppCol * vec3(0.42, 0.33, 0.27), g * 0.5 + streak * 0.34);
+        ppCol = mix(ppCol, vec3(0.055, 0.036, 0.025), grit * (0.25 + 0.45 * streak));
         ppRough += 0.15 * g;
       }
     }
@@ -419,7 +428,7 @@ export class SkinOverlay {
     };
     target.customProgramCacheKey = function key() {
       const base = typeof prevKey === 'function' ? prevKey.call(this) : '';
-      return `${base}|pp-overlay-v5`;
+      return `${base}|pp-overlay-v6`;
     };
     target.userData.__ppOverlay = this;
     target.needsUpdate = true;

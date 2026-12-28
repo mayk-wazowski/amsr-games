@@ -121,7 +121,7 @@ function lidColors(face, P, skip, e) {
     const z = P[i * 3 + 2] - e.c.z;
     if (z < 0 || Math.abs(x) > e.r * 0.95 || Math.hypot(x, y, z) > e.r * 2) continue;
     const up = Math.atan2(y, z) / deg - e.high(x);
-    if (up < 5 || up > 20) continue;
+    if (up < 9 || up > 36) continue; // not the shadow in the fold itself
     plain.material.color = '#ffffff';
     sampleSkinColor(plain, { uv: uvAt.set(uv.getX(i), uv.getY(i)) }, c);
     const b = bins[Math.round((x / e.r / 0.95 * 0.5 + 0.5) * 8)];
@@ -129,7 +129,7 @@ function lidColors(face, P, skip, e) {
   }
   const all = bins.reduce((a, b) => a.map((v, k) => v + b[k]), [0, 0, 0, 0]);
   if (!all[3]) return null;
-  let l = bins.map((b) => [0, 1, 2].map((k) => (b[k] + all[k] / all[3] * 6) / (b[3] + 6) * 1.2));
+  let l = bins.map((b) => [0, 1, 2].map((k) => (b[k] + all[k] / all[3] * 2) / (b[3] + 2) * 1.2));
   for (let n = 0; n < 2; n++) l = l.map((v, x) => v.map((q, k) => (l[Math.max(0, x - 1)][k] + 2 * q + l[Math.min(8, x + 1)][k]) / 4));
   return (x) => {
     const f = THREE.MathUtils.clamp((x / e.r / 0.95 * 0.5 + 0.5) * 8, 0, 7.999);
@@ -248,6 +248,7 @@ export function fitEyelids(face, hair) {
   for (const e of eyes) e.along = alongSkin(P, index, same, eyeball, e);
   const D = Float32Array.from(P);
   const skin = new Float32Array(n * 4); // the closed lid's color, and how much of the point is lid
+  const fold = new Float32Array(n); // the soft crease above the lid, and the shadow where it meets the lower one
   const moved = [];
   for (let i = 0; i < n; i++) {
     if (Math.abs(shape.getX(i)) + Math.abs(shape.getY(i)) + Math.abs(shape.getZ(i)) > 0) shape.setXYZ(i, 0, 0, 0);
@@ -257,11 +258,20 @@ export function fitEyelids(face, hair) {
     const z = P[i * 3 + 2] - e.c.z;
     if (eyeball[i]) {
       // the lids don't meet exactly in the corners: behind a closed lid the ball is skin too, a little fuller
-      if (P[i * 3 + 2] > 0.05 && e.color) { shape.setXYZ(i, x * 0.025, y * 0.025, z * 0.025); skin.set([...e.color(x), 2], i * 4); }
+      if (P[i * 3 + 2] > 0.05 && e.color) { shape.setXYZ(i, x * 0.025, y * 0.025, z * 0.025); skin.set([...e.color(x).map((v, k) => v * [0.72, 0.6, 0.58][k]), 2], i * 4); } // in the shade: where it shows, it reads as the line between the lids
       continue;
     }
     const far = Math.hypot(x, y, z) / e.r;
-    if (z < 0 || far > 2.3 || Math.abs(x) > e.r * 1.17) continue;
+    if (z < 0 || far > 2.3 || Math.abs(x) > e.r * 1.6) continue;
+    const beside = Math.abs(x) / e.r;
+    if (beside > 0.9 && e.color && far > 1.01) {
+      // the corners of the eye: the lid's color fades out into the skin around it, or the lid ends in a straight line
+      const at = Math.atan2(y, z) / deg;
+      const mid = (e.low(x) + e.high(x)) / 2;
+      const a = (1 - step(beside, 1, 1.58)) * step(at, mid - 7, mid + 1) * (1 - step(at, mid + 14, mid + 38));
+      if (a > 0) skin.set([...e.color(x), a * 0.55], i * 4);
+    }
+    if (beside > 1.17) continue;
     const lo = e.low(x);
     const hi = e.high(x);
     const gap = hi - lo;
@@ -286,8 +296,16 @@ export function fitEyelids(face, hair) {
     if (e.color && at > lo + gap * 0.5) {
       // the color goes on into the corners, over the dark inside of the lid
       const near = far > 1.01 ? along : 0;
-      const wide = step(gap, 0.3, 4) * (1 - step(Math.abs(x) / e.r, 0.95, 1.17));
-      if (near < LID[1]) skin.set([...e.color(x), wide * THREE.MathUtils.clamp((LID[1] - near) / (LID[1] - 4), 0, 1)], i * 4);
+      const wide = step(gap, 0.3, 4) * (1 - 0.35 * step(beside, 0.95, 1.17));
+      const a = Math.max(skin[i * 4 + 3], wide * (1 - step(near, 4, 46)));
+      if (a > 0) skin.set([...e.color(x), a], i * 4);
+      const side = step(gap, 0.5, 7);
+      fold[i] = side * Math.max(1.15 * Math.exp(-(((near - 21 + 5 * beside * beside) / 3.6) ** 2)), 0.45 * Math.exp(-(((near - 27) / 9) ** 2)), 2.1 * (1 - step(near, -2, 4.5)));
+    }
+    if (e.color && far > 1.01 && at <= lo + gap * 0.5) {
+      // the wet pink rim of the lower lid is hidden when the eye is closed
+      const rim = step(at, lo - 7, lo - 2) * step(gap, 0.3, 4);
+      if (rim > 0) { skin.set([...e.color(x), rim * 0.9], i * 4); fold[i] = 1.9 * step(at, lo - 3, lo + 1); }
     }
     if (Math.hypot(...v) < 1e-6) continue;
     shape.setXYZ(i, ...v);
@@ -299,7 +317,7 @@ export function fitEyelids(face, hair) {
   for (const i of moved) near[same[i]] = 1;
   const open = facing(P, index, same, near);
   const shut = facing(D, index, same, near);
-  const lid = new Float32Array(n * 3);
+  const lid = new Float32Array(n * 4);
   const v = new THREE.Vector3();
   const ball = new THREE.Vector3();
   const q = new THREE.Quaternion();
@@ -313,9 +331,10 @@ export function fitEyelids(face, hair) {
       const { c } = eyes[P[i * 3] > 0 ? 1 : 0];
       v.lerp(ball.set(D[i * 3] - c.x, D[i * 3 + 1] - c.y, D[i * 3 + 2] - c.z).normalize(), round).normalize();
     }
-    v.toArray(lid, i * 3);
+    v.toArray(lid, i * 4);
+    lid[i * 4 + 3] = fold[i];
   }
-  g.setAttribute('ppLid', new THREE.BufferAttribute(lid, 3));
+  g.setAttribute('ppLid', new THREE.BufferAttribute(lid, 4));
   g.setAttribute('ppLidSkin', new THREE.BufferAttribute(skin, 4));
 
   const lash = hair?.geometry.morphAttributes.position?.[hair.morphTargetDictionary?.eyesClosed];
