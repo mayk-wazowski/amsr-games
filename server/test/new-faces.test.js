@@ -54,3 +54,12 @@ test('the streamer decides: never, how often, and a face picked by hand starts t
   assert.equal(cleanEvery(30, 10), 30);
   assert.equal(cleanEvery('x', 10), 10);
 });
+
+test('the hands work faster while many viewers wait, and at the usual pace when few do', async () => {
+  const { rushFor } = await import('../../src/live/liveQueue.js');
+  assert.equal(rushFor(0), 0);
+  assert.equal(rushFor(5), 0);
+  assert.ok(rushFor(10) > 0 && rushFor(10) < 1);
+  assert.equal(rushFor(20), 1);
+  assert.equal(rushFor(400), 1);
+});

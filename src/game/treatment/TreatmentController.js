@@ -1489,6 +1489,10 @@ export class TreatmentController {
       if (free < 4 && !this.blemishes.some((b) => b.open && b.selfHeal)) {
         const old = this.blemishes.find((b) => b.open && b.popT > 5 && b.cared < 0.35);
         if (old) old.selfHeal = 0.6;
+      } else if (this.auto && !this.blemishes.some((b) => b.open && b.selfHeal)) {
+        // while the game pops by itself, small holes don't stay for the whole stream: one after the other they close
+        const old = this.blemishes.find((b) => b.open && !b.field && !b.hairs && b.popT > 20 && b.cared < 0.35);
+        if (old) { old.selfHeal = 0.45; this.yard.fade(this.yard.items.filter((it) => it.owner === old && it.state === 'lie'), 1.4); }
       }
     }
     if (this.holesLeft && this.blemishes.some((b) => b.selfHeal && b.done && !b.open)) {

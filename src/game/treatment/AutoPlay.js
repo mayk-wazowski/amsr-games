@@ -61,9 +61,15 @@ export class AutoPlay {
     this.y = s.y;
   }
 
+  /** 1, or less while many viewers wait: shorter ways and pauses. */
+  get pace() {
+    return 1 - 0.42 * (this.ctl.rush || 0);
+  }
+
   /* ---------- the script: one step per frame ---------- */
 
   * wait(seconds) {
+    seconds *= this.pace;
     for (let t = 0; t < seconds; t += this.dt) yield;
   }
 
@@ -81,6 +87,7 @@ export class AutoPlay {
    */
   * glide(b, seconds, film = false) {
     const { ctl } = this;
+    seconds *= this.pace;
     // from one spot to the one beside it the camera stays close; now and then, and on the way across the face, it goes back
     this.shots = (this.shots || 0) + (film ? 1 : 0);
     const wide = film && (!this.lastAt || this.lastAt.distanceTo(b.pos) > 0.022 * ctl.scale || this.shots % 3 === 0);
@@ -180,7 +187,7 @@ export class AutoPlay {
   * soothe(b) {
     const { ctl } = this;
     if (!b.open) return;
-    if (ctl.blemishes.filter((x) => !x.done).length >= 8) { b.selfHeal = 0.9; return; } // many are waiting: it closes by itself
+    if (ctl.rush > 0.4 || ctl.blemishes.filter((x) => !x.done).length >= 8) { b.selfHeal = 0.9; return; } // many are waiting: it closes by itself
     ctl.setTool('cotton');
     ctl.emit({ type: 'toolSwitch', tool: 'cotton' });
     ctl.film(b, 'close');
@@ -437,13 +444,13 @@ export class AutoPlay {
         const k = Math.min(1, t / 12.5);
         this.moveTo(s.x + s.r * (-0.95 + 1.9 * k), s.y + s.r * (-0.3 + 1.05 * Math.cos(k * Math.PI * 9)));
       });
-    } else yield* tour.call(this, 75, 15, full);
+    } else yield* tour.call(this, 75, 15 * this.pace, full);
     this.release();
     if (b.done) return;
     yield* this.wait(0.5);
     use('vacuum');
     this.press(b);
-    yield* tour.call(this, 110, 8, () => (loose().length > 6 ? loose() : full()));
+    yield* tour.call(this, 110, 8 * this.pace, () => (loose().length > 6 ? loose() : full()));
     this.release();
     if (b.done) return;
     yield* this.wait(1.2);

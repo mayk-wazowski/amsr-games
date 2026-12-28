@@ -6,7 +6,7 @@ import { cameraApi } from '../game/scene/cameraApi.js';
 import { sfx } from '../app/modules.js';
 import { Modal } from '../components/common.jsx';
 import { cleanSession, listenToChat, savedSession, saveSession } from './chatFeed.js';
-import { COOLDOWN_CHOICES, accountOf, GIFT_LEVELS, Inbox, LiveQueue, byHand, cleanCooldown, fromChat, inWords, spotFor } from './liveQueue.js';
+import { rushFor, COOLDOWN_CHOICES, accountOf, GIFT_LEVELS, Inbox, LiveQueue, byHand, cleanCooldown, fromChat, inWords, spotFor } from './liveQueue.js';
 import { GOAL_KINDS, GOAL_PRIZES, Goal, countsAs } from './goal.js';
 import { theTally } from './theTally.js';
 import { startSpecial } from './specials.js';
@@ -443,6 +443,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       const c = layer?.controller;
       if (!c?.ready) return;
       c.closeUps = closeUpsNow.current;
+      c.rush = rushFor(queue.current.length); // many viewers waiting: the hands work faster
       const q = queue.current;
       // the face was made new: what viewers sent and nobody popped goes to the front of the line
       if (q.settle(c.blemishes)) refresh();

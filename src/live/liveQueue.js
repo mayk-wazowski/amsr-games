@@ -438,3 +438,8 @@ export function spotFor(item, inView = () => true) {
   for (let i = 0; i < 6 && !item.tries && !inView(area); i++) area = randomAreaFor(item.type);
   return [{ type: item.type, area, count: 1 }];
 }
+
+/** How much faster the hands work while viewers wait: 0 up to five spots in the line, 1 from twenty on. */
+export function rushFor(waiting) {
+  return Math.max(0, Math.min(1, (waiting - 5) / 15));
+}
