@@ -402,6 +402,11 @@ export class TreatmentController {
     sfx.play('stripHaul', { volume: 0.5, gap: 400 });
   }
 
+  /** Is something being popped or shown right now? (Between two of them the picture may change.) A packed nose is never quite done. */
+  get inWork() {
+    return !!this.stroke || this.hauls.length > 0 || this.blemishes.some((b) => !b.done && !b.field && b.progress > 0.02);
+  }
+
   /** Popped spots whose hole is still open. */
   holes() {
     return this.blemishes.filter((b) => b.open);

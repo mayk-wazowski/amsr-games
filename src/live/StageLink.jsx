@@ -8,8 +8,11 @@ import { cameraApi } from '../game/scene/cameraApi.js';
 import { startLive } from './startLive.js';
 import { onOrder, sendBeat } from './onStage.js';
 import { keepSound, soundOf } from './sound.js';
+import { NewFaces, cleanEvery } from './newFaces.js';
+import { safeStorage } from '../services/storage.js';
 import { allFacts, facts, offer, perform } from './streamer.js';
 
+const NEW_FACE_KEY = 'poreperfect.live.newface';
 const NEW_FACE = 15000; // ms a new face may take before the round goes on anyway
 
 /** What viewers see while the round waits. Calm, and nothing about how long. */
@@ -101,6 +104,30 @@ export default function StageLink() {
   // the streamer's buttons that aren't about viewers (those are in LiveLayer.jsx)
   useEffect(() => {
     let faces = [];
+    const turns = new NewFaces();
+    turns.every = cleanEvery(safeStorage.getItem(NEW_FACE_KEY));
+    const change = (id) => {
+      const s = gameStore.getState();
+      if (!faces.some((f) => f.id === id)) return 'That face isn’t there any more.';
+      if (s.character.root?.userData?.characterId === id) return 'That face is already on.';
+      if (treatmentStore.getState().between === 'face') return 'A new face is already coming.';
+      if (treatmentStore.getState().between !== 'break') treatmentStore.setState({ between: 'face' });
+      cameraApi.reset?.();
+      gameStore.setState({ characterId: id, characterFor: s.customer?.id });
+      return '';
+    };
+    // another face by itself after a while, between two pops
+    let last = performance.now();
+    const clock = setInterval(() => {
+      const now = performance.now();
+      const ms = Math.min(1000, now - last); // a Mac that slept doesn't count
+      last = now;
+      const c = layerRef.current?.controller;
+      const s = gameStore.getState();
+      if (s.screen !== 'treatment' || !c?.ready || treatmentStore.getState().between) return;
+      const id = turns.step(ms, { face: s.character.root?.userData?.characterId, faces: faces.map((f) => f.id), working: c.inWork, show: allFacts().showing });
+      if (id) change(id);
+    }, 250);
     loadCharacters().then((list) => (faces = list.map((f) => ({ id: f.id, name: f.name }))), () => {});
     const undo = [
       facts('game', () => {
@@ -113,6 +140,7 @@ export default function StageLink() {
           between: treatmentStore.getState().between || null,
           face: s.character.root?.userData?.characterId || null,
           faces,
+          newFace: turns.every,
         };
       }),
       offer('pause', ({ on }) => treatmentStore.setState({ between: on ? 'break' : null })),
@@ -122,18 +150,16 @@ export default function StageLink() {
       }),
       offer('music', ({ on }) => audio.setMusicEnabled(!!on)),
       offer('blood', ({ on }) => updateSettings({ blood: !!on })),
-      offer('face', ({ id }) => {
-        const s = gameStore.getState();
-        if (!faces.some((f) => f.id === id)) return 'That face isn’t there any more.';
-        if (s.character.root?.userData?.characterId === id) return 'That face is already on.';
-        if (treatmentStore.getState().between === 'face') return 'A new face is already coming.';
-        if (treatmentStore.getState().between !== 'break') treatmentStore.setState({ between: 'face' });
-        cameraApi.reset?.();
-        gameStore.setState({ characterId: id, characterFor: s.customer?.id });
-        return '';
+      offer('face', ({ id }) => change(id)),
+      offer('newFace', ({ every }) => {
+        turns.every = cleanEvery(every, turns.every);
+        safeStorage.setItem(NEW_FACE_KEY, String(turns.every));
       }),
     ];
-    return () => undo.forEach((fn) => fn());
+    return () => {
+      clearInterval(clock);
+      undo.forEach((fn) => fn());
+    };
   }, []);
 
   // the card for a new face goes once that face is there with its spots, or after a while in any case

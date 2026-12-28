@@ -549,6 +549,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     payLine,
     countLine,
     closeUps,
+    showing: !!show.current,
     tally: theTally().status,
     extras,
     told: told.current,

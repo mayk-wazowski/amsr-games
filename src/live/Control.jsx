@@ -4,6 +4,7 @@ import { joinRelay } from './link.js';
 import { checklist, clock, frozen, headline, lastTrouble, mainStage, missedTimes, once, sessionLooksRight, whoIsWho } from './checks.js';
 import { COOLDOWN, COOLDOWN_CHOICES, GIFT_LEVELS, inWords } from './liveQueue.js';
 import { EXTRAS, EXTRA_KINDS, NOSE_STYLES } from './extras.js';
+import { NEW_FACE_CHOICES, NEW_FACE_EVERY } from './newFaces.js';
 import { GOAL_KINDS, GOAL_PRIZES } from './goal.js';
 import { TESTS } from './tests.js';
 import { SITE } from '../hub/site.js';
@@ -383,6 +384,13 @@ export default function Control() {
               {(s?.faces || []).map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
             </select>
           </label>
+          <label className="ctl-field">
+            Another face by itself
+            <select disabled={!ready} value={s?.newFace ?? NEW_FACE_EVERY} onChange={(e) => press({ do: 'newFace', every: Number(e.target.value) })}>
+              {NEW_FACE_CHOICES.map((n) => <option key={n} value={n}>{n ? `Every ${n} minutes` : 'Never'}</option>)}
+            </select>
+          </label>
+          <p className="ctl-small">It comes between two pops. The spots viewers sent come along.</p>
         </section>
 
         <section className="ctl-card">
