@@ -85,7 +85,7 @@ export class TissueTool {
         if (this.strands.length < 160) {
           const a = Math.random() * 6.2831;
           const r = Math.sqrt(Math.random()) * 0.27;
-          this.strands.push({ u: Math.cos(a) * r, v: Math.sin(a) * r, len: it.len / it.unit, rad: it.rad / it.unit, dark: it.dark, pale: it.pale });
+          this.strands.push({ u: Math.cos(a) * r, v: Math.sin(a) * r, len: it.len / it.unit, rad: it.rad / it.unit, dark: it.dark, pale: it.pale, tone: it.tone });
         }
       }
       this.blood = Math.min(1.5, this.blood + ctx.blood.wipe(_v, this.radius, dt / steps, 9));

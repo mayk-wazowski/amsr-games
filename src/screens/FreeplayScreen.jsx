@@ -2,6 +2,7 @@ import { useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import { TopBar } from '../components/common.jsx';
 import CountPicker, { sumCounts as sum } from '../components/CountPicker.jsx';
+import PlugSliders from '../components/PlugSliders.jsx';
 import CharacterPicker from '../components/CharacterPicker.jsx';
 import { useGame, go } from '../app/gameStore.js';
 import { BLEMISH_TYPES, sfx } from '../app/modules.js';
@@ -65,6 +66,7 @@ export default function FreeplayScreen() {
         />
         <p className="freeplay-intro">Choose what’s on the face, then pick a face at the bottom. No timer, just popping.</p>
         <CasePicker counts={counts} onChange={change} />
+        {counts.packedNose > 0 && <PlugSliders />}
         <CharacterPicker defaultId={base.modelKey || 'head'} customerId={base.id} />
         <div className="freeplay-go">
           <button className="btn btn-primary play-btn btn-block" disabled={!total || !charReady} onClick={() => start(false)}>

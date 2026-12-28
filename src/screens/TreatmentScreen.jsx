@@ -16,6 +16,8 @@ import { computeScore } from './scoring.js';
 import { useToolIcons } from '../app/toolIcons.js';
 import { CasePicker } from './FreeplayScreen.jsx';
 import { randomCounts, spreadCounts } from '../game/data/caseMix.js';
+import PlugSliders from '../components/PlugSliders.jsx';
+import { plugStore } from '../app/plugs.js';
 import RoundGuide, { guideWanted } from './RoundGuide.jsx';
 import LiveLayer from '../live/LiveLayer.jsx';
 import { loadCharacters } from '../game/character/characters.js';
@@ -466,6 +468,7 @@ export default function TreatmentScreen() {
   };
   const addMore = () => {
     const wanted = Object.values(more).reduce((a, n) => a + n, 0);
+    layerRef.current?.setPlugs?.(plugStore.getState());
     const added = layerRef.current?.addCases?.(spreadCounts(more)) ?? 0;
     if (added < wanted) toast(`Only ${added} fit on the face. Big patches need more room.`, 'info', 2800);
     sfx(['success_chime']);
@@ -809,6 +812,7 @@ export default function TreatmentScreen() {
         <Modal title={adding === 'clear' ? 'All clear!' : 'Add more'} onClose={() => setAdding(null)}>
           <div className="col" style={{ gap: 12 }}>
             <CasePicker counts={more} onChange={setMore} max={layerRef.current?.roomForMore?.() ?? 24} adding />
+            {more.packedNose > 0 && <PlugSliders />}
             <div className="freeplay-go">
               <AddButton counts={more} onClick={addMore} />
               {adding === 'clear' && (

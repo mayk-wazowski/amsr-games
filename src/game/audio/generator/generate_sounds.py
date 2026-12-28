@@ -25,6 +25,7 @@ import recipes_tonal as T  # noqa: E402
 import recipes_asmr as A  # noqa: E402
 import recipes_voice as VO  # noqa: E402
 import recipes_wet as W  # noqa: E402
+import recipes_nose as N  # noqa: E402
 import importlib  # noqa: E402
 
 # id, category, recipe, variants, kind, target LUFS, extra playback hints, description
@@ -51,6 +52,9 @@ REGISTRY = [
     ("stretch_bit", "asmr", W.stretch_bit, 18, "oneshot", -24, dict(preload=True, maxVoices=6, rateJitter=0.12), "One slip of a sticky strand, played over stretch_loop."),
     ("strand_pull", "asmr", W.strand_pull, 18, "oneshot", -23, dict(volume=1.35, crowd=0.15, preload=True, maxVoices=8, rateJitter=0.12, minInterval=25, _peak=-3), "One packed pore pulled: a small dry 'tk' with a tiny wet end. Stacks at 12 a second."),
     ("strand_long", "asmr", W.strand_long, 8, "oneshot", -20, dict(preload=True, maxVoices=3, rateJitter=0.08), "A long strand slides out: sticky slips that climb, then a soft wet pop."),
+    ("plug_tug", "asmr", N.plug_tug, 12, "oneshot", -26, dict(maxVoices=3, rateJitter=0.12, minInterval=60), "A stuck plug being worked at: the skin creaks and gives, nothing comes out yet."),
+    ("plug_snap", "asmr", N.plug_snap, 14, "oneshot", -21, dict(volume=1.2, crowd=0.2, maxVoices=6, rateJitter=0.1, minInterval=30, _peak=-3), "A hard plug snaps out: a dry crack and an empty little pock."),
+    ("plug_soft", "asmr", N.plug_soft, 12, "oneshot", -23, dict(volume=1.2, crowd=0.15, maxVoices=8, rateJitter=0.12, minInterval=25, _peak=-3), "A runny plug slithers out: a small creamy 'slup'."),
     ("strip_rip", "asmr", W.strip_rip, 7, "oneshot", -17, dict(preload=True, maxVoices=2, rateJitter=0.05), "The strip comes free: the glue runs, pores pop, the sheet flaps loose."),
     ("strip_haul", "asmr", W.strip_haul, 4, "oneshot", -25, dict(maxVoices=1, rateJitter=0.05), "The peeled strip turned over to show what it pulled."),
     ("blood_bead", "asmr", W.blood_bead, 8, "oneshot", -29, dict(preload=True, maxVoices=3, rateJitter=0.12), "Blood welling up in the hole: low, small and soft."),

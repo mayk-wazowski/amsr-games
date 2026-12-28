@@ -1,0 +1,54 @@
+"""Sounds for the nose cases: hard and soft plugs. Built from the same wet building blocks as recipes_wet.py."""
+import numpy as np
+from dsp import lp, hp, place
+from recipes_wet import Mix, _again, _film, _n, _tail, burst, events, knock, mouth, squelch_, tvres, wander
+
+
+# ------------------------------------------------------------------ plugs of different hardness (the Freeplay sliders)
+def plug_tug(g):
+    """A stuck plug under the loop: the skin creaks and gives a little, but nothing comes out yet."""
+    d = g.u(0.09, 0.17)
+    m = Mix(d + 0.06)
+    n = _n(d)
+    k = np.arange(n) / n
+    # slow, separate slips with a low, tight hollow: dry leather, not wet
+    x = events(g, n, 70 + 90 * k, np.interp(k, [0, 0.3, 0.8, 1], [0.1, 0.6, 1, 0]), (0.0004, 0.0012), (1600, 5200), 0.7, 0.4)
+    c = 0.08 + g.u(0.1, 0.25) * k + wander(g, n, 12, -0.05, 0.08)
+    m.wide(lambda: mouth(x, c, g.u(0.9, 1.15), 1.2, raw=0.12, g=g), 0, 0.9)
+    m.at(knock(g, g.u(110, 160), 0.012), g.u(0.0, 0.02), 0.22, g.u(-0.3, 0.3))
+    return m.done(g, 0.004, 0.03, room=0.03)
+
+
+def plug_snap(g):
+    """A hard plug gives way: it holds for an instant, snaps out with a dry crack, and the empty pore pocks."""
+    m = Mix(0.24)
+    side = g.u(-0.5, 0.5)
+    t = g.u(0.012, 0.028)
+    n = _n(t)
+    k = np.arange(n) / n
+    m.at(mouth(events(g, n, 300 + 500 * k, k ** 2, (0.0002, 0.0006), (3000, 8000), 0.5, 0.2), 0.3 + 0.5 * k, 0.8, raw=0.25), 0, 0.3, side)
+    # the crack: a few hard grains that part one after the other within 6 ms
+    crack = np.zeros(_n(0.03))
+    for _ in range(g.ui(3, 5)):
+        place(crack, _film(g, g.u(0.00025, 0.0006), 9500), _n(g.u(0, 0.006)), g.u(0.4, 1))
+    m.at(hp(crack, 900, 1), t, 0.55, side)
+    f = np.exp(g.u(np.log(620), np.log(1500)))
+    m.at(burst(g, f, f * g.u(1.5, 2.1), g.u(0.005, 0.009), g.u(110, 180), 0.0006, 0.8, 1.15), t + 0.002, 1.0, side)
+    _again(g, m, f, side)
+    m.at(knock(g, g.u(150, 220), 0.011), t + 0.002, 0.24, side)
+    m.wide(_tail(g, g.u(0.03, 0.06), 0.7), t + 0.008, 0.16)
+    return m.done(g, fout=0.02, room=0.04)
+
+
+def plug_soft(g):
+    """A runny plug slithers out: hardly any pop, a small creamy 'slup'."""
+    d = g.u(0.09, 0.17)
+    m = Mix(d + 0.1)
+    n = _n(d)
+    k = np.arange(n) / n
+    env = np.interp(k, [0, 0.18, 0.7, 1], [0.05, 0.8, 1, 0.05])
+    c = np.interp(k, [0, 0.5, 1], [0.08, g.u(0.35, 0.6), g.u(0.6, 0.9)])
+    m.wide(lambda: squelch_(g, d, c, 90 + 80 * k, env, g.u(1.0, 1.25), 0.6, 7, (0.0005, 0.002), (1800, 6500)), 0, 0.95)
+    f = g.u(480, 900)
+    m.at(burst(g, f, f * g.u(1.4, 1.9), 0.011, g.u(130, 190), 0.0008, 0.3, 1.0), d * 0.9, 0.45, g.u(-0.4, 0.4))
+    return m.done(g, 0.003, 0.03, room=0.03)

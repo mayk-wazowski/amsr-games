@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { SurfaceAnchor, castOnto } from './Surface.js';
 import { sampleSkinColor } from './Blemishes.js';
+import { plugShape, warmed } from '../data/plugs.js';
 
 const _o = new THREE.Vector3();
 const _d = new THREE.Vector3();
@@ -87,9 +88,10 @@ export class PoreHoles {
 /* ------------------------------------------------------------------ the case */
 
 export class PoreField {
-  constructor(ctx, b) {
+  constructor(ctx, b, growing = false) {
     this.ctx = ctx;
     this.b = b;
+    this.plugs = plugShape(ctx.plugs); // the player's sliders (Freeplay), or the usual
     this.pores = [];
     this.out = 0;
     this.longest = 0;
@@ -101,7 +103,7 @@ export class PoreField {
     this.holes = new PoreHoles(this.total);
     ctx.skin.add(this.holes.mesh);
     this.holes.geo.instanceCount = this.total;
-    this.pores.forEach((x, i) => this.fill(x, i));
+    this.pores.forEach((x, i) => this.fill(x, i, growing ? 0.05 + Math.random() * 1.4 : 0));
     this.all = true;
     this.update(0);
   }
@@ -113,10 +115,11 @@ export class PoreField {
     // Finding the places takes a moment, so a face keeps them for its next packed nose. Also when the game got simpler
     // since then: a computer that falls behind is the last one that should look for them again in the middle of a round.
     const kept = ctx.faceMesh.userData.ppPores;
-    if (kept) { this.pores = kept.map((a) => this.pore(a)); return; }
+    if (kept?.key === this.plugs.key) { this.tight = kept.tight; this.pores = kept.anchors.map((a) => this.pore(a)); return; }
     const nose = ctx.spots?.areas?.nose || ctx.areas.nose;
-    const want = PORES[ctx.quality] || PORES.medium;
+    const want = Math.round((PORES[ctx.quality] || PORES.medium) * this.plugs.count);
     const gap = 0.00108 * s * Math.sqrt(PORES.high / want);
+    this.tight = Math.min(1.15, Math.max(0.72, (gap / (0.00108 * s)) ** 0.8)); // packed close they are smaller, or they would run into each other
     const nostrils = (ctx.sensitive || []).filter((z) => z.id === 'nostril');
     const eyes = (ctx.sensitive || []).filter((z) => z.id === 'eye' || z.id === 'lips');
     const cell = new Map();
@@ -159,15 +162,18 @@ export class PoreField {
       if (Math.random() < edge) continue;
       this.pores.push(this.pore(new SurfaceAnchor(ctx.faceMesh, hit)));
     }
-    ctx.faceMesh.userData.ppPores = this.pores.map((x) => x.anchor);
+    ctx.faceMesh.userData.ppPores = { key: this.plugs.key, tight: this.tight, anchors: this.pores.map((x) => x.anchor) };
   }
 
   pore(anchor) {
     const s = this.ctx.scale;
+    const { len, wide } = this.plugs;
     const u = Math.random();
     return {
       anchor, p: new THREE.Vector3(), n: new THREE.Vector3(),
-      r: (0.00024 + 0.00022 * Math.random() ** 1.8) * s, len: (0.0009 + 0.0017 * u + 0.0036 * u ** 9) * s, open: 0, shut: 0, seed: Math.random(), strand: null,
+      r: (0.00024 + 0.00022 * Math.random() ** 1.8) * s * this.tight * wide, len: (0.0009 + 0.0017 * u + 0.0036 * u ** 9) * s * len,
+      open: 0, shut: 0, seed: Math.random(), strand: null,
+      grip: 0.12 + 1.2 * Math.random(), loose: 0, // how well this one hangs on, and how far it has been worked loose
     };
   }
 
@@ -177,7 +183,16 @@ export class PoreField {
     x.open = 0;
     x.shut = 0;
     x.done = false;
-    x.strand = this.ctx.yard.add({ anchor: x.anchor, len: x.len, rad: x.r * 0.9, dark: 0.75 + 0.25 * Math.random(), owner: this.b, grow: delay ? -delay : 1, curl: 0.9 + Math.random() * 1.6 });
+    x.loose = 0;
+    const { tone, soft, hard } = this.plugs;
+    x.strand = this.ctx.yard.add({ anchor: x.anchor, len: x.len, rad: x.r * 0.9, dark: 0.75 + 0.25 * Math.random(), owner: this.b, grow: delay ? -delay : 1, curl: 0.9 + Math.random() * 1.6 + soft,
+      tone: Math.max(0, Math.min(1, tone + (Math.random() - 0.5) * 0.16 * (1 - Math.abs(tone * 2 - 1)) * (tone === 0.5 ? 0 : 1))), snap: hard - soft });
+  }
+
+  /** Were the sliders moved since these pores were filled? */
+  changed() {
+    const now = plugShape(this.ctx.plugs);
+    return Object.keys(now).some((k) => now[k] !== this.plugs[k]);
   }
 
   /** Every empty pore fills up again (Live goals, or a second helping in Freeplay). */
@@ -210,6 +225,21 @@ export class PoreField {
       if (d < radius) out.push([d, x]);
     }
     return out.sort((a, b) => a[0] - b[0]).map((e) => e[1]);
+  }
+
+  /** Seconds a tool has to work on a pore before it lets go. Only for the harder half of the slider. */
+  holdOf(x) {
+    return warmed(this.plugs.hold, this.ctx.prepBonus > 1) * x.grip;
+  }
+
+  /** A tool works on a pore for dt seconds (0..1 how hard). True once it is ready to come out; until then it stands out a little. */
+  work(x, dt, force = 1) {
+    const hold = this.holdOf(x);
+    if (hold <= 0) return true;
+    x.loose += dt * force;
+    if (x.loose >= hold) return true;
+    if (x.strand) x.strand.pull = 0.12 + 0.8 * (x.loose / hold);
+    return false;
   }
 
   /** One pore gives way. how: 'pull' (dir = the way the hand goes), 'suck' or 'strip'. */

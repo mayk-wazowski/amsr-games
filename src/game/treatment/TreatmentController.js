@@ -152,7 +152,7 @@ export class TreatmentController {
       this.group.add(this.fx.group);
       this.group.add(this.skin);
       this.blood = new BloodSystem(this);
-      this.yard = new StrandYard(this, this.quality === 'low' ? 360 : 640); // every strand on the face
+      this.yard = new StrandYard(this, this.quality === 'low' ? 620 : 1000); // every strand on the face
       this.mainCue = new Cue();
       this.group.add(this.mainCue.mesh);
       this.tools = {
@@ -263,6 +263,7 @@ export class TreatmentController {
       return !!x.def;
     });
     const rng = mulberry32((c?.roundSeed >>> 0 || hashStr(String(c?.id || 'demo'))) ^ 0x9e3779b9);
+    this.plugs = c?.plugs || null; // the player's plug sliders (Freeplay)
     this.sensitive = sensitiveZones(this.areas, this.scale);
     const packed = this.placePacked(valid);
     // big cases first, so clusters and patches get their area before the small spots fill it
@@ -316,10 +317,22 @@ export class TreatmentController {
     return { pos, r: 0.0165 * this.scale };
   }
 
+  /** The plug sliders were moved during a round: they count from the next time the nose fills up. */
+  setPlugs(plugs) {
+    this.plugs = plugs || null;
+  }
+
   /** The packed nose fills up again. Returns false when there is none. */
   refillNose() {
     const b = this.blemishes.find((x) => x.field && !x.gone);
-    if (!b || !b.field.refill()) return false;
+    if (!b) return false;
+    if (b.field.changed()) {
+      // other plugs than before: the old ones make place for them
+      this.endStroke();
+      b.field.dispose();
+      b.field = new PoreField(this, b, true);
+      b.progress = 0;
+    } else if (!b.field.refill()) return false;
     b.state = 'active';
     b.healed = 0;
     b.selfHeal = 0;

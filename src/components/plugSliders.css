@@ -1,0 +1,12 @@
+/* The plug sliders under Freeplay's list. */
+.plug-sliders { display: flex; flex-direction: column; gap: 2px; margin: -8px 0 20px; padding: 6px 14px 10px; border-radius: 20px; background: var(--panel-raised); text-align: left; }
+.plug-sliders header { display: flex; align-items: center; justify-content: space-between; font-size: 16px; }
+.plug-sliders header button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--text-0); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+.plug-sliders header button:disabled { color: var(--text-2); cursor: default; }
+.plug-row { display: grid; grid-template-columns: 84px minmax(0, 1fr) 84px; align-items: center; gap: 12px; min-height: 44px; font-size: 15px; font-weight: 700; }
+.plug-word { text-align: right; color: var(--text-1); }
+.plug-color input[type='range']::-webkit-slider-runnable-track { height: 10px; background: linear-gradient(90deg, #f1e8cf, #c98f3c 25%, #5e3415 50%, #24120a 75%, #050404); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25); }
+.plug-color input[type='range']::-webkit-slider-thumb { margin-top: -6px; }
+.plug-color input[type='range']::-moz-range-track { height: 10px; background: linear-gradient(90deg, #f1e8cf, #c98f3c 25%, #5e3415 50%, #24120a 75%, #050404); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25); }
+.plug-color input[type='range']::-moz-range-progress { background: none; }
+@media (max-width: 360px) { .plug-row { grid-template-columns: 72px minmax(0, 1fr) 74px; gap: 8px; font-size: 14px; } }

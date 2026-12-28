@@ -1,0 +1,46 @@
+// The nose cases: the plug sliders of Freeplay.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { PLUG_DEFAULTS, PLUG_SLIDERS, cleanPlugs, plugShape, plugWord, sameAsUsual, warmed } from '../../src/game/data/plugs.js';
+import { SOUNDS } from '../../src/game/audio/sounds.js';
+
+test('plug sliders in the middle are exactly the usual packed nose', () => {
+  const p = plugShape(null);
+  assert.deepEqual([p.count, p.len, p.wide, p.hold, p.pace, p.tone, p.soft, p.hard], [1, 1, 1, 0, 1, 0.5, 0, 0]);
+  assert.deepEqual(plugShape(PLUG_DEFAULTS), p);
+  assert.ok(sameAsUsual(PLUG_DEFAULTS));
+});
+
+test('each plug slider does its own thing, all the way up', () => {
+  const at = (id, v) => plugShape({ [id]: v });
+  const rises = (id, key) => [0, 0.25, 0.5, 0.75, 1].reduce((last, v) => { const now = at(id, v)[key]; assert.ok(now > last, `${id} ${v}`); return now; }, -1);
+  rises('amount', 'count');
+  rises('length', 'len');
+  rises('color', 'tone');
+  assert.ok(at('hardness', 1).hold > at('hardness', 0.75).hold && at('hardness', 0.75).hold > 0);
+  assert.equal(at('hardness', 0.2).hold, 0, 'a soft one never has to be worked loose');
+  assert.ok(at('hardness', 0).pace > 1 && at('hardness', 1).pace < 1);
+  assert.ok(warmed(1, true) < warmed(1, false), 'a warm towel helps');
+  for (const s of PLUG_SLIDERS) assert.equal(new Set([0, 0.25, 0.5, 0.75, 1].map((v) => plugWord(s, v))).size, 5);
+});
+
+test('plug sliders saved badly on the device never break a round', () => {
+  for (const bad of [undefined, null, 5, 'x', {}, { amount: 'many', length: NaN, hardness: null, color: Infinity }]) assert.deepEqual(cleanPlugs(bad), PLUG_DEFAULTS);
+  assert.deepEqual(cleanPlugs({ amount: 9, length: -3, hardness: 0.3, color: 1, extra: 1 }), { amount: 1, length: 0, hardness: 0.3, color: 1 });
+});
+
+test('plug sliders are kept on the device, and Reset puts them back', async (t) => {
+  const box = new Map();
+  globalThis.window = { localStorage: { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, String(v)), removeItem: (k) => box.delete(k) } };
+  t.after(() => delete globalThis.window);
+  const { plugStore, setPlugs, resetPlugs } = await import('../../src/app/plugs.js');
+  setPlugs({ hardness: 0.9 });
+  assert.equal(plugStore.getState().hardness, 0.9);
+  assert.equal(JSON.parse(box.get('poreperfect.plugs.v1')).hardness, 0.9);
+  resetPlugs();
+  assert.ok(sameAsUsual(plugStore.getState()));
+});
+
+test('hard and soft plugs have their own sounds', () => {
+  for (const id of ['plug_tug', 'plug_snap', 'plug_soft']) assert.ok(SOUNDS[id]?.files.length >= 10, id);
+});

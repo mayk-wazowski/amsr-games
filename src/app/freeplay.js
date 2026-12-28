@@ -4,6 +4,7 @@ import { CUSTOMERS } from './modules.js';
 import { loadCharacters, suggestedCharacter } from '../game/character/characters.js';
 import { FREEPLAY_KINDS, FREEPLAY_MAX, randomCounts } from '../game/data/caseMix.js';
 import { readJson, writeJson } from '../services/storage.js';
+import { plugStore } from './plugs.js';
 
 const KEY = 'poreperfect.freeplay.v1';
 const NOSE_KEY = 'poreperfect.freeplay.nose.v1';
@@ -46,7 +47,7 @@ export async function startFreeplay({ watch = false, counts = loadCounts() } = {
   const face = list.find((c) => c.id === picked) || list.find((c) => c.id === usual);
   if (picked) writeJson(FACE_KEY, picked);
   startTreatment(
-    { ...base, ...(face ? { name: face.name, portrait: face.portrait || base.portrait } : {}), intro: null, quotes: null, sandbox: true, customCases: true, freeplay: counts, watch },
+    { ...base, ...(face ? { name: face.name, portrait: face.portrait || base.portrait } : {}), intro: null, quotes: null, sandbox: true, customCases: true, freeplay: counts, plugs: plugStore.getState(), watch },
     'sandbox'
   );
 }

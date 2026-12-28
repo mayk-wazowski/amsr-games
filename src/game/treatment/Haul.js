@@ -86,7 +86,7 @@ export class Haul {
       const a = Math.random() * 6.2831;
       _r.set(Math.cos(a), Math.sin(a), 0).addScaledVector(_n, -(Math.cos(a) * _n.x + Math.sin(a) * _n.y)).normalize();
       // the dark head stuck to the strip: it stands on its head, the pale root in the air
-      this.set.set(i, _p, _n, _r, k.len, k.rad, flat ? 0 : 0.3 + Math.random() * 1.1, flat ? 1 : 0, Math.random(), flat ? k.dark : 0, k.pale, 0);
+      this.set.set(i, _p, _n, _r, k.len, k.rad, flat ? 0 : 0.3 + Math.random() * 1.1, flat ? 1 : 0, Math.random(), flat ? k.dark : 0, k.pale, 0, k.tone ?? 0.5);
     });
     this.set.flush(strands.length);
     this.group.add(this.set.mesh);

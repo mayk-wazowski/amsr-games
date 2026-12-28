@@ -134,7 +134,11 @@ export class VacuumTool {
     const full = field ? field.near(p, R) : [];
     if (field) { field.b.state = 'working'; field.b.inspected = true; }
     if (!loose.length && !full.length) return field ? 0.3 : 0;
-    this.pace = (this.pace || 0) + dt * (18 + 0.9 * (loose.length + full.length));
+    const plugs = field?.plugs;
+    // stuck ones have to be sucked at for a moment before they shoot up
+    if (plugs?.hard) for (let i = full.length - 1; i >= 0; i--) if (!field.work(full[i], dt, 0.8)) full.splice(i, 1);
+    if (!loose.length && !full.length) { ctx.sfx.play('plugTug', { volume: 0.3, rate: 1.1 + Math.random() * 0.2, gap: 220 }); return 1; }
+    this.pace = (this.pace || 0) + dt * (18 + 0.9 * (loose.length + full.length)) * (plugs && full.length ? plugs.pace : 1);
     for (let i = 0; i < 6 && this.pace >= 1; i++) {
       this.pace -= 1;
       // now and then something loose, otherwise the nearest pore: it empties from the middle out
@@ -173,7 +177,7 @@ export class VacuumTool {
         _v.set(Math.cos(a) * r, 0.0032 + h * 0.0108, Math.sin(a) * r);
         _n.set((Math.random() - 0.5) * 0.8, 1, (Math.random() - 0.5) * 0.8).normalize();
         _s.set(-Math.sin(a), 0.1, Math.cos(a)).addScaledVector(_n, -(-Math.sin(a) * _n.x + 0.1 * _n.y + Math.cos(a) * _n.z)).normalize();
-        this.pile.set(i, _v, _n, _s, 0.0028 + Math.random() * 0.0022, 0.00034 + Math.random() * 0.00016, 0, 1, Math.random(), Math.random() < 0.6 ? 0.9 : 0, Math.random());
+        this.pile.set(i, _v, _n, _s, 0.0028 + Math.random() * 0.0022, 0.00034 + Math.random() * 0.00016, 0, 1, Math.random(), Math.random() < 0.6 ? 0.9 : 0, Math.random(), 0, ctx.plugs?.color ?? 0.5);
       }
       this.pile.mesh.renderOrder = 1;
       g.add(this.pile.mesh);

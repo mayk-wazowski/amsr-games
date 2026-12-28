@@ -86,18 +86,27 @@ export class ExtractorTool {
       const went = p.distanceTo(this.from);
       _d.subVectors(p, this.from);
       const steps = Math.min(8, Math.ceil(went / (reach * 0.8)));
+      const { hard, soft } = b.field.plugs;
+      const take = (x, dir) => { x.queued = true; x.dir = dir; this.queue.push(x); };
+      let stuck = 0;
       for (let i = 1; i <= steps; i++) {
         _a.lerpVectors(this.from, p, i / steps);
-        for (const x of b.field.near(_a, reach)) if (!x.queued) { x.queued = true; x.dir = _d.clone(); this.queue.push(x); }
+        // every pass works a stuck one a little looser, a slow pass more than a quick one
+        for (const x of b.field.near(_a, reach * (1 + 0.3 * soft))) if (!x.queued) { if (b.field.work(x, (dt * 1.7) / Math.max(1, steps * 0.6))) take(x, _d.clone()); else stuck += 1; }
       }
       // held still, the nearest ones under the loop still give way, slowly
       this.wait -= dt;
       if (!steps || went < reach * 0.05) {
-        if (this.wait <= 0 && !this.queue.length) {
+        if (hard && !this.queue.length) {
+          // pressing on a stuck group: they rise together until the first one snaps out
+          for (const x of b.field.near(p, reach * 1.1).slice(0, 4)) if (!x.queued) { if (b.field.work(x, dt)) { take(x, null); break; } stuck += 1; }
+        } else if (this.wait <= 0 && !this.queue.length) {
           const x = b.field.near(p, reach * 1.3)[0];
-          if (x) { x.queued = true; x.dir = null; this.queue.push(x); this.wait = 0.16; }
+          if (x) { take(x, null); this.wait = 0.16; }
         }
       }
+      this.stuck = Math.max(stuck ? 1 : 0, (this.stuck || 0) - dt * 4);
+      if (stuck) ctx.sfx.play('plugTug', { volume: 0.35 + 0.3 * hard, rate: 0.9 + Math.random() * 0.2, gap: 150 });
       this.tug = Math.min(1, this.tug + (went / (0.02 * ctx.scale)));
       this.from.copy(p);
     }
@@ -110,15 +119,24 @@ export class ExtractorTool {
       const mm = x.strand?.mm || 0;
       if (!b.field.pop(x, 'pull', x.dir)) continue;
       n += 1;
-      this.next += Math.max(0.018, 0.05 - this.queue.length * 0.002);
+      const { hard, soft, pace } = b.field.plugs;
+      this.next += Math.max(0.018, 0.05 - this.queue.length * 0.002) / pace;
       const deep = Math.min(1, mm / 5);
-      ctx.sfx.play('strandPull', { volume: 0.5 + 0.3 * deep, rate: 1.18 - 0.4 * deep + Math.random() * 0.1, gap: 38 });
+      this.popSound(hard, soft, 0.5 + 0.3 * deep, 1.18 - 0.4 * deep + Math.random() * 0.1);
       if (mm > 3.4) { ctx.sfx.play('strandLong', { volume: 0.55, rate: 1.05 - 0.2 * deep, gap: 260 }); haptic(10); }
     }
     this.next = Math.max(this.next, -0.05);
+    this.stuck = Math.max(0, (this.stuck || 0) - dt * 2);
     this.tug = Math.max(0, this.tug - dt * 3);
-    ctx.sfx.follow('stretchLoop', this.held ? this.tug * 0.35 : 0, 1.1);
+    ctx.sfx.follow('stretchLoop', this.held ? Math.max(this.tug * 0.35, this.stuck * 0.6) : 0, 1.1 - 0.25 * this.stuck);
     if (!this.held && !this.queue.length) this.glide = null;
+  }
+
+  /** A stuck plug snaps out dry, a runny one slithers, and in between it is the usual small pull. */
+  popSound(hard, soft, volume, rate) {
+    const cue = Math.random() < hard * 0.9 ? 'plugSnap' : Math.random() < soft * 0.9 ? 'plugSoft' : 'strandPull';
+    this.ctx.sfx.play(cue, { volume, rate: cue === 'strandPull' ? rate : 0.9 + (rate - 0.98) * 0.6, gap: 38 });
+    if (hard > 0.4) haptic(8);
   }
 
   move(dx, dy, speedPx) {

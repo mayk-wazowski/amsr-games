@@ -46,6 +46,8 @@ const VERT = /* glsl */ `
 attribute vec3 aPos; attribute vec3 aUp; attribute vec3 aSide;
 attribute vec4 aShape;  // visible length, radius, bend, lying 0..1
 attribute vec4 aLook;   // seed, dark head 0..1, pale 0..1, how round the face is under it (1 / radius)
+attribute float aTone;  // 0 white, 0.5 the usual brown heads, 1 black
+varying float vTone;
 varying float vT; varying vec3 vLook;
 vec3 ppPath(float t, vec3 across) {
   float L = aShape.x; float s = t * L; float seed = aLook.x;
@@ -54,6 +56,7 @@ vec3 ppPath(float t, vec3 across) {
   vec3 up = aUp * (sin(bend + 1.5707963) * s) + aSide * (sin(bend) * s) + across * (sin(t * 6.0 + seed * 20.0) * L * 0.035 * t);
   // lying on the skin in a loose curl
   float c = (fract(seed * 7.31) - 0.5) * 5.2; c += c < 0.0 ? -0.35 : 0.35;
+  c *= 1.0 + 1.5 * max(0.0, L * aLook.w - 0.55); // a long one lies in loops, so it stays on the nose
   float wig = sin(t * 9.0 + seed * 31.0) * L * 0.045;
   vec3 lie = aSide * (sin(c * t) / c * L + aShape.y * 1.6) + across * ((1.0 - cos(c * t)) / c * L + wig)
     + aUp * (aShape.y * (0.72 + 0.5 * sin(t * 5.0 + seed * 9.0) * sin(t * 3.14159)));
@@ -77,12 +80,16 @@ vec3 objectNormal = normalize(ring + along * 1.6 * (smoothstep(0.9, 1.0, tt) - 1
 #ifdef USE_TANGENT
 vec3 objectTangent = vec3(1.0, 0.0, 0.0);
 #endif
-vT = tt; vLook = aLook.xyz;
+vT = tt; vLook = aLook.xyz; vTone = aTone;
 `;
 const FRAG = /* glsl */ `
 {
   // waxy yellow body, paler deep down, with a dark head that sat in the open air
   vec3 body = mix(vec3(0.60, 0.39, 0.13), vec3(0.76, 0.61, 0.34), clamp(vLook.z + 0.25 * (1.0 - vT), 0.0, 1.0));
+  // the player's own color: creamy white one way, dark brown to black the other
+  float light = clamp(1.0 - vTone * 2.0, 0.0, 1.0); float night = clamp(vTone * 2.0 - 1.0, 0.0, 1.0);
+  body = mix(body, mix(vec3(0.80, 0.70, 0.50), vec3(0.90, 0.86, 0.74), vLook.z), light * (0.55 + 0.45 * light));
+  body = mix(body, mix(vec3(0.13, 0.065, 0.025), vec3(0.22, 0.12, 0.05), vLook.z), night);
   body *= 0.9 + 0.14 * sin(vT * 21.0 + vLook.x * 50.0);
   // (more than 1: still in its pore, where nearly all that shows is the head)
   float inside = max(0.0, vLook.y - 1.0);
@@ -90,6 +97,9 @@ const FRAG = /* glsl */ `
   // most heads are dark brown, some nearly black and a few still honey
   float kind = fract(vLook.x * 13.7);
   vec3 tip = mix(vec3(0.05, 0.024, 0.012), mix(vec3(0.014, 0.008, 0.006), vec3(0.2, 0.095, 0.03), step(0.86, kind)), step(0.62, kind));
+  vec3 honey = mix(vec3(0.34, 0.17, 0.045), vec3(0.62, 0.42, 0.17), step(0.45, kind));
+  tip = mix(tip, mix(honey, vec3(0.88, 0.80, 0.62), smoothstep(0.5, 1.0, light)), smoothstep(0.0, 0.5, light));
+  tip = mix(tip, vec3(0.008, 0.006, 0.006), night * 0.9);
   diffuseColor.rgb = mix(body, mix(tip * 3.0 + vec3(0.03, 0.012, 0.0), tip, smoothstep(0.8 - 0.3 * inside, 1.0, vT)), head);
 }
 `;
@@ -104,10 +114,10 @@ export function strandMaterial() {
       .replace('#include <beginnormal_vertex>', NORMAL)
       .replace('#include <begin_vertex>', 'vec3 transformed = ppPath(tt, across) + ring * rad;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vT; varying vec3 vLook;')
+      .replace('#include <common>', '#include <common>\nvarying float vT; varying vec3 vLook; varying float vTone;')
       .replace('#include <color_fragment>', `#include <color_fragment>\n${FRAG}`);
   };
-  m.customProgramCacheKey = () => 'pp-strand-v4';
+  m.customProgramCacheKey = () => 'pp-strand-v5';
   underLamp(m, 'vec3(1.5, 0.4, 0.03) * (0.4 + ppL)');
   _material = m; // shared by every set, so its shader is only built once
   return m;
@@ -127,6 +137,7 @@ export class StrandSet {
     this.aSide = add('aSide', 3);
     this.aShape = add('aShape', 4);
     this.aLook = add('aLook', 4);
+    this.aTone = add('aTone', 1);
     g.instanceCount = 0;
     this.geo = g;
     this.mesh = new THREE.Mesh(g, strandMaterial());
@@ -135,12 +146,13 @@ export class StrandSet {
   }
 
   /** p, up, side: Vector3 in the mesh's space. len and rad in the same units. */
-  set(i, p, up, side, len, rad, bend, lay, seed, dark, pale, round = 0) {
+  set(i, p, up, side, len, rad, bend, lay, seed, dark, pale, round = 0, tone = 0.5) {
     this.aPos.setXYZ(i, p.x, p.y, p.z);
     this.aUp.setXYZ(i, up.x, up.y, up.z);
     this.aSide.setXYZ(i, side.x, side.y, side.z);
     this.aShape.setXYZW(i, len, rad, bend, lay);
     this.aLook.setXYZW(i, seed, dark, pale, round);
+    this.aTone.setX(i, tone);
     this.dirty = true;
   }
 
@@ -149,7 +161,7 @@ export class StrandSet {
     this.mesh.visible = count > 0;
     if (!this.dirty) return;
     this.dirty = false;
-    for (const a of [this.aPos, this.aUp, this.aSide, this.aShape, this.aLook]) a.needsUpdate = true;
+    for (const a of [this.aPos, this.aUp, this.aSide, this.aShape, this.aLook, this.aTone]) a.needsUpdate = true;
   }
 
   dispose() {
@@ -183,7 +195,7 @@ export class StrandYard {
   }
 
   /** hit: a raycast hit on the face, or anchor: a SurfaceAnchor. len and rad in world metres. */
-  add({ hit, anchor, len, rad, dark = 1, pale = Math.random(), state = 'plug', side = null, owner = null, curl = 1.5, grow = 1 }) {
+  add({ hit, anchor, len, rad, dark = 1, pale = Math.random(), state = 'plug', side = null, owner = null, curl = 1.5, grow = 1, tone = 0.5, snap = 0 }) {
     if (this.items.length >= this.set.max) {
       const i = this.items.findIndex((x) => x.state === 'lie');
       if (i < 0) return null;
@@ -193,7 +205,7 @@ export class StrandYard {
     const unit = 1 / a.restToWorld;
     const it = {
       anchor: a, p: new THREE.Vector3(), n: new THREE.Vector3(), side: new THREE.Vector3(1, 0, 0),
-      len: len * unit, rad: rad * unit, mm: (len / this.ctx.scale) * 1000, dark, pale, curl, seed: Math.random(), state, t: 0, out: 0, lay: 0, owner, grow, unit,
+      len: len * unit, rad: rad * unit, mm: (len / this.ctx.scale) * 1000, dark, pale, curl, tone, snap, up: 0, seed: Math.random(), state, t: 0, out: 0, lay: 0, owner, grow, unit,
     };
     this.place(it);
     this.turn(it, side || _v.set(Math.random() - 0.5, Math.random() - 0.7, Math.random() - 0.5));
@@ -290,7 +302,8 @@ export class StrandYard {
           const T = (0.34 + Math.min(0.5, it.mm * 0.07)) / it.speed;
           if (it.t < 0) { it.grow = 0; break; } // its turn comes later
           it.grow = 1;
-          it.out = ease(it.t / T) ** 0.8;
+          // a hard one hangs on and then shoots out, a soft one flows (snap: -1 soft .. 1 hard)
+          it.out = Math.max(it.up * 0.42, ease(it.t / T) ** (0.8 + (it.snap > 0 ? 1.6 : 0.3) * it.snap));
           it.lay = ease((it.t - T * 0.8) / 0.3);
           if (it.lay >= 1) { it.state = 'lie'; it.out = 1; }
           break;
@@ -315,6 +328,8 @@ export class StrandYard {
           break;
         case 'plug':
           if (it.grow < 1) { it.grow = Math.min(1, it.grow + dt * 1.8); move = true; }
+          // a stuck one that was tugged: it stands out a little and slowly sinks back
+          if (it.up > 0 || it.pull) { it.up = it.pull ? Math.min(it.pull, it.up + dt * 6) : Math.max(0, it.up - dt * 0.5); it.pull = 0; move = true; }
           break;
         case 'stuck': move = true; break;
         default: break;
@@ -332,8 +347,9 @@ export class StrandYard {
     // a plug shows only its dark head, a little above the skin
     const g = Math.max(0, it.grow);
     if (it.shift && it.lay) _p.copy(it.p).addScaledVector(it.side, it.shift * it.lay); else _p.copy(it.p);
-    const len = it.state === 'plug' ? it.rad * (0.55 + 0.5 * it.seed) * g : Math.max(it.rad * 1.2, it.len * it.out) * (it.state === 'fade' ? 0.4 + 0.6 * g : 1);
-    this.set.set(i, _p, it.n, it.side, len, it.rad * (it.state === 'plug' ? 0.92 : 1) * Math.sqrt(g), it.state === 'plug' ? 0 : it.curl * it.out, it.lay, it.seed, it.state === 'plug' ? it.dark + 1 : it.dark, it.pale, round * it.anchor.restToWorld);
+    const plug = it.state === 'plug';
+    const len = plug ? Math.max(it.rad * (0.55 + 0.5 * it.seed) * g, it.len * it.up * 0.42) : Math.max(it.rad * 1.2, it.len * it.out) * (it.state === 'fade' ? 0.4 + 0.6 * g : 1);
+    this.set.set(i, _p, it.n, it.side, len, it.rad * (plug ? 0.92 : 1) * Math.sqrt(g), plug ? it.curl * it.up * 0.3 : it.curl * it.out, it.lay, it.seed, plug ? it.dark + 1 - Math.min(1, it.up * 1.6) : it.dark, it.pale, round * it.anchor.restToWorld, it.tone);
   }
 
   clear(owner) {

@@ -102,6 +102,24 @@
    "variants": 8,
    "description": "A long strand slides out: sticky slips that climb, then a soft wet pop."
   },
+  "plug_tug": {
+   "category": "asmr",
+   "loop": false,
+   "variants": 12,
+   "description": "A stuck plug being worked at: the skin creaks and gives, nothing comes out yet."
+  },
+  "plug_snap": {
+   "category": "asmr",
+   "loop": false,
+   "variants": 14,
+   "description": "A hard plug snaps out: a dry crack and an empty little pock."
+  },
+  "plug_soft": {
+   "category": "asmr",
+   "loop": false,
+   "variants": 12,
+   "description": "A runny plug slithers out: a small creamy 'slup'."
+  },
   "strip_rip": {
    "category": "asmr",
    "loop": false,
@@ -1388,6 +1406,386 @@
    "channels": 2,
    "lufs": -24.0,
    "truePeakDb": -7.29,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "plug_snap",
+   "file": "asmr/plug_snap_01",
+   "seconds": 0.108,
+   "channels": 2,
+   "lufs": -22.9,
+   "truePeakDb": -3.0,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "plug_snap",
+   "file": "asmr/plug_snap_02",
+   "seconds": 0.111,
+   "channels": 2,
+   "lufs": -22.6,
+   "truePeakDb": -3.0,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "plug_snap",
+   "file": "asmr/plug_snap_03",
+   "seconds": 0.106,
+   "channels": 2,
+   "lufs": -23.2,
+   "truePeakDb": -3.0,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "plug_snap",
+   "file": "asmr/plug_snap_04",
+   "seconds": 0.103,
+   "channels": 2,
+   "lufs": -22.2,
+   "truePeakDb": -3.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "plug_snap",
+   "file": "asmr/plug_snap_05",
+   "seconds": 0.103,
+   "channels": 2,
+   "lufs": -22.9,
+   "truePeakDb": -3.0,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "plug_snap",
+   "file": "asmr/plug_snap_06",
+   "seconds": 0.104,
+   "channels": 2,
+   "lufs": -22.1,
+   "truePeakDb": -3.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "plug_snap",
+   "file": "asmr/plug_snap_07",
+   "seconds": 0.099,
+   "channels": 2,
+   "lufs": -23.3,
+   "truePeakDb": -3.0,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "plug_snap",
+   "file": "asmr/plug_snap_08",
+   "seconds": 0.101,
+   "channels": 2,
+   "lufs": -23.2,
+   "truePeakDb": -3.0,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "plug_snap",
+   "file": "asmr/plug_snap_09",
+   "seconds": 0.098,
+   "channels": 2,
+   "lufs": -22.9,
+   "truePeakDb": -3.0,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "plug_snap",
+   "file": "asmr/plug_snap_10",
+   "seconds": 0.106,
+   "channels": 2,
+   "lufs": -23.7,
+   "truePeakDb": -3.0,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "plug_snap",
+   "file": "asmr/plug_snap_11",
+   "seconds": 0.106,
+   "channels": 2,
+   "lufs": -22.9,
+   "truePeakDb": -3.0,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "plug_snap",
+   "file": "asmr/plug_snap_12",
+   "seconds": 0.108,
+   "channels": 2,
+   "lufs": -22.8,
+   "truePeakDb": -3.0,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "plug_snap",
+   "file": "asmr/plug_snap_13",
+   "seconds": 0.117,
+   "channels": 2,
+   "lufs": -22.3,
+   "truePeakDb": -3.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "plug_snap",
+   "file": "asmr/plug_snap_14",
+   "seconds": 0.102,
+   "channels": 2,
+   "lufs": -22.8,
+   "truePeakDb": -3.0,
+   "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "plug_soft",
+   "file": "asmr/plug_soft_01",
+   "seconds": 0.198,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -6.47,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "plug_soft",
+   "file": "asmr/plug_soft_02",
+   "seconds": 0.146,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -7.73,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "plug_soft",
+   "file": "asmr/plug_soft_03",
+   "seconds": 0.204,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -7.76,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "plug_soft",
+   "file": "asmr/plug_soft_04",
+   "seconds": 0.17,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -5.49,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "plug_soft",
+   "file": "asmr/plug_soft_05",
+   "seconds": 0.208,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -8.33,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "plug_soft",
+   "file": "asmr/plug_soft_06",
+   "seconds": 0.21,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -9.05,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "plug_soft",
+   "file": "asmr/plug_soft_07",
+   "seconds": 0.15,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -5.48,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "plug_soft",
+   "file": "asmr/plug_soft_08",
+   "seconds": 0.207,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -9.65,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "plug_soft",
+   "file": "asmr/plug_soft_09",
+   "seconds": 0.169,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -7.51,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "plug_soft",
+   "file": "asmr/plug_soft_10",
+   "seconds": 0.211,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -7.5,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "plug_soft",
+   "file": "asmr/plug_soft_11",
+   "seconds": 0.149,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -6.51,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "plug_soft",
+   "file": "asmr/plug_soft_12",
+   "seconds": 0.214,
+   "channels": 2,
+   "lufs": -23.0,
+   "truePeakDb": -8.53,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "plug_tug",
+   "file": "asmr/plug_tug_01",
+   "seconds": 0.175,
+   "channels": 2,
+   "lufs": -26.0,
+   "truePeakDb": -11.62,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "plug_tug",
+   "file": "asmr/plug_tug_02",
+   "seconds": 0.151,
+   "channels": 2,
+   "lufs": -26.0,
+   "truePeakDb": -11.36,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "plug_tug",
+   "file": "asmr/plug_tug_03",
+   "seconds": 0.166,
+   "channels": 2,
+   "lufs": -26.0,
+   "truePeakDb": -11.51,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "plug_tug",
+   "file": "asmr/plug_tug_04",
+   "seconds": 0.148,
+   "channels": 2,
+   "lufs": -26.0,
+   "truePeakDb": -10.72,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "plug_tug",
+   "file": "asmr/plug_tug_05",
+   "seconds": 0.227,
+   "channels": 2,
+   "lufs": -26.0,
+   "truePeakDb": -13.0,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "plug_tug",
+   "file": "asmr/plug_tug_06",
+   "seconds": 0.161,
+   "channels": 2,
+   "lufs": -26.0,
+   "truePeakDb": -11.21,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "plug_tug",
+   "file": "asmr/plug_tug_07",
+   "seconds": 0.209,
+   "channels": 2,
+   "lufs": -26.0,
+   "truePeakDb": -11.5,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "plug_tug",
+   "file": "asmr/plug_tug_08",
+   "seconds": 0.21,
+   "channels": 2,
+   "lufs": -26.0,
+   "truePeakDb": -13.49,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "plug_tug",
+   "file": "asmr/plug_tug_09",
+   "seconds": 0.171,
+   "channels": 2,
+   "lufs": -26.0,
+   "truePeakDb": -11.19,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "plug_tug",
+   "file": "asmr/plug_tug_10",
+   "seconds": 0.14,
+   "channels": 2,
+   "lufs": -26.0,
+   "truePeakDb": -9.91,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "plug_tug",
+   "file": "asmr/plug_tug_11",
+   "seconds": 0.21,
+   "channels": 2,
+   "lufs": -26.0,
+   "truePeakDb": -11.87,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "plug_tug",
+   "file": "asmr/plug_tug_12",
+   "seconds": 0.158,
+   "channels": 2,
+   "lufs": -26.0,
+   "truePeakDb": -11.63,
    "limitedDb": 0.0,
    "seam": null
   },

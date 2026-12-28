@@ -460,6 +460,8 @@ export class StripTool {
       if (field) for (const x of field.pores) {
         if (x.done || !x.strand) continue;
         const at = sh.under(_w.copy(x.p).applyMatrix4(ctx.faceMesh.matrixWorld));
+        // a strip can't get every stuck one: some of them stay in, more loosened for the next tool
+        if (at && field.plugs.hard && field.holdOf(x) * (0.55 + 0.9 * Math.random()) > 0.42) { x.loose += field.holdOf(x) * 0.6; continue; }
         if (at) this.caught.push({ ...at, x, it: x.strand });
       }
       for (const it of ctx.yard.items) {
@@ -498,7 +500,7 @@ export class StripTool {
   show() {
     const { ctx } = this;
     const sh = this.sheet;
-    let list = this.stuck.map(({ u, v, it }) => ({ u: u - 0.5, v: v - 0.5, len: it.len / it.unit, rad: it.rad / it.unit, dark: it.dark, pale: it.pale }));
+    let list = this.stuck.map(({ u, v, it }) => ({ u: u - 0.5, v: v - 0.5, len: it.len / it.unit, rad: it.rad / it.unit, dark: it.dark, pale: it.pale, tone: it.tone }));
     this.stuck.forEach(({ it }) => ctx.yard.drop(it));
     if (!this.pack) {
       // a small cluster is painted on the skin: its plugs only show up on the strip
