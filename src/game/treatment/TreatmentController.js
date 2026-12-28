@@ -1571,7 +1571,7 @@ export class TreatmentController {
     g.scale.setScalar(sc);
     // see-through while working, so the case under it stays visible
     // (what is thin, or works from the sides, stays solid)
-    setGhostAlpha(g, id === 'extractor' || id === 'spatula' || id === 'tweezers' || id === 'swabs' ? 1 : id === 'cotton' ? 0.94 : id === 'tissue' || id === 'strip' ? 0.97 : pressed ? 0.4 : 0.75);
+    setGhostAlpha(g, id === 'extractor' || id === 'spatula' || id === 'tweezers' || id === 'swabs' || id === 'lancet' ? 1 : id === 'cotton' ? 0.94 : id === 'tissue' || id === 'strip' ? 0.97 : pressed ? 0.4 : 0.75);
     g.updateMatrixWorld(true);
     ext?.ride?.(g);
     if (id === 'vacuum') this.mouth.copy(g.userData.mouth).applyMatrix4(g.matrixWorld);

@@ -139,7 +139,7 @@ export class AutoPlay {
         this.release();
         yield* this.glide(b.done ? null : b, 0.3);
       }
-      if (b.done && b.paste && !b.cyst) yield* this.clearAway(b);
+      if (b.done && b.paste) yield* this.clearAway(b);
     }
   }
 

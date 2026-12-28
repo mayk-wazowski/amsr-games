@@ -105,19 +105,25 @@ export function cystMaterial() {
       .replace('#include <common>', `#include <common>\nvarying vec2 vCy; varying float vHill;\nuniform float uRed; uniform float uFill; uniform float uSac; uniform float uBlood; uniform float uGuide; uniform float uHL;\nfloat cyWet = 0.0;\n${SHAPE}
         float cyNoise(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
           #define CYH(v) fract(sin(dot(v, vec2(12.9898, 78.233))) * 43758.5453)
-          return mix(mix(CYH(i), CYH(i + vec2(1.0, 0.0)), f.x), mix(CYH(i + vec2(0.0, 1.0)), CYH(i + vec2(1.0, 1.0)), f.x), f.y); }`)
+          return mix(mix(CYH(i), CYH(i + vec2(1.0, 0.0)), f.x), mix(CYH(i + vec2(0.0, 1.0)), CYH(i + vec2(1.0, 1.0)), f.x), f.y); }
+        float cyPore(vec2 p) { p = mat2(0.8, 0.6, -0.6, 0.8) * p * 19.0; vec2 i = floor(p); // one small round pore in each square, never in its middle
+          vec2 at = 0.3 + 0.4 * vec2(CYH(i), CYH(i + 41.7)); return cySS(0.27, 0.02, length(p - i - at)) * (0.55 + 0.45 * CYH(i + 7.3)); }`)
       .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
         {
           vec3 skin = diffuseColor.rgb;
           float r = length(vCy);
           // stretched skin: rosy around, and in the middle the pale filling shines through
           vec3 c = skin * mix(vec3(1.0), vec3(1.05, 0.68, 0.64), uRed * mix(0.8, 1.0, cySS(0.05, 0.6, vHill)) * (0.8 + 0.4 * cyNoise(vCy * 4.0 + 3.0)));
-          c *= 0.965 + 0.07 * cyNoise(vCy * 34.0); // pores, as on the skin around it
+          c *= 0.955 + 0.09 * cyNoise(vCy * 34.0);
+          c *= 1.0 - 0.2 * cyPore(vCy); // pores, as on the skin around it, pulled wide
+          // thin skin under tension: fine threads shine through it
+          float web = cySS(0.028, 0.0, abs(cyNoise(vCy * 2.6 + 4.0 + 0.7 * cyNoise(vCy * 7.0)) - 0.5)) * cySS(0.2, 0.5, r) * cySS(1.15, 0.8, r);
+          c *= vec3(1.0) - vec3(0.1, 0.3, 0.26) * web * (0.4 + 0.6 * uRed);
           c = mix(c, vec3(0.80, 0.62, 0.42) * (0.6 + 0.7 * dot(skin, vec3(0.333))), 0.42 * uFill * cySS(0.62, 0.0, r));
           float w = cyWide(vCy.x); float l = cyLens(vCy.x); float d = abs(vCy.y);
           float cut = min(1.0, l * 4.0) * step(0.004, uCut.y - uCut.x);
           // the dark plug in the middle, until it is cut
-          float plug = cySS(0.085, 0.05, r + 0.012 * sin(atan(vCy.y, vCy.x) * 3.0)) * (1.0 - cut);
+          float plug = cySS(0.078, 0.05, length(vCy * vec2(1.0, 1.12)) + 0.018 * (cyNoise(vCy * 30.0 + 2.0) - 0.5)) * (1.0 - cut);
           c = mix(c, vec3(0.035, 0.018, 0.012), plug * 0.94);
           c = mix(c, c * vec3(0.8, 0.5, 0.45), cySS(0.16, 0.07, r) * (1.0 - plug) * 0.6 * (1.0 - cut));
           // where to cut
@@ -138,9 +144,18 @@ export function cystMaterial() {
           diffuseColor.a = cySS(0.02, 0.62, vHill);
         }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.2, cyWet); roughnessFactor = mix(0.6, roughnessFactor, cySS(0.1, 0.6, vHill));')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        {
+          float bh = (-0.5 * cyPore(vCy) + 0.35 * cyNoise(vCy * 52.0)) * 0.004 * cySS(0.05, 0.3, vHill) * (1.0 - cyWet);
+          vec3 dx = dFdx(vViewPosition); vec3 dy = dFdy(vViewPosition);
+          float unit = max(length(dFdx(vCy)), 1e-5) / max(length(dx), 1e-9);
+          vec3 g1 = cross(dy, normal); vec3 g2 = cross(normal, dx); float det = dot(dx, g1);
+          vec2 dh = vec2(dFdx(bh), dFdy(bh)) / unit;
+          normal = normalize(abs(det) * normal - sign(det) * (dh.x * g1 + dh.y * g2));
+        }`)
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= cySS(0.3, 0.75, vHill);\n#endif');
   };
-  m.customProgramCacheKey = () => 'pp-cyst-v1';
+  m.customProgramCacheKey = () => 'pp-cyst-v2';
   underLamp(m, 'mix(vec3(0.03, 0.006, 0.06), vec3(1.2, 0.4, 0.04), 0.5 * uFill * cySS(0.7, 0.0, length(vCy)))');
   m.userData.u = u;
   return m;
