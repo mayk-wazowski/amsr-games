@@ -404,6 +404,8 @@ export default function Control() {
           <Switch label="Show the Super Chat line" on={ready && s.payLine !== false} disabled={!ready} onChange={(on) => press({ do: 'payLine', on })} />
           <p className="ctl-small">“Super Chat from ${GIFT_LEVELS[2].from} for a face wash…” Turn it off while your channel can’t get Super Chats yet.</p>
           <Switch label="Show the count and the longest one" on={ready && s.countLine !== false} disabled={!ready} onChange={(on) => press({ do: 'countLine', on })} />
+          <Switch label="Go close to every pop" on={ready && s.closeUps !== false} disabled={!ready} onChange={(on) => press({ do: 'closeUps', on })} />
+          <p className="ctl-small">Off: the whole face stays in view while the game pops by itself.</p>
           {s?.tally && (
             <p className="ctl-line">
               <b>{s.tally.out.toLocaleString('en-US')}</b> out so far{s.tally.longest && <>, the longest <b>{s.tally.longest.mm} mm</b>{s.tally.longest.by && ` (${s.tally.longest.by})`}</>}

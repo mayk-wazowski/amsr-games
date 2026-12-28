@@ -108,3 +108,23 @@ test('F on the stream page makes the whole page bigger, not the game alone', asy
   assert.equal(await open('?screen=live&stage=1'), 'the stream page');
   assert.equal(await open('?screen=live'), 'the game');
 });
+
+test('close-ups: spots land everywhere, not only where the camera is, and the one in work shows its name', async () => {
+  const { areaInView, tagsOn } = await import('../../src/live/tags.js');
+  const { Vector3, PerspectiveCamera } = await import('three');
+  const camera = new PerspectiveCamera(30, 1, 0.01, 30);
+  camera.position.set(0.05, 0, 0.2);
+  camera.lookAt(0.05, 0, 0.1);
+  camera.updateMatrixWorld();
+  const areas = { near: { point: new Vector3(0.05, 0, 0.1), normal: new Vector3(0, 0, 1) }, far: { point: new Vector3(-0.05, 0, 0.1), normal: new Vector3(0, 0, 1) }, side: { point: new Vector3(-0.08, 0, 0), normal: new Vector3(-1, 0, 0.1) } };
+  const b = { id: 'b1', by: 'Mia', typeId: 'juicyPimple', born: 0, done: false, r: 0.003, pos: areas.near.point, normal: areas.near.normal };
+  const c = { spots: { areas }, camera, facingCamera: (p, n) => n.z, blemishes: [b], time: 60, ready: true, el: { clientWidth: 400, clientHeight: 400 }, worldPerPx: () => 0.0002, lastNext: 'b1' };
+  assert.equal(areaInView(c, 'far'), false);
+  assert.equal(tagsOn(c).length, 0); // it landed long ago
+  c.auto = {};
+  assert.equal(areaInView(c, 'far'), true);
+  assert.equal(areaInView(c, 'side'), false);
+  assert.deepEqual(tagsOn(c).map((t) => t.by), ['Mia']);
+  c.closeUps = false;
+  assert.equal(areaInView(c, 'far'), false);
+});

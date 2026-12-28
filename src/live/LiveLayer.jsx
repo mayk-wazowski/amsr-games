@@ -43,6 +43,7 @@ const BY_NAME_KEY = 'poreperfect.live.byname';
 const EXTRAS_KEY = 'poreperfect.live.extras';
 const PAY_LINE_KEY = 'poreperfect.live.payline';
 const COUNT_LINE_KEY = 'poreperfect.live.countline';
+const CLOSE_UPS_KEY = 'poreperfect.live.closeups';
 const nextChoice = (n) => COOLDOWN_CHOICES.find((c) => c > n) || COOLDOWN_CHOICES[0];
 
 // on the streaming page viewers see everything, so there the test buttons and the state of the chat link stay off
@@ -156,6 +157,8 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
   const [payLine, setPayLine] = useState(() => safeStorage.getItem(PAY_LINE_KEY) !== 'off');
   // how much came out in this stream so far, and the longest one
   const [countLine, setCountLine] = useState(() => safeStorage.getItem(COUNT_LINE_KEY) !== 'off');
+  // "Just watch" goes close to every pop, or keeps the whole face in view
+  const [closeUps, setCloseUps] = useState(() => safeStorage.getItem(CLOSE_UPS_KEY) !== 'off');
   // hairs, big cysts and other plugs that the game brings by itself
   const own = useRef(null);
   own.current ||= new Extras();
@@ -271,6 +274,12 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
   const changeCountLine = useCallback((on) => {
     safeStorage.setItem(COUNT_LINE_KEY, on ? 'on' : 'off');
     setCountLine(!!on);
+  }, []);
+  const closeUpsNow = useRef(closeUps);
+  closeUpsNow.current = closeUps;
+  const changeCloseUps = useCallback((on) => {
+    safeStorage.setItem(CLOSE_UPS_KEY, on ? 'on' : 'off');
+    setCloseUps(!!on);
   }, []);
   const changeExtras = useCallback((x) => {
     const was = own.current.choice;
@@ -433,6 +442,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       const layer = layerRef.current;
       const c = layer?.controller;
       if (!c?.ready) return;
+      c.closeUps = closeUpsNow.current;
       const q = queue.current;
       // the face was made new: what viewers sent and nobody popped goes to the front of the line
       if (q.settle(c.blemishes)) refresh();
@@ -538,6 +548,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     byName,
     payLine,
     countLine,
+    closeUps,
     tally: theTally().status,
     extras,
     told: told.current,
@@ -578,6 +589,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       offer('byName', ({ on }) => changeByName(!!on)),
       offer('payLine', ({ on }) => changePayLine(!!on)),
       offer('countLine', ({ on }) => changeCountLine(!!on)),
+      offer('closeUps', ({ on }) => changeCloseUps(!!on)),
       offer('newStream', () => newStream()),
       offer('clearFree', () => {
         inbox.current.finish();
@@ -592,7 +604,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       offer('link', ({ session: id }) => link(cleanSession(id))),
     ];
     return () => undo.forEach((fn) => fn());
-  }, [test, send, changeGoal, changeCooldown, changeByName, changePayLine, changeCountLine, changeExtras, newStream, link, refresh]);
+  }, [test, send, changeGoal, changeCooldown, changeByName, changePayLine, changeCountLine, changeCloseUps, changeExtras, newStream, link, refresh]);
 
   // messages, one after the other (faster when many are waiting)
   useEffect(() => {

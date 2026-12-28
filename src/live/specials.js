@@ -43,6 +43,7 @@ class FaceWash {
   constructor(c) {
     this.c = c;
     this.t = 0;
+    c.wholeFace?.(4.8); // the gift is all over the face: everybody sees it
     this.points = dabs(c);
     this.foam = [];
     this.popped = 0;
@@ -116,6 +117,7 @@ class FaceWash {
 class PimpleParty {
   constructor(c, by, land) {
     Object.assign(this, { c, by, land, t: 0, at: 0, tries: 0 });
+    c.wholeFace?.(3.4);
     this.back = []; // spots that make way; the line gets them back
     const off = idle(c);
     const room = PARTY_ON_FACE - (c.blemishes.filter((b) => !b.done).length - off.length);

@@ -1390,6 +1390,7 @@ export class TreatmentController {
       return;
     }
     this.overlay?.ensure();
+    if (this.shotNext && this.time >= this.faceUntil) this.film(...this.shotNext);
     this.auto?.update(dt);
     if (this.pointer.dirty || this.stroke) this.raycastNow();
     if (this.stroke && ['brush', 'vacuum', 'mask', 'cleanser', 'serum'].includes(this.tool)) this.checkSensitive();
@@ -1530,8 +1531,8 @@ export class TreatmentController {
     const snapTool = id === 'extractor' || id === 'tweezers' || id === 'swabs' || id === 'patch';
     const ext = this.tools[id];
     if (ext?.grab) p = ext.grab.tip; // a hair in hand: the tweezers go where it is held
-    else if (snapTool && ext?.t && (this.stroke || ext.held)) { p = ext.t.cyst ? _v2.copy(ext.t.pos).addScaledVector(ext.t.normal, ext.t.r * 0.3) : ext.t.pos; n = ext.t.normal; }
-    else if (snapTool && this.hover && !this.hover.hairs && this.hover.def.tools.includes(id) && !this.hover.cyst) {
+    else if (snapTool && ext?.t && !ext.t.field && (this.stroke || ext.held)) { p = ext.t.cyst ? _v2.copy(ext.t.pos).addScaledVector(ext.t.normal, ext.t.r * 0.3) : ext.t.pos; n = ext.t.normal; }
+    else if (snapTool && this.hover && !this.hover.hairs && !this.hover.field && this.hover.def.tools.includes(id) && !this.hover.cyst) {
       // magnetic snap onto the bump under the pointer
       p = _v2.copy(this.hit.point).lerp(this.hover.pos, 0.85);
       n = this.hover.normal;
@@ -1608,6 +1609,10 @@ export class TreatmentController {
       c.show(0, this.hit.point, { px: 64, color: this.suction.onTarget ? '#7fe3d6' : '#ffb347' });
     } else c.hide();
     if (c.targetOpacity > 0 && this.facingCamera(c.pos, this.hover?.normal || this.hit?.wn || _n.set(0, 0, 1)) < 0.05) c.hide();
+    if (this.auto) { // a film, not a game: only a hint of the ring, and none over the whole face
+      if (this.time < (this.faceUntil || 0)) c.hide();
+      else c.targetOpacity *= 0.35;
+    }
     c.update(dt, cam, H, this.time);
     // markers
     const want = this.markerWant || [];
@@ -1697,6 +1702,32 @@ export class TreatmentController {
 
   focusOn(b) {
     cameraApi?.focus?.(b.pos.clone(), b.normal.clone(), 0.24 * this.scale);
+  }
+
+  /**
+   * "Just watch" is filmed like a close-up video: 'wide' on the way to a case, 'close' on it, and 'creep' while it comes
+   * out. The player's own choice (`closeUps`) keeps the whole face in view instead.
+   */
+  film(b, shot) {
+    if (!cameraApi?.focus || !b?.pos) return;
+    if (this.time < (this.faceUntil || 0)) { this.shotNext = [b, shot === 'creep' ? 'close' : shot]; return; } // later
+    this.shotNext = null;
+    this.filmed = b;
+    if (this.closeUps === false) { if (shot !== 'creep') this.focusOn(b); return; }
+    const s = this.scale;
+    const tall = this.size ? Math.min(1.45, Math.max(1, (this.size.height / this.size.width) ** 0.6)) : 1; // a narrow picture shows less to the sides
+    const near = b.field ? 0.118 : b.typeId === 'noseHair' ? 0.105 : b.hairs || b.cyst ? 0.13 : THREE.MathUtils.clamp(0.08 + (b.r / s) * 7, 0.088, 0.135);
+    const [far, seconds] = { wide: [Math.max(0.21, near * 1.4), 0.3], close: [near, 0.36], creep: [near * 0.87, 1.6] }[shot];
+    const from = b.typeId === 'noseHair' ? new THREE.Vector3(0, -0.3, 1) : b.normal.clone(); // the nostrils look down, the camera only looks up a little
+    cameraApi.focus(b.pos.clone(), from, far * tall * s, seconds);
+  }
+
+  /** Something happens all over the face (a gift): the camera shows all of it for a while. */
+  wholeFace(seconds) {
+    if (!this.auto || this.closeUps === false) return;
+    this.faceUntil = this.time + seconds;
+    this.shotNext = seconds && this.filmed && !this.filmed.done ? [this.filmed, 'close'] : null; // then back to the case in hand
+    cameraApi?.reset?.(true);
   }
 
   /** The nearest open hole: the camera goes there with the cleanser (or the serum, when that is in hand). */

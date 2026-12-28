@@ -25,7 +25,7 @@ export function tagsOn(c) {
     if (b.done) {
       if (b.popT < POPPED_FOR) popped.push(b);
     } else if (b.typeId === 'giantPimple') giants.push(b);
-    else if (b === c.hover) small.unshift(b);
+    else if (b === c.hover || (c.auto && b.id === c.lastNext)) small.unshift(b); // the one in work: whose is it?
     else if (c.time - b.born < NEW_FOR && !names.has(b.by) && names.size < NEWEST) {
       names.add(b.by); // a gift puts several on the face: one name is enough
       small.push(b);
@@ -88,6 +88,7 @@ export function placeTags(tags, view, keepClear = []) {
 export function areaInView(c, area) {
   const a = c?.spots?.areas?.[area];
   if (!a || !c.camera) return true;
+  if (c.auto && c.closeUps !== false) return a.normal.z > 0.25; // the camera goes from close-up to close-up: it comes by everywhere
   _v.copy(a.point).project(c.camera);
   return Math.abs(_v.x) < 0.95 && Math.abs(_v.y) < 0.85 && c.facingCamera(a.point, a.normal) > 0.25;
 }

@@ -77,12 +77,19 @@ export class AutoPlay {
    * The hand between two cases: it stays in view, draws back a little and glides to the next one, so the tool doesn't
    * vanish after every pop. Without a case it only draws back.
    */
-  * glide(b, seconds) {
+  * glide(b, seconds, film = false) {
+    const { ctl } = this;
+    // from one spot to the one beside it the camera stays close; now and then, and on the way across the face, it goes back
+    this.shots = (this.shots || 0) + (film ? 1 : 0);
+    const wide = film && (!this.lastAt || this.lastAt.distanceTo(b.pos) > 0.022 * ctl.scale || this.shots % 3 === 0);
+    if (film) { ctl.film(b, wide ? 'wide' : 'close'); this.lastAt = b.pos.clone(); }
+    let close = !wide;
     const from = { x: this.x, y: this.y };
     const w = this.ctl.el.getBoundingClientRect().height;
     this.reach = from.x || from.y ? 1 : 0;
     for (let t = 0; t < seconds; t += this.dt) {
       const k = Math.min(1, (t + this.dt) / seconds);
+      if (film && !close && k > 0.4) { close = true; ctl.film(b, 'close'); }
       const e = k * k * (3 - 2 * k);
       const away = b ? Math.sin(Math.PI * Math.min(1, k * 1.04)) * 0.055 : e * 0.03;
       const to = b ? this.spot(b) : from;
@@ -110,17 +117,24 @@ export class AutoPlay {
         yield* this.care(spots ? 4 : holes);
       }
       const next = ctl.blemishes.some((b) => !b.done) && ctl.nextCase();
-      if (!next) { this.reach = 0; continue; }
+      if (!next) {
+        if (this.lastAt) { this.lastAt = null; ctl.wholeFace(0); } // nothing to do: the whole face
+        this.reach = 0;
+        continue;
+      }
       const b = ctl.blemishes.find((x) => x.id === next.id);
       if (ctl.tool !== next.tool) {
         ctl.setTool(next.tool);
         ctl.emit({ type: 'toolSwitch', tool: next.tool });
       }
-      yield* this.glide(b, 1.1); // the camera comes along
-      for (let i = 0; i < (b.cyst ? 9 : 3) && !b.done; i++) {
+      yield* this.glide(b, 1.35, true); // the camera comes along
+      // a packed nose takes a minute: when others wait, it goes on after them
+      const tries = b.cyst ? 9 : b.field && ctl.blemishes.some((x) => x !== b && !x.done) ? 1 : 3;
+      for (let i = 0; i < tries && !b.done; i++) {
         const how = this[b.def.interaction]; // a big cyst goes on with another tool after each step
         if (!how) break;
         if (b.cyst && ctl.tool !== b.def.tools[0]) { ctl.setTool(b.def.tools[0]); ctl.emit({ type: 'toolSwitch', tool: b.def.tools[0] }); yield* this.wait(0.5); }
+        if (!b.hairs && b.def.interaction !== 'cut') ctl.film(b, 'creep');
         yield* how.call(this, b);
         this.release();
         yield* this.glide(b.done ? null : b, 0.3);
@@ -138,8 +152,7 @@ export class AutoPlay {
       const b = bleeding[0]?.b || loose[0].owner;
       ctl.setTool('tissue');
       ctl.emit({ type: 'toolSwitch', tool: 'tissue' });
-      ctl.focusOn(b);
-      yield* this.glide(b, 1.1);
+      yield* this.glide(b, 1.2, true);
       this.press(b);
       const size = b.field ? 0.9 : 2.2;
       yield* this.until(() => false, b.field ? 4 : 1.7, (t) => {
@@ -162,7 +175,7 @@ export class AutoPlay {
       const next = ctl.nextHole();
       if (!next) return;
       const b = ctl.blemishes.find((x) => x.id === next.id);
-      yield* (b?.open ? this.glide(b, i ? 0.8 : 1.1) : this.wait(0.3));
+      yield* (b?.open ? this.glide(b, i ? 0.9 : 1.2, true) : this.wait(0.3));
       if (!b?.open) continue;
       if (b.field) { yield* this.cool(b); ctl.setTool(tool); ctl.emit({ type: 'toolSwitch', tool }); yield* this.wait(0.4); continue; }
       this.press(b);
@@ -237,9 +250,11 @@ export class AutoPlay {
     yield* this.until(() => b.done, 3, (t) => this.moveTo(x + t * 70, y - t * 30));
   }
 
-  * strip(b, once = false) {
+  * strip(b, once = false, other = null) {
     const { strip } = this.ctl.tools;
     this.press(b);
+    if (!strip.sheet && other) { this.release(); yield; this.press(other); } // it didn't stick there: the middle of the nose, then
+    if (!strip.sheet) return;
     yield* this.until(() => strip.phase === 'ready', 4);
     yield* this.wait(0.3);
     this.release();
@@ -306,7 +321,7 @@ export class AutoPlay {
     this.noses = (this.noses || 0) + 1;
     const first = this.noses % 2 ? 'extractor' : 'spatula';
     use(first);
-    if (field.out > field.total * 0.3) { ctl.focusOn(place()); yield* this.wait(1); }
+    if (field.out > field.total * 0.3) { ctl.film(place(), 'close'); yield* this.wait(1); }
     yield* this.wait(0.3);
     this.press(b);
     if (first === 'spatula') {
@@ -329,9 +344,9 @@ export class AutoPlay {
     use('strip');
     yield* this.wait(0.4);
     const rest = place();
-    ctl.focusOn(rest);
+    ctl.film(rest, 'close');
     yield* this.wait(0.9);
-    yield* this.strip(rest, true);
+    yield* this.strip(rest, true, b);
     this.release();
     yield* this.wait(3);
     if (!b.done && field.out - before < 3) field.ending = true; // nothing left that it can reach: the last ones come out by themselves

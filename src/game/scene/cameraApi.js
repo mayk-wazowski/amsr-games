@@ -30,6 +30,7 @@ function faceFraming() {
   return { distance, lift: DEFAULT_TARGET.y - middle };
 }
 
+const SMOOTH = 0.28; // seconds the camera takes to settle
 let controls = null;
 let lockCount = 0;
 let userLocked = false;
@@ -100,8 +101,9 @@ export const cameraApi = {
   },
 
   /** Smoothly frame a point on the face. normal points out of the skin. */
-  focus(point, normal, distance = 0.3) {
+  focus(point, normal, distance = 0.3, seconds = SMOOTH) {
     if (!controls || !point) return;
+    controls.smoothTime = seconds;
     _p.copy(point);
     _n.copy(normal || new THREE.Vector3(0, 0, 1));
     // keep the view in front of the face so it never ends up inside the head
@@ -130,6 +132,7 @@ export const cameraApi = {
 
   reset(enableTransition = true) {
     if (!controls) return;
+    controls.smoothTime = SMOOTH;
     const { distance, lift } = faceFraming();
     controls.setFocalOffset(0, lift, 0, enableTransition);
     controls.setLookAt(DEFAULT_POS.x, DEFAULT_POS.y, distance, DEFAULT_TARGET.x, DEFAULT_TARGET.y, DEFAULT_TARGET.z, enableTransition);
@@ -138,6 +141,7 @@ export const cameraApi = {
   /** Zoom toward the centre of the view. step > 0 moves closer (a share of the distance). */
   zoom(step) {
     if (!controls) return;
+    controls.smoothTime = SMOOTH;
     if (Math.abs(step) < 1) controls.dolly(controls.distance * step, true);
     else controls.dolly(step, true);
   },
@@ -145,6 +149,7 @@ export const cameraApi = {
   /** Zoom toward the point under the cursor. ndc = canvas coordinates -1..1; amount > 0 zooms out. */
   zoomAt(amount, x, y) {
     if (!controls) return;
+    controls.smoothTime = SMOOTH;
     if (typeof controls._dollyInternal === 'function') controls._dollyInternal(amount, x, y);
     else controls.dolly(-amount * controls.distance * 0.05, true);
   },
@@ -152,6 +157,7 @@ export const cameraApi = {
   /** Centre the view on a point and move in, keeping the current viewing direction. */
   frame(point, closer = 0.55) {
     if (!controls || !point) return;
+    controls.smoothTime = SMOOTH;
     const cam = controls.camera;
     const t = new THREE.Vector3();
     controls.getTarget(t);

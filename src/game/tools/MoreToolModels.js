@@ -103,6 +103,7 @@ export function makeSwabs() {
   wool.bumpScale = 1.1;
   wool.emissive.set('#fff6ea');
   wool.emissiveIntensity = 0.13;
+  Object.assign(wool, { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -300000 }); // both stay in view where the skin curves
   const bud = new THREE.SphereGeometry(0.0026, 40, 32);
   {
     // wound by hand: thicker in the middle, with a loose uneven surface
