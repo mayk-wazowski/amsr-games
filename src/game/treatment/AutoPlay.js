@@ -1,5 +1,7 @@
 // "Just watch": treats the face by itself. An invisible hand picks the next case and
 // calls the same pointer functions a player's finger does, so no game rule is bypassed.
+import { sfx } from './sfx.js';
+
 const POINTER = -77;
 const FRAME = 1 / 60;
 
@@ -86,7 +88,7 @@ export class AutoPlay {
     let close = !wide;
     const from = { x: this.x, y: this.y };
     const w = this.ctl.el.getBoundingClientRect().height;
-    this.reach = from.x || from.y ? 1 : 0;
+    this.reach = (from.x || from.y) && (b || this.reach) ? 1 : 0; // out of sight it stays out of sight until the next case
     for (let t = 0; t < seconds; t += this.dt) {
       const k = Math.min(1, (t + this.dt) / seconds);
       if (film && !close && k > 0.4) { close = true; ctl.film(b, 'close'); }
@@ -143,6 +145,7 @@ export class AutoPlay {
         yield* this.glide(b.done ? null : b, 0.3);
       }
       if (b.done && b.paste) yield* this.clearAway(b);
+      if (b.done && b.field && b.open) yield* this.polish(b);
     }
   }
 
@@ -216,20 +219,81 @@ export class AutoPlay {
     }
   }
 
-  /** A whole nose of open pores: the cold cotton goes up and down over it. */
+  /** Where a pore of a packed nose is on the screen, and whether it can be seen from here. */
+  pore(x) {
+    const { ctl } = this;
+    const r = ctl.el.getBoundingClientRect();
+    const q = x.p.clone().applyMatrix4(ctl.faceMesh.matrixWorld);
+    const see = ctl.camera.position.clone().sub(q).normalize().dot(x.n.clone().transformDirection(ctl.faceMesh.matrixWorld)) > 0.12;
+    q.project(ctl.camera);
+    return { x: r.left + ((q.x + 1) / 2) * r.width, y: r.top + ((1 - q.y) / 2) * r.height, see };
+  }
+
+  /** The nose is empty: what still lies on it is wiped off, the cold cotton closes the pores, and then a good look at the clean nose. */
+  * polish(b) {
+    const { ctl } = this;
+    const use = (tool) => { ctl.setTool(tool); ctl.emit({ type: 'toolSwitch', tool }); };
+    ctl.film(b, 'close');
+    yield* this.glide(null, 0.6);
+    if (ctl.yard.items.filter((it) => it.state === 'lie' && it.owner === b).length > 5) {
+      use('tissue');
+      yield* this.glide(b, 0.7);
+      this.press(b);
+      yield* this.until(() => false, 2.6, (t) => {
+        const s = this.spot(b);
+        const k = t / 2.6;
+        this.moveTo(s.x + Math.sin(t * 6) * s.r * 0.9, s.y + s.r * (0.7 - 2.1 * k));
+      });
+      this.release();
+      yield* this.wait(0.3);
+      yield* this.until(() => !ctl.hauls.length, 3.6); // what it took off
+    }
+    yield* this.cool(b);
+    if (b.open) return;
+    // the clean, shiny nose
+    this.reach = 0; // the hand is gone
+    yield* this.wait(0.35);
+    ctl.film(b, 'creep');
+    for (let i = 0; i < 5; i++) {
+      // a sparkle here and there along the nose
+      const x = b.field.pores[Math.floor(Math.random() * b.field.pores.length)];
+      ctl.fx.sparkle(x.p.clone().applyMatrix4(ctl.faceMesh.matrixWorld), b.normal, 1, b.r * 0.2, 0xffffff);
+      sfx.play('milestone', { volume: 0.3, rate: 0.85 + i * 0.09, gap: 0 });
+      yield* this.wait(i ? 0.14 : 0.3);
+    }
+    yield* this.wait(1.5);
+  }
+
+  /** A whole nose of open pores: the cold cotton goes from one open pore to the next until all of them are closed. */
   * cool(b) {
     const { ctl } = this;
     ctl.setTool('cotton');
     ctl.emit({ type: 'toolSwitch', tool: 'cotton' });
-    yield* this.wait(0.4);
+    yield* this.glide(b, 0.5);
     this.press(b);
-    yield* this.until(() => !b.open, 7, (t) => {
-      const s = this.spot(b);
-      this.moveTo(s.x + Math.sin(t * 2.3) * s.r * 0.95, s.y + (0.75 * Math.cos(t * 0.95) - 0.25) * s.r);
+    const w = ctl.el.getBoundingClientRect().height;
+    let goal = null;
+    yield* this.until(() => !b.open, 9, () => {
+      if (!goal || (goal.x.cold || 0) > 0.55) {
+        let best = 1e9;
+        goal = null;
+        for (const x of b.field.pores) {
+          if (!x.done || (x.cold || 0) > 0.3) continue;
+          const s = this.pore(x);
+          const d = Math.hypot(s.x - this.x, (s.y - this.y) * 1.4); // from side to side rather than up and down
+          if (s.see && d < best) { best = d; goal = { x, s }; }
+        }
+      }
+      if (!goal) return;
+      const dx = goal.s.x - this.x;
+      const dy = goal.s.y - this.y;
+      const d = Math.hypot(dx, dy);
+      const go = Math.min(d, w * 0.34 * this.dt);
+      if (d > 0.5) this.moveTo(this.x + (dx / d) * go, this.y + (dy / d) * go);
     });
     this.release();
     if (b.open) b.selfHeal = 0.7; // the pores it couldn't reach from here close by themselves
-    yield* this.wait(0.6);
+    yield* this.wait(0.3);
   }
 
   /* ---------- one way of working for each kind ---------- */
@@ -300,13 +364,7 @@ export class AutoPlay {
     const { ctl } = this;
     const { field } = b;
     const use = (tool) => { ctl.setTool(tool); ctl.emit({ type: 'toolSwitch', tool }); };
-    const px = (x) => {
-      const r = ctl.el.getBoundingClientRect();
-      const q = x.p.clone().applyMatrix4(ctl.faceMesh.matrixWorld);
-      const see = ctl.camera.position.clone().sub(q).normalize().dot(x.n.clone().transformDirection(ctl.faceMesh.matrixWorld)) > 0.12;
-      q.project(ctl.camera);
-      return { x: r.left + ((q.x + 1) / 2) * r.width, y: r.top + ((1 - q.y) / 2) * r.height, see };
-    };
+    const px = (x) => this.pore(x);
     // a pore the tool went over without getting it is left for the next tool, or the hand would wait there for good
     let missed = new Set();
     const before = field.out;
@@ -380,7 +438,7 @@ export class AutoPlay {
     yield* this.strip(rest, true, b);
     this.release();
     yield* this.wait(3);
-    if (!b.done && field.out - before < 3) field.ending = true; // nothing left that it can reach: the last ones come out by themselves
+    if (!b.done && (field.out - before < 3 || field.out > field.total * 0.88)) { field.ending = true; yield* this.until(() => b.done, 4); } // the last ones come out by themselves
   }
 
   /** A big cyst, first step: along the dotted line from its left end. */

@@ -621,6 +621,7 @@ export class CottonTool {
       ctx.fx.puffSteam(_p, ctx.hit.wn, 0.5, this.radius * 0.4);
     }
     ctx.careAt(p, dt * 1.15, 'cold', true);
+    if (ctx.blemishes.some((b) => b.field && b.open)) ctx.addBlob('sheen', ctx.hit, dt * 1.1, this.radius * 0.8, this.radius * 1.3); // it leaves the skin damp and shiny
     for (const b of ctx.blemishes) {
       if (!b.field || b.gone || (b.done && b.healed >= 1)) continue;
       const closed = b.field.chill(p, this.radius, dt);

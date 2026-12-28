@@ -441,6 +441,7 @@ export class TreatmentController {
     this.yard.fade(this.yard.items.filter((it) => it.owner === b));
     this.fx.sparkle(b.pos, b.normal, 8, Math.max(b.r * 2, 0.004 * this.scale), kind === 'sheen' ? 0xffe9b8 : 0xffffff);
     sfx.play('holeClosed', { volume: 0.55, rate: 0.95 + Math.random() * 0.15, gap: 60 });
+    if (kind === 'cold') for (const bl of this.blobs) if (bl.kind === 'sheen') bl.out = 0.06; // the shine stays for a while
     for (const bl of this.blobs) if (bl.kind === kind && bl.pos.distanceTo(b.pos) < bl.r + b.r) bl.out = kind === 'sheen' ? 0.5 : 1.6;
     this.holesChanged();
   }
