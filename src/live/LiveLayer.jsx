@@ -6,7 +6,7 @@ import { cameraApi } from '../game/scene/cameraApi.js';
 import { sfx } from '../app/modules.js';
 import { Modal } from '../components/common.jsx';
 import { cleanSession, listenToChat, savedSession, saveSession } from './chatFeed.js';
-import { COOLDOWN_CHOICES, accountOf, GIFT_LEVELS, Inbox, LiveQueue, byHand, cleanCooldown, inWords, spotFor } from './liveQueue.js';
+import { COOLDOWN_CHOICES, accountOf, GIFT_LEVELS, Inbox, LiveQueue, byHand, cleanCooldown, fromChat, inWords, spotFor } from './liveQueue.js';
 import { GOAL_KINDS, GOAL_PRIZES, Goal, countsAs } from './goal.js';
 import { startSpecial } from './specials.js';
 import { areaInView, placeTags, tagsOn } from './tags.js';
@@ -179,7 +179,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
   const lastHeard = useRef(0); // when something last came in from the real chat
   const told = useRef({ ...NOBODY }); // how the real comments say whose they are
   const take = useCallback((evt) => {
-    if (evt.platform !== 'test') lastHeard.current = Date.now();
+    if (fromChat(evt)) lastHeard.current = Date.now();
     if (evt.kind === 'comment' && evt.platform !== 'test') {
       const { id, handle } = accountOf(evt);
       told.current[id ? (evt.platform === 'youtube' ? 'id' : 'other') : handle ? 'handle' : 'none'] += 1;
@@ -260,7 +260,11 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     if (!ON_STAGE) return undefined;
     sendWall(wall.show());
     const id = setInterval(() => sendWall(wall.tick()), WALL_EVERY);
-    const keep = setInterval(keepWall, 5000);
+    // the line too: on a long break nothing changes in it, and an old one isn't picked up again
+    const keep = setInterval(() => {
+      keepWall();
+      queue.current.keep();
+    }, 5000);
     return () => {
       clearInterval(id);
       clearInterval(keep);
@@ -268,9 +272,13 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
   }, []);
 
   // the real chat
+  const lostAt = useRef(0); // the last moment a link that died without a word surely worked
   useEffect(() => {
     if (!session) return undefined;
-    const stop = listenToChat(session, send, setChat, safeStorage);
+    const stop = listenToChat(session, send, (state, since) => {
+      if (since) lostAt.current = since;
+      setChat(state);
+    }, safeStorage);
     feed.current = stop;
     return () => {
       feed.current = null;
@@ -407,7 +415,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       const layer = layerRef.current;
       let over = false;
       try {
-        if (layer?.controller !== s.c || !s.c.ready) return void endShow(true);
+        if (layer?.controller !== s.c || !s.show.canGoOn()) return void endShow(true);
         over = s.show.step(dt, layer);
       } catch (e) {
         console.error('[live] a gift stopped early', e); // never let one gift stop the stream
@@ -427,8 +435,9 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
   useEffect(() => {
     const now = Date.now();
     const last = gaps.current[0];
-    if (chat === 'retry' && (!last || last.to)) gaps.current = [{ from: now, to: null }, ...gaps.current].slice(0, 5);
+    if (chat === 'retry' && (!last || last.to)) gaps.current = [{ from: lostAt.current || now, to: null }, ...gaps.current].slice(0, 5);
     else if (chat === 'on' && last && !last.to) last.to = now;
+    lostAt.current = 0;
   }, [chat]);
 
   // the streamer's own page: its buttons, and what it shows

@@ -20,7 +20,7 @@ import RoundGuide, { guideWanted } from './RoundGuide.jsx';
 import LiveLayer from '../live/LiveLayer.jsx';
 import { loadCharacters } from '../game/character/characters.js';
 import { isAdmin } from '../services/admin.js';
-import { ON_STAGE, ON_TALL } from '../live/onStage.js';
+import { ON_STAGE, ON_TALL, wholePage } from '../live/onStage.js';
 import { offer } from '../live/streamer.js';
 
 const DEFAULT_LINES = {
@@ -66,10 +66,11 @@ function AddButton({ counts, onClick }) {
 }
 
 export function toggleFullscreen() {
-  const el = document.documentElement;
   try {
-    if (!document.fullscreenElement) (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el);
-    else (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
+    const doc = wholePage();
+    const el = doc.documentElement;
+    if (!doc.fullscreenElement) (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el);
+    else (doc.exitFullscreen || doc.webkitExitFullscreen)?.call(doc);
   } catch {
     toast('Fullscreen is not available in this browser.', 'bad');
   }

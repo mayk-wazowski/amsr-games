@@ -3,6 +3,8 @@ const q = typeof window !== 'undefined' ? new URLSearchParams(window.location.se
 export const ON_STAGE = q.has('stage');
 /** The tall page for phones (/stream/tall): the page around the game shows its name, so the customer's name leaves. */
 export const ON_TALL = q.get('stage') === 'tall';
+/** What fullscreen makes bigger: on the stream page the whole page, not the game alone, so viewers keep what is beside it. */
+export const wholePage = () => (ON_STAGE ? window.parent.document : document);
 
 const DRAWN_FOR = 432; // px: the game's width in the window Start Live opens, which its buttons and messages are drawn for
 /** How much larger they have to be in a bigger window (a 1080 x 1920 one in OBS, say), so they stay readable on a phone. */

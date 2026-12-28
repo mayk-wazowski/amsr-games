@@ -10,11 +10,11 @@ if ! node -e 'const [a, b] = process.versions.node.split(".").map(Number); proce
 fi
 . server/scripts/on-mac.sh
 echo "Getting ready..."
-prepare_accounts >/tmp/asmr-admin-setup.log 2>&1 || stop "That didn't work. Check your internet and try again."
+prepare_accounts >/tmp/asmr-admin-setup.log 2>&1 || stop "That didn't work. Check your internet and that this Mac has 2 GB free, then double-click Set Up Admin again."
 echo
 (cd server && node --disable-warning=ExperimentalWarning scripts/make-admin.js) || stop "The admin login was not changed. Double-click Set Up Admin to try again."
 echo
-if curl -s -o /dev/null "http://127.0.0.1:4173/"; then
+if curl -s --noproxy '*' -m 3 -o /dev/null "http://127.0.0.1:4173/"; then
   open "http://localhost:4173/admin" 2>/dev/null
   stop "Sign in on the page that just opened: http://localhost:4173/admin" 0
 fi

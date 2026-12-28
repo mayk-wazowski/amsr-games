@@ -149,7 +149,13 @@ class PimpleParty {
   stop() {}
 }
 
-/** A show: step(seconds, layer) until it returns true; stop() when it can't go on. `land(type)` is told about every new spot. */
+/**
+ * A show: step(seconds, layer) until it returns true; stop() when it can't go on. `land(type)` is told about every new spot.
+ * canGoOn() is false once the face it began on is gone: another face has none of its foam or spots.
+ */
 export function startSpecial(item, c, land) {
-  return item.type === 'wash' ? new FaceWash(c) : new PimpleParty(c, item.by, land);
+  const face = c.faceMesh;
+  const show = item.type === 'wash' ? new FaceWash(c) : new PimpleParty(c, item.by, land);
+  show.canGoOn = () => !!c.ready && c.faceMesh === face;
+  return show;
 }

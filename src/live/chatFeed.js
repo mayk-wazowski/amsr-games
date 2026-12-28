@@ -5,7 +5,7 @@
 // It reads YouTube in two ways. From the open chat page (the usual one) a message has no account ID, only the viewer's
 // @handle as the name. In its YouTube API mode, where the streamer signs in with Google, the channel ID comes along as `userid`.
 // Likes are only shown beside the game, never rewarded. They need "Include individual likes in the event feed"
-// (TikTok) and "Send platform like totals" (YouTube). TikTok says who liked; YouTube gives only the total;
+// (TikTok) and "Send platform like totals" (YouTube, in its API mode only, as are new subscribers). TikTok says who liked; YouTube gives only the total;
 // Facebook sends nothing about likes or follows.
 
 import { giftLevel, outranks } from './liveQueue.js';
@@ -13,8 +13,12 @@ import { giftLevel, outranks } from './liveQueue.js';
 const KEY = 'poreperfect.live.session';
 const PAID = new Set(['superchat', 'supersticker', 'jeweldonation', 'donation', 'gift', 'cheer', 'thankyou']); // money, even when the amount is missing
 
+/** The secret stream key from YouTube Studio, pasted by mistake: it must not go anywhere. */
+export const isStreamKey = (text) => /^\w{4}(-\w{4}){3,4}$/.test(String(text || '').trim());
+
 export const cleanSession = (text) => {
   const t = String(text || '').trim();
+  if (isStreamKey(t)) return '';
   const inLink = /[?&](?:session|s|id)=([\w-]+)/.exec(t); // a pasted link works too
   return (inLink ? inLink[1] : t).replace(/[^\w-]/g, '').slice(0, 80);
 };
@@ -35,11 +39,15 @@ export function saveSession(id) {
 }
 
 const SIGNS = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+const MOST = 8000; // letters read of one text: nobody reads more, and it would hold up the stream
+// YouTube's emoji come as pictures with the emoji itself in "alt"; a channel's own emoji has only a code there and is left out
+const EMOJI = /^<img\b.*?\balt="([\p{Extended_Pictographic}\p{Emoji_Modifier}\p{RI}\u200d\ufe0f]{1,20})"/iu;
 /** Text without tags. "don&#39;t" reads "don't". What comes out is only ever shown as text, never as HTML. */
 const plain = (html) =>
   String(html || '')
-    .slice(0, 8000) // nobody reads more, and it would hold up the stream
-    .replace(/<[^>]*>/g, ' ')
+    .slice(0, MOST)
+    .replace(/<[^>]*>/g, (tag) => EMOJI.exec(tag)?.[1] || ' ')
+    .replace(/<img\b[^>]*$/i, '') // a picture cut in half by MOST
     .replace(/&(?:#(\d{1,6})|#x([\da-f]{1,5})|(\w+));/gi, (_, dec, hex, name) => {
       const code = dec ? Number(dec) : hex ? parseInt(hex, 16) : 0;
       return code ? (code <= 0x10ffff ? String.fromCodePoint(code) : ' ') : SIGNS[String(name).toLowerCase()] || ' ';
@@ -64,7 +72,7 @@ export function readMessage(m) {
   if (['sponsorship', 'resub', 'giftpurchase', 'subscription_gift', 'new_subscriber'].includes(event)) return { ...base, kind: 'member' };
   if (m.hasDonation || PAID.has(event)) return { ...base, kind: 'gift', size: giftLevel(dollarsOf(m)) };
   // a member's milestone message is an ordinary comment with a badge on it
-  if ((!event || event === 'membermilestone') && m.chatmessage && !isBot(m)) return { ...base, kind: 'comment', text: plain(m.chatmessage) };
+  if ((!event || event === 'membermilestone' || event === 'membershiprenewal') && m.chatmessage && !isBot(m)) return { ...base, kind: 'comment', text: plain(m.chatmessage) };
   return null;
 }
 
@@ -79,6 +87,8 @@ function onceKey(m) {
   const id = m.meta?.messageId ?? m.id;
   return id == null ? null : `${id}:${m.chatname}`;
 }
+/** Is that only the app's own counting? The platform's message ID and a gift streak stay the same for good. */
+const isCount = (m) => m.meta?.messageId == null && !m.meta?.tiktokGiftStreakId;
 
 /** The number of likes in a YouTube total, or null when this message isn't one. */
 export function likeTotal(m) {
@@ -106,8 +116,8 @@ const WORTH = [
   [/\$/, 1],
 ];
 
-/** How many memberships were given away: the message says "gifted 5 memberships", and nothing else has the number. */
-const giftedCount = (m) => Number(m.meta?.giftCount ?? m.meta?.count ?? /\b(\d{1,3})\b/.exec(plain(`${m.chatmessage || ''} ${m.subtitle || ''}`))?.[1]) || 1;
+/** How many memberships were given away. The app says so in giftCount; without it, the message does: "gifted 5 memberships". */
+const giftedCount = (m) => Number(m.giftCount ?? m.meta?.giftCount ?? m.meta?.count ?? /\b(\d{1,3})\b/.exec(plain(`${m.chatmessage || ''} ${m.subtitle || ''}`))?.[1]) || 1;
 
 /** The number in "₱1,250.00", "1.250,00 €", "¥1,000" or "50 coins". */
 function amount(label) {
@@ -138,7 +148,7 @@ export const chatLink = (session) => new WebSocket(`wss://io.socialstream.ninja/
  * Stays connected until the returned function is called. Its newStream() starts the like totals over, and its
  * catchUp(messages) takes in what the page around the game heard while the game started (ear.js). What was heard before
  * counts once: remember() writes down the newest messages, and the next link to the same chat knows them.
- * onState: 'connecting' | 'on' | 'retry'
+ * onState: 'connecting' | 'on' | 'retry'. When a link was dead without a word, 'retry' comes with the time it last surely worked.
  */
 export function listenToChat(session, onEvent, onState, store = null) {
   let ws = null; // the link we listen to
@@ -149,13 +159,17 @@ export function listenToChat(session, onEvent, onState, store = null) {
   let heard = Date.now();
   let patience = QUIET;
   const gifts = new Map(); // the messages that came in already; a TikTok gift combo repeats its message with a growing count
+  const came = new Map(); // and when: the app counts from 1 again when it is opened again, so that number is only good for a while
 
   const likes = new Map(); // the likes each YouTube live has now
   let bare = []; // the newest messages that have no id of their own, as they came: catchUp() knows them by their text
   try {
     const was = JSON.parse(store?.getItem(RECENT) || 'null');
     if (was?.session === session && Date.now() - was.at < SAME_CHAT) {
-      for (const [key, size] of was.seen) gifts.set(key, size);
+      for (const [key, size] of was.seen) {
+        gifts.set(key, size);
+        came.set(key, was.at);
+      }
       bare = was.bare.filter((raw) => typeof raw === 'string');
     }
   } catch {
@@ -164,6 +178,7 @@ export function listenToChat(session, onEvent, onState, store = null) {
 
   const take = (raw) => {
     let evt = null;
+    let count = false;
     try {
       const m = JSON.parse(raw);
       if (onceKey(m) == null || m.event === 'new_follower' || m.event === 'likes_update') bare = [...bare, raw].slice(-50);
@@ -181,16 +196,24 @@ export function listenToChat(session, onEvent, onState, store = null) {
         onEvent({ kind: 'likesCounted', platform: 'youtube', total: [...likes.values()].reduce((a, b) => a + b, 0) });
       }
       evt = readMessage(m);
+      count = !!evt && isCount(m);
     } catch {
       return;
     }
     if (!evt) return;
     if (evt.id != null) {
-      const key = `${evt.platform}:${evt.id}`;
-      const had = gifts.get(key);
+      const key = `${evt.platform}:${evt.id}${evt.kind === 'comment' ? `:${evt.text.slice(0, 60)}` : ''}`;
+      const old = count && Date.now() - came.get(key) >= SAME_CHAT;
+      const had = old ? undefined : gifts.get(key);
       if (had && !(evt.kind === 'gift' && outranks(evt.size, had))) return;
+      gifts.delete(key); // newest last
       gifts.set(key, evt.size || 'seen');
-      if (gifts.size > SEEN) gifts.delete(gifts.keys().next().value);
+      came.set(key, Date.now());
+      if (gifts.size > SEEN) {
+        const [first] = gifts.keys();
+        gifts.delete(first);
+        came.delete(first);
+      }
     }
     onEvent(evt);
   };
@@ -208,7 +231,7 @@ export function listenToChat(session, onEvent, onState, store = null) {
       patience = QUIET;
       take(e.data);
     };
-    link.onclose = again;
+    link.onclose = () => again();
   };
   const open = () => {
     onState(tries ? 'retry' : 'connecting');
@@ -226,12 +249,12 @@ export function listenToChat(session, onEvent, onState, store = null) {
       onState('on');
     };
   };
-  const again = () => {
+  const again = (since) => {
     if (stopped) return;
     drop(spare);
     spare = null;
     tries += 1;
-    onState('retry');
+    onState('retry', since);
     clearTimeout(timer);
     timer = setTimeout(open, Math.min(20000, 1500 * tries));
   };
@@ -244,7 +267,7 @@ export function listenToChat(session, onEvent, onState, store = null) {
       // the second one didn't open in time: the connection itself is down
       const old = ws;
       drop(old);
-      again();
+      again(heard);
       return;
     }
     try {

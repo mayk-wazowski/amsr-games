@@ -53,6 +53,8 @@ if (game) {
     /* optional */
   }
 }
+// two fingers on the trackpad zoom the face (CameraController.jsx), never the page around it that viewers see
+if (path.startsWith('/stream')) window.addEventListener('wheel', (e) => e.ctrlKey && e.preventDefault(), { passive: false });
 const Page = game ? lazy(game.load) : STREAM[path] ? Stream : PAGES[path] || NotFound;
 
 createRoot(document.getElementById('root')).render(

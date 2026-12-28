@@ -3,6 +3,7 @@ import { useThree } from '@react-three/fiber';
 import { useGLTF, RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import { assetUrl } from '../../app/assetUrl.js';
+import { COMING } from './roomState.js';
 
 // The modelled clinic room from ASSETS (public/assets/environments/). Room units are metres
 // with the floor at y=0; the customer's head sits at HEAD_IN_ROOM, so the room is offset by its negative.
@@ -44,7 +45,8 @@ export function useEnvironmentManifest() {
   return m;
 }
 
-class Quiet extends Component {
+/** Leaves out what can't be loaded, or shows `fallback` in its place. */
+export class Quiet extends Component {
   constructor(p) {
     super(p);
     this.state = { failed: false };
@@ -176,7 +178,7 @@ export default function RoomEnvironment({ manifest, theme, decorations = [], qua
       <AccentGlow theme={theme} />
       <group position={offset.toArray()}>
         <Quiet>
-          <Suspense fallback={null}>
+          <Suspense fallback={<group name={COMING} />}>
             <Room url={manifest.room.url} theme={theme} themeTextures={manifest.themeTextures} shadows={shadows} />
           </Suspense>
         </Quiet>
@@ -186,7 +188,7 @@ export default function RoomEnvironment({ manifest, theme, decorations = [], qua
           if (!d?.url || !place) return null;
           return (
             <Quiet key={id}>
-              <Suspense fallback={null}>
+              <Suspense fallback={<group name={COMING} />}>
                 <Glb url={d.url} shadows={shadows} position={place.position} rotation={place.rotation} scale={place.scale || 1} />
               </Suspense>
             </Quiet>
@@ -198,7 +200,7 @@ export default function RoomEnvironment({ manifest, theme, decorations = [], qua
             if (!d?.url) return null;
             return (
               <Quiet key={f.id}>
-                <Suspense fallback={null}>
+                <Suspense fallback={<group name={COMING} />}>
                   <Glb url={d.url} shadows={shadows} position={f.position} rotation={f.rotation} />
                 </Suspense>
               </Quiet>

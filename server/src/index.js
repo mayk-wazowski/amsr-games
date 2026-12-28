@@ -9,7 +9,11 @@ const db = await openDatabase(config);
 const app = createApp({ config, db });
 await app.locals.hasher.warmUp();
 
-const server = app.listen(config.port, config.host, () => {
+const server = app.listen(config.port, config.host, (err) => {
+  if (err) {
+    console.error(`The account server can't start: ${err.code === 'EADDRINUSE' ? `another program is using port ${config.port}` : err.message}`);
+    process.exit(1);
+  }
   console.log(`Pore Perfect server on http://${config.host}:${config.port}  (database: ${db.kind}${db.kind === 'sqlite' ? ` at ${config.sqlitePath}` : ''})`);
   if (!config.production) console.log('Development mode: cookies are not marked Secure. Set NODE_ENV=production behind HTTPS.');
 });

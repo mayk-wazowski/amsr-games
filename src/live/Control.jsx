@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import './control.css';
 import { joinRelay } from './link.js';
-import { checklist, clock, frozen, headline, lastTrouble, mainStage, missedTimes, sessionLooksRight, whoIsWho } from './checks.js';
+import { checklist, clock, frozen, headline, lastTrouble, mainStage, missedTimes, once, sessionLooksRight, whoIsWho } from './checks.js';
 import { COOLDOWN, COOLDOWN_CHOICES, GIFT_LEVELS, inWords } from './liveQueue.js';
 import { GOAL_KINDS, GOAL_PRIZES } from './goal.js';
 import { TESTS } from './tests.js';
@@ -70,10 +70,10 @@ function Sure({ children, ask, onYes, disabled }) {
       type="button"
       className={`ctl-btn ${asking ? 'sure' : 'quiet'}`}
       disabled={disabled}
-      onClick={() => {
+      onClick={once(() => {
         setAsking(!asking);
         if (asking) onYes();
-      }}
+      })}
     >
       {asking ? ask : children}
     </button>
@@ -81,7 +81,7 @@ function Sure({ children, ask, onYes, disabled }) {
 }
 
 const Switch = ({ on, label, onChange, disabled }) => (
-  <button type="button" className="ctl-switch" role="switch" aria-checked={!!on} disabled={disabled} onClick={() => onChange(!on)}>
+  <button type="button" className="ctl-switch" role="switch" aria-checked={!!on} disabled={disabled} onClick={once(() => onChange(!on))}>
     <span>{label}</span>
     <i aria-hidden="true" />
   </button>
@@ -129,7 +129,7 @@ function ChatLink({ s, ready, press }) {
               <li>In its global settings, under Mechanics, turn on “Enable remote API control”, “Send chat messages to API server”, “Include individual likes in the event feed” and “Send platform like totals”.</li>
               <li>Copy its session ID and paste it here. Never show it on your stream.</li>
             </ol>
-            <p>For YouTube, opening the chat page in it is enough: viewers are told apart by their @handle. Its YouTube API mode gives their real channel IDs instead. For that you sign in there with the Google account of your channel and allow it to read your YouTube. Use one of the two, not both.</p>
+            <p>For YouTube, opening the chat page in it is enough: viewers are told apart by their @handle. Keep that window open, don’t minimize it, and check that it shows “Live chat” or “All chat”, not “Top chat”. Likes and new subscribers don’t come in this way. Its YouTube API mode brings those, and real channel IDs. For that you sign in there with the Google account of your channel and allow it to read your YouTube. Use one of the two, not both.</p>
           </details>
           {linked && (
             <div className="ctl-row">
@@ -337,7 +337,7 @@ export default function Control() {
       <div className="ctl-col">
         <section className="ctl-card">
           <div className="ctl-row">
-            <button type="button" className="ctl-btn big" disabled={!ready} onClick={() => press({ do: 'pause', on: s?.between !== 'break' })}>
+            <button type="button" className="ctl-btn big" disabled={!ready} onClick={once(() => press({ do: 'pause', on: s?.between !== 'break' }))}>
               {s?.between === 'break' ? 'Go on' : 'Take a break'}
             </button>
             <button type="button" className="ctl-btn big quiet" disabled={!ready || !!s?.between} onClick={() => press({ do: 'next' })}>Next case</button>

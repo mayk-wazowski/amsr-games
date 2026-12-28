@@ -6,14 +6,35 @@ export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
 [ -s "$HOME/.nvm/nvm.sh" ] && . "$HOME/.nvm/nvm.sh"
 SITE="http://localhost:4173"
 if [ "$1" = "tall" ]; then PAGE="$SITE/stream/tall"; SIZE="432,796"; else PAGE="$SITE/stream"; SIZE="1280,748"; fi
-stop() { echo; echo "$1"; echo "Press Return to close."; read -r _; exit 1; }
-answers() { curl -s -m 3 -o /dev/null "http://127.0.0.1:4173/"; }
+ONE="$HOME/.asmr-live-open" # a link that names the Start Live window in charge
+let_go() { [ "$(readlink "$ONE")" = $$ ] && rm -f "$ONE"; }
+stop() {
+  let_go
+  echo; echo "$1"; echo "Press Return to close."; read -r _; exit 1
+}
+answers() { curl -s --noproxy '*' -m 3 -o /dev/null "http://127.0.0.1:4173/"; }
 
 if ! node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a === 22 && b >= 13) ? 0 : 1)' 2>/dev/null || ! command -v npm >/dev/null; then
   open "https://nodejs.org/en/download"
   stop "This needs a newer Node.js. Install it from the page that just opened, then double-click Start Live again."
 fi
-answers && stop "The game is already open in another window. Close that one first."
+# A double double-click: two windows at once would write over each other's files and close each other's Chrome.
+if ! ln -s $$ "$ONE" 2>/dev/null; then
+  OPEN="Start Live is already open in another window. Use that one, or close it first."
+  WHO=$(readlink "$ONE") # after a restart of the Mac, this window can get the very number the last one had
+  [ "$WHO" != $$ ] && ps -ww -p "$WHO" -o command= 2>/dev/null | grep -q "Start Live.command" && stop "$OPEN"
+  ln -sfn $$ "$ONE" # left behind by a window that is gone
+  sleep 1 # two windows can both find it like that: the last one to take it goes on
+  [ "$(readlink "$ONE")" = $$ ] || stop "$OPEN"
+fi
+# Is the game's address free (curl says 7)? Chrome may also look at [::1], where another project can sit unseen.
+for AT in 127.0.0.1 "[::1]"; do
+  SAYS=$(curl -s --noproxy '*' -m 3 "http://$AT:4173/live-link/ping")
+  CODE=$?
+  [ $CODE = 7 ] || { [ $CODE != 0 ] && [ "$AT" != 127.0.0.1 ]; } && continue
+  case "$SAYS" in *'"relay":true'*) stop "The game is already open in another window. Close that one first. If you can't find it, restart your Mac." ;; esac
+  stop "Another program is using the game's address ($SITE). Close your other Terminal windows, or restart your Mac, then double-click Start Live again."
+done
 
 # A short fingerprint of files, so a changed game is always prepared again before it opens.
 mark() { find "$@" -type f ! -name .DS_Store -exec cksum {} + 2>/dev/null | sort | cksum; }
@@ -21,7 +42,7 @@ mark() { find "$@" -type f ! -name .DS_Store -exec cksum {} + 2>/dev/null | sort
 LOCK=$(mark package-lock.json)
 if [ ! -d node_modules ] || [ -f .needs-build ] || [ "$(cat node_modules/.made-from 2>/dev/null)" != "$LOCK" ]; then
   echo "New version: getting the game ready. This can take a few minutes..."
-  npm ci --no-audit --no-fund || stop "That didn't work. Check your internet and try again."
+  npm ci --no-audit --no-fund || stop "That didn't work. Check your internet and that this Mac has 2 GB free, then double-click Start Live again."
   echo "$LOCK" > node_modules/.made-from
 fi
 GAME=$(mark src public server/live index.html vite.config.js package-lock.json)
@@ -38,6 +59,7 @@ if [ ! -f dist/index.html ] || [ -f .needs-build ] || [ "$(cat .made-from 2>/dev
     echo "!! The new version could not be prepared, so this opens the last one that worked."
     echo "!! Send a photo of /tmp/asmr-live-build.log to Claude when you have time."
   else
+    rm -f node_modules/.made-from # its parts may be broken: next time they are fetched again too
     stop "The game could not be prepared. Send a photo of /tmp/asmr-live-build.log to Claude."
   fi
 fi
@@ -65,7 +87,7 @@ keep_running game >/tmp/asmr-live.log 2>&1 &
 SERVER=$!
 keep_running calm accounts >/tmp/asmr-live-accounts.log 2>&1 &
 ACCOUNTS=$!
-trap 'kill $SERVER $ACCOUNTS 2>/dev/null' EXIT
+trap 'let_go; kill $SERVER $ACCOUNTS 2>/dev/null' EXIT
 trap 'exit 0' INT TERM HUP
 for _ in $(seq 60); do answers && break; sleep 0.25; done
 answers || stop "The game didn't start. Send a photo of /tmp/asmr-live.log to Claude."
@@ -73,7 +95,13 @@ answers || stop "The game didn't start. Send a photo of /tmp/asmr-live.log to Cl
 CHROME="/Applications/Google Chrome.app"
 if [ -d "$CHROME" ]; then
   # one still open from last time would keep its old settings (this is only the stream's own Chrome, not yours)
-  if pkill -f "user-data-dir=$HOME/.asmr-live-chrome" 2>/dev/null; then sleep 3; fi
+  # a window given to one that is still closing would be lost, so wait until it is really gone
+  OLD="user-data-dir=$HOME/.asmr-live-chrome"
+  if pkill -f "$OLD" 2>/dev/null; then
+    for _ in $(seq 40); do pgrep -f "$OLD" >/dev/null || break; sleep 0.25; done
+    pkill -9 -f "$OLD" 2>/dev/null
+    sleep 1
+  fi
   # Its own clean Chrome: no tabs or bookmarks on stream, it keeps drawing when another window covers it, the sound
   # may start without a click, and a hiccup of the graphics chip doesn't switch the 3D off.
   window() {

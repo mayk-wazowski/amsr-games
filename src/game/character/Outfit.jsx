@@ -1,4 +1,4 @@
-import { Suspense, useLayoutEffect, useMemo, useRef, Component } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, Component } from 'react';
 import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -164,6 +164,11 @@ function Piece({ id, url, fit, yOffset = 0, shadows, slot, rootRef }) {
     fitted.current = false;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fit, yOffset]);
+  // these shapes were made for this one head: they go with it
+  useEffect(() => {
+    const g = group.current;
+    return () => [g, obj].forEach((x) => x?.traverse((o) => o.geometry?.dispose()));
+  }, [obj]);
   return (
     <group ref={group}>
       <primitive object={obj} />
