@@ -7,11 +7,15 @@ import { startTestServer, GOOD_PASSWORD } from './helpers.js';
 
 let srv;
 let offline = false;
+const realNow = Date.now;
+let skew = 0; // how far the player's clock is ahead
 let loseAnswer = null; // a path whose next answer gets lost after the server has done its work
 const jar = {};
 
 test.before(async () => {
   srv = await startTestServer();
+  // the player's clock follows the test server's fake one from the start (mixing it with today's date broke this test a week later)
+  Date.now = () => srv.now() + skew;
   const realFetch = globalThis.fetch;
   // a browser-like fetch: relative /api URLs, a cookie jar, and a switch to cut the network
   globalThis.fetch = async (url, opts = {}) => {
@@ -36,6 +40,7 @@ test.before(async () => {
   };
 });
 test.after(async () => {
+  Date.now = realNow;
   await srv.stop();
 });
 
@@ -88,10 +93,7 @@ test('guest -> account -> online -> offline -> sync', async () => {
 
   // 4. the network drops: play continues and results wait in a queue
   offline = true;
-  const realNow = Date.now;
-  let skew = 0;
-  // the player's clock follows the test server's fake clock, then a minute passes on the treatment
-  Date.now = () => srv.now() + skew;
+  // a minute passes on the treatment
   await progress.startTreatment('maya');
   skew = 60_000;
   r = await progress.saveTreatmentResult({ customerId: 'maya', stats });
@@ -103,7 +105,7 @@ test('guest -> account -> online -> offline -> sync', async () => {
   // 5. back online: the queue is sent and the server's numbers replace the local ones
   offline = false;
   const sync = await progress.syncNow();
-  Date.now = realNow;
+  skew = 0;
   assert.deepEqual(sync, { saved: 1, rejected: 0 });
   p = progress.getProfile();
   assert.equal(p.mode, 'online');
