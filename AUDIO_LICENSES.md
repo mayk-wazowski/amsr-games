@@ -16,7 +16,7 @@ No samples, recordings, sound libraries, AI generation services or third-party m
 
 | Folder | Sound ids | Files (OGG + MP3 each) | Source / license |
 |---|---|---|---|
-| asmr/ | pop (18), wet_tail (16), squelch (14), squeeze (8), squeeze_loop, squeeze_bit (14), pop_small (12), pore_tick (14), hair_pull (7), extract_complete (8), pop_juicy (12), pop_giant (7), stretch_loop, stretch_bit (18), strand_pull (18), strand_long (8), plug_tug (12), plug_snap (14), plug_soft (12), hair_tug (10), hair_pluck (16), cyst_cut (12), cyst_open (6), sac_slide (12), sac_out (6), blade_touch (8), scrape_loop, scoop_pop (16), cold_dab (6), cold_loop, pore_close (14), strip_rip (7), strip_haul (4), blood_bead (8), tissue_touch (6), tissue_loop, tissue_lift (6), hole_close (8), gunk_ooze (6), skin_tap (8), skin_rub (6), skin_rub_loop, strip_peel (6), strip_peel_loop, peel_bit (18) | 408 | original, synthesized |
+| asmr/ | pop (18), wet_tail (16), squelch (14), squeeze (8), squeeze_loop, squeeze_bit (14), pop_small (12), pore_tick (14), hair_pull (7), extract_complete (8), pop_juicy (12), pop_giant (7), stretch_loop, stretch_bit (18), strand_pull (18), strand_long (8), plug_tug (12), plug_snap (14), plug_soft (12), hair_tug (10), hair_pluck (16), cyst_cut (12), cyst_open (6), sac_slide (12), sac_out (6), blade_touch (8), scrape_loop, scoop_pop (16), cold_dab (6), cold_loop, pore_close (14), skin_snap (8), scrape_bit (14), ice_tick (10), strip_rip (7), strip_haul (4), blood_bead (8), tissue_touch (6), tissue_loop, tissue_lift (6), hole_close (8), gunk_ooze (6), skin_tap (8), skin_rub (6), skin_rub_loop, strip_peel (6), strip_peel_loop, peel_bit (18) | 440 | original, synthesized |
 | tools/ | tool_pickup (4), tool_putdown (4), tool_select (3), vacuum_loop, vacuum_start, vacuum_stop, vacuum_slurp (12), pore_suck (12), vacuum_empty (5), pump (5), dab (10), cream_rub (6), glove_move (6), glove_snap (3), tweezer_click (8), tool_tap (5), cap_open (4), cap_close (4), serum_drop (6), dropper_squeeze (4), tweezer_pluck (9), hair_slip (5), strip_press (5), swab_press (8), swab_roll (10), patch_apply (4), patch_peel (6) | 151 | original, synthesized |
 | cleaning/ | brush_loop, brush_stroke (8), foam_loop, foam_lather (5), foam_wipe (6), cotton_swipe (8), mask_brush (6), mask_wipe (6) | 41 | original, synthesized |
 | water/ | drip (6), splash (3), rinse_loop, towel_press (8), towel_lift (6), towel_wring (4), steam (4), steam_loop, spray_mist (5), towel_pat (5) | 43 | original, synthesized |
@@ -26,7 +26,7 @@ No samples, recordings, sound libraries, AI generation services or third-party m
 | pop/ | Pop Perfect's own copies of pop, pop_small, squelch, squeeze and strip_peel | 30 | original, synthesized |
 | music/ | music_spa, music_lofi, music_results | 3 | original, synthesized |
 
-Total: 183 sound ids (plus 12 alias names such as react_ouch, ui_whoosh, chime), 1070 files in each format.
+Total: 186 sound ids (plus 12 alias names such as react_ouch, ui_whoosh, chime), 1102 files in each format.
 
 ## Levels
 

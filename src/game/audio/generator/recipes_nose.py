@@ -258,3 +258,38 @@ def pore_close(g):
     env = np.interp(k, [0, 0.3, 1], [0.2, 1, 0])
     m.wide(lambda: squelch_(g, d, np.interp(k, [0, 1], [0.6, 0.15]), 120, env, 0.7, 0.5, 2), 0, 0.5)
     return m.done(g, fout=0.02, room=0.04)
+
+
+# ------------------------------------------------------------------ small layers under the sounds above
+def skin_snap(g):
+    """The skin falls back after a hair or a sac lets go: a soft, round 'thp'."""
+    m = Mix(0.12)
+    side = g.u(-0.3, 0.3)
+    m.at(knock(g, g.u(150, 230), 0.016), 0.0003, 0.9, side)
+    f = g.u(480, 760)
+    m.at(burst(g, f, f * g.u(0.7, 0.85), 0.007, g.u(140, 190), 0.0007, 0.25, 0.9), 0.001, 0.6, side)
+    m.wide(_tail(g, g.u(0.025, 0.04), 0.7), 0.004, 0.3)
+    return m.done(g, fout=0.03, room=0.03)
+
+
+def scrape_bit(g):
+    """A grain under the blade: a tiny gritty lift, sometimes two."""
+    m = Mix(0.09)
+    for i in range(g.ui(1, 2)):
+        f = np.exp(g.u(np.log(1500), np.log(3400)))
+        m.at(burst(g, f, f * g.u(1.1, 1.5), 0.003, g.u(240, 380), g.u(0.0003, 0.0007), 0.8, 0.9), 0.0003 + i * g.u(0.012, 0.03), g.u(0.5, 1.0), g.u(-0.8, 0.8))
+    m.wide(_tail(g, g.u(0.02, 0.035), 0.5), 0.001, 0.4)
+    return m.done(g, fout=0.01, room=0.03)
+
+
+def ice_tick(g):
+    """Frost giving way on warm skin: one or two thin, quiet ticks."""
+    m = Mix(0.09)
+    for i in range(g.ui(1, 2)):
+        f = np.exp(g.u(np.log(2300), np.log(5200)))
+        n = _n(0.03)
+        t = np.arange(n) / SR
+        y = (np.sin(2 * np.pi * f * t) + 0.35 * np.sin(2 * np.pi * f * 1.51 * t)) * np.exp(-t * g.u(180, 330)) * np.minimum(1, t / 0.0004)
+        m.at(y, 0.0003 + i * g.u(0.015, 0.04), g.u(0.4, 1.0), g.u(-0.8, 0.8))
+    m.at(burst(g, 1900, 2300, 0.003, 300, 0.0004, 0.5, 0.7), 0.0003, 0.35, g.u(-0.5, 0.5))
+    return m.done(g, fout=0.01, room=0.05)

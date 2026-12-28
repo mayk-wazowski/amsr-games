@@ -186,6 +186,24 @@
    "variants": 14,
    "description": "A pore draws together: a tiny wet kiss."
   },
+  "skin_snap": {
+   "category": "asmr",
+   "loop": false,
+   "variants": 8,
+   "description": "Layer: the skin falls back after a hair or a sac lets go."
+  },
+  "scrape_bit": {
+   "category": "asmr",
+   "loop": false,
+   "variants": 14,
+   "description": "A grain under the spatula, played over scrape_loop."
+  },
+  "ice_tick": {
+   "category": "asmr",
+   "loop": false,
+   "variants": 10,
+   "description": "Frost ticking under the cotton, played over cold_loop."
+  },
   "plug_soft": {
    "category": "asmr",
    "loop": false,
@@ -1892,6 +1910,106 @@
    "seam": null
   },
   {
+   "id": "ice_tick",
+   "file": "asmr/ice_tick_01",
+   "seconds": 0.067,
+   "channels": 2,
+   "lufs": -31.0,
+   "truePeakDb": -10.68,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "ice_tick",
+   "file": "asmr/ice_tick_02",
+   "seconds": 0.065,
+   "channels": 2,
+   "lufs": -31.0,
+   "truePeakDb": -10.84,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "ice_tick",
+   "file": "asmr/ice_tick_03",
+   "seconds": 0.065,
+   "channels": 2,
+   "lufs": -31.0,
+   "truePeakDb": -11.43,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "ice_tick",
+   "file": "asmr/ice_tick_04",
+   "seconds": 0.066,
+   "channels": 2,
+   "lufs": -31.0,
+   "truePeakDb": -11.84,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "ice_tick",
+   "file": "asmr/ice_tick_05",
+   "seconds": 0.066,
+   "channels": 2,
+   "lufs": -31.0,
+   "truePeakDb": -11.58,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "ice_tick",
+   "file": "asmr/ice_tick_06",
+   "seconds": 0.077,
+   "channels": 2,
+   "lufs": -31.0,
+   "truePeakDb": -12.22,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "ice_tick",
+   "file": "asmr/ice_tick_07",
+   "seconds": 0.067,
+   "channels": 2,
+   "lufs": -31.0,
+   "truePeakDb": -9.89,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "ice_tick",
+   "file": "asmr/ice_tick_08",
+   "seconds": 0.09,
+   "channels": 2,
+   "lufs": -31.0,
+   "truePeakDb": -12.71,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "ice_tick",
+   "file": "asmr/ice_tick_09",
+   "seconds": 0.076,
+   "channels": 2,
+   "lufs": -31.0,
+   "truePeakDb": -13.33,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "ice_tick",
+   "file": "asmr/ice_tick_10",
+   "seconds": 0.08,
+   "channels": 2,
+   "lufs": -31.0,
+   "truePeakDb": -10.48,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
    "id": "peel_bit",
    "file": "asmr/peel_bit_01",
    "seconds": 0.097,
@@ -3562,6 +3680,146 @@
    "seam": null
   },
   {
+   "id": "scrape_bit",
+   "file": "asmr/scrape_bit_01",
+   "seconds": 0.073,
+   "channels": 2,
+   "lufs": -27.0,
+   "truePeakDb": -5.56,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "scrape_bit",
+   "file": "asmr/scrape_bit_02",
+   "seconds": 0.073,
+   "channels": 2,
+   "lufs": -27.0,
+   "truePeakDb": -6.09,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "scrape_bit",
+   "file": "asmr/scrape_bit_03",
+   "seconds": 0.062,
+   "channels": 2,
+   "lufs": -27.0,
+   "truePeakDb": -3.25,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "scrape_bit",
+   "file": "asmr/scrape_bit_04",
+   "seconds": 0.082,
+   "channels": 2,
+   "lufs": -27.0,
+   "truePeakDb": -7.45,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "scrape_bit",
+   "file": "asmr/scrape_bit_05",
+   "seconds": 0.073,
+   "channels": 2,
+   "lufs": -27.0,
+   "truePeakDb": -6.34,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "scrape_bit",
+   "file": "asmr/scrape_bit_06",
+   "seconds": 0.09,
+   "channels": 2,
+   "lufs": -27.0,
+   "truePeakDb": -6.75,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "scrape_bit",
+   "file": "asmr/scrape_bit_07",
+   "seconds": 0.077,
+   "channels": 2,
+   "lufs": -27.0,
+   "truePeakDb": -6.4,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "scrape_bit",
+   "file": "asmr/scrape_bit_08",
+   "seconds": 0.079,
+   "channels": 2,
+   "lufs": -27.0,
+   "truePeakDb": -6.33,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "scrape_bit",
+   "file": "asmr/scrape_bit_09",
+   "seconds": 0.082,
+   "channels": 2,
+   "lufs": -27.0,
+   "truePeakDb": -4.43,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "scrape_bit",
+   "file": "asmr/scrape_bit_10",
+   "seconds": 0.079,
+   "channels": 2,
+   "lufs": -27.0,
+   "truePeakDb": -6.46,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "scrape_bit",
+   "file": "asmr/scrape_bit_11",
+   "seconds": 0.076,
+   "channels": 2,
+   "lufs": -27.0,
+   "truePeakDb": -5.96,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "scrape_bit",
+   "file": "asmr/scrape_bit_12",
+   "seconds": 0.074,
+   "channels": 2,
+   "lufs": -27.0,
+   "truePeakDb": -5.11,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "scrape_bit",
+   "file": "asmr/scrape_bit_13",
+   "seconds": 0.088,
+   "channels": 2,
+   "lufs": -27.0,
+   "truePeakDb": -6.84,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "scrape_bit",
+   "file": "asmr/scrape_bit_14",
+   "seconds": 0.07,
+   "channels": 2,
+   "lufs": -27.0,
+   "truePeakDb": -6.83,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
    "id": "scrape_loop",
    "file": "asmr/scrape_loop_01",
    "seconds": 5.0,
@@ -3640,6 +3898,86 @@
    "truePeakDb": -13.29,
    "limitedDb": 0.0,
    "seam": 0.010253566653418743
+  },
+  {
+   "id": "skin_snap",
+   "file": "asmr/skin_snap_01",
+   "seconds": 0.122,
+   "channels": 2,
+   "lufs": -25.0,
+   "truePeakDb": -8.97,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "skin_snap",
+   "file": "asmr/skin_snap_02",
+   "seconds": 0.122,
+   "channels": 2,
+   "lufs": -25.0,
+   "truePeakDb": -8.82,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "skin_snap",
+   "file": "asmr/skin_snap_03",
+   "seconds": 0.122,
+   "channels": 2,
+   "lufs": -25.0,
+   "truePeakDb": -7.62,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "skin_snap",
+   "file": "asmr/skin_snap_04",
+   "seconds": 0.122,
+   "channels": 2,
+   "lufs": -25.0,
+   "truePeakDb": -8.8,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "skin_snap",
+   "file": "asmr/skin_snap_05",
+   "seconds": 0.121,
+   "channels": 2,
+   "lufs": -25.0,
+   "truePeakDb": -7.87,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "skin_snap",
+   "file": "asmr/skin_snap_06",
+   "seconds": 0.122,
+   "channels": 2,
+   "lufs": -25.0,
+   "truePeakDb": -8.73,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "skin_snap",
+   "file": "asmr/skin_snap_07",
+   "seconds": 0.121,
+   "channels": 2,
+   "lufs": -25.0,
+   "truePeakDb": -8.54,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "skin_snap",
+   "file": "asmr/skin_snap_08",
+   "seconds": 0.122,
+   "channels": 2,
+   "lufs": -25.0,
+   "truePeakDb": -7.94,
+   "limitedDb": 0.0,
+   "seam": null
   },
   {
    "id": "skin_tap",

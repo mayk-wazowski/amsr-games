@@ -94,7 +94,7 @@ test('the spatula works on pores and the cold cotton closes them', async () => {
     assert.ok(TOOL_BY_ID.spatula.targets.includes(type));
   }
   assert.equal(TOOL_BY_ID.cotton.stage, 'clean');
-  for (const id of ['blade_touch', 'scoop_pop', 'cold_dab', 'pore_close']) assert.ok(SOUNDS[id]?.files.length >= 6, id);
+  for (const id of ['blade_touch', 'scoop_pop', 'cold_dab', 'pore_close', 'skin_snap', 'scrape_bit', 'ice_tick']) assert.ok(SOUNDS[id]?.files.length >= 6, id);
   for (const id of ['scrape_loop', 'cold_loop']) assert.ok(SOUNDS[id]?.files.length === 1, id);
   const { readFile } = await import('node:fs/promises');
   for (const id of ['spatula', 'cotton']) assert.ok((await readFile(new URL(`../../public/assets/icons/tool_${id}.png`, import.meta.url))).length > 2000);

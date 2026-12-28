@@ -286,7 +286,7 @@ export class SpatulaTool {
     this.last.copy(ctx.hit.point);
     const b = ctx.packedAt(ctx.hit.point, 1.7);
     if (b) { b.inspected = true; ctx.startWork(b); }
-    ctx.sfx.play('bladeTouch', { volume: 0.45, gap: 120 });
+    ctx.sfx.play('bladeTouch', { volume: 0.6, gap: 120 });
     return true;
   }
 
@@ -557,7 +557,7 @@ export class CottonTool {
     this.active = true;
     this.shut = 0;
     this.last.copy(ctx.hit.point);
-    ctx.sfx.play('coldDab', { volume: 0.8, gap: 150 });
+    ctx.sfx.play('coldDab', { volume: 1, gap: 150 });
     ctx.fx.puffSteam(ctx.hit.point, ctx.hit.wn, 1, this.radius * 0.8);
     return true;
   }
@@ -580,7 +580,7 @@ export class CottonTool {
     const p = ctx.hit.point;
     const went = p.distanceTo(this.last);
     this.speed = this.speed * 0.75 + (went / Math.max(dt, 1e-3)) * 0.25;
-    ctx.sfx.follow('coldLoop', 0.16 + 0.55 * Math.min(1, this.speed / (0.06 * ctx.scale)), 0.92);
+    ctx.sfx.follow('coldLoop', 0.3 + 0.7 * Math.min(1, this.speed / (0.06 * ctx.scale)), 0.92);
     this.last.copy(p);
     this.mist -= dt;
     if (this.mist <= 0) {
@@ -602,7 +602,7 @@ export class CottonTool {
         // the more are closed, the higher it rings
         const k = b.field.coldPart;
         this.shut = 0;
-        ctx.sfx.play('poreClose', { volume: 0.45, rate: 0.86 + 0.4 * k + Math.random() * 0.06, gap: 70 });
+        ctx.sfx.play('poreClose', { volume: 0.8, rate: 0.86 + 0.4 * k + Math.random() * 0.06, gap: 70 });
         if (Math.random() < 0.4) ctx.fx.sparkle(p, ctx.hit.wn, 1, this.radius, 0xdff3ff);
       }
       if (b.done) {
