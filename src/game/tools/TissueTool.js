@@ -3,7 +3,7 @@
 // cleanser's and the serum's job.
 
 import * as THREE from 'three';
-import { Haul, tissueTexture } from '../treatment/Haul.js';
+import { Haul, tissueLook, tissueTexture } from '../treatment/Haul.js';
 
 const _v = new THREE.Vector3();
 
@@ -18,6 +18,7 @@ export class TissueTool {
 
   reset() {
     this.strands = [];
+    this.piles = []; // whole piles of paste, as they lay on the skin
     this.blood = 0;
     this.wax = 0;
     this.speed = 0;
@@ -45,6 +46,8 @@ export class TissueTool {
     this.reset();
     this.held = true;
     this.last.copy(ctx.hit.point);
+    const paper = ctx.ghostParts('tissue')?.paper;
+    if (paper) paper.map = soaked()[0]; // a fresh one each time
     ctx.sfx.play('tissueTouch', { volume: 0.6, gap: 120 });
     return true;
   }
@@ -60,8 +63,8 @@ export class TissueTool {
     if (this.strands.length + this.blood * 8 + this.wax * 4 < 2.5) return;
     const w = 0.026 * ctx.scale;
     ctx.showHaul(new Haul(ctx, {
-      kind: 'tissue', w, h: w, map: tissueTexture(Math.min(1, this.blood * 0.8), Math.min(1, this.wax * 0.5 + this.strands.length * 0.02)),
-      strands: this.strands, from: this.last.clone().addScaledVector(ctx.hit?.wn || _v.set(0, 0, 1), 0.004 * ctx.scale),
+      kind: 'tissue', w, h: w, map: tissueLook(Math.min(1, this.blood * 0.8), Math.min(1, this.wax * 0.5 + this.strands.length * 0.02)),
+      strands: this.strands, piles: this.piles, from: this.last.clone().addScaledVector(ctx.hit?.wn || _v.set(0, 0, 1), 0.004 * ctx.scale),
     }));
   }
 
@@ -99,38 +102,49 @@ export class TissueTool {
     }
     for (const b of ctx.blemishes) {
       if (!b.paste?.near(p, this.radius) || b.paste.moving) continue;
+      this.piles.push(b.paste.lift());
       b.paste.fade = 5;
       this.wax += 1.2;
-      for (let i = 0; i < 7; i++) {
-        const a = Math.random() * 6.2831;
-        const r = Math.random() * 0.15;
-        this.strands.push({ u: Math.cos(a) * r, v: Math.sin(a) * r, len: (0.008 + 0.006 * Math.random()) * ctx.scale, rad: 0.0014 * ctx.scale, dark: 0, pale: 0.3 });
-      }
     }
+    // it soaks through, so the back of the tissue shows how much there was
+    const paper = ctx.ghostParts('tissue')?.paper;
+    if (paper) paper.map = soaked()[Math.min(3, Math.ceil(this.blood * 2.4))];
     this.last.copy(p);
   }
 }
 
-/** The tissue in the hand: a soft folded square with a fingertip dent. */
+/** How the tissue looks from outside while it soaks: clean, then more and more shows through. Drawn once. */
+let _soaked = null;
+const soaked = () => (_soaked ||= [0, 0.25, 0.6, 1].map((k) => {
+  const t = tissueTexture(k * 0.55, k ? 0.25 : 0);
+  t.userData.shared = true;
+  return t;
+}));
+
+/** The tissue in the hand: folded over once, soft, pressed down in the middle by a fingertip. */
 export function makeTissue() {
   const g = new THREE.Group();
   g.name = 'TissueTool';
-  const geo = new THREE.PlaneGeometry(0.021, 0.019, 24, 22);
-  geo.rotateX(-Math.PI / 2);
-  const p = geo.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i) / 0.011;
-    const z = p.getZ(i) / 0.01;
-    const r = Math.min(1.4, Math.hypot(x, z));
-    // pulled in between the folds, so it is not a neat square
-    const fold = 1 - 0.1 * Math.max(0, r - 0.6) * (1 + Math.sin(Math.atan2(z, x) * 6));
-    p.setX(i, p.getX(i) * fold);
-    p.setZ(i, p.getZ(i) * fold);
-    p.setY(i, 0.0008 + 0.0034 * Math.max(0, r - 0.45) ** 1.5 * (1 + 0.5 * Math.sin(Math.atan2(z, x) * 5 + 1)) + 0.0005 * Math.sin(x * 6 + z * 4) * Math.sin(z * 7 - x * 2) + 0.0002 * Math.sin(x * 15 + z * 11));
+  const m = new THREE.MeshStandardMaterial({ map: soaked()[0], roughness: 1, side: THREE.DoubleSide });
+  for (const [size, up, turn] of [[1, 0, 0], [0.94, 0.0006, 0.09]]) {
+    const geo = new THREE.PlaneGeometry(0.0215 * size, 0.0195 * size, 26, 24);
+    geo.rotateX(-Math.PI / 2);
+    geo.rotateY(turn);
+    const p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i) / 0.011;
+      const z = p.getZ(i) / 0.01;
+      const r = Math.min(1.4, Math.hypot(x, z));
+      const a = Math.atan2(z, x);
+      const fold = 1 - 0.07 * Math.max(0, r - 0.6) * (1 + Math.sin(a * 5 + turn * 20)); // pulled in between the folds, so it is not a neat square
+      p.setX(i, p.getX(i) * fold);
+      p.setZ(i, p.getZ(i) * fold);
+      // the rim stands up a little, three soft folds run to the fingertip in the middle
+      p.setY(i, 0.0007 + up + 0.0022 * Math.max(0, r - 0.5) ** 1.6 + 0.00055 * Math.min(1, r * 1.6) * Math.cos(a * 3 + 0.6 + turn * 8) + 0.00022 * r * Math.sin(a * 7 + x * 2));
+    }
+    geo.computeVertexNormals();
+    g.add(new THREE.Mesh(geo, m));
   }
-  geo.computeVertexNormals();
-  const m = new THREE.MeshStandardMaterial({ map: tissueTexture(), roughness: 1, side: THREE.DoubleSide });
-  g.add(new THREE.Mesh(geo, m));
-  g.userData.parts = {};
+  g.userData.parts = { paper: m };
   return g;
 }

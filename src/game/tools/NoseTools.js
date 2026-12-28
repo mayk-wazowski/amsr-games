@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { haptic } from '../treatment/sfx.js';
 import { StrandSet } from '../treatment/Strands.js';
-import { Haul, tissueTexture } from '../treatment/Haul.js';
+import { Haul, tissueLook } from '../treatment/Haul.js';
 
 const _p = new THREE.Vector3();
 const _plane = new THREE.Plane();
@@ -316,7 +316,7 @@ export class SpatulaTool {
       // wiped off on a tissue, which shows the lot
       const w = 0.026 * ctx.scale;
       ctx.showHaul(new Haul(ctx, {
-        kind: 'tissue', w, h: w, map: tissueTexture(0, Math.min(1, this.pile.length * 0.012)),
+        kind: 'tissue', w, h: w, map: tissueLook(0, Math.min(1, this.pile.length * 0.012)),
         strands: this.pile.slice(-160).map((k) => ({ u: k.x * 0.62 + (Math.random() - 0.5) * 0.06, v: (Math.random() - 0.5) * 0.16 + (Math.random() - 0.5) * 0.16, len: k.len, rad: k.rad, dark: k.dark, pale: k.pale, tone: k.tone })),
         from: this.last.clone().addScaledVector(ctx.hit?.wn || _p.set(0, 0, 1), 0.004 * ctx.scale),
       }));

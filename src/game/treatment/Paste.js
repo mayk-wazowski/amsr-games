@@ -49,6 +49,10 @@ export class Paste {
     this.r = Math.min(b.r * 0.19, 0.0023 * ctx.scale) / b.anchor.restToWorld;
     this.hole = (b.r * 0.35) / b.anchor.restToWorld;
     this.turn = Math.random() < 0.5 ? 1 : -1;
+    // no two piles fall the same: round coils, long folds that cross each other, or something between
+    this.flat = Math.random() < 0.3 ? 0.92 : 0.42 + Math.random() * 0.34; // how round each loop is
+    this.lean = this.flat > 0.9 ? 0 : (0.45 + Math.random() * 0.65) * (Math.random() < 0.5 ? 1 : -1); // how far the next loop is turned
+    this.from = this.flat > 0.9 ? 0 : (Math.random() - 0.5) * 2.4;
     this.far = (b.r * 0.95) / b.anchor.restToWorld + this.r * 2.6; // middle of the pile, below the hole
     this.arc = this.far * 1.55;
     // straight down, or to a side when an eye or the lips are there
@@ -104,10 +108,15 @@ export class Paste {
     const R = this.r;
     const wide = R * (2.5 - 0.36 * t) * (1 + 0.12 * Math.sin(th * 2.3 + this.seed) + 0.1 * Math.sin(th * 0.83 + this.seed * 2.1) + 0.05 * Math.sin(th * 5.1 + this.seed * 0.7));
     const w = th * this.turn - Math.PI / 2;
+    const long = Math.cos(w) * wide * (1.28 - 0.28 * this.flat);
+    const thin = Math.sin(w) * wide * this.flat;
+    const a = this.from + this.lean * th * 0.55;
+    const c = Math.cos(a);
+    const d = Math.sin(a);
     return out.set(
-      Math.cos(w) * wide + R * 0.35 * Math.sin(t * 3 + this.seed),
+      long * c - thin * d + R * 0.35 * Math.sin(t * 3 + this.seed),
       R * (0.75 + 1.28 * t) + R * 0.2 * Math.sin(th * 1.7 + this.seed) + R * 0.1 * Math.sin(th * 3.9 + this.seed * 1.7),
-      this.far + Math.sin(w) * wide * 0.92 + R * 0.22 * t,
+      this.far + long * d + thin * c + R * 0.22 * t,
     );
   }
 
@@ -295,6 +304,40 @@ export class Paste {
     this.pos.needsUpdate = true;
     this.nor.needsUpdate = true;
     this.col.needsUpdate = true;
+  }
+
+  /**
+   * The pile as it comes off on a tissue: the same coils a little flattened, lying on their back with the end that
+   * hung in the hole folded onto them. { mesh, size }: x and y along the sheet, z out of it, in world metres.
+   */
+  lift() {
+    const { loose } = this;
+    this.loose = 1;
+    this.shape();
+    const { r, far } = this;
+    const g = this.mesh.geometry.clone();
+    this.loose = loose;
+    this.shape();
+    const { array: p } = g.attributes.position;
+    const { array: n } = g.attributes.normal;
+    let wide = 0;
+    for (let i = 0; i < p.length; i += 3) {
+      const y = p[i + 1];
+      p[i + 1] = far - p[i + 2];
+      p[i + 2] = Math.max(0, y) * 0.62;
+      wide = Math.max(wide, Math.abs(p[i]), Math.abs(p[i + 1]));
+      const ny = n[i + 1] * 1.25;
+      const nz = -n[i + 2];
+      const l = Math.hypot(n[i], ny, nz) || 1;
+      n[i] /= l;
+      n[i + 1] = nz / l;
+      n[i + 2] = ny / l;
+    }
+    const mesh = new THREE.Mesh(g, _mat);
+    mesh.frustumCulled = false;
+    const unit = this.b.anchor.restToWorld;
+    mesh.scale.setScalar(unit);
+    return { mesh, size: Math.max(wide, r) * 2 * unit };
   }
 
   /** Is it under p (world)? */

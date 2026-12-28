@@ -139,7 +139,35 @@ export class AutoPlay {
         this.release();
         yield* this.glide(b.done ? null : b, 0.3);
       }
+      if (b.done && b.paste && !b.cyst) yield* this.clearAway(b);
     }
+  }
+
+  /** The big one is out: a look at the pile, then the tissue takes it off in one go, before the camera leaves. */
+  * clearAway(b) {
+    const { ctl } = this;
+    const from = this.y;
+    yield* this.until(() => !b.paste?.moving, 3.2, () => { this.moveTo(this.x, Math.min(from + this.ctl.el.getBoundingClientRect().height * 0.09, this.y + 60 * this.dt)); });
+    yield* this.wait(0.7);
+    if (!b.paste || b.paste.fade) return;
+    ctl.setTool('tissue');
+    ctl.emit({ type: 'toolSwitch', tool: 'tissue' });
+    const pile = { pos: b.paste.mid(b.pos.clone()), normal: b.normal, r: b.r };
+    yield* this.glide(pile, 0.8);
+    if (!b.paste || !this.spot(pile)) return;
+    this.press(pile);
+    const a = this.spot(b);
+    const z = this.spot(pile);
+    const w = Math.max(14, z.r * 1.2);
+    // over the pile first, then around the hole and off to the side
+    yield* this.until(() => false, 1.7, (t) => {
+      const k = Math.min(1, Math.max(0, t - 0.5) / 0.8);
+      const e = k * k * (3 - 2 * k);
+      this.moveTo(z.x + (a.x - z.x) * e + Math.sin(t * 7) * w, z.y + (a.y - z.y) * e + Math.cos(t * 3.5) * w * 0.4);
+    });
+    this.release();
+    yield* this.glide(null, 0.3);
+    yield* this.wait(1.5); // what it took off, and the clean skin
   }
 
   /** The tissue first, when a few strands or some blood lie around. */

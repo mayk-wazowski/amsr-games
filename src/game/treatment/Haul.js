@@ -60,12 +60,26 @@ export function tissueTexture(blood = 0, wax = 0) {
   return tex;
 }
 
+/** The same, but drawn only the first time it looks like this: two of each kind, kept for the next tissues. */
+const _looks = new Map();
+export function tissueLook(blood = 0, wax = 0) {
+  const b = Math.ceil(Math.min(1, blood) * 3);
+  const w = Math.ceil(Math.min(1, wax) * 2);
+  const key = `${b} ${w} ${Math.random() < 0.5 ? 1 : 2}`;
+  if (!_looks.has(key)) {
+    const t = tissueTexture(b / 3, w / 2);
+    t.userData.shared = true;
+    _looks.set(key, t);
+  }
+  return _looks.get(key);
+}
+
 export class Haul {
   /**
    * kind: 'strip' | 'tissue'. w, h: its real size. from: where it leaves the skin (world).
    * strands: [{ u, v, len, rad, dark, pale }], u and v -0.5..0.5 on the sheet, sizes in world metres.
    */
-  constructor(ctx, { kind, w, h, map, strands, from }) {
+  constructor(ctx, { kind, w, h, map, strands, from, piles = [] }) {
     this.ctx = ctx;
     this.kind = kind;
     this.w = w;
@@ -98,6 +112,12 @@ export class Haul {
     });
     this.set.flush(strands.length);
     this.group.add(this.set.mesh);
+    this.piles = piles;
+    piles.forEach(({ mesh, size }, i) => {
+      mesh.scale.multiplyScalar(Math.min(1, (w * 0.62) / size)); // a huge one is pressed together to fit
+      mesh.position.set(((i % 2) - (piles.length > 1 ? 0.5 : 0)) * w * 0.3 + (Math.random() - 0.5) * w * 0.08, (Math.random() - 0.5) * w * 0.1, 0.0002 * ctx.scale);
+      this.group.add(mesh);
+    });
     this.group.traverse((o) => { o.renderOrder = 6; });
     ctx.group.add(this.group);
     this.update(0);
@@ -139,5 +159,6 @@ export class Haul {
     if (!this.sheet.material.map?.userData?.shared) this.sheet.material.map?.dispose();
     this.sheet.material.dispose();
     this.set.dispose();
+    this.piles.forEach(({ mesh }) => mesh.geometry.dispose()); // (the material is shared by every pile)
   }
 }
