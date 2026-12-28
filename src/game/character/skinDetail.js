@@ -39,6 +39,7 @@ vec3 skinG = vec3(0.0);
 vec3 skinSoftN = vec3(0.0, 0.0, 1.0);
 float skinCav = 0.0;
 float skinBlotch = 0.0;
+float skinNear = 0.0;
 float skinHash(vec3 p) { p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float skinNoise(vec3 x) {
   vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -67,17 +68,29 @@ const COLOR = /* glsl */ `
   #ifdef SKIN_FULL
     // the nose has bigger pores than the cheeks
     vec4 wide = skinSample(vSkinP * 0.62 + 0.13, w);
-    fine = mix(fine, wide, 0.62 * smoothstep(0.6, 1.15, vPPZone.x));
+    fine = mix(fine, wide, 0.08 + 0.54 * smoothstep(0.6, 1.15, vPPZone.x));
     skinBlotch = skinNoise(vSkinP * 5.5) * 0.6 + skinNoise(vSkinP * 17.0 + 4.0) * 0.4 - 0.5;
   #endif
-  float k = vPPZone.x * uSkinOn * (1.0 - 0.5 * lid);
+  // very close, the photo of the face runs out of detail and turns soft: the real pores take over from it
+  #ifdef USE_NORMALMAP
+    vec2 px = vNormalMapUv * vec2(textureSize(normalMap, 0));
+    skinNear = 1.0 - smoothstep(0.25, 0.85, max(length(dFdx(px)), length(dFdy(px))));
+  #endif
+  float k = vPPZone.x * uSkinOn * (1.0 - 0.5 * lid) * (1.0 + 0.15 * skinNear);
   skinG = (fine.xyz - n * dot(fine.xyz, n)) * k;
   skinCav = fine.w * min(k, 1.0);
   // blood under the skin shows in patches, most on the nose and cheeks; pores are darker
+  #ifdef SKIN_FULL
+    // a freckle or a tiny mark here and there, never two alike
+    vec3 q = vSkinP * 3.1; vec3 c0 = floor(q); float h = skinHash(c0 + 0.5);
+    vec3 at = vec3(h, fract(h * 57.3), fract(h * 131.7)) * 0.5 + 0.25;
+    float dot0 = 1.0 - smoothstep(0.04, 0.09 + 0.16 * fract(h * 311.0), length(fract(q) - at));
+    diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.80, 0.66, 0.56), vec3(1.0, 0.76, 0.72), step(0.5, fract(h * 23.0))), dot0 * step(0.25, fract(h * 7.7)) * 0.75 * min(k, 1.0) * (1.0 - lid));
+  #endif
   float red = clamp(vPPZone.z * (0.75 + 1.3 * skinBlotch), 0.0, 1.0);
   diffuseColor.rgb *= mix(vec3(1.0), vec3(1.05, 0.80, 0.77), red);
   diffuseColor.rgb *= 1.0 + 0.16 * skinBlotch * vec3(0.55, 0.95, 1.1) * min(k, 1.0);
-  diffuseColor.rgb *= mix(vec3(1.0), vec3(0.70, 0.50, 0.44), skinCav * 0.55);
+  diffuseColor.rgb *= mix(vec3(1.0), vec3(0.70, 0.50, 0.44), skinCav * (0.52 + 0.06 * skinNear));
   diffuseColor.rgb *= mix(vec3(0.10, 0.03, 0.028), vec3(1.0), vPPZone.w);
 }
 `;
@@ -91,7 +104,7 @@ const ROUGH = /* glsl */ `
 `;
 
 const NORMAL = /* glsl */ `
-normal = normalize(mix(normal, nonPerturbedNormal, smoothstep(0.05, 0.6, vLid.a)));
+normal = normalize(mix(normal, nonPerturbedNormal, max(smoothstep(0.05, 0.6, vLid.a), 0.6 * skinNear)));
 skinSoftN = normal;
 normal = normalize(normal - normalMatrix * skinG / length(normalMatrix[0]) * faceDirection);
 #ifdef USE_CLEARCOAT
@@ -180,7 +193,7 @@ export function addSkinDetail(mat, full) {
   };
   mat.userData.skinScale = { value: 1 / TILE };
   mat.customProgramCacheKey = function key() {
-    return `${prevKey?.call(this) || ''}|skin-v3-${!!full}-${mat.userData.lid ?? ''}`;
+    return `${prevKey?.call(this) || ''}|skin-v4-${!!full}-${mat.userData.lid ?? ''}`;
   };
   mat.needsUpdate = true;
   return mat;
@@ -244,7 +257,7 @@ export function setSkinZones(mesh, areas, headHeight, paleNostrils = false) {
       if (cheek > 0.75 && picks.length < 60) picks.push(i);
       const top = brow ? bump(far(brow, 0.04, 0.024, 0.05)) : 0;
       const low = chin ? bump(far(chin, 0.02, 0.016, 0.04)) : 0;
-      pores = 0.5 + 0.85 * onNose + 0.3 * cheek + 0.12 * top;
+      pores = 0.5 + 0.85 * onNose + 0.3 * cheek + 0.14 * top;
       oil = 0.28 + 0.75 * Math.max(onNose, bridge * 0.9) + 0.32 * top + 0.2 * low + 0.16 * cheek;
       red = 0.12 + 0.68 * onNose + 0.36 * cheek + 0.2 * low;
       for (const z of zones) {
