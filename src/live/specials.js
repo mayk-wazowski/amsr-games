@@ -7,7 +7,7 @@ import { spotFor } from './liveQueue.js';
 const PARTY = ['giantPimple', 'juicyPimple', 'blackhead', 'juicyPimple', 'giantPimple', 'juicyPimple', 'blackhead', 'juicyPimple', 'giantPimple',
   'blackhead', 'juicyPimple', 'juicyPimple', 'blackhead', 'juicyPimple', 'blackhead', 'juicyPimple', 'blackhead', 'juicyPimple'];
 const PARTY_ON_FACE = 19; // of the 24 places; the rest are for holes
-const FOAM = { forehead: [9, 0.03], leftCheek: [6, 0.02], rightCheek: [6, 0.02], nose: [4, 0.009], chin: [4, 0.013] }; // dabs, and how far apart (metres)
+const FOAM = { forehead: [10, 0.036], leftCheek: [7, 0.027], rightCheek: [7, 0.027], nose: [3, 0.012], chin: [4, 0.018] }; // dabs, and how far apart (metres)
 
 const _o = new Vector3();
 const _u = new Vector3();
@@ -29,7 +29,7 @@ function dabs(c) {
       const t = i * 2.4; // the golden angle: even, without rows
       _o.copy(a.point).addScaledVector(_u, Math.sin(t) * r * 0.8).addScaledVector(_v, Math.cos(t) * r).addScaledVector(normal, 0.05 * c.scale);
       const hit = castOnto(c.faceMesh, _o, normal.clone().negate(), 0.12 * c.scale);
-      if (!hit?.face || (c.sensitive || []).some((z) => z.id !== 'nostril' && z.pos.distanceTo(hit.point) < z.r)) continue;
+      if (!hit?.face || (c.sensitive || []).some((z) => z.id !== 'nostril' && z.pos.distanceTo(hit.point) < z.r + 0.008 * c.scale)) continue;
       out.push({ anchor: new SurfaceAnchor(c.faceMesh, hit), pos: hit.point.clone(), normal: (hit.wn || normal).clone() });
     }
   }
@@ -65,7 +65,7 @@ class FaceWash {
     if (t < 3) {
       for (const b of this.foam) {
         b.amount = Math.min(1, b.amount + dt * 1.8);
-        b.r = Math.min(0.0165 * c.scale, b.r + dt * 0.014 * c.scale);
+        b.r = Math.min(0.0205 * c.scale, b.r + dt * 0.017 * c.scale);
         if (Math.random() < dt * 5) {
           _o.copy(b.pos).addScaledVector(_u.set(Math.random() - 0.5, Math.random() - 0.5, 0), b.r * 1.4);
           c.fx.bubbles.spawn(_o, b.normal, (0.0008 + Math.random() * 0.0018) * c.scale, 1.5 + Math.random() * 2);
@@ -86,16 +86,18 @@ class FaceWash {
     }
     if (t > 3 && !this.rinsed) {
       this.rinsed = true;
+      c.rinsing = true;
       this.quiet();
       c.sfx.play('rinse', { volume: 0.8 });
       c.fx.bubbles.popAll(0.8);
       c.closeAllHoles();
       for (const b of this.foam) b.out = 1.1;
     }
-    if (this.rinsed && t < 4 && Math.random() < 0.8) {
+    if (this.rinsed && t < 4 && Math.random() < 0.95) {
       const p = this.points[Math.floor(Math.random() * this.points.length)];
-      if (p) c.fx.droplets.spawn(p.pos, _v.set(0, -0.02, 0.01).multiplyScalar(c.scale), { r: 0.0012 * c.scale, life: 0.9, color: 0xeaf6ff, gravity: -0.25 * c.scale, stretch: 1 });
+      if (p) c.fx.droplets.spawn(p.pos, _v.set(0, -0.02, 0.01).multiplyScalar(c.scale), { r: (0.0004 + 0.0005 * Math.random()) * c.scale, life: 0.8, color: 0xdfeefc, gravity: -0.35 * c.scale, stretch: 1 });
     }
+    if (t > 4.1) c.rinsing = false;
     if (t < 4.4) return false;
     for (const p of this.points.filter((_, i) => i % 3 === 0)) c.fx.sparkle(p.pos, p.normal, 5, 0.012 * c.scale);
     c.sfx.play('sparkle', { volume: 0.5 });
@@ -110,6 +112,7 @@ class FaceWash {
 
   stop() {
     this.quiet();
+    this.c.rinsing = false;
     for (const b of this.foam) b.out ??= 2;
   }
 }

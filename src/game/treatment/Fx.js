@@ -195,7 +195,7 @@ class Bubbles {
     this.max = max;
     const seg = quality === 'low' ? 8 : 12;
     const mat = new THREE.MeshPhysicalMaterial({
-      color: 0xffffff, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.55,
+      color: 0xffffff, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.5, emissive: 0x9aa2ac, emissiveIntensity: 0.35,
       clearcoat: 1, clearcoatRoughness: 0.05, iridescence: quality === 'low' ? 0 : 0.6,
       iridescenceIOR: 1.3, depthWrite: false,
     });

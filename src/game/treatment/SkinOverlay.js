@@ -78,6 +78,7 @@ vec3 ppPerturb(vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float faceDir){
 const GLSL_SURFACE = /* glsl */ `
 float ppRough = 0.0;
 float ppH = 0.0;
+float ppFoam = 0.0;
 vec3 ppG = vec3(0.0); // slope of the holes and bumps in rest space: smooth, where ppH shows pixel steps up close
 if (uPPS.w > 0.5) {
   // which way the eye looks into the skin, in rest space: gives the holes real depth
@@ -286,12 +287,8 @@ if (uPPS.w > 0.5) {
     int k = int(BB.x + 0.5); float amt = BB.y;
     float m = ppSS(1.0, 0.55, d + (ppFbm(q * 1.4 + float(j)) - 0.5) * 0.5) * amt;
     if (k == 1) {
-      vec2 c = ppCell(vPPRest / (r * 0.09) + float(j) * 3.1);
-      float bub = ppSS(0.45, 0.2, c.x);
-      vec3 foam = vec3(0.93, 0.94, 0.96) * (0.9 + 0.12 * bub);
-      ppCol = mix(ppCol, foam, m * (0.78 + 0.2 * bub));
-      ppRough += 0.25 * m - 0.35 * m * bub;
-      ppH += r * ppScale * 0.05 * m * (0.6 + 0.4 * bub);
+      // gathered below: where two patches of foam meet they are one
+      ppFoam = max(ppFoam, amt * ppSS(1.25, 0.5, d));
     } else if (k == 4) {
       // clay mask: wet sage green that dries pale and chalky (BB.z = dryness)
       float dry = clamp(BB.z, 0.0, 1.0);
@@ -310,9 +307,33 @@ if (uPPS.w > 0.5) {
       ppRough -= 0.3 * m;
     }
   }
-  // towel warmth, rinse wetness and the serum glow
+  if (ppFoam > 0.01) {
+    // a thick cream of tiny bubbles in soft heaps; at its edge it breaks up into single bubbles
+    vec3 w = vPPRest * ppScale;
+    vec2 c = ppCell(w / 0.0021); vec2 c2 = ppCell(w / 0.0009 + 7.0);
+    float bub = ppSS(0.5, 0.12, c.x); float tiny = ppSS(0.5, 0.15, c2.x);
+    float heap = ppNoise(w * 95.0) * 0.65 + ppNoise(w * 240.0 + 3.0) * 0.35;
+    float edge = ppFoam + (heap - 0.5) * 0.55 + (bub - 0.5) * 0.22;
+    float m = ppSS(0.4, 0.62, edge);
+    float thick = ppSS(0.4, 1.15, edge);
+    float shade = ppSS(0.22, 0.4, edge) * (1.0 - m) * ppSS(0.25, 0.6, ppFoam); // its shadow on the skin
+    ppCol *= 1.0 - 0.3 * shade;
+    vec3 foam = mix(vec3(0.70, 0.72, 0.78), vec3(0.97, 0.97, 0.98), clamp(0.25 + 0.6 * heap + 0.35 * thick, 0.0, 1.0)) * (0.9 + 0.08 * tiny + 0.06 * bub);
+    ppCol = mix(ppCol, foam, m * (0.8 + 0.2 * thick));
+    ppRough += m * (0.2 - 0.4 * bub);
+    ppH += m * (0.0011 * thick + 0.0016 * heap + 0.00028 * bub + 0.0001 * tiny);
+  }
+  if (uPPG.x > 0.01) {
+    // rinsing: a film of water with little streams running down
+    vec3 w = vPPRest * ppScale;
+    float run = ppNoise(vec3(w.x * 330.0 + 3.0 * ppNoise(w * 60.0), w.y * 75.0 + ppT * 7.0, w.z * 160.0));
+    float stream = ppSS(0.52, 0.78, run) * uPPG.x;
+    ppRough -= 0.2 * uPPG.x + 0.25 * stream;
+    ppCol *= 1.0 - 0.05 * uPPG.x + 0.05 * stream;
+    ppH += 0.0004 * stream;
+  }
+  // towel warmth and the serum glow
   ppCol = mix(ppCol, ppCol * vec3(1.05, 0.88, 0.85), 0.35 * uPPG.y);
-  ppRough -= 0.32 * uPPG.x;
   ppCol *= 1.0 + 0.06 * uPPG.z;
   ppRough -= 0.12 * uPPG.z;
   ppRough += 0.25 * ppK;
@@ -428,7 +449,7 @@ export class SkinOverlay {
     };
     target.customProgramCacheKey = function key() {
       const base = typeof prevKey === 'function' ? prevKey.call(this) : '';
-      return `${base}|pp-overlay-v6`;
+      return `${base}|pp-overlay-v7`;
     };
     target.userData.__ppOverlay = this;
     target.needsUpdate = true;

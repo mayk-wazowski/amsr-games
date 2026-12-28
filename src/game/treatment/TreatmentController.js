@@ -1496,6 +1496,9 @@ export class TreatmentController {
       j++;
     }
     u.uPPS.value.set(this.restScale || 1, n, j, u.uPPS.value.w);
+    this.wet = Math.max(0, (this.wet || 0) - (this.rinsing ? -2.5 : 0.45) / 60);
+    this.wet = Math.min(1, this.wet);
+    u.uPPG.value.x = this.wet;
     u.uPPG.value.w = this.time;
   }
 
@@ -1696,7 +1699,7 @@ export class TreatmentController {
     seen.add(b.id);
     this.lastNext = b.id;
     b.flash = 1.2;
-    cameraApi?.focus?.(b.pos.clone(), b.normal.clone(), 0.24 * this.scale);
+    if (!this.auto || this.closeUps === false) this.focusOn(b); // "Just watch" moves the camera itself
     return { id: b.id, tool: b.field && b.def.tools.includes(this.tool) ? this.tool : b.def.tools[0] };
   }
 
@@ -1727,7 +1730,10 @@ export class TreatmentController {
     if (!this.auto || this.closeUps === false) return;
     this.faceUntil = this.time + seconds;
     this.shotNext = seconds && this.filmed && !this.filmed.done ? [this.filmed, 'close'] : null; // then back to the case in hand
-    cameraApi?.reset?.(true);
+    const nose = this.areas?.nose?.point;
+    if (!nose || !seconds) { cameraApi?.reset?.(true); return; }
+    const tall = this.size ? Math.min(1.55, Math.max(1, (this.size.height / this.size.width) ** 0.75)) : 1;
+    cameraApi?.focus?.(new THREE.Vector3(nose.x, nose.y + 0.012 * this.scale, nose.z - 0.02 * this.scale), new THREE.Vector3(0, 0, 1), 0.36 * tall * this.scale, 0.4);
   }
 
   /** The nearest open hole: the camera goes there with the cleanser (or the serum, when that is in hand). */
@@ -1738,7 +1744,7 @@ export class TreatmentController {
     if (pool.length > 1) pool = pool.filter((x) => x !== last);
     const b = last ? pool.reduce((m, x) => (x.pos.distanceTo(last.pos) < m.pos.distanceTo(last.pos) ? x : m)) : pool[0];
     this.lastNext = b.id;
-    cameraApi?.focus?.(b.pos.clone(), b.normal.clone(), 0.24 * this.scale);
+    if (!this.auto || this.closeUps === false) this.focusOn(b); // "Just watch" moves the camera itself
     return { id: b.id, tool: CARE[this.tool] && !(b.field && this.autoTool) ? this.tool : b.field && this.autoTool ? 'cotton' : 'cleanser' };
   }
 
