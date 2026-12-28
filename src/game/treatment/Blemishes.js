@@ -82,16 +82,28 @@ float dmNoise(vec2 p){ vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 
         float vDomeY = vDome.y;
         vec2 dq = vDome.xz + uSeed * 37.0;
         float n1 = dmNoise(dq * 1.7), n2 = dmNoise(dq * 3.9 + 9.0), n3 = dmNoise(dq * 9.0 + 4.0);
-        float rr = length(vDome.xz) + (n1 - 0.5) * 0.2 + (n2 - 0.5) * 0.05;
+        float rr = length(vDome.xz) + (n1 - 0.5) * 0.26 + (n2 - 0.5) * 0.1 + (n3 - 0.5) * 0.03;
         // how far the ripe part reaches, and how thick it lies under the skin
         float reach = (1.0 - uHeadStart) * 1.2;
-        float hy = smoothstep(reach + 0.26, reach - 0.2, rr) * uHeadAmt;
+        float hy = smoothstep(reach + 0.17, reach - 0.15, rr) * uHeadAmt;
         float thick = smoothstep(reach + 0.04, reach * 0.15, rr) * uHeadAmt;
         // skin at the foot, an angry ring around the head, then the ripe head, which shines through a thin skin
         vec3 base = mix(uSkin, uRed, uRedAmt * smoothstep(0.0, 0.6, vDomeY) * (0.8 + 0.35 * n1));
         base = mix(base, uRed * vec3(1.0, 0.62, 0.56), 0.6 * uRedAmt * uHeadAmt * smoothstep(reach + 0.55, reach + 0.05, rr));
-        vec3 pus = mix(uHead * vec3(1.0, 0.76, 0.6), uHead * vec3(1.0, 0.94, 0.86), thick) * (0.93 + 0.1 * n2);
+        // (darker than cream: under the clinic's lamps cream turns into one bright patch without a shape)
+        vec3 pus = mix(uHead * vec3(0.80, 0.50, 0.33), uHead * vec3(0.84, 0.71, 0.55), thick) * (0.86 + 0.2 * n2 + 0.06 * n3);
+        // under dark skin it is just as dark on top: bright cream there looks like a lamp
+        float tone = clamp(dot(uSkin, vec3(0.3, 0.6, 0.1)) / 0.33, 0.0, 1.0);
+        pus *= mix(vec3(0.42, 0.33, 0.25), vec3(1.0), smoothstep(0.05, 1.0, tone));
         diffuseColor.rgb = mix(base, pus, hy * mix(0.5, 0.92, thick));
+        // stretched skin over it: fine red threads around the head, tiny pores, and a darker fold at the foot
+        float ang = atan(vDome.z, vDome.x + 1e-5);
+        float thread = smoothstep(0.045, 0.0, abs(dmNoise(vec2(ang * 3.2 + uSeed * 20.0, length(vDome.xz) * 2.2 + n2 * 0.8)) - 0.5)) * smoothstep(reach - 0.05, reach + 0.25, rr) * smoothstep(1.15, 0.7, rr);
+        diffuseColor.rgb *= vec3(1.0) - vec3(0.12, 0.42, 0.4) * thread * uRedAmt * smoothstep(0.004, 0.009, vDomeW);
+        float grain = smoothstep(0.66, 0.92, dmNoise(vDome.xz * vDomeW * 2400.0 + uSeed * 9.0));
+        diffuseColor.rgb *= 1.0 - 0.13 * grain * (1.0 - 0.75 * thick);
+        float fine = dmNoise(vDome.xz * vDomeW * 4300.0 + 3.0) * 0.6 + dmNoise(vDome.zx * vDomeW * 1500.0 + 8.0) * 0.4;
+        diffuseColor.rgb *= 0.93 + 0.14 * fine;
         // the pore it grew from: a small dent, sometimes a little darker
         float eye = smoothstep(0.13, 0.03, length(vDome.xz - vec2(fract(uSeed * 7.3) - 0.5, fract(uSeed * 3.1) - 0.5) * 0.3) + (n3 - 0.5) * 0.05);
         diffuseColor.rgb *= vec3(1.0) - vec3(0.2, 0.42, 0.55) * eye * uHeadAmt * 0.35 * step(0.6, fract(uSeed * 5.7)) * step(uHeadStart, 0.7) * step(0.35, uHeadStart);
@@ -105,15 +117,15 @@ float dmNoise(vec2 p){ vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 
         {
           // uneven like skin that is stretched over something soft
           vec3 dp = -vViewPosition; vec3 sx = dFdx(dp), sy = dFdy(dp);
-          float hh = (n1 * 0.13 + n2 * 0.022 + n3 * 0.003 - eye * 0.01 * uHeadAmt) * vDomeW;
+          float hh = (n1 * 0.13 + n2 * 0.03 + n3 * 0.006 + (fine - 0.5) * 0.009 - eye * 0.01 * uHeadAmt) * vDomeW;
           vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
           normal = normalize(abs(det) * normal - sign(det) * (dFdx(hh) * r1 + dFdy(hh) * r2));
         }`)
       .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\n#ifdef USE_CLEARCOAT\nclearcoatNormal = normal;\n#endif')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        totalEmissiveRadiance += uHead * vec3(1.0, 0.8, 0.55) * 0.035 * hy + uRed * 0.035 * uRedAmt * (1.0 - vDomeY);`);
+        totalEmissiveRadiance += uHead * vec3(1.0, 0.8, 0.55) * 0.035 * tone * tone * hy + uRed * 0.035 * uRedAmt * (1.0 - vDomeY);`);
   };
-  mat.customProgramCacheKey = () => 'pp-dome-v7';
+  mat.customProgramCacheKey = () => 'pp-dome-v10';
   underLamp(mat, 'mix(vec3(0.012, 0.002, 0.055) * (0.25 + 1.5 * ppL) + vec3(0.4, 0.05, 0.03) * uRedAmt * vDomeY, vec3(1.3, 0.42, 0.04), hy)');
   mat.userData.u = u;
   return mat;

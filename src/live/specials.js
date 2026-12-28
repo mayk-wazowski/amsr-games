@@ -30,6 +30,7 @@ function dabs(c) {
       _o.copy(a.point).addScaledVector(_u, Math.sin(t) * r * 0.8).addScaledVector(_v, Math.cos(t) * r).addScaledVector(normal, 0.05 * c.scale);
       const hit = castOnto(c.faceMesh, _o, normal.clone().negate(), 0.12 * c.scale);
       if (!hit?.face || (c.sensitive || []).some((z) => z.id !== 'nostril' && z.pos.distanceTo(hit.point) < z.r + 0.008 * c.scale)) continue;
+      if (id === 'forehead' && c.spots?.reach && !c.spots.reach(hit, 0)) continue; // not into the hair
       out.push({ anchor: new SurfaceAnchor(c.faceMesh, hit), pos: hit.point.clone(), normal: (hit.wn || normal).clone() });
     }
   }
