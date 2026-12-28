@@ -340,7 +340,7 @@ export class PoreField {
     if (!now && this.ctx.time - this.toldAt < 0.2) return;
     this.told = this.out;
     this.toldAt = this.ctx.time;
-    this.ctx.emit({ type: 'pores', out: this.out, total: this.total, longest: Math.round(this.longest * 10) / 10 });
+    this.ctx.emit({ type: 'pores', id: this.b.id, out: this.out, total: this.total, longest: Math.round(this.longest * 10) / 10 });
   }
 
   update(dt) {

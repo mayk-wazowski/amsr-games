@@ -403,6 +403,12 @@ export default function Control() {
           <h2>On the stream</h2>
           <Switch label="Show the Super Chat line" on={ready && s.payLine !== false} disabled={!ready} onChange={(on) => press({ do: 'payLine', on })} />
           <p className="ctl-small">“Super Chat from ${GIFT_LEVELS[2].from} for a face wash…” Turn it off while your channel can’t get Super Chats yet.</p>
+          <Switch label="Show the count and the longest one" on={ready && s.countLine !== false} disabled={!ready} onChange={(on) => press({ do: 'countLine', on })} />
+          {s?.tally && (
+            <p className="ctl-line">
+              <b>{s.tally.out.toLocaleString('en-US')}</b> out so far{s.tally.longest && <>, the longest <b>{s.tally.longest.mm} mm</b>{s.tally.longest.by && ` (${s.tally.longest.by})`}</>}
+            </p>
+          )}
         </section>
 
         <section className="ctl-card">
@@ -419,7 +425,7 @@ export default function Control() {
         <section className="ctl-card">
           <h2>Start fresh</h2>
           <Sure ask="Yes, a new stream" disabled={!ready} onYes={() => press({ do: 'newStream' })}>New stream</Sure>
-          <p className="ctl-small">Empties the line, gifts too, and starts the names, the waits and the goal over.</p>
+          <p className="ctl-small">Empties the line, gifts too, and starts the names, the waits, the goal and the count over.</p>
           <Sure ask="Yes, restart" disabled={!stage} onYes={() => press({ do: 'restart' })}>Restart the game</Sure>
           <p className="ctl-small">For when something looks wrong. The line is kept.</p>
         </section>

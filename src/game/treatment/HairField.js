@@ -440,7 +440,7 @@ export class HairField {
   tell(now) {
     if (this.told === this.out && !now) return;
     this.told = this.out;
-    this.ctx.emit({ type: 'hairs', out: this.out, total: this.total, longest: Math.round(this.longest * 10) / 10 });
+    this.ctx.emit({ type: 'hairs', id: this.b.id, out: this.out, total: this.total, longest: Math.round(this.longest * 10) / 10 });
   }
 
   update(dt) {

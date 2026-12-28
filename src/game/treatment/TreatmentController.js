@@ -897,7 +897,8 @@ export class TreatmentController {
     haptic(14);
     sfx.makeWay();
     setTimeout(() => sfx.play('blemishDone', { volume: 0.2, gap: 200 }), 380); // after the pop, not over it
-    this.emit({ type: 'blemishDone', id: b.id, blemishType: b.typeId, quality: b.quality, area: b.areaId });
+    if (b.paste) b.mm = (Math.max(b.paste.len, b.paste.want) * b.anchor.restToWorld * 1000) / this.scale;
+    this.emit({ type: 'blemishDone', id: b.id, blemishType: b.typeId, quality: b.quality, area: b.areaId, by: b.by, mm: b.mm || 0, many: !!(b.field || b.hairs) });
     if (Math.random() < (b.def.category === 'bump' ? 0.6 : 0.3)) setTimeout(() => this.root && this.react('relief'), 550);
     const left = this.blemishes.filter((x) => !x.done).length;
     this.stageProgress('treat', this.treatProgress(), true);
@@ -952,6 +953,7 @@ export class TreatmentController {
     const it = this.squeezeOut(b);
     if (!it) return;
     b.out = null;
+    b.mm = it.mm;
     if (this.tool === 'vacuum' && this.mouth) { it.out = Math.max(it.out, 0.85); this.yard.suck([it], this.mouth); return; }
     if (this.tool === 'strip') { it.gone = true; return; } // it hangs on the strip
     if (this.tool === 'spatula') { it.gone = true; return; } // it is in the heap on the blade

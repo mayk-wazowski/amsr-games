@@ -24,6 +24,7 @@ import { loadCharacters } from '../game/character/characters.js';
 import { isAdmin } from '../services/admin.js';
 import { ON_STAGE, ON_TALL, wholePage } from '../live/onStage.js';
 import { offer } from '../live/streamer.js';
+import { theTally } from '../live/theTally.js';
 
 const DEFAULT_LINES = {
   greeting: ['Hi! I have heard great things about this clinic.', 'Hello. Please be gentle with me today.'],
@@ -390,6 +391,7 @@ export default function TreatmentScreen() {
           if (evt.stage === 'treat' && evt.total != null) setCounts({ done: evt.done ?? 0, total: evt.total });
           break;
         case 'blemishDone':
+          if (customer?.live) theTally().hear(evt);
           stats.current.completed += 1;
           if (evt.blemishType) setLeftByType((m) => ({ ...m, [evt.blemishType]: Math.max(0, (m[evt.blemishType] || 0) - 1) }));
           setCounts((c) => ({ ...c, done: Math.max(c.done, stats.current.completed) }));
@@ -411,6 +413,7 @@ export default function TreatmentScreen() {
           treatmentStore.setState({ activeTool: evt.tool });
           break;
         case 'hairs':
+          if (customer?.live) theTally().hear(evt);
           // one hair at a time: the counter counts those too
           stats.current.hairs = (stats.current.hairs || 0) + 1;
           clearTimeout(poresTimer.current);
@@ -418,6 +421,7 @@ export default function TreatmentScreen() {
           poresTimer.current = setTimeout(() => setPores(null), evt.out >= evt.total ? 2500 : 5000);
           break;
         case 'pores':
+          if (customer?.live) theTally().hear(evt);
           // while the pores come out, the counter at the top counts them
           stats.current.pores = Math.max(evt.out, stats.current.pores || 0);
           stats.current.longest = Math.max(evt.longest, stats.current.longest || 0);

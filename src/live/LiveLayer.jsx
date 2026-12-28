@@ -8,6 +8,7 @@ import { Modal } from '../components/common.jsx';
 import { cleanSession, listenToChat, savedSession, saveSession } from './chatFeed.js';
 import { COOLDOWN_CHOICES, accountOf, GIFT_LEVELS, Inbox, LiveQueue, byHand, cleanCooldown, fromChat, inWords, spotFor } from './liveQueue.js';
 import { GOAL_KINDS, GOAL_PRIZES, Goal, countsAs } from './goal.js';
+import { theTally } from './theTally.js';
 import { startSpecial } from './specials.js';
 import { areaInView, placeTags, tagsOn } from './tags.js';
 import { readJson, safeStorage, writeJson } from '../services/storage.js';
@@ -41,6 +42,7 @@ const NOBODY = { id: 0, handle: 0, other: 0, none: 0 }; // YouTube channel IDs, 
 const BY_NAME_KEY = 'poreperfect.live.byname';
 const EXTRAS_KEY = 'poreperfect.live.extras';
 const PAY_LINE_KEY = 'poreperfect.live.payline';
+const COUNT_LINE_KEY = 'poreperfect.live.countline';
 const nextChoice = (n) => COOLDOWN_CHOICES.find((c) => c > n) || COOLDOWN_CHOICES[0];
 
 // on the streaming page viewers see everything, so there the test buttons and the state of the chat link stay off
@@ -152,6 +154,8 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
   const [byName, setByName] = useState(() => safeStorage.getItem(BY_NAME_KEY) === 'on');
   // the line about Super Chat can be off: on a channel that can't get any, it asks for something viewers can't send
   const [payLine, setPayLine] = useState(() => safeStorage.getItem(PAY_LINE_KEY) !== 'off');
+  // how much came out in this stream so far, and the longest one
+  const [countLine, setCountLine] = useState(() => safeStorage.getItem(COUNT_LINE_KEY) !== 'off');
   // hairs, big cysts and other plugs that the game brings by itself
   const own = useRef(null);
   own.current ||= new Extras();
@@ -264,6 +268,10 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     safeStorage.setItem(PAY_LINE_KEY, on ? 'on' : 'off');
     setPayLine(!!on);
   }, []);
+  const changeCountLine = useCallback((on) => {
+    safeStorage.setItem(COUNT_LINE_KEY, on ? 'on' : 'off');
+    setCountLine(!!on);
+  }, []);
   const changeExtras = useCallback((x) => {
     const was = own.current.choice;
     const next = cleanExtras({ ...was, ...x }, was);
@@ -279,6 +287,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     show.current = null;
     queue.current.newStream();
     theGoal().startOver();
+    theTally().startOver();
     showGoal();
     wall.clear();
     keepWall();
@@ -317,6 +326,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     const keep = setInterval(() => {
       keepWall();
       queue.current.keep();
+      theTally().save();
     }, 5000);
     return () => {
       clearInterval(id);
@@ -358,6 +368,13 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
   const announce = useCallback((name, said) => {
     setNews((l) => [{ id: ++newsId.current, name, said, big: true }, ...l.filter((x) => x.big).slice(0, 2)]);
   }, []);
+  useEffect(() => {
+    const t = theTally();
+    t.onNews = countLine ? announce : null;
+    return () => {
+      t.onNews = null;
+    };
+  }, [announce, countLine]);
   // the team goal was reached
   const prize = useRef(null);
   prize.current = (id) => {
@@ -520,6 +537,8 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     cooldown,
     byName,
     payLine,
+    countLine,
+    tally: theTally().status,
     extras,
     told: told.current,
     gaps: session ? gaps.current : [],
@@ -558,6 +577,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       }),
       offer('byName', ({ on }) => changeByName(!!on)),
       offer('payLine', ({ on }) => changePayLine(!!on)),
+      offer('countLine', ({ on }) => changeCountLine(!!on)),
       offer('newStream', () => newStream()),
       offer('clearFree', () => {
         inbox.current.finish();
@@ -572,7 +592,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       offer('link', ({ session: id }) => link(cleanSession(id))),
     ];
     return () => undo.forEach((fn) => fn());
-  }, [test, send, changeGoal, changeCooldown, changeByName, changePayLine, changeExtras, newStream, link, refresh]);
+  }, [test, send, changeGoal, changeCooldown, changeByName, changePayLine, changeCountLine, changeExtras, newStream, link, refresh]);
 
   // messages, one after the other (faster when many are waiting)
   useEffect(() => {
@@ -662,10 +682,13 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     return () => clearInterval(id);
   }, []);
   const shownNow = (list) => list.filter(Boolean)[turn % list.filter(Boolean).length];
+  const { out, longest } = theTally().state;
   const lines = [
     !ON_TALL && <>Type <b className="word pimple">pimple</b> <b className="word blackhead">blackhead</b> or <b className="word giant">giant</b>{!ON_STAGE && ' in the chat!'}</>,
+    countLine && out >= 20 && <><b>{out.toLocaleString('en-US')}</b> came out in this stream so far</>,
     <>Add one every <b>{inWords(cooldown.regular)}</b>, or <b>{inWords(cooldown.giant)}</b> after a giant</>,
     payLine && <>Super Chat from ${GIFT_FROM.wash} for a <b>face wash</b>, ${GIFT_FROM.party} for a <b>pimple party</b>!</>,
+    countLine && longest?.mm >= 3 && <>The longest one: <b>{longest.mm} mm</b>{longest.by && <>, from <b>{longest.by}</b></>}</>,
     !ON_TALL && <>This game is <b>Pore Perfect</b></>,
   ].filter(Boolean); // the tall page shows the words and the name all the time
 
