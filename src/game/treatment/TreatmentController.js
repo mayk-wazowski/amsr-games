@@ -1506,6 +1506,14 @@ export class TreatmentController {
     this.wet = Math.min(1, this.wet);
     u.uPPG.value.x = this.wet;
     u.uPPG.value.w = this.time;
+    // the two cotton buds press on the skin
+    const buds = this.tool === 'swabs' && this.ghosts.swabs?.visible ? this.ghosts.swabs.userData.parts?.swabs : null;
+    const hard = buds && this.tools.swabs?.t ? this.tools.swabs.squeeze : 0;
+    this.dent = (this.dent || 0) + (hard - (this.dent || 0)) * 0.2;
+    if (buds) {
+      buds.forEach((s, i) => { const at = s.userData.skin; if (at) u.uPPT.value[i].set(at.x, at.y, at.z, this.dent); });
+      u.uPPR.value = (0.0031 * this.scale) / (this.restScale || 1);
+    } else u.uPPT.value.forEach((v) => { v.w = this.dent < 0.02 ? 0 : this.dent; });
   }
 
   updateGhost(dt, usable) {
@@ -1579,8 +1587,37 @@ export class TreatmentController {
     // (what is thin, or works from the sides, stays solid)
     setGhostAlpha(g, id === 'extractor' || id === 'spatula' || id === 'tweezers' || id === 'swabs' || id === 'lancet' ? 1 : id === 'cotton' ? 0.94 : id === 'tissue' || id === 'strip' ? 0.97 : pressed ? 0.4 : 0.75);
     g.updateMatrixWorld(true);
+    if (id === 'swabs') this.seatBuds(g, sc, !!ext?.t);
     ext?.ride?.(g);
     if (id === 'vacuum') this.mouth.copy(g.userData.mouth).applyMatrix4(g.matrixWorld);
+  }
+
+  /**
+   * Each cotton bud rests on the skin behind it, also where the face curves away: it moves along the line of sight, so
+   * it stays where the player sees it. They take turns, one look a frame.
+   */
+  seatBuds(g, size, down) {
+    const { swabs } = g.userData.parts;
+    for (const x of swabs) {
+      const seat = (x.userData.seat ||= new THREE.Vector3()).lerp(x.userData.want ||= new THREE.Vector3(), 0.3);
+      x.position.x += seat.x; // (the tool sets how far apart they are, anew in every frame)
+      x.position.y = seat.y;
+      x.position.z = seat.z;
+    }
+    this.budTurn = (this.budTurn || 0) ^ 1;
+    const s = swabs[this.budTurn];
+    const seat = s.userData.want;
+    if (!down) seat.set(0, 0, 0);
+    else {
+      s.children[0].getWorldPosition(_v);
+      _v2.subVectors(_v, this.camera.position);
+      const far = _v2.length();
+      const hit = castOnto(this.faceMesh, this.camera.position, _v2.divideScalar(far), far * 1.5);
+      const deep = hit ? hit.distance - far - 0.0016 * size : 0; // pressed in a little
+      if (hit && Math.abs(deep) < 0.02 * this.scale) seat.copy(s.userData.seat).add(_v2.multiplyScalar(deep / size).applyQuaternion(_q.copy(g.quaternion).invert()));
+      if (hit) (s.userData.skin ||= new THREE.Vector3()).copy(hit.point).applyMatrix4(_m.copy(this.faceMesh.matrixWorld).invert());
+      if (seat.length() > 0.014) seat.setLength(0.014);
+    }
   }
 
   setCursor(hide) {

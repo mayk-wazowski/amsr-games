@@ -33,6 +33,8 @@ uniform vec4 uPPC[PP_MAX];
 uniform vec4 uPPBA[PP_MAX_BLOBS];
 uniform vec4 uPPBB[PP_MAX_BLOBS];
 uniform vec4 uPPG;      // wet, flush, glow, time
+uniform vec4 uPPT[2];   // where a tool presses on the skin: rest space, w = how hard
+uniform float uPPR;     // how wide it presses
 uniform vec4 uPPS;      // restToWorld, count, blobCount, enabled
 // smoothstep that is defined for reversed edges too (GLSL leaves edge0 >= edge1 undefined)
 float ppSS(float a, float b, float x){ float t = clamp((x - a) / (b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
@@ -282,6 +284,20 @@ if (uPPS.w > 0.5) {
     // hover cue: a faint warm lift, the ring does the rest
     ppCol *= 1.0 + 0.06 * hl * exp(-d * d * 0.35);
   }
+  // the skin gives way under the cotton buds: a soft dent, a fold pushed up around it, pale where the blood is pressed out
+  for (int i = 0; i < 2; i++) {
+    float w = uPPT[i].w;
+    if (w < 0.01) continue;
+    vec3 dv = vPPRest - uPPT[i].xyz;
+    float l = length(dv);
+    float d = l / uPPR;
+    if (d > 4.0) continue;
+    float e = d - 2.1;
+    ppG += dv / max(l, 1e-7) * ppScale * w * (1.0 * d * exp(-0.75 * d * d) - 0.62 * e * exp(-2.2 * e * e));
+    float pale = exp(-1.6 * e * e) * w;
+    ppCol = mix(ppCol, mix(ppCol * 1.12, vec3(1.2, 1.0, 0.86) * dot(ppCol, vec3(0.35, 0.5, 0.15)) * 1.12, 0.45), 0.6 * pale);
+    ppCol *= vec3(1.0) - vec3(0.42, 0.52, 0.55) * w * exp(-0.55 * d * d); // and the shadow under the bud
+  }
   for (int j = 0; j < PP_MAX_BLOBS; j++) {
     if (j >= ppBlobs) break;
     vec4 BA = uPPBA[j]; vec4 BB = uPPBB[j];
@@ -379,6 +395,8 @@ function makeUniforms() {
     uPPBA: { value: arr(MAX_BLOBS) },
     uPPBB: { value: arr(MAX_BLOBS) },
     uPPG: { value: new THREE.Vector4() },
+    uPPT: { value: arr(2) },
+    uPPR: { value: 1 },
     uPPS: { value: new THREE.Vector4(1, 0, 0, 1) },
   };
 }
@@ -454,7 +472,7 @@ export class SkinOverlay {
     };
     target.customProgramCacheKey = function key() {
       const base = typeof prevKey === 'function' ? prevKey.call(this) : '';
-      return `${base}|pp-overlay-v8`;
+      return `${base}|pp-overlay-v9`;
     };
     target.userData.__ppOverlay = this;
     target.needsUpdate = true;
