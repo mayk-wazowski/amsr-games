@@ -19,19 +19,28 @@ const smooth = (x) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3
 
 export const haulMaterial = (map) => new THREE.MeshStandardMaterial({ map, roughness: 0.92, side: THREE.DoubleSide });
 
+let _paper = null; // the clean paper is drawn once
+function cleanPaper(s) {
+  if (_paper) return _paper;
+  _paper = document.createElement('canvas');
+  _paper.width = _paper.height = s;
+  const c = _paper.getContext('2d');
+  c.fillStyle = '#fbfaf7';
+  c.fillRect(0, 0, s, s);
+  c.fillStyle = 'rgba(120,120,130,0.09)';
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) c.fillRect(x * 8 + (y % 2) * 4, y * 8, 2, 2);
+  return _paper;
+}
+
 /** Soft paper with what was wiped up: blood 0..1, wax 0..1. */
 export function tissueTexture(blood = 0, wax = 0) {
   const s = 256;
   const cv = document.createElement('canvas');
   cv.width = cv.height = s;
   const c = cv.getContext('2d');
-  c.fillStyle = '#fbfaf7';
-  c.fillRect(0, 0, s, s);
-  c.fillStyle = 'rgba(120,120,130,0.09)';
-  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) c.fillRect(x * 8 + (y % 2) * 4, y * 8, 2, 2);
+  c.drawImage(cleanPaper(s), 0, 0);
   const blot = (x, y, r, color, a) => {
     for (let k = 0; k < 9; k++) {
-      const g = c.createRadialGradient(x, y, 0, x, y, r);
       const px = x + (Math.random() - 0.5) * r * 1.3;
       const py = y + (Math.random() - 0.5) * r * 1.1;
       const pr = r * (0.35 + Math.random() * 0.5);
@@ -41,7 +50,6 @@ export function tissueTexture(blood = 0, wax = 0) {
       h.addColorStop(1, `rgba(${color},0)`);
       c.fillStyle = h;
       c.fillRect(px - pr, py - pr, pr * 2, pr * 2);
-      void g;
     }
   };
   const at = () => [s * (0.32 + Math.random() * 0.36), s * (0.34 + Math.random() * 0.32)];

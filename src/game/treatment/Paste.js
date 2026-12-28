@@ -7,8 +7,12 @@
 import * as THREE from 'three';
 import { underLamp } from './UVLight.js';
 
-const RINGS = 220;
-const AROUND = 14;
+const RINGS = 190;
+const AROUND = 13;
+const COS = Float32Array.from({ length: AROUND }, (_, a) => Math.cos((a / AROUND) * Math.PI * 2));
+const SIN = Float32Array.from({ length: AROUND }, (_, a) => Math.sin((a / AROUND) * Math.PI * 2));
+const FINE = 3; // steps of the lumps per rope thickness
+const KEPT = 6; // numbers kept for each: height, its slope around, its slope along, and the color
 const TURNS = 4.6;
 
 const _p = new THREE.Vector3();
@@ -62,6 +66,7 @@ export class Paste {
       this.coil.push(s);
     }
     this.max = this.arc + s;
+    this.look = this.lumps();
     this.top = 0; // how high over the skin it comes out (a cyst stands out a lot)
     this.loose = 0; // 0..1 once a cyst is empty: the end slides out of the opening onto the pile
     const g = new THREE.BufferGeometry();
@@ -109,20 +114,58 @@ export class Paste {
       + 0.03 * Math.sin(k * 5.3 + 2 * Math.sin(ang + q)) * Math.sin(ang * 2 + k * 1.9);
   }
 
+  /** The lumps and colors along the whole rope, worked out once: while it grows they are only looked up. */
+  lumps() {
+    const { r, seed } = this;
+    const rows = Math.ceil((this.max / r) * FINE) + 3;
+    const out = new Float32Array(rows * AROUND * KEPT);
+    for (let i = 0; i < rows; i++) {
+      const k = i / FINE;
+      const shade = 0.9 + 0.12 * Math.sin(k * 0.55 + seed * 2);
+      const patch = Math.max(0, Math.sin(k * 0.19 + seed * 2.7)) ** 3 * 0.7;
+      const drift = k * 0.21 + seed * 4 + 1.4 * Math.sin(k * 0.33 + seed);
+      for (let a = 0; a < AROUND; a++) {
+        const ang = (a / AROUND) * Math.PI * 2;
+        const j = (i * AROUND + a) * KEPT;
+        const h = this.bump(k * r, ang);
+        const honey = patch + 0.3 * (0.5 + 0.5 * Math.sin(ang * 2 + drift)); // pale and honey streaks run along it, as it was layered inside
+        out[j] = h;
+        out[j + 1] = ((this.bump(k * r, ang + 0.12) - h) / 0.12) * 1.1;
+        out[j + 2] = ((this.bump(k * r + r * 0.12, ang) - h) / 0.12) * 1.1;
+        out[j + 3] = shade * (1.04 - 0.1 * honey);
+        out[j + 4] = shade * (1.03 - 0.24 * honey);
+        out[j + 5] = shade * (1.02 - 0.5 * honey);
+      }
+    }
+    return out;
+  }
+
+  /** The step of the pile's coil that s is on. */
+  step(s) {
+    const { coil } = this;
+    if (coil[400] < s) return 400;
+    let a = 0;
+    let b = 400;
+    while (a < b) {
+      const m = (a + b) >> 1;
+      if (coil[m] >= s) b = m;
+      else a = m + 1;
+    }
+    return a;
+  }
+
   /** s: distance from the free end. The laid part first, then the arc back up to the hole. */
   at(s, out) {
     const laid = Math.max(0, this.len - this.arc);
     if (laid > 0 && s <= laid) { // (before anything has landed the free end hangs in the air)
-      let i = this.coil.findIndex((x) => x >= s);
-      if (i < 0) i = 400;
+      const i = this.step(s);
       const a = i ? this.coil[i - 1] : 0;
       const f = i ? (s - a) / Math.max(1e-9, this.coil[i] - a) : 0;
       return this.pile(((Math.max(0, i - 1) + f) / 400) * TURNS * Math.PI * 2, out);
     }
     // from the landing point up over the rim into the hole
     const k = (s - laid) / this.arc + (this.len < this.arc ? 1 - this.len / this.arc : 0);
-    let i = this.coil.findIndex((x) => x >= laid);
-    if (i < 0) i = 400;
+    const i = this.step(laid);
     this.pile((i / 400) * TURNS * Math.PI * 2, _a);
     const u = Math.min(1, k);
     const v = 1 - u;
@@ -189,15 +232,21 @@ export class Paste {
   }
 
   shape() {
-    const { r } = this;
+    const { r, look } = this;
     const len = this.len - Math.min(this.len, this.arc) * 0.8 * this.loose;
-    const ds = r * 0.35;
+    const mid = (this.middle ||= new Float32Array(RINGS * 3)); // the line through the rope
+    for (let i = 0; i < RINGS; i++) this.at((i / (RINGS - 1)) * len, _p).toArray(mid, i * 3);
+    const next = AROUND * KEPT;
+    const { array: pos } = this.pos;
+    const { array: nor } = this.nor;
+    const { array: col } = this.col;
     for (let i = 0; i < RINGS; i++) {
       const s = (i / (RINGS - 1)) * len;
-      this.at(s, _p);
-      this.at(Math.min(len, s + ds), _q);
-      this.at(Math.max(0, s - ds), _t);
-      _t.subVectors(_q, _t).normalize();
+      const m = i * 3;
+      _p.fromArray(mid, m);
+      const n0 = Math.max(0, i - 1) * 3;
+      const n1 = Math.min(RINGS - 1, i + 1) * 3;
+      _t.set(mid[n1] - mid[n0], mid[n1 + 1] - mid[n0 + 1], mid[n1 + 2] - mid[n0 + 2]).normalize();
       // a steady frame around the rope
       _a.set(0.31, 0.92, 0.23);
       _x.crossVectors(_t, _a).normalize();
@@ -205,30 +254,35 @@ export class Paste {
       const tip = Math.min(1, s / (r * 1.4));
       const tail = this.loose ? Math.min(1, (len - s) / (r * 1.6)) : 1; // the other end is round too, once it is out
       const w = r * Math.sqrt(1 - (1 - tip) ** 2) * Math.sqrt(1 - (1 - tail) ** 2);
-      const shade = 0.9 + 0.12 * Math.sin(s / r * 0.55 + this.seed * 2);
+      const row = (s / r) * FINE;
+      const r0 = Math.floor(row);
+      const f = row - r0;
+      const at0 = r0 * AROUND * KEPT;
       for (let a = 0; a < AROUND; a++) {
-        const ang = (a / AROUND) * Math.PI * 2;
-        const c = Math.cos(ang);
-        const d = Math.sin(ang);
-        const j = i * AROUND + a;
-        _n.set(0, 0, 0).addScaledVector(_x, c).addScaledVector(_z, d);
-        const h = this.bump(s, ang);
-        this.pos.setXYZ(j, _p.x + _n.x * w * h, _p.y + _n.y * w * h, _p.z + _n.z * w * h);
+        const c = COS[a];
+        const d = SIN[a];
+        const q = at0 + a * KEPT;
+        const j = (i * AROUND + a) * 3;
+        const h = (look[q] + (look[q + next] - look[q]) * f) * w;
+        const ha = look[q + 1] + (look[q + 1 + next] - look[q + 1]) * f;
+        const hs = look[q + 2] + (look[q + 2 + next] - look[q + 2]) * f;
+        pos[j] = _p.x + (_x.x * c + _z.x * d) * h;
+        pos[j + 1] = _p.y + (_x.y * c + _z.y * d) * h;
+        pos[j + 2] = _p.z + (_x.z * c + _z.z * d) * h;
         // the light catches the lumps too
-        const ha = (this.bump(s, ang + 0.12) - h) / 0.12;
-        const hs = (this.bump(s + r * 0.12, ang) - h) / 0.12;
-        _n.addScaledVector(_x, d * ha * 1.1).addScaledVector(_z, -c * ha * 1.1).addScaledVector(_t, -hs * 1.1).normalize();
+        const cx = c + d * ha;
+        const dz = d - c * ha;
+        _n.set(_x.x * cx + _z.x * dz - _t.x * hs, _x.y * cx + _z.y * dz - _t.y * hs, _x.z * cx + _z.z * dz - _t.z * hs).normalize();
         if (tip < 1) _n.addScaledVector(_t, -(1 - tip) * 1.2).normalize();
         else if (tail < 1) _n.addScaledVector(_t, (1 - tail) * 1.6).normalize();
-        this.nor.setXYZ(j, _n.x, _n.y, _n.z);
+        nor[j] = _n.x;
+        nor[j + 1] = _n.y;
+        nor[j + 2] = _n.z;
         // darker where the coils press together
         const low = 0.72 + 0.28 * Math.min(1, Math.max(0, (_n.y + 0.9) / 1.3));
-        // pale and honey streaks run along it, as it was layered inside
-        const k = s / r;
-        const streak = 0.5 + 0.5 * Math.sin(ang * 2 + k * 0.21 + this.seed * 4 + 1.4 * Math.sin(k * 0.33 + this.seed));
-        const honey = Math.max(0, Math.sin(k * 0.19 + this.seed * 2.7)) ** 3 * 0.7 + 0.3 * streak;
-        const v = shade * low;
-        this.col.setXYZ(j, v * (1.04 - 0.1 * honey), v * (1.03 - 0.24 * honey), v * (1.02 - 0.5 * honey) * (0.9 + 0.1 * low));
+        col[j] = (look[q + 3] + (look[q + 3 + next] - look[q + 3]) * f) * low;
+        col[j + 1] = (look[q + 4] + (look[q + 4 + next] - look[q + 4]) * f) * low;
+        col[j + 2] = (look[q + 5] + (look[q + 5 + next] - look[q + 5]) * f) * low * (0.9 + 0.1 * low);
       }
     }
     this.pos.needsUpdate = true;
