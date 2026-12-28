@@ -231,6 +231,12 @@ export function upgradeGhost(id, g) {
     const off = new THREE.Vector3();
     if (tip) tip.getWorldPosition(off);
     model.position.sub(off);
+    if (id === 'tweezers') {
+      // they draw a little in front of the face, so lips and cheeks never cut through them (as with the loop)
+      model.traverse((o) => {
+        if (o.isMesh && !o.material.polygonOffset) Object.assign(o.material, { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -140000, needsUpdate: true });
+      });
+    }
     if (id === 'strip' || id === 'patch') {
       // flat sheets: their face normal is +Z, ours is +Y
       holder.rotation.x = -Math.PI / 2;

@@ -149,6 +149,7 @@ export class LancetTool {
 
 /* ------------------------------------------------------------------ the spatula */
 
+const BLADE_FRONT = 60000; // so much the blade draws in front of the skin, or a round nose would poke through it
 const BLADE = 0.0105; // how wide the blade is (metres at a head height of 0.24)
 
 /** Brushed steel: fine lines along the blade, a little brighter at the edge. */
@@ -232,13 +233,19 @@ export function makeSpatula() {
   sheet.roughness = 0.42;
   sheet.metalness = 0.72;
   sheet.envMapIntensity = 1.05;
+  sheet.emissive.set('#93a2ac');
+  sheet.emissiveIntensity = 0.16;
+  Object.assign(sheet, { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -BLADE_FRONT });
+  // the neck and handle draw a little in front of the face, so the nose and lips never cut through them
+  const front = (m) => Object.assign(m, { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -140000 });
+  const collar = front(steel());
   const dir = new THREE.Vector3(0, 0.62, -0.785).normalize();
   const neck = new THREE.Vector3(0, 0.0002 + 0.6 * L, -L);
   g.add(
     new THREE.Mesh(geo, sheet), new THREE.Mesh(back, sheet),
-    along(new THREE.Mesh(new THREE.CylinderGeometry(0.0021, 0.0023, 0.012, 16), metal), neck.clone().addScaledVector(dir, -0.0015), dir, 0.012),
-    along(new THREE.Mesh(new THREE.CapsuleGeometry(0.0036, 0.05, 6, 18), satin('#8fd3c8')), neck.clone().addScaledVector(dir, 0.0085), dir, 0.056),
-    along(new THREE.Mesh(new THREE.CylinderGeometry(0.00372, 0.00372, 0.004, 20), satin('#f4f1ea')), neck.clone().addScaledVector(dir, 0.016), dir, 0.004),
+    along(new THREE.Mesh(new THREE.CylinderGeometry(0.0021, 0.0023, 0.012, 16), collar), neck.clone().addScaledVector(dir, -0.0015), dir, 0.012),
+    along(new THREE.Mesh(new THREE.CapsuleGeometry(0.003, 0.046, 6, 18), front(satin('#8fd3c8'))), neck.clone().addScaledVector(dir, 0.0085), dir, 0.052),
+    along(new THREE.Mesh(new THREE.CylinderGeometry(0.00311, 0.00311, 0.004, 20), front(satin('#f4f1ea'))), neck.clone().addScaledVector(dir, 0.016), dir, 0.004),
   );
   g.userData.parts = {};
   g.userData.lean = 0.62;
@@ -270,7 +277,7 @@ export class SpatulaTool {
   /** Something to scrape near p? */
   wanted(p) {
     const { ctx } = this;
-    return !!ctx.packedAt(p, 1.7) || this.works(ctx.hover) || ctx.blemishes.some((b) => this.works(b) && !b.field && b.pos.distanceTo(p) < this.wide * 0.8 + b.r) || ctx.yard.near(p, this.wide * 0.9).length > 3;
+    return !!ctx.packedAt(p, 2.4) || this.works(ctx.hover) || ctx.blemishes.some((b) => this.works(b) && !b.field && b.pos.distanceTo(p) < this.wide * 0.8 + b.r) || ctx.yard.near(p, this.wide * 0.9).length > 3;
   }
 
   down() {
@@ -284,7 +291,7 @@ export class SpatulaTool {
     this.held = true;
     this.moved = false;
     this.last.copy(ctx.hit.point);
-    const b = ctx.packedAt(ctx.hit.point, 1.7);
+    const b = ctx.packedAt(ctx.hit.point, 2.4);
     if (b) { b.inspected = true; ctx.startWork(b); }
     ctx.sfx.play('bladeTouch', { volume: 0.6, gap: 120 });
     return true;
@@ -436,6 +443,9 @@ export class SpatulaTool {
     if (!this.set) {
       this.set = new StrandSet(220, ctx.quality);
       this.set.mesh.matrixAutoUpdate = false;
+      // the heap comes forward as far as the blade it lies on; the plugs on the skin share the material and stay where they are
+      this.set.mesh.onBeforeRender = (r, s, c, geo, m) => Object.assign(m, { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -BLADE_FRONT - 2000 });
+      this.set.mesh.onAfterRender = (r, s, c, geo, m) => Object.assign(m, { polygonOffset: false, polygonOffsetUnits: 0 });
       ctx.group.add(this.set.mesh);
     }
     const s = ctx.scale;
@@ -462,6 +472,16 @@ export class SpatulaTool {
     z.copy(this.held && this.moved ? this.way : up);
     if (z.dot(up) + z.dot(right) * -0.35 < 0) z.negate();
     z.addScaledVector(n, -z.dot(n)).normalize();
+    // where the skin looks up (the bridge of the nose) the handle would point at the viewer and hide everything: it is held lower there
+    _d.crossVectors(right, up); // to the viewer
+    const near = y.dot(_d) * 0.62 - z.dot(_d) * 0.785;
+    const most = 0.5;
+    if (near > most) {
+      const turn = Math.min(0.75, Math.asin(Math.min(1, near)) - Math.asin(most));
+      _u.crossVectors(y, z);
+      y.applyAxisAngle(_u, -turn);
+      if (y.dot(_d) * 0.62 - z.applyAxisAngle(_u, -turn).dot(_d) * 0.785 > near) { y.applyAxisAngle(_u, turn * 2); z.applyAxisAngle(_u, turn * 2); }
+    }
   }
 
   dispose() {
@@ -503,10 +523,13 @@ export function makeCotton() {
   }
   pad.computeVertexNormals();
   const map = fibres();
-  g.add(new THREE.Mesh(pad, new THREE.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.6, color: '#f3fbff', roughness: 0.9, emissive: '#8fcdf2', emissiveIntensity: 0.1, side: THREE.DoubleSide })));
+  // soft: on a round nose it bends instead of being cut by the skin, so it draws a little in front
+  const soft = { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -140000 };
+  g.add(new THREE.Mesh(pad, new THREE.MeshStandardMaterial({ ...soft, map, bumpMap: map, bumpScale: 1.6, color: '#f3fbff', roughness: 0.9, emissive: '#8fcdf2', emissiveIntensity: 0.1, side: THREE.DoubleSide })));
   // frost: a fine sugar of ice, thick on the edge and thin in the middle
   const count = 420;
   const ice = new THREE.MeshPhysicalMaterial({ color: '#e9f8ff', roughness: 0.12, clearcoat: 1, emissive: '#9ad8ff', emissiveIntensity: 0.22, envMapIntensity: 1.8, flatShading: true });
+  Object.assign(ice, soft, { polygonOffsetUnits: -141000 });
   const bits = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0), ice, count);
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();

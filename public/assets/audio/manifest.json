@@ -1174,10 +1174,10 @@
    "file": "asmr/cold_loop_01",
    "seconds": 5.0,
    "channels": 2,
-   "lufs": -27.0,
-   "truePeakDb": -15.97,
+   "lufs": -23.5,
+   "truePeakDb": -12.47,
    "limitedDb": 0.0,
-   "seam": 0.15407129689203167
+   "seam": 0.15407129865144348
   },
   {
    "id": "cyst_cut",
@@ -3064,9 +3064,9 @@
    "file": "asmr/pore_close_01",
    "seconds": 0.088,
    "channels": 2,
-   "lufs": -25.0,
-   "truePeakDb": -3.74,
-   "limitedDb": 0.0,
+   "lufs": -22.6,
+   "truePeakDb": -1.46,
+   "limitedDb": -5.9,
    "seam": null
   },
   {
@@ -3074,8 +3074,8 @@
    "file": "asmr/pore_close_02",
    "seconds": 0.092,
    "channels": 2,
-   "lufs": -25.0,
-   "truePeakDb": -4.66,
+   "lufs": -22.5,
+   "truePeakDb": -2.16,
    "limitedDb": 0.0,
    "seam": null
   },
@@ -3084,8 +3084,8 @@
    "file": "asmr/pore_close_03",
    "seconds": 0.083,
    "channels": 2,
-   "lufs": -25.0,
-   "truePeakDb": -4.43,
+   "lufs": -22.5,
+   "truePeakDb": -1.93,
    "limitedDb": 0.0,
    "seam": null
   },
@@ -3094,8 +3094,8 @@
    "file": "asmr/pore_close_04",
    "seconds": 0.098,
    "channels": 2,
-   "lufs": -25.0,
-   "truePeakDb": -4.5,
+   "lufs": -22.5,
+   "truePeakDb": -2.0,
    "limitedDb": 0.0,
    "seam": null
   },
@@ -3104,8 +3104,8 @@
    "file": "asmr/pore_close_05",
    "seconds": 0.089,
    "channels": 2,
-   "lufs": -25.0,
-   "truePeakDb": -5.2,
+   "lufs": -22.5,
+   "truePeakDb": -2.7,
    "limitedDb": 0.0,
    "seam": null
   },
@@ -3114,8 +3114,8 @@
    "file": "asmr/pore_close_06",
    "seconds": 0.095,
    "channels": 2,
-   "lufs": -25.0,
-   "truePeakDb": -5.79,
+   "lufs": -22.5,
+   "truePeakDb": -3.29,
    "limitedDb": 0.0,
    "seam": null
   },
@@ -3124,8 +3124,8 @@
    "file": "asmr/pore_close_07",
    "seconds": 0.092,
    "channels": 2,
-   "lufs": -25.0,
-   "truePeakDb": -5.26,
+   "lufs": -22.5,
+   "truePeakDb": -2.76,
    "limitedDb": 0.0,
    "seam": null
   },
@@ -3134,8 +3134,8 @@
    "file": "asmr/pore_close_08",
    "seconds": 0.091,
    "channels": 2,
-   "lufs": -25.0,
-   "truePeakDb": -4.81,
+   "lufs": -22.5,
+   "truePeakDb": -2.31,
    "limitedDb": 0.0,
    "seam": null
   },
@@ -3144,9 +3144,9 @@
    "file": "asmr/pore_close_09",
    "seconds": 0.085,
    "channels": 2,
-   "lufs": -25.0,
-   "truePeakDb": -3.07,
-   "limitedDb": 0.0,
+   "lufs": -22.9,
+   "truePeakDb": -1.5,
+   "limitedDb": -6.4,
    "seam": null
   },
   {
@@ -3154,8 +3154,8 @@
    "file": "asmr/pore_close_10",
    "seconds": 0.081,
    "channels": 2,
-   "lufs": -25.0,
-   "truePeakDb": -5.01,
+   "lufs": -22.5,
+   "truePeakDb": -2.51,
    "limitedDb": 0.0,
    "seam": null
   },
@@ -3164,8 +3164,8 @@
    "file": "asmr/pore_close_11",
    "seconds": 0.089,
    "channels": 2,
-   "lufs": -25.0,
-   "truePeakDb": -4.0,
+   "lufs": -22.5,
+   "truePeakDb": -1.5,
    "limitedDb": 0.0,
    "seam": null
   },
@@ -3174,8 +3174,8 @@
    "file": "asmr/pore_close_12",
    "seconds": 0.098,
    "channels": 2,
-   "lufs": -25.0,
-   "truePeakDb": -5.77,
+   "lufs": -22.5,
+   "truePeakDb": -3.27,
    "limitedDb": 0.0,
    "seam": null
   },
@@ -3184,8 +3184,8 @@
    "file": "asmr/pore_close_13",
    "seconds": 0.087,
    "channels": 2,
-   "lufs": -25.0,
-   "truePeakDb": -4.68,
+   "lufs": -22.5,
+   "truePeakDb": -2.18,
    "limitedDb": 0.0,
    "seam": null
   },
@@ -3194,8 +3194,8 @@
    "file": "asmr/pore_close_14",
    "seconds": 0.101,
    "channels": 2,
-   "lufs": -25.0,
-   "truePeakDb": -4.9,
+   "lufs": -22.5,
+   "truePeakDb": -2.4,
    "limitedDb": 0.0,
    "seam": null
   },
