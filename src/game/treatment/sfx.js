@@ -65,6 +65,7 @@ const CUES = {
   stripPlace: ['strip_press', 'towel_press', 'dab'],
   stripGrab: ['strip_grab', 'tool_tap', 'dab'],
   stripPeelLoop: ['strip_peel_loop'],
+  waxRip: ['wax_rip', 'strip_rip'],
   stripRip: ['strip_rip', 'strip_peel', 'extract_complete'],
   maskDab: ['mask_brush', 'cream_rub', 'dab'],
   maskLoop: ['mask_loop', 'foam_loop'],

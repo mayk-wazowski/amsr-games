@@ -126,6 +126,12 @@
    "variants": 16,
    "description": "One hair comes out with its root: a quick zip and a crisp little 'tk'."
   },
+  "wax_rip": {
+   "category": "asmr",
+   "loop": false,
+   "variants": 6,
+   "description": "A wax strip rips a whole patch of hairs out: roots let go faster and faster, then the skin slaps back."
+  },
   "cyst_cut": {
    "category": "asmr",
    "loop": false,
@@ -5186,6 +5192,66 @@
    "channels": 2,
    "lufs": -26.0,
    "truePeakDb": -9.32,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "wax_rip",
+   "file": "asmr/wax_rip_01",
+   "seconds": 0.368,
+   "channels": 2,
+   "lufs": -16.0,
+   "truePeakDb": -4.88,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "wax_rip",
+   "file": "asmr/wax_rip_02",
+   "seconds": 0.358,
+   "channels": 2,
+   "lufs": -16.0,
+   "truePeakDb": -5.19,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "wax_rip",
+   "file": "asmr/wax_rip_03",
+   "seconds": 0.381,
+   "channels": 2,
+   "lufs": -16.0,
+   "truePeakDb": -5.02,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "wax_rip",
+   "file": "asmr/wax_rip_04",
+   "seconds": 0.369,
+   "channels": 2,
+   "lufs": -16.0,
+   "truePeakDb": -4.77,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "wax_rip",
+   "file": "asmr/wax_rip_05",
+   "seconds": 0.418,
+   "channels": 2,
+   "lufs": -16.0,
+   "truePeakDb": -6.73,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "wax_rip",
+   "file": "asmr/wax_rip_06",
+   "seconds": 0.416,
+   "channels": 2,
+   "lufs": -16.0,
+   "truePeakDb": -7.18,
    "limitedDb": 0.0,
    "seam": null
   },

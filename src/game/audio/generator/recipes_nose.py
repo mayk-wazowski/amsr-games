@@ -85,6 +85,29 @@ def hair_pluck(g):
     return m.done(g, fout=0.02, room=0.04)
 
 
+def wax_rip(g):
+    """The wax strip is ripped off: many roots let go within a blink, faster and faster, then the paper snaps free and the skin slaps back."""
+    m = Mix(0.75)
+    d = g.u(0.2, 0.27)
+    n = _n(d)
+    k = np.arange(n) / n
+    env = np.interp(k, [0, 0.08, 0.6, 0.97, 1], [0.1, 0.45, 0.75, 1, 0])
+    # tacky wax letting go of the skin: dense dry grains that run up in pitch
+    m.wide(lambda: mouth(events(g, n, 700 + 2100 * k ** 1.4, env, (0.00015, 0.0006), (2600, 9500), 0.6, 0.3) + g.pink(d)[:n] * env * 0.22, 0.25 + 0.6 * k + wander(g, n, 16, -0.05, 0.05), g.u(0.8, 1.0), 0.8, raw=0.3), 0, 0.85)
+    # the roots
+    for _ in range(g.ui(22, 32)):
+        t = d * g.u(0.05, 1) ** 0.75
+        f = np.exp(g.u(np.log(1000), np.log(2400)))
+        m.at(burst(g, f, f * g.u(1.4, 1.9), g.u(0.0025, 0.005), g.u(170, 260), 0.0003, 1.0, 1.0), t, g.u(0.22, 0.6) * (0.5 + 0.5 * t / d), g.u(-0.9, 0.9))
+    # free: a crack of the paper and the slap of skin under it
+    m.at(hp(_film(g, 0.0012, 8000), 700, 1), d, 0.7)
+    f = g.u(330, 460)
+    m.at(burst(g, f, f * 2.0, 0.012, 95, 0.0008, 1.0, 1.1), d + 0.001, 0.95)
+    m.at(knock(g, g.u(105, 130), 0.02), d + 0.002, 0.34)
+    m.wide(_tail(g, 0.12, 0.6), d + 0.008, 0.3)
+    return m.done(g, 0.002, 0.08)
+
+
 # ------------------------------------------------------------------ a big cyst: open it, squeeze it (the usual squeezing sounds), take the sac out
 def cyst_cut(g):
     """The fine tip draws through taut skin: a short, close, slightly wet zip."""

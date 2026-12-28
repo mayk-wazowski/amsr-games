@@ -767,7 +767,7 @@ export class StripTool {
     this.alone = false;
     ctx.sfx.unfollow('stripPeelLoop');
     if (this.hairy) { ctx.hurt = 0.7; ctx.react('wince', STINGS[Math.floor(Math.random() * STINGS.length)]); }
-    ctx.sfx.play('stripRip', { volume: this.hairy ? 1 : 0.9, rate: 0.95 + Math.random() * 0.1, gap: 60 });
+    ctx.sfx.play(this.hairy ? 'waxRip' : 'stripRip', { volume: this.hairy ? 1 : 0.9, rate: 0.95 + Math.random() * 0.1, gap: 60 });
     if (!this.hairy) ctx.react('relief');
     this.sheet = null;
     this.stuck = [];
