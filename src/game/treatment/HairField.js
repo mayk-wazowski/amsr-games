@@ -26,7 +26,7 @@ const HOLD = 0.7; // how far along the hair the tweezers take it
  *   grip: how far the skin comes along before the root lets go, times the usual
  */
 export const HAIR_KINDS = {
-  noseHair: { count: 22, len: [0.0085, 0.0145], rad: 0.00014, grip: 0.9 },
+  noseHair: { count: 26, len: [0.004, 0.0098], rad: 0.000135, grip: 0.9 },
   beardHair: { count: 50, len: [0.0055, 0.0105], rad: 0.00017, grip: 1.15 },
   browHair: { count: 46, len: [0.006, 0.0095], rad: 0.00014, grip: 0.8 },
 };
@@ -302,7 +302,7 @@ export class HairField {
         const r = Math.sqrt(0.1 + 0.9 * R()) * 0.003 * s;
         _w.set(z.x + Math.cos(a) * r * 0.85, z.y, z.z + Math.sin(a) * r);
         _o.copy(_w).add(_v.set(-side * 0.001, -0.022, 0.005).multiplyScalar(s));
-        yield { from: _o, dir: _d.subVectors(_w, _o).normalize(), grow: new THREE.Vector3(side * 0.25 * R() + Math.cos(a) * 0.28, -0.75, 0.5 + 0.35 * R()), bend: new THREE.Vector3((R() - 0.5) * 1.1 + side * 0.15, -0.3 - 0.5 * R(), 0.3 * (R() - 0.4)), gap: 0.0008, reach: 0.034 * s, inside: true };
+        yield { from: _o, dir: _d.subVectors(_w, _o).normalize(), grow: new THREE.Vector3(Math.cos(a) * 0.2 + (R() - 0.5) * 0.2, -0.85, 0.42 + 0.3 * R()), bend: new THREE.Vector3((R() - 0.5) * 1.3 - side * 0.12, -0.12 - 0.35 * R(), -0.15 - 0.5 * R()), gap: 0.0008, reach: 0.034 * s, inside: true };
       }
     } else if (b.typeId === 'browHair') {
       const y = findBrows(ctx).y;
@@ -345,7 +345,7 @@ export class HairField {
         dir.addScaledVector(hit.wn, -dir.dot(hit.wn)).normalize().addScaledVector(hit.wn, q.flat).normalize();
         q.bend.addScaledVector(hit.wn, -q.bend.dot(hit.wn) * 0.8 - 0.1);
       }
-      const len = kind.len[0] + (kind.len[1] - kind.len[0]) * Math.random() ** 1.4;
+      const len = kind.len[0] + (kind.len[1] - kind.len[0]) * Math.random() ** (this.b.typeId === 'noseHair' ? 1.9 : 1.4);
       const x = {
         anchor, unit, p: new THREE.Vector3(), n: new THREE.Vector3(),
         dir: dir.clone().transformDirection(_inv), bend: q.bend.clone().transformDirection(_inv).multiplyScalar(q.bend.length()),

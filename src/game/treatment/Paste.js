@@ -7,8 +7,8 @@
 import * as THREE from 'three';
 import { underLamp } from './UVLight.js';
 
-const RINGS = 150;
-const AROUND = 11;
+const RINGS = 220;
+const AROUND = 14;
 const TURNS = 4.6;
 
 const _p = new THREE.Vector3();
@@ -22,7 +22,7 @@ const _z = new THREE.Vector3();
 const _m = new THREE.Matrix4();
 
 export function pasteMaterial() {
-  const m = new THREE.MeshPhysicalMaterial({ color: '#d8b775', roughness: 0.38, clearcoat: 0.4, clearcoatRoughness: 0.35, envMapIntensity: 0.35, vertexColors: true });
+  const m = new THREE.MeshPhysicalMaterial({ color: '#e2c68c', roughness: 0.42, clearcoat: 0.9, clearcoatRoughness: 0.16, envMapIntensity: 0.45, vertexColors: true });
   return underLamp(m, 'vec3(1.5, 0.42, 0.03) * (0.12 + ppL)');
 }
 let _mat = null;
@@ -90,19 +90,29 @@ export class Paste {
   pile(th, out) {
     const t = th / (Math.PI * 2);
     const R = this.r;
-    const wide = R * (2.5 - 0.36 * t) * (1 + 0.1 * Math.sin(th * 2.3 + this.seed));
+    const wide = R * (2.5 - 0.36 * t) * (1 + 0.12 * Math.sin(th * 2.3 + this.seed) + 0.1 * Math.sin(th * 0.83 + this.seed * 2.1) + 0.05 * Math.sin(th * 5.1 + this.seed * 0.7));
     const w = th * this.turn - Math.PI / 2;
     return out.set(
       Math.cos(w) * wide + R * 0.35 * Math.sin(t * 3 + this.seed),
-      R * (0.75 + 1.28 * t) + R * 0.16 * Math.sin(th * 1.7 + this.seed),
+      R * (0.75 + 1.28 * t) + R * 0.2 * Math.sin(th * 1.7 + this.seed) + R * 0.1 * Math.sin(th * 3.9 + this.seed * 1.7),
       this.far + Math.sin(w) * wide * 0.92 + R * 0.22 * t,
     );
+  }
+
+  /** How thick the rope is at s, on the side ang: soft lumps, pinched places, and fine ridges from being pressed through the hole. */
+  bump(s, ang) {
+    const k = s / this.r;
+    const q = this.seed;
+    const twist = ang + k * 0.13;
+    return 1 + 0.11 * Math.sin(k * 0.8 + q) + 0.08 * Math.sin(k * 2.1 + q * 3) - 0.13 * Math.max(0, Math.sin(k * 0.47 + q * 1.3)) ** 6
+      + 0.075 * Math.sin(twist * 2 + k * 0.6 + q) + 0.05 * Math.sin(twist * 3 - k * 1.3 + q * 2) + 0.035 * Math.sin(twist * 5 + q * 5) * (0.5 + 0.5 * Math.sin(k * 0.9))
+      + 0.03 * Math.sin(k * 5.3 + 2 * Math.sin(ang + q)) * Math.sin(ang * 2 + k * 1.9);
   }
 
   /** s: distance from the free end. The laid part first, then the arc back up to the hole. */
   at(s, out) {
     const laid = Math.max(0, this.len - this.arc);
-    if (s <= laid) {
+    if (laid > 0 && s <= laid) { // (before anything has landed the free end hangs in the air)
       let i = this.coil.findIndex((x) => x >= s);
       if (i < 0) i = 400;
       const a = i ? this.coil[i - 1] : 0;
@@ -193,9 +203,8 @@ export class Paste {
       _x.crossVectors(_t, _a).normalize();
       _z.crossVectors(_x, _t);
       const tip = Math.min(1, s / (r * 1.4));
-      const lumps = 1 + 0.09 * Math.sin(s / r * 0.8 + this.seed) + 0.06 * Math.sin(s / r * 2.1 + this.seed * 3);
       const tail = this.loose ? Math.min(1, (len - s) / (r * 1.6)) : 1; // the other end is round too, once it is out
-      const w = r * Math.sqrt(1 - (1 - tip) ** 2) * Math.sqrt(1 - (1 - tail) ** 2) * lumps;
+      const w = r * Math.sqrt(1 - (1 - tip) ** 2) * Math.sqrt(1 - (1 - tail) ** 2);
       const shade = 0.9 + 0.12 * Math.sin(s / r * 0.55 + this.seed * 2);
       for (let a = 0; a < AROUND; a++) {
         const ang = (a / AROUND) * Math.PI * 2;
@@ -203,13 +212,23 @@ export class Paste {
         const d = Math.sin(ang);
         const j = i * AROUND + a;
         _n.set(0, 0, 0).addScaledVector(_x, c).addScaledVector(_z, d);
-        this.pos.setXYZ(j, _p.x + _n.x * w, _p.y + _n.y * w, _p.z + _n.z * w);
+        const h = this.bump(s, ang);
+        this.pos.setXYZ(j, _p.x + _n.x * w * h, _p.y + _n.y * w * h, _p.z + _n.z * w * h);
+        // the light catches the lumps too
+        const ha = (this.bump(s, ang + 0.12) - h) / 0.12;
+        const hs = (this.bump(s + r * 0.12, ang) - h) / 0.12;
+        _n.addScaledVector(_x, d * ha * 1.1).addScaledVector(_z, -c * ha * 1.1).addScaledVector(_t, -hs * 1.1).normalize();
         if (tip < 1) _n.addScaledVector(_t, -(1 - tip) * 1.2).normalize();
         else if (tail < 1) _n.addScaledVector(_t, (1 - tail) * 1.6).normalize();
         this.nor.setXYZ(j, _n.x, _n.y, _n.z);
         // darker where the coils press together
         const low = 0.72 + 0.28 * Math.min(1, Math.max(0, (_n.y + 0.9) / 1.3));
-        this.col.setXYZ(j, shade * low, shade * low * 0.98, shade * low * (0.9 + 0.1 * low));
+        // pale and honey streaks run along it, as it was layered inside
+        const k = s / r;
+        const streak = 0.5 + 0.5 * Math.sin(ang * 2 + k * 0.21 + this.seed * 4 + 1.4 * Math.sin(k * 0.33 + this.seed));
+        const honey = Math.max(0, Math.sin(k * 0.19 + this.seed * 2.7)) ** 3 * 0.7 + 0.3 * streak;
+        const v = shade * low;
+        this.col.setXYZ(j, v * (1.04 - 0.1 * honey), v * (1.03 - 0.24 * honey), v * (1.02 - 0.5 * honey) * (0.9 + 0.1 * low));
       }
     }
     this.pos.needsUpdate = true;

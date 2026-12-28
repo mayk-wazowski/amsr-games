@@ -50,12 +50,12 @@ export function bloodMaterial() {
 }
 /** A flat round drop: thin and redder at the edge, dark in the middle where it is deep. */
 export function beadGeometry() {
-  const g = new THREE.SphereGeometry(1, 36, 14, 0, Math.PI * 2, 0, Math.PI * 0.54);
+  const g = new THREE.SphereGeometry(1, 60, 16, 0, Math.PI * 2, 0, Math.PI * 0.54);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
     const a = Math.atan2(z, x);
-    const edge = 1 + (1 - Math.max(0, y)) * (0.07 * Math.sin(a * 2 + 0.6) + 0.06 * Math.sin(a * 3 + 2) + 0.035 * Math.sin(a * 7));
+    const edge = 1 + (1 - Math.max(0, y)) * (0.07 * Math.sin(a * 2 + 0.6) + 0.06 * Math.sin(a * 3 + 2) + 0.012 * Math.sin(a * 5 + 1));
     p.setXYZ(i, x * edge, Math.max(0, y) ** 1.25 * Math.sign(y || 1) - (y < 0 ? 0.12 : 0), z * edge); // flatter on top than a ball
   }
   g.computeVertexNormals();
@@ -92,7 +92,7 @@ class Bleed {
     // sizes are in the face mesh's own units
     const { anchor } = b;
     this.unit = 1 / anchor.restToWorld;
-    const small = b.typeId === 'bigCyst' ? 0.27 : b.typeId === 'giantPimple' || b.typeId === 'deepBump' ? 0.56 : 0.72;
+    const small = b.typeId === 'bigCyst' ? 0.27 : b.typeId === 'giantPimple' ? 0.36 : b.typeId === 'deepBump' ? 0.5 : 0.72;
     this.r = b.r * small * (0.75 + 0.4 * this.amount) * this.unit;
     _bead ||= beadGeometry();
     this.bead = new THREE.Mesh(_bead, sys.mat);
