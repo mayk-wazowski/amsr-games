@@ -1551,7 +1551,7 @@ export class TreatmentController {
     _camUp.set(0, 1, 0).applyQuaternion(this.camera.quaternion);
     // the handle comes in from the lower right and lies low, so the target stays in view
     _camRight.set(1, 0, 0).applyQuaternion(this.camera.quaternion);
-    const flat = id === 'towel' || id === 'tissue' || id === 'cotton';
+    const flat = id === 'towel' || id === 'tissue' || id === 'cotton' || id === 'strip';
     _y.copy(n).multiplyScalar(flat ? 1 : atHair ? 1.05 : 0.45).addScaledVector(_camUp, flat ? 0 : atSac ? 0.12 : -0.75).addScaledVector(_camRight, flat ? 0 : atSac ? 1.15 : 0.6).normalize();
     _z.copy(_camUp).addScaledVector(_y, -_camUp.dot(_y));
     if (_z.lengthSq() < 1e-6) _z.set(0, 0, 1);
@@ -1571,7 +1571,7 @@ export class TreatmentController {
     g.scale.setScalar(sc);
     // see-through while working, so the case under it stays visible
     // (what is thin, or works from the sides, stays solid)
-    setGhostAlpha(g, id === 'extractor' || id === 'spatula' || id === 'tweezers' || id === 'swabs' ? 1 : id === 'cotton' ? 0.94 : id === 'tissue' ? 0.97 : pressed ? 0.4 : 0.75);
+    setGhostAlpha(g, id === 'extractor' || id === 'spatula' || id === 'tweezers' || id === 'swabs' ? 1 : id === 'cotton' ? 0.94 : id === 'tissue' || id === 'strip' ? 0.97 : pressed ? 0.4 : 0.75);
     g.updateMatrixWorld(true);
     ext?.ride?.(g);
     if (id === 'vacuum') this.mouth.copy(g.userData.mouth).applyMatrix4(g.matrixWorld);

@@ -178,18 +178,21 @@ export function stripDotsTexture(seed = 1) {
 export function makeStrip() {
   const g = new THREE.Group();
   g.name = 'StripTool';
-  const mat = new THREE.MeshStandardMaterial({ map: stripTexture(), roughness: 0.85, side: THREE.DoubleSide });
-  const geo = new THREE.PlaneGeometry(0.03, 0.012, 8, 2);
+  const map = stripTexture();
+  const mat = new THREE.MeshStandardMaterial({ map, roughness: 0.85, side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.12 });
+  // ready to go on: it already bends the way it will lie, both ends toward the skin
+  const geo = new THREE.PlaneGeometry(0.0345, 0.0155, 20, 3);
   const p = geo.attributes.position;
-  for (let i = 0; i < p.count; i++) p.setZ(i, -0.004 * (p.getX(i) / 0.015) ** 2);
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i) / 0.017;
+    const y = p.getY(i) / 0.0077;
+    if (Math.abs(x) > 0.93 && Math.abs(y) > 0.9) p.setX(i, p.getX(i) * 0.965); // round corners
+    p.setZ(i, 0.0035 - 0.0055 * x * x + 0.0006 * Math.sin(x * 4 + y * 1.5));
+  }
   geo.computeVertexNormals();
   const strip = new THREE.Mesh(geo, mat);
   strip.rotation.x = -Math.PI / 2;
-  strip.position.y = 0.002;
-  // the backing tab held between finger and thumb
-  const tab = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.0006, 0.006), satin('#8fd3c8'));
-  tab.position.set(0.016, 0.003, -0.002);
-  g.add(strip, tab);
+  g.add(strip);
   g.userData.parts = { strip };
   return g;
 }
@@ -262,7 +265,7 @@ export const MORE_TOOL_MODELS = {
 // The procedural ghosts above show at once; the models replace them when loaded.
 
 
-const OWN = new Set(['tweezers', 'swabs']); // drawn in code: they have to move while they work
+const OWN = new Set(['tweezers', 'swabs', 'strip']); // drawn in code: they have to move while they work, and a strip has to look like the one on the nose
 const ASSET_IDS = { strip: 'poreStrip', mask: 'clayMask', patch: 'patch' };
 let manifestP = null;
 const glbCache = {};

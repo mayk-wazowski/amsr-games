@@ -52,7 +52,7 @@ async function buildItems(items, holder, quality, stopped) {
     sheetMaterial({ map: stripClean || stripTexture(), opacity: 1 }), // a set strip is solid
     sheetMaterial({ map: stripClean || stripTexture(), opacity: 0.82 }), // while it sets, and flying off
     sheetMaterial({ map: patchClean || patchTexture(), round: true }),
-    sheetTopMaterial(stripUsed || stripTexture()),
+    sheetTopMaterial(stripUsed || stripTexture(), THREE.BackSide),
     sheetTopMaterial(patchUsed || patchTexture()),
   ]) sheets.add(new THREE.Mesh(sheetGeo, m));
 
