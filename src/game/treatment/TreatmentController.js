@@ -1128,6 +1128,7 @@ export class TreatmentController {
         }
       }
     }
+    if (this.pointer.type === 'auto' && !this.stroke && !this.auto?.isDown) best = null; // "Just watch" on its way to the next case: what it passes gets no ring and no name
     // keep the working target while a stroke is on it
     const ext = this.tools?.[this.tool];
     if (this.stroke && (this.tool === 'extractor' || this.tool === 'tweezers' || this.tool === 'swabs' || this.tool === 'lancet') && (ext?.t || ext?.grab)) best = ext.t || ext.grab.b;
@@ -1517,7 +1518,7 @@ export class TreatmentController {
     // a strip on the nose is the strip: nothing left in the hand
     const inUse = towelOn || (id === 'strip' && !!this.tools?.strip?.sheet) || (id === 'tissue' && this.hauls.length > 0 && !this.stroke);
     const inHand = this.tools[id]?.grab; // a hair or a sac: the tweezers go with it, also past the edge of the face
-    const show = !!(this.hit || inHand) && !inUse && (this.pointer.type === 'mouse' || this.stroke);
+    const show = !!(this.hit || inHand) && !inUse && (this.pointer.type === 'mouse' || this.stroke || (this.pointer.type === 'auto' && this.auto?.reach));
     this.ghostVisible += ((show ? 1 : 0) - this.ghostVisible) * Math.min(1, dt * 16);
     g.visible = this.ghostVisible > 0.02;
     this.setCursor(show && this.pointer.type === 'mouse');
@@ -1566,7 +1567,7 @@ export class TreatmentController {
     g.scale.setScalar(sc);
     // see-through while working, so the case under it stays visible
     // (what is thin, or works from the sides, stays solid)
-    setGhostAlpha(g, id === 'extractor' || id === 'spatula' || id === 'tweezers' || id === 'swabs' ? 1 : id === 'cotton' ? 0.94 : id === 'tissue' ? 0.88 : pressed ? 0.28 : 0.75);
+    setGhostAlpha(g, id === 'extractor' || id === 'spatula' || id === 'tweezers' || id === 'swabs' ? 1 : id === 'cotton' ? 0.94 : id === 'tissue' ? 0.88 : pressed ? 0.4 : 0.75);
     g.updateMatrixWorld(true);
     ext?.ride?.(g);
     if (id === 'vacuum') this.mouth.copy(g.userData.mouth).applyMatrix4(g.matrixWorld);

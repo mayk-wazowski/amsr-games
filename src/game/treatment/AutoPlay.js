@@ -29,8 +29,8 @@ export class AutoPlay {
 
   press(b) {
     this.toCase(b);
-    this.ctl.onPointerDown(this.event());
     this.isDown = true;
+    this.ctl.onPointerDown(this.event());
   }
 
   moveTo(x, y) {
@@ -73,6 +73,25 @@ export class AutoPlay {
     }
   }
 
+  /**
+   * The hand between two cases: it stays in view, draws back a little and glides to the next one, so the tool doesn't
+   * vanish after every pop. Without a case it only draws back.
+   */
+  * glide(b, seconds) {
+    const from = { x: this.x, y: this.y };
+    const w = this.ctl.el.getBoundingClientRect().height;
+    this.reach = from.x || from.y ? 1 : 0;
+    for (let t = 0; t < seconds; t += this.dt) {
+      const k = Math.min(1, (t + this.dt) / seconds);
+      const e = k * k * (3 - 2 * k);
+      const away = b ? Math.sin(Math.PI * Math.min(1, k * 1.04)) * 0.055 : e * 0.03;
+      const to = b ? this.spot(b) : from;
+      if (this.reach) this.moveTo(from.x + (to.x - from.x) * e + w * away * 0.8, from.y + (to.y - from.y) * e + w * away);
+      else if (b) { this.reach = 1; this.moveTo(to.x + w * 0.1, to.y + w * 0.12); from.x = this.x; from.y = this.y; }
+      yield;
+    }
+  }
+
   /** Small circles over a patch, from the middle out and back. */
   circle(b, t, size = 0.7) {
     const s = this.spot(b);
@@ -83,7 +102,7 @@ export class AutoPlay {
   * run() {
     const { ctl } = this;
     while (true) {
-      yield* this.wait(0.5);
+      yield* this.glide(null, 0.4);
       const holes = ctl.holes().length;
       const spots = ctl.blemishes.some((b) => !b.done);
       if (holes && (!spots || holes >= 9)) {
@@ -91,20 +110,20 @@ export class AutoPlay {
         yield* this.care(spots ? 4 : holes);
       }
       const next = ctl.blemishes.some((b) => !b.done) && ctl.nextCase();
-      if (!next) continue;
+      if (!next) { this.reach = 0; continue; }
       const b = ctl.blemishes.find((x) => x.id === next.id);
       if (ctl.tool !== next.tool) {
         ctl.setTool(next.tool);
         ctl.emit({ type: 'toolSwitch', tool: next.tool });
       }
-      yield* this.wait(1.1); // the camera glides over
+      yield* this.glide(b, 1.1); // the camera comes along
       for (let i = 0; i < (b.cyst ? 9 : 3) && !b.done; i++) {
         const how = this[b.def.interaction]; // a big cyst goes on with another tool after each step
         if (!how) break;
         if (b.cyst && ctl.tool !== b.def.tools[0]) { ctl.setTool(b.def.tools[0]); ctl.emit({ type: 'toolSwitch', tool: b.def.tools[0] }); yield* this.wait(0.5); }
         yield* how.call(this, b);
         this.release();
-        yield* this.wait(0.35);
+        yield* this.glide(b.done ? null : b, 0.3);
       }
     }
   }
@@ -120,7 +139,7 @@ export class AutoPlay {
       ctl.setTool('tissue');
       ctl.emit({ type: 'toolSwitch', tool: 'tissue' });
       ctl.focusOn(b);
-      yield* this.wait(1.1);
+      yield* this.glide(b, 1.1);
       this.press(b);
       const size = b.field ? 0.9 : 2.2;
       yield* this.until(() => false, b.field ? 4 : 1.7, (t) => {
@@ -143,7 +162,7 @@ export class AutoPlay {
       const next = ctl.nextHole();
       if (!next) return;
       const b = ctl.blemishes.find((x) => x.id === next.id);
-      yield* this.wait(i ? 0.8 : 1.1);
+      yield* (b?.open ? this.glide(b, i ? 0.8 : 1.1) : this.wait(0.3));
       if (!b?.open) continue;
       if (b.field) { yield* this.cool(b); ctl.setTool(tool); ctl.emit({ type: 'toolSwitch', tool }); yield* this.wait(0.4); continue; }
       this.press(b);
@@ -330,8 +349,8 @@ export class AutoPlay {
     this.x = s.x;
     this.y = s.y;
     this.ctl.onPointerMove(this.event());
-    this.ctl.onPointerDown(this.event());
     this.isDown = true;
+    this.ctl.onPointerDown(this.event());
     yield* this.until(() => cyst.step !== 'cut', 4, (t) => { const q = at(Math.min(1, -1 + t * 1.3)); this.moveTo(q.x, q.y); });
     this.release();
     yield* this.wait(0.5);
@@ -371,8 +390,8 @@ export class AutoPlay {
       const q = at(best);
       this.x = q.x;
       this.y = q.y;
-      ctl.onPointerDown(this.event());
       this.isDown = true;
+      ctl.onPointerDown(this.event());
       yield* this.wait(0.08);
       // away from the root, with the hair
       const root = b.pos.clone();
