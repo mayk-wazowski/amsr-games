@@ -59,3 +59,16 @@ test('a taken place is passed over without searching the skin there', () => {
   assert.equal(place([]).length, 1);
   assert.ok(looks > 0);
 });
+
+test('the first giant one of a party is as big as the gift, also when it needs a second look for a place', () => {
+  for (const fail of [() => false, (n) => n === 0]) {
+    const c = face();
+    const sizes = [];
+    let n = 0;
+    const layer = { addLiveSpot: ([{ type, size }]) => (fail(n++) ? false : (c.blemishes.push({ typeId: type, done: false }), type === 'giantPimple' && sizes.push(size), true)) };
+    const show = startSpecial({ type: 'party', by: 'Mia', size: 1.7 }, c, () => {});
+    for (let i = 0; i < 400 && !show.step(0.05, layer); i++);
+    assert.equal(sizes[0], 1.7);
+    assert.ok(sizes.length > 1 && sizes.slice(1).every((x) => !x));
+  }
+});

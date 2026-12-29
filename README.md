@@ -13,15 +13,15 @@ You need [Node.js](https://nodejs.org) 22.13 or newer.
 Double-click `Start Live.command`. It opens two windows:
 
 - **The stream page**, `/stream`. Only this one goes in OBS.
-- **The stream controls**, `/control`, only for you. One line on top says what is wrong and what to do. Under it: a short checklist, a break, the newest gifts and a form to add one the game missed, the team goal, the chat link, pretend viewers and gifts, sound, blood, face, and a restart.
+- **The stream controls**, `/control`, only for you. One line on top says what is wrong and what to do. Under it: a short checklist, a break, the newest gifts and a form to add one the game missed, the team goal, the chat link, pretend viewers and gifts, sound, blood, the character, the colors of the stream page and the controls (**Night**, **Cream** or **Wine**), and a restart.
 
-For a stream that is only for phones, double-click `Start Live Tall.command` instead: it opens `/stream/tall`, the game filling a 9:16 picture, with a strip under it for what to type, the newest comments, the newest subscriber and the likes. Use one of the two at a time. YouTube can also cut a tall picture out of the wide page by itself, if you turn that on before you go live.
+For a stream that is only for phones, double-click `Start Live Tall.command` instead: it opens `/stream/tall`, the game filling a 9:16 picture, with a strip on top for the number of viewers, the newest subscriber, the likes and what to type. YouTube shows its own chat and buttons over the lower part and the right edge of a tall stream, so nothing important is there. Use one of the two at a time. YouTube can also cut a tall picture out of the wide page by itself, if you turn that on before you go live.
 
 The stream page looks after itself. When the game stops or loses its picture, viewers see “Back in a moment” and it starts again; the waiting line, the unpopped spots on the face and the names are kept. Gifts sent while the game starts again are kept by the page around it (`src/live/ear.js`); only when the whole page is opened again can one be missed, in the second before it listens. Start Live also starts its own server again if that stops, and keeps the last version that worked if an update can't be prepared.
 
-`/stream` shows the Live round in phone shape in the middle, live comments, new subscribers and likes on the left, and what to type on the right. The plain space above “Type in the chat” is for a camera, added in OBS: with the page filling a 1920 x 1080 canvas, position 1294, 124 and size 596 x 335. The first start after an update takes a few minutes, because it prepares the changed game first.
+`/stream` shows the Live round in phone shape in the middle, how many are watching, the likes, the comments, the new subscribers and who sent gifts on the left, and what to type on the right. The plain space above “Type in the chat” is for a camera, added in OBS: with the page filling a 1920 x 1080 canvas, position 1294, 124 and size 596 x 335. The first start after an update takes a few minutes, because it prepares the changed game first.
 
-The left side shows the newest comments, the newest subscribers, the number of likes and who liked, and a thank-you line once somebody sent a gift. These are only shown: nothing in the game happens for a like, a follow or a subscribe. From YouTube, likes and subscribers come only in Social Stream Ninja's YouTube API mode (below); with the open chat page the like number stays 0 and nobody shows as a new subscriber. YouTube names only public subscribers, up to 5 minutes late, and gives only the number of likes, no names. Comments with links, phone numbers or rude words stay off the screen, but no filter catches everything, so block words in YouTube Studio too. The rules are in `src/live/chatWall.js`. The pretend viewers on `/control` fill it, and the first real one clears them.
+The left side shows how many are watching, the number of likes, the newest comments, the newest subscribers and who sent gifts. The number of viewers is the one YouTube gives Social Stream Ninja, about every 30 seconds, when **Show viewer count** is on there. With no number nothing is shown, and it is never made up. These are only shown: nothing in the game happens for a like, a follow or a subscribe. From YouTube, likes and subscribers come only in Social Stream Ninja's YouTube API mode (below); with the open chat page the like number stays 0 and nobody shows as a new subscriber. YouTube names only public subscribers, up to 5 minutes late, and gives only the number of likes, no names. Comments with links, phone numbers or rude words stay off the screen, but no filter catches everything, so block words in YouTube Studio too. The rules are in `src/live/chatWall.js`. The pretend viewers on `/control` fill it, and the first real one clears them.
 
 **To link your chat:** open the stream controls and paste the session ID from Social Stream Ninja there, never in the stream window. The link also opens with a wrong ID, so type hello in your own chat: the controls say “Everything is running” once it arrives.
 
@@ -42,11 +42,12 @@ The left side shows the newest comments, the newest subscribers, the number of l
 | Types “giant” | a giant pimple, with their name |
 | Likes, follows, subscribes | nothing: it is only counted and shown on the left |
 | Joins, renews or gives memberships | a giant pimple and a blackhead cluster (5 or more given at once: a show like the gifts below) |
-| Gift under $1 / from $1 | a handful / a giant one and a whole batch |
-| Gift from $5 | **Face wash**: foam covers the face, everything under it pops and closes |
-| Gift from $10 | **Pimple party**: the face fills up at once |
+| Gift under $1 / from $1 | three tiny ones, gone in one touch, with a small message from the side / a giant one and four more. The more it is worth, the bigger the giant one, up to about $75 |
+| Gift from $5 | **Face wash**: foam covers the face, everything under it pops and closes, then a giant one as big as the gift |
+| Gift from $10 | **Pimple party**: the face fills up at once, with one giant one as big as the gift |
 
 - **The command is the word alone** (capitals, a “!” in front and emoji are fine). “I hate pimples” is just a comment.
+- **Gifts only:** the switch **Viewers can type for a pimple** under **Chat commands** on `/control` turns the commands off. Then only gifts and members bring something, the game adds cases of its own, and the stream page says what gifts do instead of what to type.
 - **Cooldown:** after a pimple or blackhead the same viewer waits 30 seconds, after a giant 60. Change both on `/control` under **Chat commands**; the text on the stream follows. What they type meanwhile is ignored.
 - **Viewers are told apart by their account**, never by a plain name: by the YouTube channel ID where the message has it, otherwise by the @handle, which [belongs to one channel only](https://support.google.com/youtube/answer/11585688). `/control` says which of the two is coming in. A message with neither is left out, and a switch there lets such viewers in by name.
 - **At most 30 commands wait**, 6 of them giants, and one lands every half second at most. When the line is full a command is ignored and no cooldown starts.
@@ -229,7 +230,7 @@ For OBS / livestreams: Settings › Minimal interface, then press **H** for a cl
 
 ## Settings
 
-**Auto tool** and **First-round guide** (shows the short how-to again) are under Treatment screen.
+**Auto tool** (off unless you turn it on: the tool in hand only changes when you pick another) and **First-round guide** (shows the short how-to again) are under Treatment screen.
 
 Graphics Auto / Low / Medium / High. **Auto** (the default) starts from a guess for the device and steps down or up with the frame rate. Changing quality applies at once (the 3D view isn't rebuilt). Reduce motion, separate volume sliders for ASMR, tools, cleaning, water, reactions, ambience, music and interface, mute all, music on/off, hints and camera speed.
 

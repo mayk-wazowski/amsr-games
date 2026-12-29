@@ -152,8 +152,9 @@ class PimpleParty {
       // one search in a step: a place that isn't found is looked for again in the next one, and a giant becomes a small one
       const type = this.tries && this.list[this.at] === 'giantPimple' ? 'juicyPimple' : this.list[this.at];
       const by = this.names[this.at % this.names.length]; // several people can share a party
-      const landed = layer.addLiveSpot(spotFor({ type, tries: 1, free: false, ...(!this.at && type === 'giantPimple' && { size: this.size }) }), by); // the first one is as big as the gift
+      const landed = layer.addLiveSpot(spotFor({ type, tries: 1, free: false, ...(type === 'giantPimple' && !this.had && this.size && { size: this.size }) }), by); // the first giant one is as big as the gift
       if (landed) this.land(type, by);
+      if (landed && type === 'giantPimple') this.had = true;
       this.tries = landed ? 0 : this.tries + 1;
       if (landed || this.tries > 4) {
         this.at += 1;

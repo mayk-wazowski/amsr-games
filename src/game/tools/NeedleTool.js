@@ -45,8 +45,9 @@ export class Seam {
     this.n = stitchesFor(b);
     this.sewn = 0; // 0..n, with the part of the stitch being made
     this.age = -1; // seconds since it was closed
-    this.R = b.r * 0.54; // from the middle of the hole to the end of the line
-    this.w = b.r * 0.52; // half of a stitch while the hole is wide open
+    const k = b.typeId === 'bigCyst' ? 0.8 : 1; // a cut is smaller than a crater
+    this.R = b.r * 0.54 * k; // from the middle of the hole to the end of the line
+    this.w = b.r * 0.52 * k; // half of a stitch while the hole is wide open
     const g = (this.group = new THREE.Group());
     g.name = 'Seam';
     this.place();
@@ -92,7 +93,8 @@ export class Seam {
       return one;
     });
     const pts = [{ s: -this.R, h: high(-this.R) }, ...this.spots, { s: this.R, h: high(this.R) }].map(({ s, h }) => new THREE.Vector3(s, h, 0));
-    this.line = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, t * 0.8, 6), this.mark);
+    this.line = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, t * 0.6, 6), this.mark);
+    this.line.scale.y = 0.6;
     g.add(this.line);
     g.traverse((o) => { o.frustumCulled = false; });
     ctx.group.add(g);
