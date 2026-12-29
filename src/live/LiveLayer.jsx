@@ -179,7 +179,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
   const [countLine, setCountLine] = useState(() => safeStorage.getItem(COUNT_LINE_KEY) !== 'off');
   const [comments, setComments] = useState(() => safeStorage.getItem(COMMENTS_KEY) !== 'off'); // beside the game
   useEffect(() => wall.tell({ quiet: !comments }), [comments]);
-  const [camera, setCamera] = useState(() => safeStorage.getItem(CAMERA_KEY) === 'on'); // a frame beside the game for the streamer's camera
+  const [camera, setCamera] = useState(() => safeStorage.getItem(CAMERA_KEY) !== 'off'); // a frame beside the game for the streamer's camera
   useEffect(() => wall.tell({ camera }), [camera]);
   // what people type makes spots, or gifts and members only
   const [commands, setCommands] = useState(() => safeStorage.getItem(COMMANDS_KEY) !== 'off');

@@ -1,5 +1,5 @@
-// The sides of the wide stream page (/stream): small widgets on one grid, like the ones over any live. Two ways to arrange
-// them for now: `cards` (every widget its own card) and `panels` (one quiet panel on each side, with the chat full height).
+// The sides of the wide stream page (/stream): one quiet panel on each side of the game. On the left the numbers and
+// the chat, on the right the camera, the newest names and what to type. Without a camera the events get its place.
 // Only what the platforms really say is shown, and a widget with nothing in it isn't there.
 import { useEffect, useState } from 'react';
 import './widgets.css';
@@ -85,15 +85,16 @@ const Chat = ({ comments, events = [], now }) => {
 const [, BIG, WASH, PARTY] = GIFT_LEVELS;
 const DEALS = [[BIG.from, 'giant one', GiantIcon], [WASH.from, 'face wash', FoamIcon], [PARTY.from, 'party', PartyIcon]];
 const WORDS = [['pimple', PimpleIcon], ['blackhead', BlackheadIcon], ['giant', GiantIcon]]; // what viewers can type
-/** What viewers can do: type a word, or send a gift while typing is off. */
-const Join = ({ wall }) => {
+/** What viewers can do: type a word, or send a gift while typing is off. With `fill` it takes all the room that is left:
+ *  three buttons side by side, or under each other while there are few names above it. */
+const Join = ({ wall, fill }) => {
   const { ending, commands, payLine, full, cooldown } = wall;
   const [title, text, buttons] = ending === 'bye' ? ['Bye for now!', 'Thank you for watching.']
     : ending ? ['Last ones!', 'The stream ends soon, so the line is closed.']
       : commands === false ? (payLine ? ['Send a Super Chat', 'The bigger it is, the bigger the pimple.', DEALS.map(([from, what, Icon]) => <li key={what} className="deal"><Icon /><span><b>${from}</b> {what}</span></li>)] : ['Sit back and watch', 'Say hi in the chat!'])
         : ['Type in the chat', full ? 'The line is full right now. Places open up all the time.' : `One every ${cooldown.regular} seconds, ${cooldown.giant} after a giant.`, WORDS.map(([word, Icon]) => <li key={word} className={word}><Icon />{word}</li>)];
   return (
-    <section className={`w-join ${wall.events.length ? '' : 'alone'}`}>
+    <section className={`w-join ${fill ? 'fill' : ''} ${fill && latest(wall).length < 3 ? 'rows' : ''} ${buttons ? '' : 'words'}`}>
       <h2>{title}</h2>
       <p>{text}</p>
       {buttons && <ul>{buttons}</ul>}
@@ -134,51 +135,37 @@ export const AlertCard = ({ e }) => {
   );
 };
 
-/** Both sides, with the game between them. */
-export function Sides({ wall, logo, layout = 'cards', children }) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 20e3);
-    return () => clearInterval(t);
-  }, []);
-  const chat = !wall.quiet;
-  if (layout === 'panels') {
-    return (
-      <>
-        <aside className="stage-side"><div className="w-col panels">
-          {wall.camera && <Camera />}
-          <Latest wall={wall} />
-          <Join wall={wall} />
-        </div></aside>
-        {children}
-        <aside className="stage-side"><div className="w-col panels right">
-          <Head logo={logo} />
-          <Stats {...wall} />
-          {chat ? <Chat comments={wall.comments} events={wall.events} now={now} /> : wall.events.length > 0 && <Events events={wall.events} now={now} />}
-        </div></aside>
-      </>
-    );
-  }
-  return (
-    <>
-      <aside className="stage-side"><div className="w-col cards">
-        <Head logo={logo} />
-        <Stats {...wall} />
-        <Latest wall={wall} />
-        {wall.events.length > 0 && <Events events={wall.events} now={now} />}
-        <Join wall={wall} />
-      </div></aside>
-      {children}
-      <aside className="stage-side"><div className="w-col cards">
-        {wall.camera && <Camera />}
-        {chat && <Chat comments={wall.comments} />}
-      </div></aside>
-    </>
-  );
-}
 const Events = ({ events, now }) => (
   <section className="w-events">
     <h2>Recent events</h2>
     <ul>{events.map((e) => <Event key={e.id} e={e} now={now} />)}</ul>
   </section>
 );
+
+/** Both sides, with the game between them. */
+export function Sides({ wall, logo, children }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 20e3);
+    return () => clearInterval(t);
+  }, []);
+  const { camera, comments, quiet } = wall;
+  const list = wall.events.length > 0 && <Events events={wall.events} now={now} />;
+  const beside = !camera && !quiet && list; // every event is in one place only: in the chat, or in a list of its own
+  return (
+    <>
+      <aside className="stage-side"><div className="w-col">
+        <Head logo={logo} />
+        <Stats {...wall} />
+        {quiet ? list : <Chat comments={comments} events={beside ? [] : wall.events} now={now} />}
+      </div></aside>
+      {children}
+      <aside className="stage-side"><div className="w-col">
+        {camera && <Camera />}
+        <Latest wall={wall} />
+        {beside}
+        <Join wall={wall} fill={!beside} />
+      </div></aside>
+    </>
+  );
+}

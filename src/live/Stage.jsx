@@ -41,7 +41,7 @@ export function SmallWall({ subs, likes, viewers = null, full, ending, commands 
       <div className="tall-head">
         <Logo />
         {viewers !== null && <p><EyeGlyph /> <span>{number(viewers)}</span></p>}
-        {sub && <p key={sub.id}><UserGlyph /> <span dir="auto">{sub.name}</span></p>}
+        {sub && <p key={sub.id} className="tall-who"><UserGlyph /> <span dir="auto">{sub.name}</span></p>}
         {likes > 0 && <p><HeartGlyph /> <span>{number(likes)}</span></p>}
       </div>
       <div className="tall-type">
@@ -220,7 +220,7 @@ const Cover = () => (
 );
 
 /** What the stream page looks like, with `game` (the frame it runs in) in the middle. */
-export function StageView({ tall, wall, game, covered, layout }) {
+export function StageView({ tall, wall, game, covered }) {
   if (tall) {
     return (
       <main className="stage stage-tall">
@@ -236,7 +236,7 @@ export function StageView({ tall, wall, game, covered, layout }) {
   }
   return (
     <main className="stage">
-      <Sides wall={wall} logo={<Logo />} layout={layout}>
+      <Sides wall={wall} logo={<Logo />}>
         {game}
         {covered ? <Cover /> : <Alert events={wall.events} />}
       </Sides>

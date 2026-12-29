@@ -23,13 +23,15 @@ html:has(.stage) { overscroll-behavior: none; }
 .tall-head { display: flex; align-items: center; gap: calc(var(--u) * 3.4); }
 .tall-head .stage-logo { margin-right: auto; font: 400 calc(var(--u) * 6)/1.1 'Bagel Fat One', system-ui, sans-serif; white-space: nowrap; }
 .tall-head p { min-width: 0; display: flex; align-items: center; gap: 0.3em; font: 700 calc(var(--u) * 3.8)/1.3 'Inter Variable', system-ui, sans-serif; font-variant-numeric: tabular-nums; animation: stage-in 0.4s ease-out; }
+.tall-head p:not(.tall-who) { flex: none; } /* a long name gives way, a number never */
 .tall-head p span { max-width: 7em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tall-type { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 2); min-height: calc(var(--u) * 10); }
-.tall-type strong { font: 700 calc(var(--u) * 5)/1.1 'Inter Variable', system-ui, sans-serif; }
-.tall-type ul { display: flex; align-items: center; gap: calc(var(--u) * 1.6); font-size: calc(var(--u) * 5.2); }
+.tall-type strong { white-space: nowrap; font: 700 calc(var(--u) * 4.4)/1.1 'Inter Variable', system-ui, sans-serif; }
+.tall-type .tall-end { font-size: calc(var(--u) * 4.5); }
+.tall-type ul { display: flex; align-items: center; gap: calc(var(--u) * 1.4); font-size: calc(var(--u) * 4.4); }
 .tall-type li { display: flex; align-items: center; }
 .tall-type .stage-icon { display: none; }
-.word { display: inline-block; padding: 0.3em 0.6em; border-radius: 0.5em; background: var(--lk-pimple); color: var(--lk-on-word); font-weight: 700; line-height: 1.2; }
+.word { display: inline-block; padding: 0.36em 0.5em; border-radius: 0.5em; background: var(--lk-pimple); color: var(--lk-on-word); font-weight: 700; line-height: 1.2; }
 .word.blackhead { background: var(--lk-black); color: var(--lk-on-black); }
 .word.giant { background: var(--lk-giant); }
 @media (prefers-reduced-motion: reduce) { .tall-head p { animation: none; } }
