@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import './look.css';
 import './control.css';
 import { joinRelay } from './link.js';
 import { checklist, clock, frozen, headline, lastTrouble, mainStage, missedTimes, once, sessionLooksRight, whoIsWho } from './checks.js';

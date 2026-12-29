@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import './look.css';
 import './stage.css';
 import { BlackheadIcon, ClockIcon, CommentIcon, GiantIcon, GiftIcon, LikeIcon, LogoO, PimpleIcon, SubIcon } from './StageArt.jsx';
 import { COOLDOWN, inWords, readCommand } from './liveQueue.js';

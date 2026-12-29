@@ -1,0 +1,7 @@
+/* The colours of the stream page and of /control are only here. */
+:root {
+  --lk-page: #8ee8cd; --lk-ink: #0b2e28; --lk-panel: #f1faf6; --lk-soft: #3d665d; --lk-name: #14735c;
+  --lk-badge: #0b2e28; --lk-on-badge: #fff; --lk-accent: #8ee8cd; --lk-cover: #12332e;
+  --lk-pimple: #f6b89f; --lk-black: #12332e; --lk-on-black: #fff; --lk-giant: #f4cf6c; --lk-on-word: #0b2e28;
+  --lk-quiet: #cfeee3; --lk-on-quiet: #0b2e28; --lk-line: #6fd3b6; --lk-field: #fff; --lk-off: #a9bfb8; --lk-idle: #dfe8e4; --lk-on-idle: #6b817a; --lk-bad: #a3222b;
+}
