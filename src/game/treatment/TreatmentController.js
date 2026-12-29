@@ -420,11 +420,12 @@ export class TreatmentController {
 
   /** A gift filled the face with spots: "Just watch" leaves the long job it is at and pops them right away, fast. */
   feast(seconds) {
-    this.feastUntil = this.time + seconds;
+    this.feastUntil = Math.max(this.feastUntil || 0, this.time + seconds);
+    this.longAt = this.time;
     this.bigFirst = true; // it opens with a giant one
     if (!this.auto) return;
     this.seenNext ||= new Set();
-    for (const b of this.blemishes) if (!b.done && (b.field || b.hairs || b.cyst)) { this.seenNext.add(b.id); b.turn = this.time + seconds - 25; b.born = Math.max(b.born || 0, this.time - 20); }
+    for (const b of this.blemishes) if (!b.done && (b.field || b.hairs || b.cyst)) { this.seenNext.add(b.id); b.turn = this.feastUntil - 25; b.born = Math.max(b.born || 0, this.time - 20); }
     this.auto.leave();
   }
 
@@ -1779,8 +1780,12 @@ export class TreatmentController {
    * Calling it again skips to the next. Returns { id, tool } or null when the face is clear.
    */
   nextCase() {
-    const open = this.blemishes.filter((x) => !x.done);
+    let open = this.blemishes.filter((x) => !x.done);
     if (!open.length) return this.nextHole();
+    // Live, with a crowd in the line: a packed nose, hairs or a cyst that the game brought itself would hold everyone up
+    // for the better part of a minute, so they get a turn every few minutes only
+    const long = (x) => !x.by && !!(x.field || x.hairs || x.cyst);
+    if (this.customer?.live && this.hurry >= 1 && this.time < (this.longAt ?? -Infinity) + 180 && !open.every(long)) open = open.filter((x) => !long(x));
     const last = this.blemishes.find((x) => x.id === this.lastNext);
     const seen = (this.seenNext = this.seenNext || new Set());
     // Live: new spots keep coming, so one that was left unfinished (a packed nose gets a turn, then others go first) comes up again by itself
@@ -1799,6 +1804,7 @@ export class TreatmentController {
     const b = last ? pool.reduce((m, x) => (x.pos.distanceTo(last.pos) < m.pos.distanceTo(last.pos) ? x : m)) : pool[0];
     seen.add(b.id);
     b.turn = this.time;
+    if (long(b)) this.longAt = this.time;
     this.lastNext = b.id;
     b.flash = 1.2;
     if (!this.auto || this.closeUps === false) this.focusOn(b); // "Just watch" moves the camera itself

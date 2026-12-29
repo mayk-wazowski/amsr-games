@@ -48,6 +48,7 @@ const BUSY_LINE = 20; // from here on the places left are for viewers who had no
 const LATELY = 10 * 60e3; // ms
 const CROWD = 120; // paid spots waiting: with more, each gift brings fewer, so everyone's own spot comes soon
 const TOGETHER = 4; // face washes (or parties) waiting at most: with more, one is from several people (from all of them while the stream ends)
+const LAST_SPOTS = 25; // while the stream ends, everyone who paid comes on with about this many spots, a few names on each
 const GIFT_LINE = 3000; // spots from gifts and members: paid for, so there is always room (this only stops a runaway)
 const MAX_GIANTS = 3;
 const MAX_ASKED = 40000; // accounts whose cooldown is remembered; past it the oldest are forgotten
@@ -120,6 +121,7 @@ export class LiveQueue {
     this.over = false; // viewers see the goodbye: gifts are only thanked for
     this.lotId = 0;
     this.lastFull = -Infinity; // when a command found no place
+    this.lastShare = 1; // how many who paid share a spot while the stream ends
     this.asked = new Map(); // viewer -> { at, want, id? }: their last command that counted (see keysOf)
     this.pickUp();
   }
@@ -242,9 +244,9 @@ export class LiveQueue {
 
   /** Hundreds who paid are waiting for one spot each: a few of them share this one, with their names on it. */
   share(item) {
-    if (this.items.length < 2 * CROWD) return;
+    if (!this.closed && this.items.length < 2 * CROWD) return;
     const waiting = this.items.filter((i) => !i.free && !SPECIAL.has(i.type) && !!i.test === !!item.test);
-    const more = waiting.slice(0, Math.floor(waiting.length / CROWD) - 1);
+    const more = waiting.slice(0, (this.closed ? this.lastShare : Math.floor(waiting.length / CROWD)) - 1);
     if (!more.length) return;
     const all = [item, ...more];
     item.names = [...new Set(all.flatMap((i) => i.names || [i.by]))];
@@ -259,6 +261,7 @@ export class LiveQueue {
    * least one spot with its name, and a big one keeps its giant.
    */
   squeeze(most) {
+    if (this.closed) this.lastShare = Math.max(1, Math.ceil(this.items.filter((i) => !i.free && !SPECIAL.has(i.type)).length / LAST_SPOTS));
     const lots = new Map();
     let n = 0;
     for (const i of this.items) {
@@ -464,7 +467,7 @@ export class LiveQueue {
       }
     });
     for (let k = 0; k < TURNS.length; k++) {
-      const part = TURNS[(this.turn + k) % TURNS.length];
+      const part = this.closed && first.paid ? 'paid' : TURNS[(this.turn + k) % TURNS.length]; // the last minutes: gifts first
       let pick = first[part];
       if (!pick) continue;
       // every other turn goes to whoever came first, so new viewers can't keep the rest of a batch waiting for ever

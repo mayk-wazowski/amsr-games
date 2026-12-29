@@ -10,7 +10,7 @@ import { rushFor, COOLDOWN_CHOICES, accountOf, GIFT_LEVELS, Inbox, LiveQueue, by
 import { GOAL_KINDS, GOAL_PRIZES, Goal, countsAs } from './goal.js';
 import { theTally } from './theTally.js';
 import { startSpecial } from './specials.js';
-import { LAST_PAID } from './ending.js';
+import { LAST, LAST_PAID } from './ending.js';
 import { theEnding } from './theEnding.js';
 import { areaInView, placeTags, tagsOn } from './tags.js';
 import { readJson, safeStorage, writeJson } from '../services/storage.js';
@@ -419,6 +419,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       q.over = to === 'bye';
       if (to === 'last') {
         q.squeeze(LAST_PAID);
+        layerRef.current?.controller?.feast?.(LAST / 1000); // what viewers sent goes first now, fast
         nextShow.current = 0;
       } else if (to === 'wash') {
         q.sweep(); // time is up, or nothing is left: what never got its place is thanked for on the goodbye
@@ -498,7 +499,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       const c = layer?.controller;
       if (!c?.ready) return;
       c.closeUps = closeUpsNow.current;
-      c.rush = rushFor(queue.current.length); // many viewers waiting: the hands work faster
+      c.rush = theEnding().phase ? 1 : rushFor(queue.current.length); // many viewers waiting: the hands work faster
       const q = queue.current;
       // the face was made new: what viewers sent and nobody popped goes to the front of the line
       if (q.settle(c.blemishes)) refresh();
