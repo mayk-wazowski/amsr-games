@@ -1,11 +1,11 @@
 /* The streamer's own page. Sized for a narrow window beside the stream, and two columns when there is room. */
 html:has(body.ctl-body) { background: var(--lk-page); }
-body.ctl-body { margin: 0; background: var(--lk-page); color: var(--lk-on-page); font: 600 16px/1.4 'Nunito Variable', system-ui, sans-serif; }
+body.ctl-body { margin: 0; background: var(--lk-page); color: var(--lk-on-page); font: 500 15px/1.45 'Inter Variable', system-ui, sans-serif; }
 .ctl { box-sizing: border-box; max-width: 980px; margin: 0 auto; padding: 14px; display: grid; gap: 12px; align-items: start; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); }
 .ctl h1, .ctl h2, .ctl h3, .ctl p, .ctl ul { margin: 0; }
-.ctl h1, .ctl h2 { font-family: 'Bagel Fat One', system-ui, sans-serif; font-weight: 400; line-height: 1.15; }
-.ctl h1 { font-size: 25px; }
-.ctl h2 { font-size: 20px; }
+.ctl h1, .ctl h2 { font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; }
+.ctl h1 { font-size: 22px; }
+.ctl h2 { font-size: 18px; }
 .ctl h3 { font-size: 15px; font-weight: 800; }
 
 .ctl-head, .ctl-checks, .ctl-note, .ctl-said { grid-column: 1 / -1; }
@@ -33,13 +33,13 @@ body.ctl-body { margin: 0; background: var(--lk-page); color: var(--lk-on-page);
 .ctl-row > .big, .ctl-row > input { flex: 1; }
 .ctl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
 .ctl-line { font-size: 17px; }
-.ctl-line b { font: 400 26px/1 'Bagel Fat One', system-ui, sans-serif; }
+.ctl-line b { font: 700 24px/1 'Inter Variable', system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 .ctl ol.ctl-steps { font-size: 16px; }
 .ctl-small { font-size: 14px; color: var(--lk-soft); }
 .ctl-error { color: var(--lk-bad); }
 
-.ctl-btn { min-height: 44px; padding: 8px 16px; border: 0; border-radius: 16px; background: var(--lk-badge); color: var(--lk-on-badge); font: 800 15px/1.2 'Nunito Variable', system-ui, sans-serif; cursor: pointer; }
-.ctl-btn.big { min-height: 58px; font: 400 20px/1.1 'Bagel Fat One', system-ui, sans-serif; }
+.ctl-btn { min-height: 44px; padding: 8px 16px; border: 0; border-radius: 16px; background: var(--lk-badge); color: var(--lk-on-badge); font: 800 15px/1.2 'Inter Variable', system-ui, sans-serif; cursor: pointer; }
+.ctl-btn.big { min-height: 58px; font: 700 18px/1.1 'Inter Variable', system-ui, sans-serif; }
 .ctl-btn.quiet { background: var(--lk-quiet); color: var(--lk-on-quiet); }
 .ctl-btn.sure { background: #c3372a; color: #fff; }
 .ctl-btn:disabled { background: var(--lk-idle); color: var(--lk-on-idle); cursor: default; }

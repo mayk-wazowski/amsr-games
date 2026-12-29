@@ -7,6 +7,7 @@
   --lk-black: #54433b; --lk-on-black: #fff; --lk-giant: #f1c755; --lk-on-word: #1b1712; --lk-quiet: #343b45;
   --lk-on-quiet: #f3efe8; --lk-line: #4a535f; --lk-field: #1a1e24; --lk-off: #59626d; --lk-idle: #2a2f37;
   --lk-on-idle: #87909a; --lk-bad: #ff9a8c; --lk-on-page: #f3efe8;
+  --lk-money: #f1c755; --lk-rule: #343b45; --lk-ink-card: #23282ff5; --lk-on-ink-card: #ffb48f;
 }
 :root[data-look='cream'] {
   --lk-page: #eadfce; --lk-ink: #2f241b; --lk-panel: #fffaf2; --lk-soft: #6b5a4b; --lk-name: #9c4423;
@@ -14,6 +15,7 @@
   --lk-black: #2f241b; --lk-on-black: #fff; --lk-giant: #eebf52; --lk-on-word: #2f241b; --lk-quiet: #efe4d4;
   --lk-on-quiet: #2f241b; --lk-line: #cbb79c; --lk-field: #fff; --lk-off: #b9a994; --lk-idle: #eee6da;
   --lk-on-idle: #81705f; --lk-bad: #a3222b; --lk-on-page: #2f241b;
+  --lk-money: #8a5a00; --lk-rule: #e8dccb; --lk-ink-card: #3a2d23f5; --lk-on-ink-card: #f6c9a8;
 }
 :root[data-look='wine'] {
   --lk-page: #5a2a3c; --lk-ink: #33141f; --lk-panel: #fdf1ee; --lk-soft: #74505a; --lk-name: #9a2f52;
@@ -21,6 +23,7 @@
   --lk-black: #33141f; --lk-on-black: #fff; --lk-giant: #f3c964; --lk-on-word: #33141f; --lk-quiet: #f1d9d6;
   --lk-on-quiet: #33141f; --lk-line: #d7a9ab; --lk-field: #fff; --lk-off: #bfa0a6; --lk-idle: #eee0de;
   --lk-on-idle: #87666e; --lk-bad: #a3222b; --lk-on-page: #fdf1ee;
+  --lk-money: #8a5200; --lk-rule: #efd8d4; --lk-ink-card: #3d1a28f5; --lk-on-ink-card: #ffc2b8;
 }
 /* the game itself keeps its own green for visitors, and wears the look on the stream page only */
 .on-stage { --lk-hud: #1b2027; --lk-hud-2: #2b323b; --lk-fill: #e07a5f; --panel: #1b2027f0; --panel-solid: #1b2027; --panel-raised: #2b323b; --panel-raised-hover: #2b323b; --mint: #ffb48f; --bg-0: #1b2027; --bg-1: #1b2027; }

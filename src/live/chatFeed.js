@@ -70,7 +70,7 @@ export function readMessage(m) {
   if (event === 'giftpurchase' && giftedCount(m) >= 5) return { ...base, kind: 'gift', size: giftLevel(giftedCount(m)), worth: 5 * giftedCount(m) };
   // joining, renewing or giving memberships away is paid; getting one as a gift ("giftredemption") is not
   if (['sponsorship', 'resub', 'giftpurchase', 'subscription_gift', 'new_subscriber'].includes(event)) return { ...base, kind: 'member' };
-  if (m.hasDonation || PAID.has(event)) return { ...base, kind: 'gift', size: giftLevel(dollarsOf(m)), worth: dollarsOf(m) };
+  if (m.hasDonation || PAID.has(event)) return { ...base, kind: 'gift', size: giftLevel(dollarsOf(m)), worth: dollarsOf(m), ...(paidText(m.hasDonation) && { paid: paidText(m.hasDonation) }) };
   // a member's milestone message is an ordinary comment with a badge on it
   if ((!event || event === 'membermilestone' || event === 'membershiprenewal') && m.chatmessage && !isBot(m)) return { ...base, kind: 'comment', text: plain(m.chatmessage) };
   return null;
@@ -122,6 +122,12 @@ const WORTH = [
   [/\brm|myr/i, 1 / 4.5],
   [/\$/, 1],
 ];
+
+/** The amount as the platform wrote it ("$5.00", "₱250", "50 coins"), to show beside the name, or '' when it isn't plainly an amount. */
+export const paidText = (label) => {
+  const t = plain(label).trim().replace(/\s+/g, ' ').replace(/([.,]00)(?=\D*$)/, '');
+  return /^(?:[A-Z]{0,3}\p{Sc}|[A-Z]{2,3})? ?\d[\d.,]{0,11}(?: ?(?:\p{Sc}|[A-Z]{3}|coins?|stars?|bits?|jewels?))?$/iu.test(t) ? t : '';
+};
 
 /** How many memberships were given away. The app says so in giftCount; without it, the message does: "gifted 5 memberships". */
 const giftedCount = (m) => Number(m.giftCount ?? m.meta?.giftCount ?? m.meta?.count ?? /\b(\d{1,3})\b/.exec(plain(`${m.chatmessage || ''} ${m.subtitle || ''}`))?.[1]) || 1;

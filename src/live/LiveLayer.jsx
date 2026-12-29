@@ -22,6 +22,7 @@ import { TESTS, TEST_STAYS, pretend } from './tests.js';
 import { facts, offer } from './streamer.js';
 import { savedLook } from './looks.js';
 import './colors.css';
+import '@fontsource-variable/inter/index.css';
 import './live.css';
 
 const STEP = 450; // ms between two new spots
@@ -61,6 +62,7 @@ const PAY_LINE_KEY = 'poreperfect.live.payline';
 const COUNT_LINE_KEY = 'poreperfect.live.countline';
 const COMMENTS_KEY = 'poreperfect.live.comments';
 const COMMANDS_KEY = 'poreperfect.live.commands';
+const CAMERA_KEY = 'poreperfect.live.camera';
 const CLOSE_UPS_KEY = 'poreperfect.live.closeups';
 const nextChoice = (n) => COOLDOWN_CHOICES.find((c) => c > n) || COOLDOWN_CHOICES[0];
 
@@ -177,6 +179,8 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
   const [countLine, setCountLine] = useState(() => safeStorage.getItem(COUNT_LINE_KEY) !== 'off');
   const [comments, setComments] = useState(() => safeStorage.getItem(COMMENTS_KEY) !== 'off'); // beside the game
   useEffect(() => wall.tell({ quiet: !comments }), [comments]);
+  const [camera, setCamera] = useState(() => safeStorage.getItem(CAMERA_KEY) === 'on'); // a frame beside the game for the streamer's camera
+  useEffect(() => wall.tell({ camera }), [camera]);
   // what people type makes spots, or gifts and members only
   const [commands, setCommands] = useState(() => safeStorage.getItem(COMMANDS_KEY) !== 'off');
   // "Just watch" goes close to every pop, or keeps the whole face in view
@@ -314,6 +318,10 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     safeStorage.setItem(COMMANDS_KEY, on ? 'on' : 'off');
     setCommands(!!on);
   }, []);
+  const changeCamera = useCallback((on) => {
+    safeStorage.setItem(CAMERA_KEY, on ? 'on' : 'off');
+    setCamera(!!on);
+  }, []);
   const closeUpsNow = useRef(closeUps);
   closeUpsNow.current = closeUps;
   const changeCloseUps = useCallback((on) => {
@@ -372,7 +380,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     sendWall(wall.show());
     const id = setInterval(() => {
       const { phase } = theEnding();
-      wall.tell({ full: queue.current.isFull(), ending: phase === 'wash' ? 'last' : phase, look: savedLook() });
+      wall.tell({ full: queue.current.isFull(), ending: phase === 'wash' ? 'last' : phase, look: savedLook(), popped: safeStorage.getItem(COUNT_LINE_KEY) === 'off' ? null : theTally().state.out });
       sendWall(wall.tick());
     }, WALL_EVERY);
     // the line too: on a long break nothing changes in it, and an old one isn't picked up again
@@ -637,6 +645,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     ending: theEnding().phase,
     comments,
     commands,
+    camera,
     tally: theTally().status,
     extras,
     told: told.current,
@@ -678,6 +687,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       offer('payLine', ({ on }) => changePayLine(!!on)),
       offer('countLine', ({ on }) => changeCountLine(!!on)),
       offer('commands', ({ on }) => changeCommands(!!on)),
+      offer('camera', ({ on }) => changeCamera(!!on)),
       offer('comments', ({ on }) => changeComments(!!on)),
       offer('ending', ({ to }) => {
         if (!['last', 'bye', null].includes(to)) return 'Pick how to end.';
@@ -700,7 +710,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       offer('link', ({ session: id }) => link(cleanSession(id))),
     ];
     return () => undo.forEach((fn) => fn());
-  }, [test, send, changeGoal, changeCooldown, changeByName, changePayLine, changeCountLine, changeCloseUps, changeComments, changeCommands, changeExtras, newStream, link, refresh]);
+  }, [test, send, changeGoal, changeCooldown, changeByName, changePayLine, changeCountLine, changeCloseUps, changeCamera, changeComments, changeCommands, changeExtras, newStream, link, refresh]);
 
   // messages, one after the other (faster when many are waiting)
   useEffect(() => {

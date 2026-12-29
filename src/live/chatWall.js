@@ -5,7 +5,8 @@ import { LINK, isRude, nameOnScreen, oneLine } from './viewerNames.js';
 import { COOLDOWN, readCommand } from './liveQueue.js';
 
 export const WALL_EVERY = 1100; // ms between two new lines
-const COMMENTS = 9; // shown at most
+const COMMENTS = 16; // shown at most: as many as fit, the newest ones
+const EVENTS = 10; // the newest subscribers and gifts, in one list
 const NAMES = 4; // in each of the lists of names
 const WAITING = 6; // the newest ones kept while others are being shown
 const LONGEST = 90; // letters in one comment
@@ -27,6 +28,7 @@ export function commentOnScreen(text) {
   return letters.length > LONGEST ? `${letters.slice(0, LONGEST - 1).join('').trim()}…` : t;
 }
 
+const NOBODY = new Set(['A viewer', 'Someone']); // what nameOnScreen makes of a name that can't be shown
 const NAMED = ['subs', 'likers', 'gifts'];
 const LISTS = ['comments', ...NAMED];
 /** "@mia-santos" and "Mia Santos" are one person. */
@@ -41,6 +43,8 @@ export class ChatWall {
     this.quiet = false; // the streamer hid the comments
     this.commands = true; // off: only gifts and members bring something, so the page says what gifts do
     this.payLine = true; // may the page speak of Super Chats?
+    this.camera = false; // a frame beside the game for the streamer's camera
+    this.popped = null; // how much came out in this stream, or null while the streamer hides it
     this.look = undefined; // the colours the streamer picked (looks.js)
     this.clear();
   }
@@ -51,6 +55,8 @@ export class ChatWall {
     this.subs = []; // subscribers, followers and paid members
     this.likers = []; // people who liked
     this.gifts = []; // people who sent a gift
+    this.events = []; // both of them in the order they came: { id, name, kind: 'sub' | 'member' | 'gift', paid, at }
+    this.top = null; // the biggest gift of this stream: { name, paid, worth }
     this.waiting = { comments: [], subs: [], likers: [], gifts: [] };
     this.liked = new Set(); // whose like is in the number
     this.named = 0;
@@ -95,7 +101,7 @@ export class ChatWall {
       }
       return;
     }
-    const thank = (what) => this.wait({ sub: 'subs', gift: 'gifts' }[what] || 'likers', { what, name: evt.name, test, small: what === 'like' });
+    const thank = (what) => this.wait({ sub: 'subs', gift: 'gifts' }[what] || 'likers', { what, name: evt.name, test, small: what === 'like', kind: what === 'sub' && evt.kind === 'member' ? 'member' : what, paid: evt.paid || '', at: now });
     if (evt.kind === 'comment') {
       this.wait('comments', { name: evt.name, text: evt.text, test, small: !!readCommand(evt.text) });
     } else if (evt.kind === 'like') {
@@ -107,7 +113,14 @@ export class ChatWall {
       this.changed = true;
       thank('like');
     } else if (evt.kind === 'follow' || evt.kind === 'member') thank('sub');
-    else if (evt.kind === 'gift') thank('gift');
+    else if (evt.kind === 'gift') {
+      thank('gift');
+      const name = nameOnScreen(evt.name);
+      if (evt.paid && evt.worth > (this.top?.worth || 0) && !NOBODY.has(name)) {
+        this.top = { name, paid: evt.paid, worth: evt.worth, test };
+        this.changed = true;
+      }
+    }
   }
 
   /** The instructions beside the game name the cooldowns, so they follow the streamer's settings. */
@@ -131,6 +144,8 @@ export class ChatWall {
       this[k] = this[k].filter((x) => !x.test);
       this.waiting[k] = this.waiting[k].filter((x) => !x.test);
     }
+    this.events = this.events.filter((x) => !x.test);
+    if (this.top?.test) this.top = null;
     for (const who of this.liked) {
       if (!who.startsWith('test:')) continue;
       this.liked.delete(who);
@@ -160,7 +175,13 @@ export class ChatWall {
       const line = this.waiting[k];
       for (let t = line.shift(); t; t = line.shift()) {
         const name = nameOnScreen(t.name);
-        if (name === 'A viewer' || name === 'Someone' || this[k].some((x) => sameName(x.name) === sameName(name) && x.what === t.what)) continue;
+        if (NOBODY.has(name)) continue;
+        const again = this[k].some((x) => sameName(x.name) === sameName(name) && x.what === t.what);
+        if (k === 'gifts' || (k === 'subs' && !again)) {
+          this.events = [{ id: ++this.id, name, kind: t.kind || t.what, paid: t.paid || '', at: t.at || now, test: t.test }, ...this.events].slice(0, EVENTS);
+          this.changed = true;
+        }
+        if (again) continue;
         this[k] = [{ id: ++this.id, name, what: t.what, test: t.test }, ...this[k]].slice(0, NAMES);
         this.changed = true;
         break;
@@ -175,7 +196,7 @@ export class ChatWall {
     const { test: _test, ...total } = this.total;
     const liked = [...this.liked];
     const pretend = liked.filter((who) => who.startsWith('test:')).length;
-    return { at: now, comments: real(this.comments), subs: real(this.subs), likers: real(this.likers), gifts: real(this.gifts), liked: liked.filter((who) => !who.startsWith('test:')), named: this.named - pretend, total };
+    return { at: now, comments: real(this.comments), subs: real(this.subs), likers: real(this.likers), gifts: real(this.gifts), events: real(this.events), top: this.top?.test ? null : this.top, liked: liked.filter((who) => !who.startsWith('test:')), named: this.named - pretend, total };
   }
 
   /** Goes on from what pack() kept, unless it is from another stream. */
@@ -186,6 +207,8 @@ export class ChatWall {
       const list = Array.isArray(saved[k]) ? saved[k].filter((x) => x && typeof x.name === 'string' && (k !== 'likers' || x.what !== 'gift')) : [];
       this[k] = list.map((x) => ({ ...x, id: ++this.id }));
     }
+    if (Array.isArray(saved.events)) this.events = saved.events.filter((x) => x && typeof x.name === 'string' && typeof x.kind === 'string').slice(0, EVENTS).reverse().map((x) => ({ ...x, id: ++this.id })).reverse();
+    if (typeof saved.top?.name === 'string' && saved.top.worth > 0) this.top = saved.top;
     this.liked = new Set(Array.isArray(saved.liked) ? saved.liked : []);
     this.named = Number.isInteger(saved.named) && saved.named > 0 ? saved.named : 0;
     for (const [app, n] of Object.entries(saved.total || {})) if (Number.isInteger(n) && n >= 0) this.total[app] = n;
@@ -195,7 +218,7 @@ export class ChatWall {
   show(now = Date.now()) {
     this.changed = false;
     this.shownViewers = this.viewers(now);
-    return { look: this.look, commands: this.commands, payLine: this.payLine, viewers: this.shownViewers, comments: this.quiet ? [] : this.comments, subs: this.subs, likers: this.likers, gifts: this.gifts, likes: this.likes, cooldown: this.cooldown, full: this.full, ending: this.ending, quiet: this.quiet };
+    return { look: this.look, commands: this.commands, payLine: this.payLine, camera: this.camera, popped: this.popped, events: this.events, top: this.top && { name: this.top.name, paid: this.top.paid }, viewers: this.shownViewers, comments: this.quiet ? [] : this.comments, subs: this.subs, likers: this.likers, gifts: this.gifts, likes: this.likes, cooldown: this.cooldown, full: this.full, ending: this.ending, quiet: this.quiet };
   }
 }
 

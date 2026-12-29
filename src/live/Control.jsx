@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LOOKS, savedLook, wearLook } from './looks.js';
 import './colors.css';
+import '@fontsource-variable/inter/index.css';
 import './control.css';
 import { joinRelay } from './link.js';
 import { checklist, clock, frozen, headline, lastTrouble, mainStage, missedTimes, once, sessionLooksRight, whoIsWho } from './checks.js';
@@ -458,6 +459,7 @@ export default function Control() {
               {LOOKS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
             </select>
           </label>
+          <Switch label="Frame for my camera" on={ready && !!s.camera} disabled={!ready} onChange={(on) => press({ do: 'camera', on })} />
           <Switch label="Show the comments" on={ready && s.comments !== false} disabled={!ready} onChange={(on) => press({ do: 'comments', on })} />
           <p className="ctl-small">Turn it off when people spam or write bad things. Commands and gifts still work.</p>
           <Switch label="Show the Super Chat line" on={ready && s.payLine !== false} disabled={!ready} onChange={(on) => press({ do: 'payLine', on })} />

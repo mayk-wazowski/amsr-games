@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ChatWall, commentOnScreen } from '../../src/live/chatWall.js';
-import { listenToChat, readMessage } from '../../src/live/chatFeed.js';
+import { listenToChat, paidText, readMessage } from '../../src/live/chatFeed.js';
 
 const say = (text, name = 'Mia', extra = {}) => ({ kind: 'comment', name, text, platform: 'youtube', ...extra });
 const ticks = (w, n) => {
@@ -36,7 +36,7 @@ test('a rush keeps short lists, brings in one line at a time and prefers real se
   assert.equal(w.waiting.comments.length, 6);
   assert.equal(w.tick().comments.length, 1);
   const { comments } = ticks(w, 50);
-  assert.ok(comments.length <= 9);
+  assert.ok(comments.length <= 16);
   for (let i = 0; i < 3; i++) assert.ok(comments.some((c) => c.text === `nice pop number ${i}`));
   assert.equal(w.tick(), null, 'nothing new, nothing sent');
   for (let i = 0; i < 20; i++) { w.add(say('hello', 'Same Person')); w.tick(); }
@@ -76,7 +76,7 @@ test('subscribers have their own short list, each person once, and no total', ()
   out = ticks(w, 30);
   assert.equal(out.subs.length, 4);
   assert.equal(out.subs[0].name, 'Sub299');
-  assert.deepEqual(Object.keys(out).sort(), ['commands', 'comments', 'cooldown', 'ending', 'full', 'gifts', 'likers', 'likes', 'look', 'payLine', 'quiet', 'subs', 'viewers']);
+  assert.deepEqual(Object.keys(out).sort(), ['camera', 'commands', 'comments', 'cooldown', 'ending', 'events', 'full', 'gifts', 'likers', 'likes', 'look', 'payLine', 'popped', 'quiet', 'subs', 'top', 'viewers']);
 });
 
 test('real viewers sweep the pretend ones away, and New stream clears everything', () => {
@@ -111,4 +111,37 @@ test('names of gifts that an older version kept among the likes do not come back
   const w = new ChatWall();
   w.unpack({ at: 1000, comments: [], subs: [], likers: [{ name: 'Gia', what: 'gift' }, { name: 'Jun', what: 'like' }], likes: 1 }, 2000);
   assert.deepEqual([w.show().likers.map((x) => x.name), w.show().gifts], [['Jun'], []]);
+});
+
+test('subscribers and gifts also stand in one list of events, every gift again, with its amount', () => {
+  const w = new ChatWall();
+  const gift = (name, dollars, extra = {}) => ({ ...readMessage({ chatname: name, type: 'youtube', hasDonation: `$${dollars}.00`, event: 'superchat', chatmessage: 'hi' }), ...extra });
+  w.add({ kind: 'follow', name: 'Ella', platform: 'youtube' });
+  w.add({ kind: 'member', name: 'Max', platform: 'youtube' });
+  w.add(gift('Gia', 50));
+  w.add(gift('Nico', 5));
+  w.add(gift('Nico', 5));
+  let out = ticks(w, 5);
+  assert.deepEqual(out.events.map((e) => [e.name, e.kind, e.paid]).filter((e) => e[1] === 'gift'), [['Nico', 'gift', '$5'], ['Nico', 'gift', '$5'], ['Gia', 'gift', '$50']]);
+  assert.deepEqual(out.events.filter((e) => e.kind !== 'gift').map((e) => [e.name, e.kind]).sort(), [['Ella', 'sub'], ['Max', 'member']]);
+  assert.deepEqual(out.top, { name: 'Gia', paid: '$50' });
+  // a gift added by hand has no amount, so it is never the top one
+  w.add({ kind: 'gift', name: 'Byhand', size: 'party', platform: 'youtube' });
+  assert.deepEqual(ticks(w, 2).top, { name: 'Gia', paid: '$50' });
+  const again = new ChatWall();
+  again.unpack(w.pack());
+  assert.deepEqual(again.show().events.map((e) => e.name), w.show().events.map((e) => e.name));
+  assert.equal(again.show().top.name, 'Gia');
+  // pretend ones go when the first real one comes
+  const t = new ChatWall();
+  t.add(gift('Fake', 500, { platform: 'test' }));
+  assert.equal(ticks(t, 2).top.name, 'Fake');
+  t.add(say('hello', 'Real'));
+  out = ticks(t, 2);
+  assert.deepEqual([out.top, out.events], [null, []]);
+});
+
+test('an amount is shown only when it is plainly one', () => {
+  for (const [a, b] of [['$5.00', '$5'], ['₱1,250.00', '₱1,250'], ['4,99 €', '4,99 €'], ['CA$10.00', 'CA$10'], ['50 coins', '50 coins'], ['¥1,000', '¥1,000'], ['PHP 250.00', 'PHP 250']]) assert.equal(paidText(a), b, a);
+  for (const a of ['', null, 'visit x.example', '<b>hi</b>', 'five dollars', '$5 buy followers', '5'.repeat(40)]) assert.equal(paidText(a), '', String(a));
 });
