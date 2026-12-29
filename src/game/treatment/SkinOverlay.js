@@ -114,7 +114,7 @@ if (uPPS.w > 0.5) {
     if (d > 4.0) continue;
     int t = int(B.x + 0.5);
     float amt = B.y; float red = B.z; float seed = B.w;
-    float swell = C.x; float residue = C.y; float healed = C.z; float hl = C.w;
+    float swell = C.x; float residue = C.y; float healed = C.z; float hl = max(C.w, 0.0); float sew = max(-C.w, 0.0);
     float rw = r * ppScale;
     vec3 q = vPPRest / r;
     // inflamed halo, slightly mottled like real skin
@@ -139,8 +139,15 @@ if (uPPS.w > 0.5) {
       float open = (1.0 - amt) * ppSS(1.0, 0.7, healed);
       if (open > 0.01 && d < 2.0) {
         float R = (t == 2 ? 0.44 : (t == 4 ? 0.36 : 0.52)) * (1.0 - 0.75 * healed);
+        // sewn: the stitches draw it together into a line (the same way as NeedleTool's seamAxis)
+        vec3 dq = dv / r;
+        if (sew > 0.0) {
+          float sa = sin(seed * 71.3) * 0.5; vec3 ax = vec3(cos(sa), sin(sa), 0.0);
+          float al = dot(dq, ax);
+          dq = ax * al + (dq - ax * al) * (1.0 + 5.0 * sew);
+        }
         float ragged = (ppNoise(q * 2.6 + seed * 7.0) - 0.5) * 0.34 + (ppNoise(q * 7.0 + seed * 3.0) - 0.5) * 0.12;
-        float dh = d + ragged * R;
+        float dh = length(dq) + ragged * R * (1.0 - 0.7 * sew);
         float lip = (dh - R * 1.32) / (R * 0.42);
         float rim = exp(-lip * lip) * open;
         ppG += dir * ppScale * 0.17 * rim * (-2.0 * lip) / (R * 0.42);
@@ -149,7 +156,7 @@ if (uPPS.w > 0.5) {
         float inside = ppSS(R * 1.06, R * 0.86, dh) * open;
         if (inside > 0.01) {
           // walk down the line of sight until it meets the wall or the floor
-          float deep = 1.0; vec3 at = dv / r; vec3 e0 = dv / r;
+          float deep = 1.0; vec3 at = dq; vec3 e0 = dq;
           float reach = R * 1.25;
           for (int s = 1; s <= 7; s++) {
             float z = float(s) / 7.0;

@@ -179,12 +179,6 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
   useEffect(() => wall.tell({ quiet: !comments }), [comments]);
   // what people type makes spots, or gifts and members only
   const [commands, setCommands] = useState(() => safeStorage.getItem(COMMANDS_KEY) !== 'off');
-  useEffect(() => {
-    queue.current.commands = commands;
-    if (!commands) queue.current.clearFree(); // what was typed before leaves the line
-    wall.tell({ commands, payLine });
-    refresh();
-  }, [commands, payLine, refresh]);
   // "Just watch" goes close to every pop, or keeps the whole face in view
   const [closeUps, setCloseUps] = useState(() => safeStorage.getItem(CLOSE_UPS_KEY) !== 'off');
   // hairs, big cysts and other plugs that the game brings by itself
@@ -245,6 +239,13 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       });
     }, 200);
   }, []);
+
+  useEffect(() => {
+    queue.current.commands = commands;
+    if (!commands) queue.current.clearFree(); // what was typed before leaves the line
+    wall.tell({ commands, payLine });
+    refresh();
+  }, [commands, payLine, refresh]);
 
   const lastHeard = useRef(0); // when something last came in from the real chat
   const told = useRef({ ...NOBODY }); // how the real comments say whose they are

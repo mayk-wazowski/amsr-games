@@ -208,6 +208,7 @@ export class Blemish {
     this.selfHeal = 0; // how fast it closes with nobody treating it (per second)
     this.highlight = 0;
     this.emerge = 0;
+    this.sew = 0; // 0..1: how far stitches have pulled its hole closed (NeedleTool.js)
     this.popT = -1;
     this.quality = 1;
     this.mistakes = 0;
@@ -347,7 +348,7 @@ export class Blemish {
     const r = this.anchor.rest;
     u.uPPA.value[i].set(r.x, r.y, r.z, this.restR * Math.max(0.05, swell(this.grow)));
     u.uPPB.value[i].set(this.code, this.amount, this.redness, this.seed);
-    u.uPPC.value[i].set(this.swell + this.press * 0.6, this.residue, this.healed, this.highlight);
+    u.uPPC.value[i].set(this.swell + this.press * 0.6, this.residue, this.healed, this.sew ? -this.sew : this.highlight);
   }
 
   dispose() {
@@ -356,6 +357,7 @@ export class Blemish {
     this.hairs?.dispose();
     this.cyst?.dispose();
     this.paste?.dispose();
+    this.seam?.dispose();
     if (this.dome) this.dome.material.dispose();
     if (this.strand) {
       this.strand.mesh.removeFromParent();

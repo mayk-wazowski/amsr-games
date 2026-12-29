@@ -4,6 +4,7 @@
 // ASSETS may replace these with modelled versions later; the ids stay the same.
 
 import * as THREE from 'three';
+import { makeNeedle } from './NeedleTool.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { makeTissue } from './TissueTool.js';
 import { fibres, makeCotton, makeLancet, makeSpatula } from './NoseTools.js';
@@ -256,6 +257,7 @@ export const MORE_TOOL_MODELS = {
   lancet: makeLancet,
   spatula: makeSpatula,
   cotton: makeCotton,
+  needle: makeNeedle,
   tweezers: makeTweezers,
   swabs: makeSwabs,
   strip: makeStrip,
@@ -268,7 +270,7 @@ export const MORE_TOOL_MODELS = {
 // The procedural ghosts above show at once; the models replace them when loaded.
 
 
-const OWN = new Set(['tweezers', 'swabs', 'strip']); // drawn in code: they have to move while they work, and a strip has to look like the one on the nose
+const OWN = new Set(['tweezers', 'swabs', 'strip', 'needle']); // drawn in code: they have to move while they work, and a strip has to look like the one on the nose
 const ASSET_IDS = { strip: 'poreStrip', mask: 'clayMask', patch: 'patch' };
 let manifestP = null;
 const glbCache = {};

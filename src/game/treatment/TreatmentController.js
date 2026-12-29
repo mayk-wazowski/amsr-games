@@ -19,6 +19,7 @@ import { PoreField, PoreSearch } from './PoreField.js';
 import { HairField, findBrows, findNostrils } from './HairField.js';
 import { Cyst } from './Cyst.js';
 import { CottonTool, LancetTool, SpatulaTool } from '../tools/NoseTools.js';
+import { NeedleTool, canSew } from '../tools/NeedleTool.js';
 import { Paste } from './Paste.js';
 import { UVLight } from './UVLight.js';
 import { scoreTreatment } from './Scoring.js';
@@ -180,6 +181,7 @@ export class TreatmentController {
         lancet: new LancetTool(this),
         spatula: new SpatulaTool(this),
         cotton: new CottonTool(this),
+        needle: new NeedleTool(this),
       };
     }
     if (gl && !this.listeners) this.bindInput(gl.domElement);
@@ -214,7 +216,7 @@ export class TreatmentController {
     const { tools } = this;
     if (!tools) return;
     for (const t of Object.values(tools)) t.release?.();
-    for (const t of [tools.strip, tools.patch, tools.towel, tools.spatula]) t.dispose();
+    for (const t of [tools.strip, tools.patch, tools.towel, tools.spatula, tools.needle]) t.dispose();
     // these remember what was done to the face
     tools.towel = new TowelTool(this);
     tools.cleanser = new CleanserTool(this);
@@ -480,18 +482,19 @@ export class TreatmentController {
     const left = this.holes().length;
     if (left === this.holesLeft) return;
     this.holesLeft = left;
-    this.emit({ type: 'holes', left });
+    this.emit({ type: 'holes', left, big: this.holes().filter(canSew).length });
     this.refreshMarkers();
     if (!left && this.waitHoles) {
       this.waitHoles = false;
-      this.allClearT = 0.6;
+      this.allClearT = this.blemishes.some((b) => b.seam) ? 2.6 : 0.6; // a moment to look at the stitches
     }
   }
 
   /** Takes finished spots off the face until `n` places are free. Closed ones go first, then the oldest holes. */
   makeRoom(n, minAge = 0) {
     while (MAX_BLEMISHES - this.blemishes.length < n) {
-      let i = this.blemishes.findIndex((b) => b.done && !b.open && b.popT > minAge);
+      let i = this.blemishes.findIndex((b) => b.done && !b.open && !b.seam && b.popT > minAge); // fresh stitches stay a while
+      if (i < 0) i = this.blemishes.findIndex((b) => b.done && !b.open && b.popT > minAge);
       if (i < 0) i = this.blemishes.findIndex((b) => b.done && b.popT > minAge);
       if (i < 0) return false;
       this.takeOff(this.blemishes[i]);
@@ -577,7 +580,8 @@ export class TreatmentController {
     if (!this.makeRoom(1, 1)) return false;
     let tight = 1;
     const size = (t, k = 1) => tight * k * getBlemishType(t).radius * (t === 'giantPimple' ? 1.2 : getBlemishType(t).category === 'bump' ? 1.7 : 1.1);
-    const { size: sized, mini, paid } = conditions[0];
+    const { mini, paid } = conditions[0];
+    let { size: sized } = conditions[0];
     const own = (t) => size(t, sized || (mini ? 0.62 : 1));
     const open = this.blemishes.filter((b) => !b.done);
     const holes = this.holes().map((b) => ({ pos: b.pos, r: b.r * 0.6 }));
@@ -596,6 +600,7 @@ export class TreatmentController {
     const find = () => search(holes) || (holes.length ? search([]) : undefined);
     let p = find();
     if (!p && conditions[0].type === 'bigCyst') { tight = 0.62; p = find(); } // it is so wide that a busy face has no room for it with the usual distance
+    while (!p && sized > 0.8) { sized = Math.max(0.8, sized - 0.3); p = find(); } // no room for one this big: as big as fits
     // a giant one should face the viewers, not sit on the edge of the face
     if (p && conditions[0].type === 'giantPimple') {
       for (let i = 0; i < 5 && !stop(); i++) {
@@ -1320,14 +1325,14 @@ export class TreatmentController {
     const hole = this.holeAt(this.hit.point);
     const spot = this.hover && !this.hover.done ? this.hover : null;
     if (hole && !(spot && spot.pos.distanceTo(this.hit.point) <= hole.pos.distanceTo(this.hit.point))) {
-      if (CARE[id]) return true;
+      if (CARE[id] || (id === 'needle' && canSew(hole))) return true;
       if (this.autoTool && !this.peeling()) {
         this.setTool(hole.field ? 'cotton' : 'cleanser'); // cold cotton is made for a whole nose of open pores
         this.emit({ type: 'toolSwitch', tool: this.tool });
         return true;
       }
       if (!spot) {
-        this.hint('Clean the hole out with the cleanser or the serum.', 'hole-tool');
+        this.hint(id === 'needle' ? 'This one is too small to sew. The cleanser or the serum closes it.' : canSew(hole) ? 'Clean the hole out with the cleanser or the serum, or sew it with the needle.' : 'Clean the hole out with the cleanser or the serum.', id === 'needle' ? 'sew-small' : canSew(hole) ? 'hole-sew' : 'hole-tool');
         this.emit({ type: 'wrongTool', tool: hole.field ? 'cotton' : 'cleanser' });
         if (id !== 'mask' && id !== 'strip' && id !== 'patch') return false;
       }
@@ -1337,6 +1342,7 @@ export class TreatmentController {
     if (id === 'vacuum' && this.yard.near(this.hit.point, 0.008 * this.scale).length) return true;
     if (id === 'cotton' && !(spot && this.autoTool && !this.tools.cotton.wanted(this.hit.point))) return true; // (it says so when there is nothing to close)
     if (id === 'spatula' && this.tools.spatula.wanted(this.hit.point)) return true;
+    if (id === 'needle' && !spot) return true; // (it says what it is for)
     if (CARE[id] && !(spot && this.autoTool)) {
       if (!this.zones.length) this.buildZones();
       const kind = CARE[id];
@@ -1462,6 +1468,7 @@ export class TreatmentController {
       this.updateStrand(b);
       if ((b.cyst ? b.cyst.squeezed > 0.02 : b.typeId === 'giantPimple' && b.progress > 0.16) && !b.paste && !b.pasteGone) b.paste = new Paste(this, b);
       if (b.paste && !b.paste.update(dt)) { b.paste.dispose(); b.paste = null; b.pasteGone = true; }
+      if (b.seam && !b.seam.update(dt)) { b.seam.dispose(); b.seam = null; b.sew = 0; }
     }
     this.yard.update(dt);
     if (this.hauls.length) {
@@ -1522,11 +1529,11 @@ export class TreatmentController {
     if (this.customer?.live) {
       const free = MAX_BLEMISHES - this.blemishes.filter((b) => !b.done || b.open).length;
       if (free < 4 && !this.blemishes.some((b) => b.open && b.selfHeal)) {
-        const old = this.blemishes.find((b) => b.open && b.popT > 5 && b.cared < 0.35);
+        const old = this.blemishes.find((b) => b.open && !b.sewer && b.popT > 5 && b.cared < 0.35);
         if (old) old.selfHeal = 0.6;
       } else if (this.auto && !this.blemishes.some((b) => b.open && b.selfHeal)) {
         // while the game pops by itself, small holes don't stay for the whole stream: one after the other they close
-        const old = this.blemishes.find((b) => b.open && !b.field && !b.hairs && b.popT > 20 && b.cared < 0.35);
+        const old = this.blemishes.find((b) => b.open && !b.sewer && !b.field && !b.hairs && b.popT > 20 && b.cared < 0.35);
         if (old) { old.selfHeal = 0.45; this.yard.fade(this.yard.items.filter((it) => it.owner === old && it.state === 'lie'), 1.4); }
       }
     }
@@ -1616,9 +1623,10 @@ export class TreatmentController {
     const s = this.scale;
     let p = this.hit?.point || inHand.tip;
     let n = this.hit?.wn || inHand.b.normal;
-    const snapTool = id === 'extractor' || id === 'tweezers' || id === 'swabs' || id === 'patch';
+    const snapTool = id === 'extractor' || id === 'tweezers' || id === 'swabs' || id === 'patch' || id === 'needle';
     const ext = this.tools[id];
     if (ext?.grab) p = ext.grab.tip; // a hair in hand: the tweezers go where it is held
+    else if (ext?.at) { p = ext.at; n = ext.t.normal; } // the needle goes from stitch to stitch by itself
     else if (snapTool && ext?.t && !ext.t.field && (this.stroke || ext.held)) { p = ext.t.cyst ? _v2.copy(ext.t.pos).addScaledVector(ext.t.normal, ext.t.r * 0.3) : ext.t.pos; n = ext.t.normal; }
     else if (snapTool && this.hover && !this.hover.hairs && !this.hover.field && this.hover.def.tools.includes(id) && !this.hover.cyst) {
       // magnetic snap onto the bump under the pointer
@@ -1656,7 +1664,7 @@ export class TreatmentController {
     g.scale.setScalar(sc);
     // see-through while working, so the case under it stays visible
     // (what is thin, or works from the sides, stays solid)
-    setGhostAlpha(g, id === 'extractor' || id === 'spatula' || id === 'tweezers' || id === 'swabs' || id === 'lancet' ? 1 : id === 'cotton' ? 0.94 : id === 'tissue' || id === 'strip' ? 0.97 : pressed ? 0.4 : 0.75);
+    setGhostAlpha(g, id === 'extractor' || id === 'spatula' || id === 'tweezers' || id === 'swabs' || id === 'lancet' || id === 'needle' ? 1 : id === 'cotton' ? 0.94 : id === 'tissue' || id === 'strip' ? 0.97 : pressed ? 0.4 : 0.75);
     g.updateMatrixWorld(true);
     if (id === 'swabs') this.seatBuds(g, sc, !!ext?.t);
     ext?.ride?.(g);
@@ -1872,7 +1880,7 @@ export class TreatmentController {
     const b = last ? pool.reduce((m, x) => (x.pos.distanceTo(last.pos) < m.pos.distanceTo(last.pos) ? x : m)) : pool[0];
     this.lastNext = b.id;
     if (!this.auto || this.closeUps === false) this.focusOn(b); // "Just watch" moves the camera itself
-    return { id: b.id, tool: CARE[this.tool] && !(b.field && this.autoTool) ? this.tool : b.field && this.autoTool ? 'cotton' : 'cleanser', fits: !!CARE[this.tool] };
+    return { id: b.id, tool: (CARE[this.tool] && !(b.field && this.autoTool)) || (this.tool === 'needle' && canSew(b)) ? this.tool : b.field && this.autoTool ? 'cotton' : 'cleanser', fits: !!CARE[this.tool] || (this.tool === 'needle' && canSew(b)) };
   }
 
   /**

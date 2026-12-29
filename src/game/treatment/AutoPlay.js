@@ -1,5 +1,6 @@
 // "Just watch": treats the face by itself. An invisible hand picks the next case and
 // calls the same pointer functions a player's finger does, so no game rule is bypassed.
+import { canSew } from '../tools/NeedleTool.js';
 import { sfx } from './sfx.js';
 
 const POINTER = -77;
@@ -206,11 +207,22 @@ export class AutoPlay {
     const { ctl } = this;
     if (!b.open) return;
     if (ctl.hurry > 0.4 || ctl.blemishes.filter((x) => !x.done).length >= 8) { b.selfHeal = 0.9; return; } // many are waiting: it closes by itself
-    ctl.setTool('cotton');
-    ctl.emit({ type: 'toolSwitch', tool: 'cotton' });
+    // every third one is sewn closed instead
+    this.big = (this.big || 0) + 1;
+    const tool = this.big % 3 === 0 && canSew(b) ? 'needle' : 'cotton';
+    if (tool === 'needle') yield* this.until(() => !ctl.hauls.length, 2.5); // the tissue is out of the way first
+    ctl.setTool(tool);
+    ctl.emit({ type: 'toolSwitch', tool });
     ctl.film(b, 'close');
     yield* this.glide(b, 0.7);
     this.press(b);
+    if (tool === 'needle') {
+      yield* this.until(() => !b.open, 7);
+      this.release();
+      this.reach = 0;
+      yield* this.wait(1.6); // the neat line
+      return;
+    }
     yield* this.until(() => !b.open, 4, (t) => this.circle(b, t, 0.5));
     this.release();
     this.reach = 0; // the hand is gone

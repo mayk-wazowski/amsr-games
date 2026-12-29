@@ -84,9 +84,9 @@ export function toggleFullscreen() {
 
 
 // case tools first, then the optional care tools
-const TOOL_KEYS = ['extractor', 'swabs', 'tweezers', 'vacuum', 'strip', 'brush', 'mask', 'patch', 'lancet', 'spatula', 'towel', 'cleanser', 'serum', 'tissue', 'cotton'];
+const TOOL_KEYS = ['extractor', 'swabs', 'tweezers', 'vacuum', 'strip', 'brush', 'mask', 'patch', 'lancet', 'spatula', 'towel', 'cleanser', 'serum', 'tissue', 'cotton', 'needle'];
 const TOUCH = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
-const OPTIONAL_TOOLS = new Set(['towel', 'tissue', 'cleanser', 'serum', 'cotton', 'spatula']);
+const OPTIONAL_TOOLS = new Set(['towel', 'tissue', 'cleanser', 'serum', 'cotton', 'spatula', 'needle']);
 
 const pauseStream = (on) => treatmentStore.setState((s) => {
   if (s.between === 'bye') return {}; // the stream has ended: only /control turns back
@@ -126,6 +126,7 @@ export default function TreatmentScreen() {
   const [hover, setHover] = useState(null);
   const [counts, setCounts] = useState({ done: 0, total: 0 });
   const [holes, setHoles] = useState(0); // popped spots still to be cleaned out and closed
+  const [bigHoles, setBigHoles] = useState(0); // the ones among them that can be sewn
   const [leftByType, setLeftByType] = useState({});
   const [faceNames, setFaceNames] = useState({});
   useEffect(() => {
@@ -194,6 +195,7 @@ export default function TreatmentScreen() {
     setWatching(!!customer.watch);
     setCounts({ done: 0, total: plannedTotal });
     setHoles(0);
+    setBigHoles(0);
     setMistakes(0);
     setPores(null);
     setElapsed(0);
@@ -392,6 +394,7 @@ export default function TreatmentScreen() {
           break;
         case 'holes':
           setHoles(evt.left);
+          setBigHoles(evt.big || 0);
           break;
         case 'allPopped':
           stats.current.poppedAt = performance.now();
@@ -636,7 +639,7 @@ export default function TreatmentScreen() {
   // the tools for what is left on the face, one press away
   const byId = (id) => tools.find((t) => t.id === id && !toolLocked(t));
   const needed = Object.entries(toolWork).sort((a, b) => b[1] - a[1]).map(([id]) => id);
-  const quick = autoTool ? [] : [...new Set([wanted, ...needed, holes > 0 && 'cleanser', 'extractor', 'swabs'])].filter((id) => id && id !== activeTool && byId(id)).slice(0, 3).map(byId);
+  const quick = autoTool ? [] : [...new Set([wanted, ...needed, holes > 0 && 'cleanser', bigHoles > 0 && 'needle', 'extractor', 'swabs'])].filter((id) => id && id !== activeTool && byId(id)).slice(0, 3).map(byId);
   const tray = (dim) => (
     <div className="hud-left panel" style={dim ? { opacity: 0.55 } : undefined}>
       {tools.map((t, i) => (

@@ -89,6 +89,11 @@ export const TOOLS = [
     hint: 'Open pores and holes.',
   },
   {
+    id: 'needle', name: 'Needle', icon: '🪡', stage: 'clean', interaction: 'sew', unlockLevel: 1,
+    desc: 'Press a big hole to put in a stitch, or hold on, until it is sewn closed.',
+    hint: 'The big hole of a giant pimple or a cyst.',
+  },
+  {
     id: 'cleanser', name: 'Foam Cleanser', icon: '🫧', stage: 'clean', interaction: 'lather', unlockLevel: 1,
     desc: 'Rub foam over every treated area, then it rinses away by itself.',
     hint: 'Cover the glowing zones with foam.',

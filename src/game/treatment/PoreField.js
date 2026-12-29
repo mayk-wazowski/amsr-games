@@ -48,13 +48,13 @@ export function poreMaterial() {
         float seed = vP.z; float open = vP.x; float shut = vP.y;
         float ang = atan(vUv2.y, vUv2.x);
         float d = length(vUv2) * (1.0 + 0.06 * sin(ang * 3.0 + seed * 40.0) + 0.03 * sin(ang * 5.0 + seed * 90.0));
-        float R = mix(1.0, 1.05 - 0.75 * shut, open);
+        float R = mix(1.0, 0.86 - 0.6 * shut, open);
         // still full: only the pore's edge shows around the head
         vec3 full = mix(vec3(1.0), vec3(0.62, 0.40, 0.31), ss(1.55, 0.85, d) * 0.85);
-        // empty: a dark pit seen at an angle, with a pink edge
-        float inner = length(vUv2 - vTilt * 0.75);
+        // empty: a small shallow dip seen at an angle, with a pink edge
+        float inner = length(vUv2 - vTilt * 0.4);
         float pit = ss(R, R * 0.72, d);
-        vec3 wall = mix(vec3(0.60, 0.26, 0.21), vec3(0.15, 0.045, 0.04), ss(R * 1.25, R * 0.45, inner));
+        vec3 wall = mix(vec3(0.72, 0.40, 0.33), vec3(0.36, 0.15, 0.125), ss(R * 1.25, R * 0.45, inner));
         vec3 rim = mix(vec3(1.0), vec3(0.98, 0.78, 0.73), exp(-pow((d - R * 1.2) / 0.36, 2.0)) * 0.8);
         vec3 empty = mix(rim, wall, pit);
         vec3 col = mix(full, mix(empty, vec3(1.0), ss(0.55, 1.0, shut)), open);

@@ -27,6 +27,16 @@ export class ExtractorTool {
     this.inZone = false;
   }
 
+  /** The ring lies on the skin around the spot, and the handle comes up out of it toward the lower right, so nothing goes into the skin. */
+  pose(n, up, right, y, z) {
+    if (this.id !== 'extractor') return;
+    y.copy(n);
+    _d.copy(up).multiplyScalar(0.8).addScaledVector(right, -0.6 - 1.2 * Math.max(0, -n.dot(right))); // away from the hand, also on the far side of the nose
+    z.copy(_d).addScaledVector(y, -_d.dot(y));
+    if (z.lengthSq() < 1e-4) z.copy(up).addScaledVector(y, -up.dot(y));
+    z.normalize();
+  }
+
   canTreat(b) {
     return b && !b.done && b.def.tools.includes('extractor');
   }
