@@ -138,8 +138,11 @@ export function dollarsOf(m) {
 
 const RECENT = 'poreperfect.live.recent';
 const SAME_CHAT = 5 * 60e3; // ms: longer ago, and the app may have started counting its messages again
-const SEEN = 3000; // messages remembered, so one that is sent again counts once
+const SEEN = 3000; // messages remembered, so one that is sent again counts once; gifts on their own, so a flood of comments can't push them out
 const QUIET = 120000; // after this long without a word the link is checked
+
+/** Money or a member, told from the raw text alone: these are the last to go when too many messages come at once. */
+export const looksPaid = (raw) => /"hasDonation"\s*:\s*(?:"[^"]|true)|"event"\s*:\s*"[^"]*(?:gift|sponsor|super|jewel|donation|cheer|resub|subscriber|thank)/i.test(raw);
 
 /** One link to the app's chat messages. */
 export const chatLink = (session) => new WebSocket(`wss://io.socialstream.ninja/join/${session}/4`);
@@ -159,6 +162,7 @@ export function listenToChat(session, onEvent, onState, store = null) {
   let heard = Date.now();
   let patience = QUIET;
   const gifts = new Map(); // the messages that came in already; a TikTok gift combo repeats its message with a growing count
+  const said = new Map(); // the same for comments
   const came = new Map(); // and when: the app counts from 1 again when it is opened again, so that number is only good for a while
 
   const likes = new Map(); // the likes each YouTube live has now
@@ -167,7 +171,7 @@ export function listenToChat(session, onEvent, onState, store = null) {
     const was = JSON.parse(store?.getItem(RECENT) || 'null');
     if (was?.session === session && Date.now() - was.at < SAME_CHAT) {
       for (const [key, size] of was.seen) {
-        gifts.set(key, size);
+        (size === 'seen' ? said : gifts).set(key, size);
         came.set(key, was.at);
       }
       bare = was.bare.filter((raw) => typeof raw === 'string');
@@ -204,14 +208,15 @@ export function listenToChat(session, onEvent, onState, store = null) {
     if (evt.id != null) {
       const key = `${evt.platform}:${evt.id}${evt.kind === 'comment' ? `:${evt.text.slice(0, 60)}` : ''}`;
       const old = count && Date.now() - came.get(key) >= SAME_CHAT;
-      const had = old ? undefined : gifts.get(key);
+      const known = evt.kind === 'comment' ? said : gifts;
+      const had = old ? undefined : known.get(key);
       if (had && !(evt.kind === 'gift' && outranks(evt.size, had))) return;
-      gifts.delete(key); // newest last
-      gifts.set(key, evt.size || 'seen');
+      known.delete(key); // newest last
+      known.set(key, evt.kind === 'comment' ? 'seen' : evt.size || 'paid');
       came.set(key, Date.now());
-      if (gifts.size > SEEN) {
-        const [first] = gifts.keys();
-        gifts.delete(first);
+      if (known.size > SEEN) {
+        const [first] = known.keys();
+        known.delete(first);
         came.delete(first);
       }
     }
@@ -305,7 +310,7 @@ export function listenToChat(session, onEvent, onState, store = null) {
   };
   stop.remember = () => {
     try {
-      store?.setItem(RECENT, JSON.stringify({ at: Date.now(), session, seen: [...gifts], bare }));
+      store?.setItem(RECENT, JSON.stringify({ at: Date.now(), session, seen: [...said, ...gifts], bare }));
     } catch {
       /* optional */
     }

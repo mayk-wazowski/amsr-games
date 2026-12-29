@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { layerRef } from '../app/treatmentStore.js';
+import { layerRef, treatmentStore } from '../app/treatmentStore.js';
 import { toast } from '../app/gameStore.js';
 import { cameraApi } from '../game/scene/cameraApi.js';
 import { sfx } from '../app/modules.js';
@@ -10,6 +10,8 @@ import { rushFor, COOLDOWN_CHOICES, accountOf, GIFT_LEVELS, Inbox, LiveQueue, by
 import { GOAL_KINDS, GOAL_PRIZES, Goal, countsAs } from './goal.js';
 import { theTally } from './theTally.js';
 import { startSpecial } from './specials.js';
+import { LAST_PAID } from './ending.js';
+import { theEnding } from './theEnding.js';
 import { areaInView, placeTags, tagsOn } from './tags.js';
 import { readJson, safeStorage, writeJson } from '../services/storage.js';
 import { EXTRA_KINDS, Extras, NOSE_STYLES, cleanExtras } from './extras.js';
@@ -33,8 +35,19 @@ const theLine = () => (line ||= new LiveQueue(safeStorage));
 let teamGoal = null;
 const theGoal = () => (teamGoal ||= new Goal(safeStorage));
 
+// the last stream said goodbye: nothing of it comes along into this one
+if (ON_STAGE && theEnding().startsFresh()) {
+  theLine().newStream();
+  theGoal().startOver();
+  theTally().startOver();
+  wall.clear();
+  keepWall();
+  theEnding().go(null);
+}
+
 const NOSE_AGAIN = 60000; // ms a cleaned nose stays clean
 const SHOW_GAP = 12000; // ms between two face washes or pimple parties, so each one is seen
+const LAST_GAP = 1500; // the same while the stream is ending
 const LAND_GAP = 900; // ms between two landing sounds: soft, and never a rattle over the popping
 
 const COOLDOWN_KEY = 'poreperfect.live.cooldown';
@@ -43,6 +56,7 @@ const BY_NAME_KEY = 'poreperfect.live.byname';
 const EXTRAS_KEY = 'poreperfect.live.extras';
 const PAY_LINE_KEY = 'poreperfect.live.payline';
 const COUNT_LINE_KEY = 'poreperfect.live.countline';
+const COMMENTS_KEY = 'poreperfect.live.comments';
 const CLOSE_UPS_KEY = 'poreperfect.live.closeups';
 const nextChoice = (n) => COOLDOWN_CHOICES.find((c) => c > n) || COOLDOWN_CHOICES[0];
 
@@ -157,6 +171,8 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
   const [payLine, setPayLine] = useState(() => safeStorage.getItem(PAY_LINE_KEY) !== 'off');
   // how much came out in this stream so far, and the longest one
   const [countLine, setCountLine] = useState(() => safeStorage.getItem(COUNT_LINE_KEY) !== 'off');
+  const [comments, setComments] = useState(() => safeStorage.getItem(COMMENTS_KEY) !== 'off'); // beside the game
+  useEffect(() => wall.tell({ quiet: !comments }), [comments]);
   // "Just watch" goes close to every pop, or keeps the whole face in view
   const [closeUps, setCloseUps] = useState(() => safeStorage.getItem(CLOSE_UPS_KEY) !== 'off');
   // hairs, big cysts and other plugs that the game brings by itself
@@ -275,6 +291,10 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     safeStorage.setItem(COUNT_LINE_KEY, on ? 'on' : 'off');
     setCountLine(!!on);
   }, []);
+  const changeComments = useCallback((on) => {
+    safeStorage.setItem(COMMENTS_KEY, on ? 'on' : 'off');
+    setComments(!!on);
+  }, []);
   const closeUpsNow = useRef(closeUps);
   closeUpsNow.current = closeUps;
   const changeCloseUps = useCallback((on) => {
@@ -290,6 +310,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     if (next.nose !== was.nose) nose.current?.(true); // the new plugs show at once
   }, []);
   const newStream = useCallback(() => {
+    theEnding().go(null);
     inbox.current.clear();
     feed.current?.newStream();
     show.current?.show.stop();
@@ -330,7 +351,11 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
   useEffect(() => {
     if (!ON_STAGE) return undefined;
     sendWall(wall.show());
-    const id = setInterval(() => sendWall(wall.tick()), WALL_EVERY);
+    const id = setInterval(() => {
+      const { phase } = theEnding();
+      wall.tell({ full: queue.current.isFull(), ending: phase === 'wash' ? 'last' : phase });
+      sendWall(wall.tick());
+    }, WALL_EVERY);
     // the line too: on a long break nothing changes in it, and an old one isn't picked up again
     const keep = setInterval(() => {
       keepWall();
@@ -384,9 +409,39 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       t.onNews = null;
     };
   }, [announce, countLine]);
+  // the stream is ending (ending.js)
+  const [phase, setPhase] = useState(() => theEnding().phase);
+  useEffect(() => {
+    const enter = (to) => {
+      const q = queue.current;
+      setPhase(to);
+      q.closed = !!to;
+      q.over = to === 'bye';
+      if (to === 'last') {
+        q.squeeze(LAST_PAID);
+        nextShow.current = 0;
+      } else if (to === 'wash') {
+        q.sweep(); // time is up, or nothing is left: what never got its place is thanked for on the goodbye
+        q.addSpecial('wash', 'Everyone');
+      } else if (to === 'bye') {
+        endShow(false);
+        q.sweep();
+      }
+      const { between } = treatmentStore.getState();
+      if (to === 'bye') treatmentStore.setState({ between: 'bye' });
+      else if (between === 'bye' || (to && between === 'break')) treatmentStore.setState({ between: null });
+      q.save();
+      refresh();
+    };
+    if (theEnding().phase) enter(theEnding().phase); // the game started again in the middle of it
+    return theEnding().onChange(enter);
+    // endShow and nextShow stand below and never change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refresh]);
   // the team goal was reached
   const prize = useRef(null);
   prize.current = (id) => {
+    if (theEnding().phase) return;
     announce('Goal reached:', GOAL_PRIZES[id].reached);
     sfx(['stage_complete', 'success_chime']);
     if (id === 'strip') nose.current?.();
@@ -447,23 +502,29 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       const q = queue.current;
       // the face was made new: what viewers sent and nobody popped goes to the front of the line
       if (q.settle(c.blemishes)) refresh();
-      if (show.current) return; // nothing new lands during a face wash or a party
+      if (show.current) return void theEnding().step(STEP, { left: 1, show: true }); // nothing new lands during a face wash or a party
       const open = c.blemishes.filter((b) => !b.done);
       still += STEP;
-      if (q.specialWaits() && performance.now() > nextShow.current && (open.length > 5 || still > 5000 || q.items.every((i) => i.type === 'wash' || i.type === 'party'))) {
+      const end = theEnding();
+      if (q.specialWaits() && performance.now() > nextShow.current && (end.phase || open.length > 5 || still > 5000 || q.items.every((i) => i.type === 'wash' || i.type === 'party'))) {
         const item = q.takeSpecial();
-        const landed = (type) => {
-          q.landed({ type, by: item.by, kind: item.kind, free: false, test: item.test, show: item.show }, c.blemishes[c.blemishes.length - 1]);
+        const landed = (type, by) => {
+          q.landed({ type, by, kind: item.kind, free: false, test: item.test, show: item.show }, c.blemishes[c.blemishes.length - 1]);
           land(c, type);
         };
         show.current = { c, show: startSpecial(item, c, landed) };
         q.giveBack(show.current.show.back || []);
-        announce(item.by, item.type === 'wash' ? 'gets everyone a face wash!' : 'throws a pimple party!');
+        announce(item.by, end.phase === 'wash' ? 'gets one last face wash!' : item.type === 'wash' ? 'gets everyone a face wash!' : 'throws a pimple party!');
         refresh();
         return;
       }
-      if (extra(layer, open)) return;
+      if (end.phase) {
+        const next = end.step(STEP, { left: q.length + q.onFace, show: false });
+        if (next) return void end.go(next);
+        if (end.phase === 'wash') return;
+      } else if (extra(layer, open)) return;
       if (!q.length) {
+        if (end.phase) return; // nothing of our own any more
         noseAgain(layer);
         // nobody is sending: a few of our own, so the face is never empty for long
         empty = open.length ? 0 : empty + STEP;
@@ -474,7 +535,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
         return;
       }
       empty = 0;
-      noseAgain(layer);
+      if (!end.phase) noseAgain(layer);
       if (layer.roomForMore() <= 0) return;
       const item = q.next(open.filter((b) => b.typeId === 'giantPimple').length);
       if (!item) return;
@@ -497,7 +558,9 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     show.current = null;
     s.show.stop();
     queue.current.specialDone(again);
-    if (!again) nextShow.current = performance.now() + SHOW_GAP;
+    const { phase: now } = theEnding();
+    if (!again) nextShow.current = performance.now() + (now ? LAST_GAP : SHOW_GAP);
+    if (!again && now === 'wash') theEnding().go('bye');
     refresh();
   }, [refresh]);
   useEffect(() => {
@@ -550,7 +613,9 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     payLine,
     countLine,
     closeUps,
-    showing: !!show.current,
+    showing: !!show.current || !!theEnding().phase, // no other face comes by itself now
+    ending: theEnding().phase,
+    comments,
     tally: theTally().status,
     extras,
     told: told.current,
@@ -591,6 +656,13 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       offer('byName', ({ on }) => changeByName(!!on)),
       offer('payLine', ({ on }) => changePayLine(!!on)),
       offer('countLine', ({ on }) => changeCountLine(!!on)),
+      offer('comments', ({ on }) => changeComments(!!on)),
+      offer('ending', ({ to }) => {
+        if (!['last', 'bye', null].includes(to)) return 'Pick how to end.';
+        if (to === 'last') inbox.current.finish(); // what was typed before still counts
+        theEnding().go(to);
+        return '';
+      }),
       offer('closeUps', ({ on }) => changeCloseUps(!!on)),
       offer('newStream', () => newStream()),
       offer('clearFree', () => {
@@ -606,7 +678,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       offer('link', ({ session: id }) => link(cleanSession(id))),
     ];
     return () => undo.forEach((fn) => fn());
-  }, [test, send, changeGoal, changeCooldown, changeByName, changePayLine, changeCountLine, changeCloseUps, changeExtras, newStream, link, refresh]);
+  }, [test, send, changeGoal, changeCooldown, changeByName, changePayLine, changeCountLine, changeCloseUps, changeComments, changeExtras, newStream, link, refresh]);
 
   // messages, one after the other (faster when many are waiting)
   useEffect(() => {
@@ -697,7 +769,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
   }, []);
   const shownNow = (list) => list.filter(Boolean)[turn % list.filter(Boolean).length];
   const { out, longest } = theTally().state;
-  const lines = [
+  const lines = phase ? [<><b>Last ones!</b> The stream ends soon</>, <>Thank you for popping with us!</>] : [
     !ON_TALL && <>Type <b className="word pimple">pimple</b> <b className="word blackhead">blackhead</b> or <b className="word giant">giant</b>{!ON_STAGE && ' in the chat!'}</>,
     countLine && out >= 20 && <><b>{out.toLocaleString('en-US')}</b> came out in this stream so far</>,
     <>Add one every <b>{inWords(cooldown.regular)}</b>, or <b>{inWords(cooldown.giant)}</b> after a giant</>,
@@ -712,7 +784,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       <b>+{waiting.toLocaleString()}</b> waiting
     </p>
   );
-  const goalBar = goal.on && (
+  const goalBar = goal.on && !phase && (
     <p className="live-goal" role="status">
       <span className="live-goal-fill" style={{ transform: `scaleX(${goal.have / goal.need})` }} />
       <span className="live-goal-text">{goal.text}</span>

@@ -53,6 +53,13 @@
 .live-between strong { font: 400 36px/1.1 var(--font-display); color: var(--mint); }
 .live-between span { max-width: 300px; font-size: 18px; font-weight: 700; line-height: 1.4; }
 .live-between .btn { margin-top: 12px; }
+/* the goodbye at the end of a stream (Goodbye.jsx) */
+.live-bye { gap: 22px; }
+.live-bye strong { max-width: 9em; text-wrap: balance; }
+.live-bye p { max-width: 340px; font-size: 17px; font-weight: 700; line-height: 1.4; }
+.live-bye-count b { display: block; font: 400 46px/1.05 var(--font-display); color: var(--gold); }
+.live-bye-count small { display: block; margin-top: 4px; font-size: 16px; }
+.live-bye-gifts b { display: block; margin-top: 4px; color: var(--gold); font-weight: 800; text-wrap: balance; overflow-wrap: anywhere; }
 /* the stream page around the game puts its name here */
 .hud-customer.for-name { width: 132px; height: 48px; padding: 0; pointer-events: none; }
 

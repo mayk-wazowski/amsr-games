@@ -10,7 +10,7 @@ import { Watchdog } from './watchdog.js';
 import { Ear } from './ear.js';
 import { savedSession } from './chatFeed.js';
 
-const EMPTY = { comments: [], subs: [], likers: [], gifts: [], likes: 0, cooldown: COOLDOWN };
+const EMPTY = { comments: [], subs: [], likers: [], gifts: [], likes: 0, cooldown: COOLDOWN, full: false, ending: null, quiet: false };
 const KEEP = 'poreperfect.stage'; // the watchdog's memory, when the whole page opens again
 const EAR_WAIT = 1500; // ms a restart waits at most for the page's own link to the chat
 const WORDS = [['pimple', PimpleIcon], ['blackhead', BlackheadIcon], ['giant', GiantIcon]]; // what viewers can type
@@ -50,10 +50,10 @@ const Card = ({ className, icon, title, big, more }) => (
 );
 
 /** Live comments, new subscribers, the likes, and who sent a gift. The text is already cleaned (chatWall.js). */
-export function Wall({ comments, subs, likers, gifts = [], likes }) {
+export function Wall({ comments, subs, likers, gifts = [], likes, quiet }) {
   return (
     <>
-      <section className="stage-panel stage-comments">
+      {!quiet && <section className="stage-panel stage-comments">
         {comments.length > 0 && (
           <ul>
             {[...comments].reverse().map((c) => (
@@ -68,7 +68,7 @@ export function Wall({ comments, subs, likers, gifts = [], likes }) {
             <p>Your comment shows up here.</p>
           </div>
         ) : letters(comments) <= FEW && <p className="stage-invite"><CommentIcon /> Your comment shows up here.</p>}
-      </section>
+      </section>}
       {gifts.length > 0 && (
         <p className="stage-gifts" key={gifts[0].id}>
           <GiftIcon /> <span>Thank you, <b>{names(gifts)}</b></span>
@@ -86,16 +86,20 @@ export function Wall({ comments, subs, likers, gifts = [], likes }) {
 }
 
 /** The phone page has room for less: what to type, the two newest comments, the newest subscriber and the likes. */
-export function SmallWall({ comments, subs, likes }) {
+export function SmallWall({ comments, subs, likes, full, ending, quiet }) {
   const sub = subs[0];
   return (
     <>
       <div className="tall-type">
-        <strong>Type in the chat</strong>
-        <ul><Words /></ul>
+        {ending ? <strong className="tall-end">{ending === 'bye' ? 'Bye! Thank you for watching' : 'Last ones! The stream ends soon'}</strong> : (
+          <>
+            <strong>{full ? 'The line is full now' : 'Type in the chat'}</strong>
+            <ul><Words /></ul>
+          </>
+        )}
       </div>
       <div className="tall-now">
-        <div className="stage-panel tall-comments">
+        {!quiet && <div className="stage-panel tall-comments">
           {comments.length ? (
             <ul>
               {comments.slice(-2).map((c) => (
@@ -105,7 +109,7 @@ export function SmallWall({ comments, subs, likes }) {
           ) : (
             <p><b>Say hi!</b> Your comment shows up here.</p>
           )}
-        </div>
+        </div>}
         {(sub || likes > 0) && (
           <div className="stage-panel tall-names">
             {sub && <p key={sub.id}><SubIcon /> <span dir="auto">{sub.name}</span></p>}
@@ -310,10 +314,19 @@ export function StageView({ tall, wall, game, covered }) {
       <aside className="stage-side">
         <div className="stage-col stage-how">
           <section className="stage-panel">
-            <h2>Type in the chat</h2>
-            <p>Add one with your name on it.</p>
-            <ul className="stage-words"><Words /></ul>
-            <p className="stage-turns"><ClockIcon /><span>One every {time(wall.cooldown.regular)}, or {time(wall.cooldown.giant)} after a giant</span></p>
+            {wall.ending ? (
+              <>
+                <h2>{wall.ending === 'bye' ? 'Bye for now!' : 'Last ones!'}</h2>
+                <p>{wall.ending === 'bye' ? 'Thank you for watching.' : 'The stream ends soon, so the line is closed. Thank you for popping with us!'}</p>
+              </>
+            ) : (
+              <>
+                <h2>Type in the chat</h2>
+                <p>Add one with your name on it.</p>
+                <ul className="stage-words"><Words /></ul>
+                <p className="stage-turns"><ClockIcon /><span>{wall.full ? 'The line is full right now. Places open up all the time.' : <>One every {time(wall.cooldown.regular)}, or {time(wall.cooldown.giant)} after a giant</>}</span></p>
+              </>
+            )}
           </section>
         </div>
       </aside>

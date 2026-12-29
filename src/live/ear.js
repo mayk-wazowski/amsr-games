@@ -1,7 +1,7 @@
 // Listens to the chat from the page around the game while the game itself can't: when it opens, and when it starts
 // again. What comes in is only kept, word for word, and handed to the game once its own link works (chatFeed.js knows
 // what the game heard itself, before and after). So a gift sent in those seconds is not lost.
-import { chatLink } from './chatFeed.js';
+import { chatLink, looksPaid } from './chatFeed.js';
 
 const MOST = 2000; // messages kept
 const AGAIN = 2000; // ms before a link that closed is opened again
@@ -34,7 +34,11 @@ export class Ear {
     link.onmessage = (e) => {
       if (typeof e.data !== 'string') return;
       this.kept.push(e.data);
-      if (this.kept.length > MOST) this.kept.shift();
+      if (this.kept.length > MOST) {
+        // a flood: comments go first, whoever paid stays
+        const at = this.kept.findIndex((m) => !looksPaid(m));
+        this.kept.splice(Math.max(0, at), 1);
+      }
     };
     link.onclose = () => this.later();
   }

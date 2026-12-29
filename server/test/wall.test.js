@@ -76,7 +76,7 @@ test('subscribers have their own short list, each person once, and no total', ()
   out = ticks(w, 30);
   assert.equal(out.subs.length, 4);
   assert.equal(out.subs[0].name, 'Sub299');
-  assert.deepEqual(Object.keys(out).sort(), ['comments', 'cooldown', 'gifts', 'likers', 'likes', 'subs']);
+  assert.deepEqual(Object.keys(out).sort(), ['comments', 'cooldown', 'ending', 'full', 'gifts', 'likers', 'likes', 'quiet', 'subs']);
 });
 
 test('real viewers sweep the pretend ones away, and New stream clears everything', () => {

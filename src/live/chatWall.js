@@ -10,6 +10,7 @@ const NAMES = 4; // in each of the lists of names
 const WAITING = 6; // the newest ones kept while others are being shown
 const LONGEST = 90; // letters in one comment
 const REMEMBER = 5000; // viewers whose like was already counted
+const SAME_TEXT = 2; // the same sentence from different people: a copied message doesn't fill the list
 const SAME_WALL = 15 * 60e3; // older than this it was another stream (the same as the waiting line)
 
 const PHONE = /(?:\d[\s().+-]*){8,}/;
@@ -34,6 +35,9 @@ export class ChatWall {
   constructor() {
     this.id = 0;
     this.cooldown = { ...COOLDOWN }; // for the instructions beside the game
+    this.full = false; // the line has no place for commands now
+    this.ending = null; // the stream is ending: 'last' | 'bye' (ending.js)
+    this.quiet = false; // the streamer hid the comments
     this.clear();
   }
 
@@ -95,6 +99,15 @@ export class ChatWall {
     this.changed = true;
   }
 
+  /** What the page around the game has to know: { full, ending, quiet }. */
+  tell(now) {
+    for (const [k, v] of Object.entries(now)) {
+      if (this[k] === v) continue;
+      this[k] = v;
+      this.changed = true;
+    }
+  }
+
   /** The first real viewer sweeps the pretend ones away. */
   dropTests() {
     for (const k of LISTS) {
@@ -117,6 +130,7 @@ export class ChatWall {
       const text = commentOnScreen(c.text);
       if (!text) continue;
       const name = nameOnScreen(c.name);
+      if (!c.small && this.comments.filter((x) => x.name !== name && sameName(x.text) === sameName(text)).length >= SAME_TEXT) continue;
       // the same person saying the same thing again takes the place of the first
       this.comments = [...this.comments.filter((x) => x.name !== name || x.text !== text), { id: ++this.id, name, text, test: c.test }].slice(-COMMENTS);
       this.changed = true;
@@ -160,7 +174,7 @@ export class ChatWall {
 
   show() {
     this.changed = false;
-    return { comments: this.comments, subs: this.subs, likers: this.likers, gifts: this.gifts, likes: this.likes, cooldown: this.cooldown };
+    return { comments: this.quiet ? [] : this.comments, subs: this.subs, likers: this.likers, gifts: this.gifts, likes: this.likes, cooldown: this.cooldown, full: this.full, ending: this.ending, quiet: this.quiet };
   }
 }
 

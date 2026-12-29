@@ -70,11 +70,13 @@ export function headline({ relay, stages, now = 0, linkedAt = -Infinity }) {
   const s = stage.status;
   if (!s) return { tone: 'wait', title: 'The stream page is opening', help: '' };
   if (s.state === 'down') return { tone: 'bad', title: 'The game is starting again', help: `${WHY[s.why] || 'It stopped'}. Viewers see “Back in a moment”, and the waiting line is safe.` };
+  if (s.ending === 'bye') return { tone: 'ok', title: 'The goodbye is on. You can stop the stream now', help: 'The steps are below. Nothing gets lost when you close everything.' };
   if (s.state !== 'ok') return { tone: 'wait', title: 'The game is getting ready', help: 'The first start can take a minute.' };
   if (stages.length > 1) return { tone: 'bad', title: 'The stream page is open twice', help: 'Close one of them, or viewers’ pimples go to both.' };
   if (s.fps === 0) return { tone: 'bad', title: 'The picture stands still', help: 'Is the stream window minimized or on another desktop? Bring it back to the front once.' };
   if (s.linked && s.chat === 'connecting') return { tone: 'wait', title: 'Linking the chat…', help: 'If this stays, check your internet.' };
   if (s.linked && s.chat !== 'on') return { tone: 'bad', title: 'The chat link dropped', help: 'It tries again by itself. If this stays, check your internet and that Social Stream Ninja is open.' };
+  if (s.ending) return { tone: 'wait', title: 'Your stream is ending', help: 'The line is closed. The last ones are popped, then viewers see the goodbye.' };
   if (s.sound === 'waiting') return { tone: 'bad', title: 'The sound hasn’t started', help: 'Click once on the game in the stream window.' };
   if (s.between === 'break') return { tone: 'wait', title: 'You’re on a break', help: 'Viewers see “Back in a moment”. Their pimples wait in line.' };
   if (!s.linked) return { tone: 'wait', title: 'The game runs, the chat isn’t linked yet', help: 'Link it below, or try things out with pretend viewers first.' };

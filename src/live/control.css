@@ -34,6 +34,7 @@ body.ctl-body { margin: 0; background: #8ee8cd; color: #0b2e28; font: 600 16px/1
 .ctl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
 .ctl-line { font-size: 17px; }
 .ctl-line b { font: 400 26px/1 'Bagel Fat One', system-ui, sans-serif; }
+.ctl ol.ctl-steps { font-size: 16px; }
 .ctl-small { font-size: 14px; color: #33594f; }
 .ctl-error { color: #a3222b; }
 

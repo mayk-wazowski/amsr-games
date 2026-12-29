@@ -68,9 +68,7 @@ html:has(.stage) { overscroll-behavior: none; }
 /* a narrow side: the words need the room */
 @container (max-width: 250px) {
   .stage-pair { grid-auto-flow: row; height: auto; }
-  .stage-live, .stage-words .stage-icon, .stage-how h2 + p { margin-top: calc(var(--u) * 1); }
-.stage-how .stage-turns { display: flex; align-items: center; gap: calc(var(--u) * 5.1); margin-top: calc(var(--u) * 3); }
-.stage-how p .stage-icon { display: none; }
+  .stage-live, .stage-words .stage-icon, .stage-how p .stage-icon { display: none; }
 }
 @media (max-aspect-ratio: 1/1) { .stage { grid-template-columns: 0 1fr 0; } .stage-side { display: none; } }
 
@@ -83,6 +81,7 @@ html:has(.stage) { overscroll-behavior: none; }
 .tall-low { --u: 1cqw; grid-area: 2 / 1; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * 2.2); padding: 0 calc(var(--u) * 3); background: #8ee8cd; }
 .tall-type { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 2); }
 .tall-type strong { width: 4.2em; font: 400 calc(var(--u) * 4.5)/1.05 'Bagel Fat One', system-ui, sans-serif; }
+.tall-type strong.tall-end { width: auto; font-size: calc(var(--u) * 6); }
 .tall-type ul { display: flex; align-items: center; gap: calc(var(--u) * 1.5); font-size: calc(var(--u) * 5.4); }
 .tall-type li { display: flex; align-items: center; }
 .tall-type .stage-icon { display: none; }

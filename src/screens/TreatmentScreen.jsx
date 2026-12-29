@@ -89,6 +89,7 @@ const TOUCH = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: 
 const OPTIONAL_TOOLS = new Set(['towel', 'tissue', 'cleanser', 'serum', 'cotton', 'spatula']);
 
 const pauseStream = (on) => treatmentStore.setState((s) => {
+  if (s.between === 'bye') return {}; // the stream has ended: only /control turns back
   const next = typeof on === 'function' ? on(!!s.between) : on;
   return { between: next ? s.between || 'break' : null };
 });

@@ -44,6 +44,10 @@ export function cleanCooldown(c, was = COOLDOWN) {
 export const inWords = (seconds) => (seconds >= 120 && seconds % 60 === 0 ? `${seconds / 60} minutes` : `${seconds} seconds`);
 const COMMENT_LINE = 30; // commands waiting at most
 const GIANT_LINE = 6; // giant ones among them: few fit on the face at once, and they must not crowd out the rest
+const BUSY_LINE = 20; // from here on the places left are for viewers who had none lately, or the fastest typers would take them all
+const LATELY = 10 * 60e3; // ms
+const CROWD = 120; // paid spots waiting: with more, each gift brings fewer, so everyone's own spot comes soon
+const TOGETHER = 4; // face washes (or parties) waiting at most: with more, one is from several people (from all of them while the stream ends)
 const GIFT_LINE = 3000; // spots from gifts and members: paid for, so there is always room (this only stops a runaway)
 const MAX_GIANTS = 3;
 const MAX_ASKED = 40000; // accounts whose cooldown is remembered; past it the oldest are forgotten
@@ -81,6 +85,9 @@ export function accountOf({ who, user, name, platform }) {
   return { id: /^UC[\w-]{22}$/.test(id) ? id : '', handle: handleIn(id) || handleIn(user) || handleIn(name) };
 }
 
+/** "Ana, Ben and 3 more" */
+export const together = (names) => (names.length < 3 ? names.join(' and ') : `${names[0]}, ${names[1]} and ${names.length - 2} more`);
+
 const COMMANDS = { pimple: 'pimple', blackhead: 'blackhead', giant: 'giant' };
 /**
  * The command in a comment: 'pimple', 'blackhead', 'giant', or null. The word has to be the whole comment, in small or
@@ -109,6 +116,10 @@ export class LiveQueue {
     this.testing = false;
     this.cooldown = { ...COOLDOWN };
     this.byName = false; // the streamer can let viewers in whose message has no account at all, by their name
+    this.closed = false; // the stream is ending: no more commands (ending.js)
+    this.over = false; // viewers see the goodbye: gifts are only thanked for
+    this.lotId = 0;
+    this.lastFull = -Infinity; // when a command found no place
     this.asked = new Map(); // viewer -> { at, want, id? }: their last command that counted (see keysOf)
     this.pickUp();
   }
@@ -189,7 +200,8 @@ export class LiveQueue {
 
   /** These spots make way for a pimple party, unpopped: their viewers are next in line again. */
   giveBack(spots) {
-    const back = spots.map((b) => this.face.get(b)).filter(Boolean);
+    // what the party before it left over is not: it had its show, and a row of parties would fill the line for good
+    const back = spots.map((b) => this.face.get(b)).filter((i) => i && !i.show);
     spots.forEach((b) => this.face.delete(b));
     this.putFront(back);
   }
@@ -210,9 +222,64 @@ export class LiveQueue {
     const at = this.playing ? -1 : this.items.findIndex((i) => SPECIAL.has(i.type));
     if (at < 0) return null;
     [this.playing] = this.items.splice(at, 1);
+    this.joinIn(this.playing);
     this.playing.show = ++this.giftId; // the party's own spots carry this too
     this.keep();
     return this.playing;
+  }
+
+  /** Many sent the same show at once: some of them share this one, or the last would wait for an hour. */
+  joinIn(show) {
+    const same = this.items.filter((i) => i.type === show.type && !!i.test === !!show.test);
+    const more = same.slice(0, Math.ceil((same.length + 1) / (this.closed ? 1 : TOGETHER)) - 1);
+    if (!more.length) return;
+    const all = [show, ...more];
+    show.names = [...new Set(all.flatMap((i) => i.names || [i.by]))];
+    show.by = together(show.names);
+    show.also = all.flatMap((i) => [i.gift, ...(i.also || [])]);
+    this.items = this.items.filter((i) => !more.includes(i));
+  }
+
+  /** Hundreds who paid are waiting for one spot each: a few of them share this one, with their names on it. */
+  share(item) {
+    if (this.items.length < 2 * CROWD) return;
+    const waiting = this.items.filter((i) => !i.free && !SPECIAL.has(i.type) && !!i.test === !!item.test);
+    const more = waiting.slice(0, Math.floor(waiting.length / CROWD) - 1);
+    if (!more.length) return;
+    const all = [item, ...more];
+    item.names = [...new Set(all.flatMap((i) => i.names || [i.by]))];
+    item.by = together(item.names);
+    item.also = all.flatMap((i) => [i.gift, ...(i.also || [])]);
+    const gone = new Set(more);
+    this.items = this.items.filter((i) => !gone.has(i));
+  }
+
+  /**
+   * At most about `most` paid spots wait: when hundreds of gifts come at once, each brings fewer. Every gift keeps at
+   * least one spot with its name, and a big one keeps its giant.
+   */
+  squeeze(most) {
+    const lots = new Map();
+    let n = 0;
+    for (const i of this.items) {
+      if (i.free || SPECIAL.has(i.type)) continue;
+      n += 1;
+      lots.set(i.lot ?? i, (lots.get(i.lot ?? i) || 0) + 1);
+    }
+    if (n <= most) return;
+    let each = 1;
+    for (const x of lots.values()) each = Math.max(each, x);
+    if (each === 1) return;
+    if (lots.size >= most) each = 1;
+    const size = (k) => [...lots.values()].reduce((a, x) => a + Math.min(x, k), 0);
+    while (each > 1 && size(each) > most) each -= 1;
+    const kept = new Map();
+    this.items = this.items.filter((i) => {
+      if (i.free || SPECIAL.has(i.type)) return true;
+      const k = (kept.get(i.lot ?? i) || 0) + 1;
+      kept.set(i.lot ?? i, k);
+      return k <= each;
+    });
   }
 
   specialWaits() {
@@ -236,7 +303,7 @@ export class LiveQueue {
 
   /** The newest gifts and whether everything they bring is on the face already. */
   giftLog() {
-    const open = new Set([...(this.playing ? [this.playing] : []), ...this.items].map((i) => i.gift));
+    const open = new Set([...(this.playing ? [this.playing] : []), ...this.items].flatMap((i) => [i.gift, ...(i.also || [])]));
     return this.gifts.map((g) => ({ ...g, state: open.has(g.id) ? 'waiting' : 'done' }));
   }
 
@@ -257,8 +324,16 @@ export class LiveQueue {
     this.save();
   }
 
+  /** The stream ends: what still waits doesn't come any more. The newest gifts stay known for the goodbye. */
+  sweep() {
+    this.items = [];
+  }
+
   /** An empty line, and nobody has to wait. */
   newStream() {
+    this.closed = false;
+    this.over = false;
+    this.lastFull = -Infinity;
     this.asked.clear();
     this.items = [];
     this.face.clear();
@@ -309,8 +384,11 @@ export class LiveQueue {
         // a channel ID counts for more than a handle: with another ID on it, it was somebody else
         if (last && this.cooling(last, now) && !(id && last.id && last.id !== id)) return { ignored: 'cooldown' };
       }
+      if (this.closed) return { ignored: 'ending' };
       const line = this.items.filter((i) => i.kind === 'comment');
-      if (line.length >= COMMENT_LINE || (want === 'giant' && line.filter((i) => i.type === 'giantPimple').length >= GIANT_LINE)) return { ignored: 'full' };
+      const again = keys.some((key) => now - this.asked.get(key)?.at < LATELY);
+      if (line.length >= BUSY_LINE && again) return this.noRoom(now);
+      if (line.length >= COMMENT_LINE || (want === 'giant' && line.filter((i) => i.type === 'giantPimple').length >= GIANT_LINE)) return this.noRoom(now);
       for (const key of keys) {
         this.asked.delete(key); // newest last
         this.asked.set(key, { at: now, want, ...(id && { id }) });
@@ -319,13 +397,16 @@ export class LiveQueue {
       give = LIVE_RULES.comment[want];
       said = want === 'giant' ? 'added a giant pimple!' : `added a ${want}!`;
     } else if (evt.kind === 'gift') {
-      if (this.items.length >= GIFT_LINE) return { name, said: 'sent a gift. Thank you!', big: true, full: true };
       const level = Object.hasOwn(LIVE_RULES.gift, evt.size) ? evt.size : 'small';
+      if (this.over || this.items.length >= GIFT_LINE) {
+        if (this.over) this.logGift(name, level, now, evt);
+        return { name, said: 'sent a gift. Thank you!', big: true, full: true };
+      }
       give = LIVE_RULES.gift[level];
       said = GIFT_SAID[level];
-      this.gifts = [{ id: ++this.giftId, name, level, at: now, test: evt.platform === 'test' || undefined }, ...this.gifts].slice(0, GIFTS_SHOWN);
+      this.logGift(name, level, now, evt);
     } else if (evt.kind === 'member') {
-      if (this.items.length >= GIFT_LINE) return { name, said: 'joined. Thank you!', big: true, full: true };
+      if (this.over || this.items.length >= GIFT_LINE) return { name, said: 'joined. Thank you!', big: true, full: true };
       give = LIVE_RULES.member;
       said = 'joined: a giant one and a cluster!';
     } else return null; // likes and follows are only shown beside the game
@@ -335,13 +416,35 @@ export class LiveQueue {
     const part = free ? 'named' : 'paid';
     const { id, handle } = accountOf(evt);
     const who = `${part}:${evt.platform || ''}:${id || handle || nameKey(evt.name)}`;
+    const lot = free ? undefined : `${this.giftId}-${++this.lotId}`; // what came together
     let due = Math.max(this.clock[part], this.booked.get(who) || 0);
-    for (const [type, n] of Object.entries(give)) for (let i = 0; i < n; i++) this.items.push({ type, by: name, kind: evt.kind, free, test, gift, due: due++ });
+    for (const [type, n] of Object.entries(give)) for (let i = 0; i < n; i++) this.items.push({ type, by: name, kind: evt.kind, free, test, gift, lot, due: due++ });
+    if (!free) {
+      this.squeeze(CROWD);
+      // it brings fewer than usual now: then it is a plain thank you, not a promise
+      const all = Object.values(give).reduce((a, n) => a + n, 0);
+      if (this.items.filter((i) => i.lot === lot).length < all) said = evt.kind === 'gift' ? 'sent a gift. Thank you!' : 'joined. Thank you!';
+    }
     this.booked.delete(who);
     this.booked.set(who, due);
     if (this.booked.size > 2000) this.booked.delete(this.booked.keys().next().value);
     this.keep();
     return { name, said, big: !free, as: evt.kind };
+  }
+
+  logGift(name, level, at, evt) {
+    this.gifts = [{ id: ++this.giftId, name, level, at, test: evt.platform === 'test' || undefined }, ...this.gifts].slice(0, GIFTS_SHOWN);
+  }
+
+  noRoom(now) {
+    this.lastFull = now;
+    return { ignored: 'full' };
+  }
+
+  /** Did somebody's command find no place just now? */
+  isFull(now = Date.now()) {
+    const passed = now - this.lastFull;
+    return passed >= 0 && passed < 8000;
   }
 
   /**
@@ -370,7 +473,9 @@ export class LiveQueue {
       else pick = oldest[part];
       this.turn = (this.turn + k + 1) % TURNS.length;
       this.keep();
-      return this.items.splice(pick.at, 1)[0];
+      const item = this.items.splice(pick.at, 1)[0];
+      if (part === 'paid') this.share(item);
+      return item;
     }
     return null;
   }

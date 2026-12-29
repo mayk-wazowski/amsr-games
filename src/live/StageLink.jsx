@@ -6,6 +6,7 @@ import { layerRef, treatmentStore, useTreatment } from '../app/treatmentStore.js
 import { loadCharacters } from '../game/character/characters.js';
 import { cameraApi } from '../game/scene/cameraApi.js';
 import { startLive } from './startLive.js';
+import Goodbye from './Goodbye.jsx';
 import { onOrder, sendBeat } from './onStage.js';
 import { keepSound, soundOf } from './sound.js';
 import { NewFaces, cleanEvery } from './newFaces.js';
@@ -17,6 +18,7 @@ const NEW_FACE = 15000; // ms a new face may take before the round goes on anywa
 
 /** What viewers see while the round waits. Calm, and nothing about how long. */
 function Between({ kind }) {
+  if (kind === 'bye') return <Goodbye />;
   return (
     <div className="live-between" role="status">
       <strong>{kind === 'face' ? 'Next face!' : 'Back in a moment!'}</strong>
@@ -143,7 +145,7 @@ export default function StageLink() {
           newFace: turns.every,
         };
       }),
-      offer('pause', ({ on }) => treatmentStore.setState({ between: on ? 'break' : null })),
+      offer('pause', ({ on }) => treatmentStore.setState((s) => (s.between === 'bye' ? {} : { between: on ? 'break' : null }))),
       offer('sound', ({ on }) => audio.mute(!on)),
       offer('volume', ({ value }) => {
         if (Number.isFinite(value)) audio.setMasterVolume(Math.max(0, Math.min(100, value)) / 100);

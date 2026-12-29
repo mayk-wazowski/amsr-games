@@ -54,21 +54,22 @@ test('levels follow the one list', () => {
   for (const g of GIFT_LEVELS) assert.ok(LIVE_RULES.gift[g.level], g.level);
 });
 
-test('a huge burst: all 600 gifts arrive in full, each exactly once', () => {
+test('a huge burst: all 600 gifts are seen, each with its name, and none waits for an hour', () => {
   const q = new LiveQueue();
-  const want = {};
-  for (let i = 0; i < 600; i++) {
-    const level = ['small', 'big', 'small', 'wash', 'small', 'party'][i % 6];
-    const said = q.push(gift(`Fan${i}`, level));
-    if (said.full) continue; // only past thousands of waiting spots
-    want[`Fan${i}`] = spotsOf(level);
-  }
-  assert.ok(Object.keys(want).length >= 600, `${Object.keys(want).length}`);
+  for (let i = 0; i < 600; i++) assert.ok(!q.push(gift(`Fan${i}`, ['small', 'big', 'small', 'wash', 'small', 'party'][i % 6])).full);
+  const names = new Map();
   const { seen } = play(q, 20000);
-  const got = {};
-  for (const i of seen) got[i.by] = (got[i.by] || 0) + 1;
-  assert.deepEqual(got, want);
+  for (const i of seen) for (const n of i.names || [i.by]) names.set(n, (names.get(n) || 0) + 1);
+  for (let i = 0; i < 600; i++) assert.ok(names.get(`Fan${i}`) >= 1, `Fan${i}`);
   assert.equal(q.length, 0);
+  assert.ok(seen.length < 420, `${seen.length} spots and shows for 600 gifts`);
+});
+
+test('a few gifts bring everything they promise', () => {
+  const q = new LiveQueue();
+  for (let i = 0; i < 12; i++) q.push(gift(`Fan${i}`, ['small', 'big'][i % 2]));
+  const { seen } = play(q, 20000);
+  for (let i = 0; i < 12; i++) assert.equal(seen.filter((x) => x.by === `Fan${i}`).length, spotsOf(['small', 'big'][i % 2]));
 });
 
 test('a new gift shows something soon, however long the line is', () => {

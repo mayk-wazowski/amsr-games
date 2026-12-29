@@ -271,6 +271,44 @@ function TeamGoal({ goal, ready, press }) {
   );
 }
 
+/** Ending the stream: closes the line, pops what is left and shows a goodbye (ending.js). */
+function EndStream({ s, ready, press }) {
+  const end = (to) => press({ do: 'ending', to });
+  const phase = ready ? s?.ending : null;
+  const left = (s?.waiting || 0) + (s?.onFace || 0);
+  return (
+    <section className="ctl-card">
+      <h2>End the stream</h2>
+      {!phase && (
+        <>
+          <Sure ask="Yes, end the stream" disabled={!ready} onYes={() => end('last')}>End the stream</Sure>
+          <p className="ctl-small">Do this first when you want to stop. New commands stop, the last ones are popped, and viewers see a goodbye. It takes about 3 minutes at most, and you can turn back.</p>
+        </>
+      )}
+      {phase && phase !== 'bye' && (
+        <>
+          <p className="ctl-line">{phase === 'wash' ? 'One last face wash' : <><b>{left.toLocaleString('en-US')}</b> {left === 1 ? 'spot' : 'spots'} left to pop</>}</p>
+          <div className="ctl-row">
+            <button type="button" className="ctl-btn big" onClick={once(() => end(null))}>Keep streaming</button>
+            <Sure ask="Yes, say goodbye now" onYes={() => end('bye')}>Skip to the goodbye</Sure>
+          </div>
+        </>
+      )}
+      {phase === 'bye' && (
+        <>
+          <ol className="ctl-steps">
+            <li>Leave the goodbye on for a minute. Viewers see your stream a little late.</li>
+            <li>In OBS, press Stop Streaming. If YouTube Studio still shows you as live, press End stream there.</li>
+            <li>Close OBS, the two game windows and the Start Live window.</li>
+          </ol>
+          <p className="ctl-small">Your next stream starts with an empty line.</p>
+          <Sure ask="Yes, back to the game" onYes={() => end(null)}>Go back to the live</Sure>
+        </>
+      )}
+    </section>
+  );
+}
+
 const openStage = (path) => window.open(path, '_blank', path.endsWith('/tall') ? 'popup,width=432,height=768' : 'popup,width=1280,height=720');
 
 /**
@@ -339,10 +377,10 @@ export default function Control() {
       <div className="ctl-col">
         <section className="ctl-card">
           <div className="ctl-row">
-            <button type="button" className="ctl-btn big" disabled={!ready} onClick={once(() => press({ do: 'pause', on: s?.between !== 'break' }))}>
+            <button type="button" className="ctl-btn big" disabled={!ready || !!s?.ending} onClick={once(() => press({ do: 'pause', on: s?.between !== 'break' }))}>
               {s?.between === 'break' ? 'Go on' : 'Take a break'}
             </button>
-            <button type="button" className="ctl-btn big quiet" disabled={!ready || !!s?.between} onClick={() => press({ do: 'next' })}>Next case</button>
+            <button type="button" className="ctl-btn big quiet" disabled={!ready || !!s?.between || !!s?.ending} onClick={() => press({ do: 'next' })}>Next case</button>
           </div>
           <p className="ctl-line">
             <b>{ready ? (s.waiting ?? 0).toLocaleString('en-US') : '–'}</b> {s?.waiting === 1 ? 'spot' : 'spots'} waiting in line
@@ -350,6 +388,8 @@ export default function Control() {
           <Sure ask="Yes, clear them" disabled={!ready || !s?.waiting} onYes={() => press({ do: 'clearFree' })}>Clear the commands</Sure>
           <p className="ctl-small">Gifts and members always stay in line.</p>
         </section>
+
+        <EndStream s={s} ready={ready} press={press} />
 
         <Gifts stage={stage} s={s} ready={ready} press={press} />
         <TeamGoal goal={s?.goal} ready={ready} press={press} />
@@ -409,6 +449,8 @@ export default function Control() {
 
         <section className="ctl-card">
           <h2>On the stream</h2>
+          <Switch label="Show the comments" on={ready && s.comments !== false} disabled={!ready} onChange={(on) => press({ do: 'comments', on })} />
+          <p className="ctl-small">Turn it off when people spam or write bad things. Commands and gifts still work.</p>
           <Switch label="Show the Super Chat line" on={ready && s.payLine !== false} disabled={!ready} onChange={(on) => press({ do: 'payLine', on })} />
           <p className="ctl-small">“Super Chat from ${GIFT_LEVELS[2].from} for a face wash…” Turn it off while your channel can’t get Super Chats yet.</p>
           <Switch label="Show the count and the longest one" on={ready && s.countLine !== false} disabled={!ready} onChange={(on) => press({ do: 'countLine', on })} />

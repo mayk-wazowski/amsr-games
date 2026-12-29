@@ -12,19 +12,18 @@ const size = (give) => Object.values(give).reduce((a, n) => a + n, 0);
 
 test('every spot promised on screen is really in the line', () => {
   const q = new LiveQueue();
-  let promised = 0;
   let thanked = 0;
-  for (let i = 0; i < 800; i++) {
+  for (let i = 0; i < 3200; i++) {
     const kind = ['gift', 'member'][i % 2];
     const said = q.push({ kind, name: `Fan${i}`, platform: 'youtube', size: 'big' });
     if (said.full) {
       thanked += 1;
       assert.match(said.said, /Thank you/);
       assert.doesNotMatch(said.said, /pimple|batch|cluster/);
-    } else promised += size(kind === 'gift' ? LIVE_RULES.gift.big : LIVE_RULES[kind]);
+    } else if (/batch|cluster/.test(said.said)) assert.equal(q.items.filter((x) => x.by === `Fan${i}`).length, size(kind === 'gift' ? LIVE_RULES.gift.big : LIVE_RULES[kind]));
+    else assert.ok(q.items.some((x) => x.by === said.name), 'in a rush it is a thank you and one spot');
   }
   assert.ok(thanked > 0);
-  assert.equal(q.items.length, promised);
 });
 
 test('New stream forgets everything about the last one', () => {
