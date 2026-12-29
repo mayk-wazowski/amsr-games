@@ -1,7 +1,7 @@
 // Gifts are paid for: none may get lost, count twice or stop the game (src/live).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GIFT_LEVELS, LIVE_RULES, LiveQueue, byHand, giftLevel } from '../../src/live/liveQueue.js';
+import { GIFT_LEVELS, LIVE_RULES, LiveQueue, byHand, giftLevel, sizeOf, spotFor } from '../../src/live/liveQueue.js';
 import { dollarsOf, readMessage } from '../../src/live/chatFeed.js';
 import { Goal, cleanGoal, countsAs } from '../../src/live/goal.js';
 
@@ -84,7 +84,7 @@ test('a new gift shows something soon, however long the line is', () => {
   q2.push(gift('First'));
   let first = 0;
   for (let i = 0; i < 400; i++) { q2.push(gift(`N${i}`, 'small')); for (let k = 0; k < 2; k++) first += q2.next(0)?.by === 'First'; }
-  assert.equal(first, 9);
+  assert.equal(first, 5);
 });
 
 test('restart, another face, a crash in the middle: every unpopped gift comes back once', () => {
@@ -92,13 +92,13 @@ test('restart, another face, a crash in the middle: every unpopped gift comes ba
   const q = new LiveQueue(store);
   q.push(gift('Mia'));
   q.push(gift('Wash', 'wash'));
-  const { face } = play(q, 6, { pop: false }); // the wash and five spots
+  const { face } = play(q, 6, { pop: false }); // the wash, its giant one and four spots
   assert.equal(face.length, 5);
   face[0].done = true; // popped
   q.settle([]); // a new round: the old face is gone
-  assert.equal(q.items.length, 8);
+  assert.equal(q.items.length, 5);
   q.settle([]);
-  assert.equal(q.items.length, 8, 'not twice');
+  assert.equal(q.items.length, 5, 'not twice');
   // a reload while a party plays
   q.push(gift('Jun', 'party'));
   const [b] = play(q, 0).face;
@@ -106,13 +106,13 @@ test('restart, another face, a crash in the middle: every unpopped gift comes ba
   assert.equal(q.takeSpecial().by, 'Jun');
   q.save();
   const again = new LiveQueue(store);
-  assert.equal(again.length, 9);
+  assert.equal(again.length, 6);
   assert.equal(again.takeSpecial().by, 'Jun');
   again.specialDone(true); // cut short: it plays again
   assert.equal(again.takeSpecial().by, 'Jun');
   again.specialDone();
   assert.equal(again.takeSpecial(), null);
-  assert.equal(again.length, 8);
+  assert.equal(again.length, 5);
 });
 
 test('a party cut short starts over without leaving its first spots behind', () => {
@@ -200,4 +200,33 @@ test('the controls can add a gift by hand, and nonsense does nothing', () => {
   for (const name of ['Jun', '', '']) assert.equal(q.push(byHand({ kind: 'member', name })).as, 'member', 'also twice without a name');
   for (const bad of [null, undefined, 5, {}, { kind: 'gift' }, { kind: 'gift', size: 'constructor' }, { kind: 'like' }, { kind: 'follow', name: 'Jun' }]) assert.equal(byHand(bad), null);
   assert.equal(byHand({ kind: 'gift', size: 'big' }).name, 'A viewer');
+});
+
+test('the bigger the gift, the bigger its giant one, and a tiny gift brings tiny ones', () => {
+  const sizes = [1, 2, 5, 10, 20, 50, 100, 5000].map(sizeOf);
+  for (let i = 1; i < sizes.length - 1; i++) assert.ok(sizes[i] > sizes[i - 1] || sizes[i] === 1.8, sizes.join());
+  assert.deepEqual([sizeOf(0), sizeOf(NaN), sizeOf(1), sizeOf(1e9)], [0.8, 0.8, 0.8, 1.8]);
+  const giant = (worth) => { const q = new LiveQueue(); q.push(gift('Mia', giftLevel(worth), { worth })); const w = q.takeSpecial(); if (w) q.specialDone(); return q.items.find((i) => i.type === 'giantPimple')?.size ?? w?.size; };
+  assert.ok(giant(1) < giant(4) && giant(4) < giant(5) && giant(5) < giant(9) && giant(9) < giant(10) && giant(10) < giant(50), 'also after a face wash and in a party');
+  const q = new LiveQueue();
+  const said = q.push(gift('Leo', 'small', { worth: 0.5 }));
+  assert.ok(said.mini && q.items.length === 3 && q.items.every((i) => i.mini && !i.size));
+  assert.ok(!spotFor(q.items[0])[0].size && spotFor(q.items[0])[0].mini);
+  // several people share one wash: one giant one with their names, as big as the biggest of the gifts
+  const many = new LiveQueue();
+  for (let i = 0; i < 12; i++) many.push(gift(`W${i}`, 'wash', { worth: 5 + i / 3 }));
+  many.closed = true;
+  const show = many.takeSpecial();
+  assert.equal(show.size, sizeOf(5 + 11 / 3));
+});
+
+test('with chat commands off only gifts and members bring something', () => {
+  const q = new LiveQueue();
+  q.commands = false;
+  assert.deepEqual(q.push({ kind: 'comment', name: 'Ana', text: 'pimple', who: '@ana', platform: 'youtube' }), { ignored: 'off' });
+  assert.equal(q.push({ kind: 'comment', name: 'Ana', text: 'hello', who: '@ana', platform: 'youtube' }), null);
+  assert.equal(q.length, 0);
+  assert.ok(q.push(gift('Mia')).big && q.push({ kind: 'member', name: 'Max', platform: 'youtube' }).big);
+  q.commands = true;
+  assert.ok(q.push({ kind: 'comment', name: 'Ana', text: 'pimple', who: '@ana', platform: 'youtube' }).name, 'nobody has to wait for what did not count');
 });

@@ -15,11 +15,13 @@ export const TESTS = [
   { id: 'gift-small', group: 'gifts', label: 'Small gift', make: () => [{ kind: 'gift', size: 'small' }] },
   { id: 'gift-big', group: 'gifts', label: 'Big gift', make: () => [{ kind: 'gift', size: 'big' }] },
   { id: 'gift-wash', group: 'gifts', label: 'Face wash gift', make: () => [{ kind: 'gift', size: 'wash' }] },
+  { id: 'gift-20', group: 'gifts', label: '$50 gift', make: () => [{ kind: 'gift', size: 'party', worth: 50 }] },
   { id: 'gift-party', group: 'gifts', label: 'Party gift', make: () => [{ kind: 'gift', size: 'party' }] },
   { id: 'member', group: 'gifts', label: 'Paid sub', make: () => [{ kind: 'member' }] },
   { id: 'follow', group: 'chat', label: 'Subscribe', make: () => [{ kind: 'follow' }] },
   { id: 'like', group: 'chat', label: 'Like', make: () => [{ kind: 'like' }] },
   // YouTube gives only a number, no names
+  { id: 'viewers', group: 'chat', label: '1,204 viewers', make: () => [{ kind: 'viewers', total: 1204 }] },
   { id: 'likes', group: 'chat', label: '+25 likes', make: (now) => [{ kind: 'likesCounted', total: now.likes + 25 }] },
   { id: 'hello', group: 'chat', label: 'Say hello', make: () => [{ kind: 'comment', text: any(HELLOS) }] },
   { id: 'pimple', group: 'chat', label: 'Say “pimple”', make: () => [{ kind: 'comment', text: 'pimple' }] },

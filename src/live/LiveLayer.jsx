@@ -19,6 +19,8 @@ import { ON_STAGE, ON_TALL, stageZoom } from './onStage.js';
 import { ChatWall, WALL_EVERY, sendWall } from './chatWall.js';
 import { TESTS, TEST_STAYS, pretend } from './tests.js';
 import { facts, offer } from './streamer.js';
+import { savedLook } from './looks.js';
+import './colors.css';
 import './live.css';
 
 const STEP = 450; // ms between two new spots
@@ -205,6 +207,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
   useEffect(() => {
     if (!ON_STAGE) return;
     document.documentElement.classList.add('on-stage');
+    document.documentElement.classList.toggle('on-tall', ON_TALL);
     document.documentElement.style.setProperty('--z', zoom);
   }, [zoom]);
   const zoomNow = useRef(zoom);
@@ -353,7 +356,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     sendWall(wall.show());
     const id = setInterval(() => {
       const { phase } = theEnding();
-      wall.tell({ full: queue.current.isFull(), ending: phase === 'wash' ? 'last' : phase });
+      wall.tell({ full: queue.current.isFull(), ending: phase === 'wash' ? 'last' : phase, look: savedLook() });
       sendWall(wall.tick());
     }, WALL_EVERY);
     // the line too: on a long break nothing changes in it, and an old one isn't picked up again
@@ -777,6 +780,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     payLine && <>Super Chat from ${GIFT_FROM.wash} for a <b>face wash</b>, ${GIFT_FROM.party} for a <b>pimple party</b>!</>,
     countLine && longest?.mm >= 3 && <>The longest one: <b>{longest.mm} mm</b>{longest.by && <>, from <b>{longest.by}</b></>}</>,
     !ON_TALL && <>This game is <b>Pore Perfect</b></>,
+    ON_TALL && goal.on && <>{goal.text}</>, // its bar at the bottom lies under YouTube's chat
   ].filter(Boolean); // the tall page shows the words and the name all the time
 
   const now = news[0];

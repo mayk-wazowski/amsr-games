@@ -41,7 +41,7 @@ export const TreatmentLayer = forwardRef(function TreatmentLayer(
 
   useEffect(() => () => ctl.dispose(), [ctl]);
   useEffect(() => { ctl.setOptions({ sandbox, quality, toolLevels, free }); }, [ctl, sandbox, quality, toolLevels, free]);
-  useEffect(() => { ctl.autoTool = !!autoTool; ctl.refreshMarkers(); }, [ctl, autoTool]);
+  useEffect(() => { ctl.autoTool = !!(autoTool || watch); ctl.refreshMarkers(); }, [ctl, autoTool, watch]); // "Just watch" plays by itself, so it takes the tools itself
   useEffect(() => { ctl.setAuto(watch); }, [ctl, watch]);
   useEffect(() => { ctl.setCustomer(customer || null); }, [ctl, customer]);
   useEffect(() => { ctl.setStage(stage); }, [ctl, stage]);

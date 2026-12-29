@@ -3,6 +3,11 @@ const q = typeof window !== 'undefined' ? new URLSearchParams(window.location.se
 export const ON_STAGE = q.has('stage');
 /** The tall page for phones (/stream/tall): the page around the game shows its name, so the customer's name leaves. */
 export const ON_TALL = q.get('stage') === 'tall';
+/**
+ * On a phone YouTube lays its own chat and buttons over a tall live: about the lower third, and the right edge down there.
+ * So the face is drawn this much of the picture higher up, and what viewers have to read stands above it.
+ */
+export const LIFT = ON_TALL ? 0.12 : 0;
 /** What fullscreen makes bigger: on the stream page the whole page, not the game alone, so viewers keep what is beside it. */
 export const wholePage = () => (ON_STAGE ? window.parent.document : document);
 

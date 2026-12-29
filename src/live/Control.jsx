@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import './look.css';
+import { LOOKS, savedLook, wearLook } from './looks.js';
+import './colors.css';
 import './control.css';
 import { joinRelay } from './link.js';
 import { checklist, clock, frozen, headline, lastTrouble, mainStage, missedTimes, once, sessionLooksRight, whoIsWho } from './checks.js';
@@ -336,6 +337,7 @@ export default function Control() {
   const stage = mainStage(stages);
   const s = stage?.status || null;
   const ready = s?.state === 'ok' && !frozen(stage, now);
+  useEffect(() => void wearLook(s?.look || savedLook()), [s?.look]);
   const head = headline({ relay, stages, now, linkedAt });
   const cooldown = s?.cooldown || COOLDOWN;
   const who = whoIsWho(s);
@@ -450,6 +452,12 @@ export default function Control() {
 
         <section className="ctl-card">
           <h2>On the stream</h2>
+          <label className="ctl-field">
+            Colors
+            <select disabled={!ready} value={s?.look || savedLook()} onChange={(e) => press({ do: 'look', id: e.target.value })}>
+              {LOOKS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+            </select>
+          </label>
           <Switch label="Show the comments" on={ready && s.comments !== false} disabled={!ready} onChange={(on) => press({ do: 'comments', on })} />
           <p className="ctl-small">Turn it off when people spam or write bad things. Commands and gifts still work.</p>
           <Switch label="Show the Super Chat line" on={ready && s.payLine !== false} disabled={!ready} onChange={(on) => press({ do: 'payLine', on })} />

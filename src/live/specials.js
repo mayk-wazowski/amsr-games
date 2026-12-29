@@ -128,8 +128,8 @@ class FaceWash {
 }
 
 class PimpleParty {
-  constructor(c, names, land) {
-    Object.assign(this, { c, names, land, t: 0, at: 0, tries: 0 });
+  constructor(c, names, land, size) {
+    Object.assign(this, { c, names, land, size, t: 0, at: 0, tries: 0 });
     c.auto?.rest(4); // hands off while the spots land; feast() below calls them back
     c.wholeFace?.(2.8, 0.3);
     this.back = []; // spots that make way; the line gets them back
@@ -152,7 +152,7 @@ class PimpleParty {
       // one search in a step: a place that isn't found is looked for again in the next one, and a giant becomes a small one
       const type = this.tries && this.list[this.at] === 'giantPimple' ? 'juicyPimple' : this.list[this.at];
       const by = this.names[this.at % this.names.length]; // several people can share a party
-      const landed = layer.addLiveSpot(spotFor({ type, tries: 1 }), by);
+      const landed = layer.addLiveSpot(spotFor({ type, tries: 1, free: false, ...(!this.at && type === 'giantPimple' && { size: this.size }) }), by); // the first one is as big as the gift
       if (landed) this.land(type, by);
       this.tries = landed ? 0 : this.tries + 1;
       if (landed || this.tries > 4) {
@@ -173,7 +173,7 @@ class PimpleParty {
  */
 export function startSpecial(item, c, land) {
   const face = c.faceMesh;
-  const show = item.type === 'wash' ? new FaceWash(c) : new PimpleParty(c, item.names || [item.by], land);
+  const show = item.type === 'wash' ? new FaceWash(c) : new PimpleParty(c, item.names || [item.by], land, item.size);
   show.canGoOn = () => !!c.ready && c.faceMesh === face;
   return show;
 }

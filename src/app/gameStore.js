@@ -21,6 +21,7 @@ export const gameStore = createStore({
   toolsReady: false, // every tool's shaders, textures and sounds are prepared (see ToolWarmup)
   snapshots: { before: null, after: null },
   previewTheme: null,
+  stageRoom: null, // the room that goes with the look of the stream page (src/live/looks.js)
   previewDecorations: null,
   menuOrbit: true,
   graphicsLost: false, // the browser dropped the 3D picture

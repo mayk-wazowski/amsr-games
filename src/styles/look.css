@@ -93,7 +93,7 @@ h1, h2, h3, h4,
 .tool-btn.active .tool-ico { color: var(--ink); }
 .tool-btn.active .tool-count { background: var(--ink); color: var(--mint); }
 .tool-count { background: var(--gold); color: var(--ink); }
-.pause-btn, .hud .hud-right .btn-icon { background: #1b4640; border-color: transparent; }
+.pause-btn, .hud .hud-right .btn-icon { background: var(--lk-hud-2, #1b4640); border-color: transparent; }
 .next-case.btn { background: var(--peach); --lip-color: #c9735a; }
 .next-case.btn:hover { background: #ffc9b3; }
 .finish-btn { --lip: 4px; }
@@ -202,8 +202,22 @@ h1, h2, h3, h4,
 /* on phones, messages sit under the top bar instead of covering it */
 @media (max-width: 720px) { .toast-stack { top: calc(112px + var(--safe-top)); } }
 
+/* the tools the spots on the face need, one press away: the player picks, the game never does */
+.quick-tools { display: flex; gap: 6px; pointer-events: auto; min-width: 0; }
+.quick-tool.btn { flex: 0 1 60px; min-width: 0; min-height: 52px; padding: 4px 3px 5px; flex-direction: column; gap: 1px; border-radius: 16px; background: var(--lk-hud, #12332e); color: #fff; font-size: 11px; line-height: 1.15; font-weight: 800; }
+.quick-tool img { width: 27px; height: 27px; object-fit: contain; }
+.quick-tool span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quick-tool.want { background: var(--mint); color: var(--ink); animation: quick-want 0.7s ease-in-out 3; }
+@keyframes quick-want { 50% { transform: translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) { .quick-tool.want { animation: none; } }
+.stage-goal:not(:empty) + .quick-tools .quick-tool:not(.want) { display: none; }
+.stage-goal:empty { display: none; }
+.hud .hud-bottom:has(.hint-bar.over) { flex-wrap: wrap; }
+.hud .hud-bottom .hint-bar.over { flex: 1 0 100%; order: -1; }
+@media (max-width: 400px) { .quick-tools > :nth-child(n + 3) { display: none; } }
+
 /* a round shows the face; the tools and view buttons open from the small arrow */
-.tool-now.btn { flex: none; pointer-events: auto; min-height: 52px; padding: 4px 10px 4px 12px; gap: 6px; border-radius: 18px; background: #12332e; color: #fff; }
+.tool-now.btn { flex: none; pointer-events: auto; min-height: 52px; padding: 4px 10px 4px 12px; gap: 6px; border-radius: 18px; background: var(--lk-hud, #12332e); color: #fff; }
 .tool-now img { width: 32px; height: 32px; object-fit: contain; }
 .tool-now svg { color: var(--mint); transition: transform 0.18s; }
 .tool-now[aria-expanded='true'] svg { transform: rotate(180deg); }

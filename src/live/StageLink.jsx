@@ -10,6 +10,7 @@ import Goodbye from './Goodbye.jsx';
 import { onOrder, sendBeat } from './onStage.js';
 import { keepSound, soundOf } from './sound.js';
 import { NewFaces, cleanEvery } from './newFaces.js';
+import { roomOf, savedLook, wearLook } from './looks.js';
 import { safeStorage } from '../services/storage.js';
 import { allFacts, facts, offer, perform } from './streamer.js';
 
@@ -105,6 +106,7 @@ export default function StageLink() {
 
   // the streamer's buttons that aren't about viewers (those are in LiveLayer.jsx)
   useEffect(() => {
+    gameStore.setState({ stageRoom: roomOf(wearLook(savedLook())) });
     let faces = [];
     const turns = new NewFaces();
     turns.every = cleanEvery(safeStorage.getItem(NEW_FACE_KEY));
@@ -143,6 +145,7 @@ export default function StageLink() {
           face: s.character.root?.userData?.characterId || null,
           faces,
           newFace: turns.every,
+          look: savedLook(),
         };
       }),
       offer('pause', ({ on }) => treatmentStore.setState((s) => (s.between === 'bye' ? {} : { between: on ? 'break' : null }))),
@@ -153,6 +156,9 @@ export default function StageLink() {
       offer('music', ({ on }) => audio.setMusicEnabled(!!on)),
       offer('blood', ({ on }) => updateSettings({ blood: !!on })),
       offer('face', ({ id }) => change(id)),
+      offer('look', ({ id }) => {
+        gameStore.setState({ stageRoom: roomOf(wearLook(id)) });
+      }),
       offer('newFace', ({ every }) => {
         turns.every = cleanEvery(every, turns.every);
         safeStorage.setItem(NEW_FACE_KEY, String(turns.every));

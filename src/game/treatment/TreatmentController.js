@@ -576,7 +576,9 @@ export class TreatmentController {
     // finished spots stay until their place is needed
     if (!this.makeRoom(1, 1)) return false;
     let tight = 1;
-    const size = (t) => tight * getBlemishType(t).radius * (t === 'giantPimple' ? 1.2 : getBlemishType(t).category === 'bump' ? 1.7 : 1.1);
+    const size = (t, k = 1) => tight * k * getBlemishType(t).radius * (t === 'giantPimple' ? 1.2 : getBlemishType(t).category === 'bump' ? 1.7 : 1.1);
+    const { size: sized, mini, paid } = conditions[0];
+    const own = (t) => size(t, sized || (mini ? 0.62 : 1));
     const open = this.blemishes.filter((b) => !b.done);
     const holes = this.holes().map((b) => ({ pos: b.pos, r: b.r * 0.6 }));
     // Looking for a free place on a busy face must never hold the picture up. No place in time: the line, or the party, tries again.
@@ -587,8 +589,8 @@ export class TreatmentController {
       scale: this.scale,
       rng: Math.random,
       reach: this.spots.reach,
-      avoid: [...this.sensitive, ...open.map((b) => (b.field || b.hairs ? this.fieldZone(b.typeId, b.pos) : { pos: b.pos, r: size(b.typeId) * this.scale })), ...keepOff],
-      radiusOf: size,
+      avoid: [...this.sensitive, ...open.map((b) => (b.field || b.hairs ? this.fieldZone(b.typeId, b.pos) : { pos: b.pos, r: size(b.typeId, b.size) * this.scale })), ...keepOff],
+      radiusOf: own,
     })[0];
     // clear skin first; on a busy face a new spot may cover an old hole
     const find = () => search(holes) || (holes.length ? search([]) : undefined);
@@ -602,7 +604,8 @@ export class TreatmentController {
       }
     }
     if (!p) return false;
-    const b = new Blemish({ def: getBlemishType(p.typeId), mesh: this.faceMesh, hit: p.hit, scale: this.scale, areaId: p.areaId, seed: Math.random(), difficulty: 1, fx: this.fx });
+    const b = new Blemish({ def: getBlemishType(p.typeId), mesh: this.faceMesh, hit: p.hit, scale: this.scale, areaId: p.areaId, seed: Math.random(), difficulty: 1, fx: this.fx, size: sized, mini });
+    b.paid = !!paid;
     if (b.typeId === 'bigCyst') b.cyst = new Cyst(this, b, p.hit);
     b.by = by;
     b.born = this.time;
@@ -887,7 +890,8 @@ export class TreatmentController {
     this.invalidAt = b.pos.clone();
     this.invalidT = 0.6;
     sfx.play('invalid', { volume: 0.4, gap: 300 });
-    this.hint(`${b.def.name}: use the ${right?.name || b.def.tools[0]}.`, `wrong-${b.typeId}-${this.tool}`);
+    this.hint(`Take the ${right?.name || b.def.tools[0]} for this one.`, `wrong-${b.typeId}-${this.tool}`);
+    this.emit({ type: 'wrongTool', tool: b.def.tools[0] });
   }
 
   startWork(b) {
@@ -1223,6 +1227,7 @@ export class TreatmentController {
     this.raycastNow();
     // right button, or Space held, always moves the camera
     if (e.button === 2 || e.button === 1 || this.spaceDown) return;
+    if (this.hover?.mini && !this.hover.done && this.stage === 'treat' && this.hit) return void this.popMini(this.hover);
     if (this.tool && this.checkSensitive()) return;
     if (!this.hit) return;
     if (this.usableTool() && !this.shouldEngage()) return; // press on clear skin: the camera rotates instead
@@ -1239,6 +1244,17 @@ export class TreatmentController {
       const names = { prep: 'prep', treat: 'treatment', clean: 'cleaning', finish: 'finishing' };
       this.hint(`The ${TOOL_BY_ID[this.tool].name} is for the ${names[s] || s} step.`, `stage-${this.tool}-${this.stage}`);
     }
+  }
+
+  /** A tiny one comes out at the first touch, whatever is in the hand. */
+  popMini(b) {
+    this.startWork(b);
+    b.emerge = 1;
+    const it = this.squeezeOut(b);
+    if (it) it.out = Math.max(it.out, 0.7);
+    b.selfHeal = 0.9; // its little hole closes by itself
+    this.complete(b, 1);
+    sfx.play('pop', { volume: 0.5, rate: 1.15 + Math.random() * 0.2, gap: 40 });
   }
 
   /** Eyes, lips, nostrils: a tool there makes the customer flinch. Returns true when it did. */
@@ -1312,6 +1328,7 @@ export class TreatmentController {
       }
       if (!spot) {
         this.hint('Clean the hole out with the cleanser or the serum.', 'hole-tool');
+        this.emit({ type: 'wrongTool', tool: hole.field ? 'cotton' : 'cleanser' });
         if (id !== 'mask' && id !== 'strip' && id !== 'patch') return false;
       }
     }
@@ -1796,6 +1813,8 @@ export class TreatmentController {
     if (same.length) pool = same;
     // Live: nobody's pimple stays forgotten in a corner while new ones keep landing next to the camera
     // (a packed nose, hairs and a big cyst take longer, so they'd always lose against the small ones: they wait their turn like a viewer's)
+    const paid = this.customer?.live ? pool.filter((x) => x.paid) : []; // what a gift brought is popped first
+    if (paid.length) pool = paid;
     const waited = this.customer?.live ? open.filter((x) => (x.by || x.field || x.hairs || x.cyst) && !seen.has(x.id) && this.time - (x.born || 0) > 45) : [];
     if (waited.length) pool = [waited.reduce((m, x) => (x.born < m.born ? x : m))];
     const giants = this.bigFirst ? open.filter((x) => x.typeId === 'giantPimple') : [];
@@ -1808,7 +1827,7 @@ export class TreatmentController {
     this.lastNext = b.id;
     b.flash = 1.2;
     if (!this.auto || this.closeUps === false) this.focusOn(b); // "Just watch" moves the camera itself
-    return { id: b.id, tool: b.field && b.def.tools.includes(this.tool) ? this.tool : b.def.tools[0] };
+    return { id: b.id, tool: (b.field && b.def.tools.includes(this.tool)) || (b.mini && this.tool) ? this.tool : b.def.tools[0], fits: b.mini || b.def.tools.includes(this.tool) };
   }
 
   focusOn(b) {
@@ -1853,7 +1872,7 @@ export class TreatmentController {
     const b = last ? pool.reduce((m, x) => (x.pos.distanceTo(last.pos) < m.pos.distanceTo(last.pos) ? x : m)) : pool[0];
     this.lastNext = b.id;
     if (!this.auto || this.closeUps === false) this.focusOn(b); // "Just watch" moves the camera itself
-    return { id: b.id, tool: CARE[this.tool] && !(b.field && this.autoTool) ? this.tool : b.field && this.autoTool ? 'cotton' : 'cleanser' };
+    return { id: b.id, tool: CARE[this.tool] && !(b.field && this.autoTool) ? this.tool : b.field && this.autoTool ? 'cotton' : 'cleanser', fits: !!CARE[this.tool] };
   }
 
   /**

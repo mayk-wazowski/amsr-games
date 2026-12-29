@@ -70,3 +70,11 @@ export const GiftIcon = () => (
     <path d="M26 16h8v40h-8ZM30 16C24 2 12 4 14 11c1 4 8 5 16 5 8 0 15-1 16-5 2-7-10-9-16 5Z" fill="#fff" />
   </Icon>
 );
+/** An eye: how many are watching. */
+export const ViewIcon = () => (
+  <Icon>
+    <path d="M30 12C15 12 6 23 3 30c3 7 12 18 27 18s24-11 27-18c-3-7-12-18-27-18Z" fill="#7cc4f3" />
+    <circle cx="30" cy="30" r="11.5" fill="#fff" />
+    <circle cx="30" cy="30" r="6.5" fill={INK} />
+  </Icon>
+);

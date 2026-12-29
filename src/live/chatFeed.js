@@ -67,10 +67,10 @@ export function readMessage(m) {
   // on YouTube subscribing is free, so it counts as a follow; paid members come as "sponsorship"
   if (event === 'subscribe') return { ...base, kind: base.platform === 'youtube' ? 'follow' : 'member' };
   // five or more memberships given away at once is worth a show of its own
-  if (event === 'giftpurchase' && giftedCount(m) >= 5) return { ...base, kind: 'gift', size: giftLevel(giftedCount(m)) };
+  if (event === 'giftpurchase' && giftedCount(m) >= 5) return { ...base, kind: 'gift', size: giftLevel(giftedCount(m)), worth: 5 * giftedCount(m) };
   // joining, renewing or giving memberships away is paid; getting one as a gift ("giftredemption") is not
   if (['sponsorship', 'resub', 'giftpurchase', 'subscription_gift', 'new_subscriber'].includes(event)) return { ...base, kind: 'member' };
-  if (m.hasDonation || PAID.has(event)) return { ...base, kind: 'gift', size: giftLevel(dollarsOf(m)) };
+  if (m.hasDonation || PAID.has(event)) return { ...base, kind: 'gift', size: giftLevel(dollarsOf(m)), worth: dollarsOf(m) };
   // a member's milestone message is an ordinary comment with a badge on it
   if ((!event || event === 'membermilestone' || event === 'membershiprenewal') && m.chatmessage && !isBot(m)) return { ...base, kind: 'comment', text: plain(m.chatmessage) };
   return null;
@@ -95,6 +95,13 @@ export function likeTotal(m) {
   if (m?.event !== 'likes_update' || !String(m.type).startsWith('youtube') || m.meta === null || m.meta === '') return null;
   const n = Number(m.meta);
   return Number.isInteger(n) && n >= 0 ? n : null;
+}
+
+/** How many people are watching on one platform right now, or null when this message doesn't say. */
+export function viewerCount(m) {
+  if (m?.event !== 'viewer_update' || !m.type || m.meta === null || m.meta === '') return null;
+  const n = Number(m.meta);
+  return Number.isInteger(n) && n >= 0 && n < 1e8 ? n : null;
 }
 
 // Rough US dollars for one of each, only to choose what a gift does. Money we don't know counts as a small gift.
@@ -192,6 +199,11 @@ export function listenToChat(session, onEvent, onState, store = null) {
           const name = typeof s === 'string' ? s : s?.title || s?.name || s?.chatname;
           if (name) onEvent({ kind: 'follow', name: plain(name), who: s?.channelId, platform: 'youtube' });
         }
+        return;
+      }
+      const watching = viewerCount(m);
+      if (watching !== null) {
+        onEvent({ kind: 'viewers', platform: String(m.type).replace(/^youtube.*/, 'youtube'), total: watching });
         return;
       }
       const total = likeTotal(m);

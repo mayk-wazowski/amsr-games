@@ -6,6 +6,7 @@ import CameraControlsImpl from 'camera-controls';
 import { cameraApi } from './cameraApi.js';
 import { useGame, gameStore } from '../../app/gameStore.js';
 import { useSettings } from '../../app/settings.js';
+import { LIFT } from '../../live/onStage.js';
 
 const MENU_SCREENS = new Set(['menu', 'loading', 'select', 'profile', 'shop', 'settings', 'clinic']);
 // screens where the player moves the camera freely
@@ -22,7 +23,7 @@ export default function CameraController() {
   const chin = useGame((s) => s.character.root?.userData.manifestEntry?.anchors?.chin?.point[1]);
   const speed = useSettings((s) => s.cameraSpeed);
   const reduceMotion = useSettings((s) => s.reduceMotion);
-  const { size, gl } = useThree();
+  const { size, gl, camera } = useThree();
   const narrow = size.width < 700;
   const screenRef = useRef(screen);
   screenRef.current = screen;
@@ -72,7 +73,7 @@ export default function CameraController() {
       let dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
       if (e.ctrlKey) dy *= 3; // pinch sends small steps
       const amount = THREE.MathUtils.clamp(dy / 28, -6, 6) * speedRef.current;
-      cameraApi.zoomAt(amount, x, y);
+      cameraApi.zoomAt(amount, x, y - 2 * LIFT); // the middle of the lens is lower than the middle of the picture
     };
     // + / - (and = / _) zoom toward the centre
     const onZoomKey = (e) => {
@@ -146,6 +147,13 @@ export default function CameraController() {
       c.setFocalOffset(narrow ? 0 : 0.16, narrow ? 0.09 : 0, 0, true);
     }
   }, [screen, narrow, forehead, chin]);
+
+  // the tall stream page: everything is drawn a little higher (onStage.js)
+  useEffect(() => {
+    if (!LIFT || !size.width || !size.height) return undefined;
+    camera.setViewOffset(size.width, size.height, 0, size.height * LIFT, size.width, size.height);
+    return () => camera.clearViewOffset();
+  }, [camera, size.width, size.height]);
 
   // Gentle idle sway behind menus.
   const t = useRef(0);

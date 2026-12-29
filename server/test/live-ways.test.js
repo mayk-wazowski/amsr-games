@@ -32,8 +32,8 @@ function stream(t, store) {
   };
   return { q, said, send, adds, restartIds: () => { id = 0; } };
 }
-const SMALL = 'juicyPimple 2, blackhead 2';
-const BIG = 'giantPimple 1, juicyPimple 4, blackhead 4';
+const SMALL = 'juicyPimple 2, blackhead 1';
+const BIG = 'giantPimple 1, juicyPimple 2, blackhead 2';
 const MEMBER = 'giantPimple 1, noseCongestion 1';
 
 test('every YouTube way in', (t) => {
@@ -123,11 +123,12 @@ test('nobody waits behind a pile: gifts share the line, and comments get turns b
   for (let i = 0; i < 6; i++) q.push({ kind: 'gift', size: 'big', name: `Rich${i}`, platform: 'youtube' });
   q.push({ kind: 'comment', text: 'pimple', name: 'Mia', who: UC(1), platform: 'youtube' });
   const first = Array.from({ length: 24 }, () => q.next(0).by);
-  assert.ok(first.indexOf('Mia') < 4, first.join());
+  assert.deepEqual(first.slice(0, 6), [0, 1, 2, 3, 4, 5].map((i) => `Rich${i}`), 'everyone who sent a gift is on first');
+  assert.ok(first.indexOf('Mia') < 12, first.join());
   for (let i = 0; i < 6; i++) assert.ok(first.includes(`Rich${i}`), `Rich${i} saw nothing in 24 spots: ${first}`);
   let left = 0;
   while (q.next(0)) left += 1;
-  assert.equal(left + 24, 54 + 1, 'and everyone gets every spot in the end');
+  assert.equal(left + 24, 30 + 1, 'and everyone gets every spot in the end');
 });
 
 test('a reload in the middle of a stream keeps the line, a new stream or a test does not', () => {

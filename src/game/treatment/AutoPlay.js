@@ -148,13 +148,14 @@ export class AutoPlay {
       }
       const b = ctl.blemishes.find((x) => x.id === next.id);
       // most blackheads are squeezed out between the cotton buds, so the whole plug is seen; the vacuum takes the others
-      const squeezed = b.typeId === 'blackhead' && (this.heads = (this.heads || 0) + 1) % 3 !== 0;
+      const squeezed = !b.mini && b.typeId === 'blackhead' && (this.heads = (this.heads || 0) + 1) % 3 !== 0;
       const tool = squeezed ? 'swabs' : next.tool;
       if (ctl.tool !== tool) {
         ctl.setTool(tool);
         ctl.emit({ type: 'toolSwitch', tool });
       }
-      yield* this.glide(b, 1.35, true); // the camera comes along
+      yield* this.glide(b, b.mini ? 0.7 : 1.35, true); // the camera comes along
+      if (b.mini) { this.press(b); this.release(); yield* this.wait(0.35); if (b.done) continue; } // one touch
       // a packed nose takes a minute: when others wait, it goes on after them
       const tries = b.cyst ? 9 : b.field && ctl.blemishes.some((x) => x !== b && !x.done) ? 1 : 3;
       for (let i = 0; i < tries && !b.done; i++) {

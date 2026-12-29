@@ -31,12 +31,12 @@ const defaults = () => ({
   hud: 'full', // 'full' | 'minimal'
   showHints: true,
   blood: true, // a bead of blood after some pops
-  autoTool: true, // pressing a case picks the right tool by itself
+  autoTool: false, // true: pressing a case picks the right tool by itself. Off, the tool only changes when the player picks one
   touchLens: true, // close-up bubble above the finger on touch screens
   cameraSpeed: 1,
   reduceMotion: false,
   showFps: false,
-  version: 2,
+  version: 3,
 });
 
 const load = () => {
@@ -44,8 +44,8 @@ const load = () => {
     const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (!saved) return defaults();
     const d = defaults();
-    if (!saved.version) delete saved.autoTool; // it was off by default before; now the tool picks itself
-    return { ...d, ...saved, volumes: { ...d.volumes, ...(saved.volumes || {}) } };
+    if (!(saved.version >= 3)) delete saved.autoTool; // it was on for everybody before; now it is a choice
+    return { ...d, ...saved, version: d.version, volumes: { ...d.volumes, ...(saved.volumes || {}) } };
   } catch {
     return defaults();
   }

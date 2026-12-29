@@ -137,6 +137,15 @@ export default function TreatmentScreen() {
   const poresTimer = useRef();
   const [streak, setStreak] = useState(0); // cases cleared in a row without a mistake
   const [guide, setGuide] = useState(() => (guideWanted() && !ON_STAGE ? 0 : -1)); // how-to step, -1 = off
+  const [wanted, setWanted] = useState(null); // the tool that the spot just pressed needs: it lights up, the player takes it
+  const wantTimer = useRef(0);
+  const want = (id) => {
+    clearTimeout(wantTimer.current);
+    setWanted(id);
+    wantTimer.current = setTimeout(() => setWanted(null), 6000);
+  };
+  useEffect(() => () => clearTimeout(wantTimer.current), []);
+  useEffect(() => setWanted(null), [activeTool]);
   const [toolsOpen, setToolsOpen] = useState(false); // the tray and the view buttons are tucked behind the arrow
   const [waitSlot, setWaitSlot] = useState(null); // on the stream page: where LiveLayer shows how many wait
   const [goalSlot, setGoalSlot] = useState(null); // and the team goal, off the face
@@ -410,6 +419,9 @@ export default function TreatmentScreen() {
           if (evt.text || evt.message) toast(evt.text || evt.message, 'bad', 1800);
           break;
         }
+        case 'wrongTool':
+          want(evt.tool);
+          break;
         case 'toolSwitch':
           treatmentStore.setState({ activeTool: evt.tool });
           break;
@@ -483,7 +495,9 @@ export default function TreatmentScreen() {
     if (!n) return;
     sfx(['ui_click']);
     const t = tools.find((x) => x.id === n.tool);
-    if (t && !toolLocked(t)) treatmentStore.setState({ activeTool: t.id });
+    // the player picks the tools: this one only lights up, unless the one in hand works there too
+    if (t && !toolLocked(t) && !autoTool) !n.fits && want(t.id);
+    else if (t && !toolLocked(t)) treatmentStore.setState({ activeTool: t.id });
     setGuide((g) => (g === 2 ? 3 : g));
   };
 
@@ -619,6 +633,10 @@ export default function TreatmentScreen() {
     const best = BLEMISH_TYPES?.[type]?.tools?.[0];
     if (best && n > 0) toolWork[best] = (toolWork[best] || 0) + n;
   }
+  // the tools for what is left on the face, one press away
+  const byId = (id) => tools.find((t) => t.id === id && !toolLocked(t));
+  const needed = Object.entries(toolWork).sort((a, b) => b[1] - a[1]).map(([id]) => id);
+  const quick = autoTool ? [] : [...new Set([wanted, ...needed, holes > 0 && 'cleanser', 'extractor', 'swabs'])].filter((id) => id && id !== activeTool && byId(id)).slice(0, 3).map(byId);
   const tray = (dim) => (
     <div className="hud-left panel" style={dim ? { opacity: 0.55 } : undefined}>
       {tools.map((t, i) => (
@@ -689,7 +707,6 @@ export default function TreatmentScreen() {
   return (
     <div className="hud">
       <div className="hud-top">
-        {ON_TALL && <div className="hud-customer for-name" aria-hidden="true" />}
         {!minimal && !ON_TALL && (
           <div className="hud-customer panel">
             <Avatar customer={customer} size={40} />
@@ -829,14 +846,24 @@ export default function TreatmentScreen() {
           hintText &&
           !toolsOpen &&
           !minimal && (
-            <div className="hint-bar panel">
+            <div className={`hint-bar panel ${quick.length ? 'over' : ''}`}>
               <span className="hint-text">{hintText}</span>
             </div>
           )
         )}
         {ON_STAGE && <div className="stage-goal" ref={setGoalSlot} />}
+        {quick.length > 0 && !(guide >= 0 && toolsReady && guide > 2) && (
+          <div className="quick-tools">
+            {quick.map((t) => (
+              <button key={t.id} className={`btn quick-tool ${wanted === t.id ? 'want' : ''}`} onClick={() => selectTool(t)} title={t.name} aria-label={`Take the ${t.name}`}>
+                <ToolIcon tool={t} />
+                <span>{t.short || t.name.split(' ').slice(-1)[0]}</span>
+              </button>
+            ))}
+          </div>
+        )}
         {(left > 0 || holes > 0) && (
-          <button className="btn next-case" onClick={nextCase} title={`Go to the next ${left ? 'case' : 'hole'} with the right tool (N)`}>
+          <button className="btn next-case" onClick={nextCase} title={`Go to the next ${left ? 'case' : 'hole'} (N)`}>
             <Icon name="target" size={18} /> Next {left ? 'case' : 'hole'}
           </button>
         )}

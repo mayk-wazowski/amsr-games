@@ -11,6 +11,7 @@ const WAITING = 6; // the newest ones kept while others are being shown
 const LONGEST = 90; // letters in one comment
 const REMEMBER = 5000; // viewers whose like was already counted
 const SAME_TEXT = 2; // the same sentence from different people: a copied message doesn't fill the list
+const VIEWERS_OLD = 150e3; // ms: the app sends the number of viewers every half minute. An older one is not shown any more
 const SAME_WALL = 15 * 60e3; // older than this it was another stream (the same as the waiting line)
 
 const PHONE = /(?:\d[\s().+-]*){8,}/;
@@ -38,6 +39,7 @@ export class ChatWall {
     this.full = false; // the line has no place for commands now
     this.ending = null; // the stream is ending: 'last' | 'bye' (ending.js)
     this.quiet = false; // the streamer hid the comments
+    this.look = undefined; // the colours the streamer picked (looks.js)
     this.clear();
   }
 
@@ -51,12 +53,19 @@ export class ChatWall {
     this.liked = new Set(); // whose like is in the number
     this.named = 0;
     this.total = {}; // platform -> its own like total
+    this.watching = new Map(); // platform -> how many are watching now, and when that came in
     this.testing = false;
     this.changed = true;
   }
 
   get likes() {
     return this.named + Object.values(this.total).reduce((a, b) => a + b, 0);
+  }
+
+  /** How many people are watching, on all platforms together, or null when nobody says. */
+  viewers(now = Date.now()) {
+    const known = [...this.watching.values()].filter((v) => now - v.at < VIEWERS_OLD);
+    return known.length ? known.reduce((a, v) => a + v.total, 0) : null;
   }
 
   wait(kind, item) {
@@ -67,8 +76,14 @@ export class ChatWall {
   }
 
   /** Takes a Live event (see liveQueue.js), or { kind: 'likesCounted', platform, total }. */
-  add(evt) {
+  add(evt, now = Date.now()) {
     const test = evt.platform === 'test';
+    if (evt.kind === 'viewers') {
+      if (this.testing && !test) this.dropTests();
+      if (test) this.testing = true;
+      this.watching.set(evt.platform, { total: evt.total, at: now });
+      return;
+    }
     if (test) this.testing = true;
     else if (this.testing) this.dropTests();
     if (evt.kind === 'likesCounted') {
@@ -120,12 +135,15 @@ export class ChatWall {
       this.named -= 1;
     }
     delete this.total.test;
+    this.watching.delete('test');
     this.testing = false;
     this.changed = true;
   }
 
   /** Every WALL_EVERY ms: one waiting comment and one waiting name of each list move onto the screen. Returns what to show, or null when nothing changed. */
-  tick() {
+  tick(now = Date.now()) {
+    const viewers = this.viewers(now);
+    if (viewers !== this.shownViewers) this.changed = true;
     for (let c = this.waiting.comments.shift(); c; c = this.waiting.comments.shift()) {
       const text = commentOnScreen(c.text);
       if (!text) continue;
@@ -172,9 +190,10 @@ export class ChatWall {
     this.changed = true;
   }
 
-  show() {
+  show(now = Date.now()) {
     this.changed = false;
-    return { comments: this.quiet ? [] : this.comments, subs: this.subs, likers: this.likers, gifts: this.gifts, likes: this.likes, cooldown: this.cooldown, full: this.full, ending: this.ending, quiet: this.quiet };
+    this.shownViewers = this.viewers(now);
+    return { look: this.look, viewers: this.shownViewers, comments: this.quiet ? [] : this.comments, subs: this.subs, likers: this.likers, gifts: this.gifts, likes: this.likes, cooldown: this.cooldown, full: this.full, ending: this.ending, quiet: this.quiet };
   }
 }
 

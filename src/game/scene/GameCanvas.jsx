@@ -60,7 +60,7 @@ function Scene({ graphics }) {
   const screen = useGame((s) => s.screen);
   const customer = useGame((s) => s.customer);
   const profile = useGame((s) => s.profile);
-  const previewTheme = useGame((s) => s.previewTheme);
+  const previewTheme = useGame((s) => s.previewTheme || s.stageRoom);
   const previewDecorations = useGame((s) => s.previewDecorations);
   const root = useGame((s) => s.character.root);
   const characterId = useGame((s) => s.characterId);

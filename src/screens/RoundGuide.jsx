@@ -30,9 +30,9 @@ export function resetGuide() {
 const TOUCH = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
 
 const STEPS = [
-  { title: 'Pop your first one', text: 'Press and hold a spot. The right tool comes by itself.' },
+  { title: 'Pop your first one', text: 'Pick a tool at the bottom, then press and hold a spot.' },
   { title: 'Follow the arrow', text: 'Some spots need a pull: drag along the arrow until it comes out.' },
-  { title: 'Find the next one', text: 'Press "Next case". It takes you there with the right tool in hand.' },
+  { title: 'Find the next one', text: 'Press "Next case". The tool that spot needs lights up at the bottom.' },
   { title: "You've got it", text: `Drag clear skin to turn the head. ${TOUCH ? 'Pinch' : 'Scroll or pinch'} to zoom. Take your time.` },
 ];
 

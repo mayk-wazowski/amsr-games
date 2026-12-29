@@ -985,7 +985,7 @@
 .pause-btn:hover,
 .hud .hud-right .btn-icon:hover,
 .next-case:hover { background: rgba(40, 62, 62, 0.95); }
-.hud .hud-right .btn-icon.active { background: #28564c; border-color: var(--mint); }
+.hud .hud-right .btn-icon.active { background: var(--lk-fill, #28564c); border-color: var(--mint); }
 
 .who-name { font-size: 15px; }
 .tool-name { line-height: 1.15; }

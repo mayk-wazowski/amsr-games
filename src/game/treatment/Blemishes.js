@@ -176,7 +176,8 @@ let _uid = 0;
 const swell = (g) => (g >= 1 ? 1 : 1 + 2.4 * (g - 1) ** 3 + 1.4 * (g - 1) ** 2);
 
 export class Blemish {
-  constructor({ def, mesh, hit, scale, areaId, seed, difficulty = 1, fx }) {
+  /** size: how big it is next to an ordinary one of its kind (gifts in Live). mini: a tiny one, gone in one touch. */
+  constructor({ def, mesh, hit, scale, areaId, seed, difficulty = 1, fx, size = 0, mini = false }) {
     this.id = `b${++_uid}`;
     this.def = def;
     this.typeId = def.id;
@@ -184,7 +185,9 @@ export class Blemish {
     this.areaId = areaId;
     this.seed = seed;
     this.anchor = new SurfaceAnchor(mesh, hit);
-    this.r = def.radius * scale * (def.category === 'bump' ? 0.82 + 0.5 * ((seed * 7.13) % 1) ** 1.6 : 0.85 + 0.3 * ((seed * 7.13) % 1));
+    this.mini = mini;
+    this.size = size || (mini ? 0.62 : 1);
+    this.r = def.radius * scale * this.size * (size ? 1 : def.category === 'bump' ? 0.82 + 0.5 * ((seed * 7.13) % 1) ** 1.6 : 0.85 + 0.3 * ((seed * 7.13) % 1));
     this.restR = this.r / this.anchor.restToWorld;
     this.difficulty = Math.max(1, Math.min(5, def.difficulty + (difficulty - 1) * 0.5));
     this.pos = new THREE.Vector3();

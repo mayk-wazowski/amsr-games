@@ -42,8 +42,8 @@ function stream(t) {
   const shown = () => { for (let i = 0; i < 60; i++) wall.tick(); return wall.show(); };
   return { q, wall, now, said, send, adds, shown, links };
 }
-const SMALL = 'juicyPimple 2, blackhead 2';
-const BIG = 'giantPimple 1, juicyPimple 4, blackhead 4';
+const SMALL = 'juicyPimple 2, blackhead 1';
+const BIG = 'giantPimple 1, juicyPimple 2, blackhead 2';
 const MEMBER = 'giantPimple 1, noseCongestion 1';
 
 test('older handles that begin with a line or a dot are accounts too, like the real @_vector_', (t) => {

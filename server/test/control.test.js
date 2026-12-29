@@ -234,7 +234,7 @@ test('a new face gives viewers’ unpopped spots back, to the front of the line,
   assert.equal(q.length, waiting + 3);
   assert.equal(q.next(0).by, 'Mia', 'she was first and is first again');
   assert.equal(q.settle([]), 0, 'given back once, not twice');
-  assert.equal(total, 9);
+  assert.equal(total, 5);
   clearTimeout(q.saving);
 });
 
@@ -249,7 +249,7 @@ test('a reload in the middle of a stream keeps the line and what was still on th
   q.push({ ...gift('Test12'), platform: 'test' });
   q.save();
   const after = new LiveQueue(store);
-  assert.equal(after.length, 8, 'nine from the gift, one popped, and no pretend ones');
+  assert.equal(after.length, 4, 'five from the gift, one popped, and no pretend ones');
   assert.equal(after.next(0).by, 'Mia');
   clearTimeout(q.saving);
   clearTimeout(after.saving);
@@ -270,9 +270,9 @@ test('clearing the line keeps gifts and members', () => {
   for (let i = 0; i < 9; i++) q.push({ kind: 'comment', text: 'pimple', name: 'A', who: `@viewer${i}`, platform: 'youtube' });
   q.push(gift('Mia'));
   q.push({ kind: 'member', name: 'Jun', platform: 'youtube' });
-  assert.equal(q.length, 20);
+  assert.equal(q.length, 16);
   q.clearFree();
-  assert.equal(q.length, 11);
+  assert.equal(q.length, 7);
   assert.ok(q.items.every((i) => ['Mia', 'Jun'].includes(i.by)));
 });
 

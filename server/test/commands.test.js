@@ -414,8 +414,8 @@ test('gifts still work as before, with or without an account ID, and commands ge
   const q = new LiveQueue();
   for (let i = 0; i < 6; i++) assert.ok(q.push({ kind: 'gift', size: 'big', name: `Rich${i}`, platform: 'youtube' }, T).big);
   q.push(say('pimple', 1, { name: 'Mia' }), T);
-  const first = Array.from({ length: 6 }, () => q.next(0).by);
-  assert.ok(first.includes('Mia'), first.join());
+  const first = Array.from({ length: 12 }, () => q.next(0).by);
+  assert.ok(first.includes('Mia') && !first.slice(0, 6).includes('Mia'), `gifts first, and the chat soon after: ${first}`);
 });
 
 test('the pretend viewers show the same rules', () => {

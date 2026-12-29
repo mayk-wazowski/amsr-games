@@ -5,7 +5,7 @@ import { useGame } from '../app/gameStore.js';
 const TIPS = [
   'Tip: pinch or scroll to zoom right into the pores.',
   'Tip: tap the small arrow to see every tool.',
-  'Tip: press a spot and the right tool comes by itself.',
+  'Tip: the tools you need next wait at the bottom. Press one to take it.',
   'Tip: Freeplay has no timer, and you choose what is on the face.',
 ];
 
