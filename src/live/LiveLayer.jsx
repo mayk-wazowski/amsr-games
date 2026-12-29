@@ -12,6 +12,7 @@ import { theTally } from './theTally.js';
 import { startSpecial } from './specials.js';
 import { LAST, LAST_PAID } from './ending.js';
 import { theEnding } from './theEnding.js';
+import SidePops, { sidePop } from './SidePops.jsx';
 import { areaInView, placeTags, tagsOn } from './tags.js';
 import { readJson, safeStorage, writeJson } from '../services/storage.js';
 import { EXTRA_KINDS, Extras, NOSE_STYLES, cleanExtras } from './extras.js';
@@ -59,6 +60,7 @@ const EXTRAS_KEY = 'poreperfect.live.extras';
 const PAY_LINE_KEY = 'poreperfect.live.payline';
 const COUNT_LINE_KEY = 'poreperfect.live.countline';
 const COMMENTS_KEY = 'poreperfect.live.comments';
+const COMMANDS_KEY = 'poreperfect.live.commands';
 const CLOSE_UPS_KEY = 'poreperfect.live.closeups';
 const nextChoice = (n) => COOLDOWN_CHOICES.find((c) => c > n) || COOLDOWN_CHOICES[0];
 
@@ -175,6 +177,14 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
   const [countLine, setCountLine] = useState(() => safeStorage.getItem(COUNT_LINE_KEY) !== 'off');
   const [comments, setComments] = useState(() => safeStorage.getItem(COMMENTS_KEY) !== 'off'); // beside the game
   useEffect(() => wall.tell({ quiet: !comments }), [comments]);
+  // what people type makes spots, or gifts and members only
+  const [commands, setCommands] = useState(() => safeStorage.getItem(COMMANDS_KEY) !== 'off');
+  useEffect(() => {
+    queue.current.commands = commands;
+    if (!commands) queue.current.clearFree(); // what was typed before leaves the line
+    wall.tell({ commands, payLine });
+    refresh();
+  }, [commands, payLine, refresh]);
   // "Just watch" goes close to every pop, or keeps the whole face in view
   const [closeUps, setCloseUps] = useState(() => safeStorage.getItem(CLOSE_UPS_KEY) !== 'off');
   // hairs, big cysts and other plugs that the game brings by itself
@@ -249,7 +259,8 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     if (ON_STAGE && said?.ignored !== 'cooldown') wall.add(evt);
     if (!said || said.ignored) return;
     const l = later.current;
-    l.news.push({ ...said, id: ++newsId.current });
+    if (said.mini) sidePop({ name: said.name, text: said.said }); // small ones come in at the side, the message on top is for the big ones
+    else l.news.push({ ...said, id: ++newsId.current });
     const counts = !said.full && countsAs(said.as);
     if (counts) {
       const reached = theGoal().add(counts, 1, evt.platform === 'test');
@@ -297,6 +308,10 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
   const changeComments = useCallback((on) => {
     safeStorage.setItem(COMMENTS_KEY, on ? 'on' : 'off');
     setComments(!!on);
+  }, []);
+  const changeCommands = useCallback((on) => {
+    safeStorage.setItem(COMMANDS_KEY, on ? 'on' : 'off');
+    setCommands(!!on);
   }, []);
   const closeUpsNow = useRef(closeUps);
   closeUpsNow.current = closeUps;
@@ -620,6 +635,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     showing: !!show.current || !!theEnding().phase, // no other face comes by itself now
     ending: theEnding().phase,
     comments,
+    commands,
     tally: theTally().status,
     extras,
     told: told.current,
@@ -660,6 +676,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       offer('byName', ({ on }) => changeByName(!!on)),
       offer('payLine', ({ on }) => changePayLine(!!on)),
       offer('countLine', ({ on }) => changeCountLine(!!on)),
+      offer('commands', ({ on }) => changeCommands(!!on)),
       offer('comments', ({ on }) => changeComments(!!on)),
       offer('ending', ({ to }) => {
         if (!['last', 'bye', null].includes(to)) return 'Pick how to end.';
@@ -682,7 +699,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       offer('link', ({ session: id }) => link(cleanSession(id))),
     ];
     return () => undo.forEach((fn) => fn());
-  }, [test, send, changeGoal, changeCooldown, changeByName, changePayLine, changeCountLine, changeCloseUps, changeComments, changeExtras, newStream, link, refresh]);
+  }, [test, send, changeGoal, changeCooldown, changeByName, changePayLine, changeCountLine, changeCloseUps, changeComments, changeCommands, changeExtras, newStream, link, refresh]);
 
   // messages, one after the other (faster when many are waiting)
   useEffect(() => {
@@ -774,13 +791,15 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
   const shownNow = (list) => list.filter(Boolean)[turn % list.filter(Boolean).length];
   const { out, longest } = theTally().state;
   const lines = phase ? [<><b>Last ones!</b> The stream ends soon</>, <>Thank you for popping with us!</>] : [
-    !ON_TALL && <>Type <b className="word pimple">pimple</b> <b className="word blackhead">blackhead</b> or <b className="word giant">giant</b>{!ON_STAGE && ' in the chat!'}</>,
+    commands && !ON_TALL && <>Type <b className="word pimple">pimple</b> <b className="word blackhead">blackhead</b> or <b className="word giant">giant</b>{!ON_STAGE && ' in the chat!'}</>,
     countLine && out >= 20 && <><b>{out.toLocaleString('en-US')}</b> came out in this stream so far</>,
-    <>Add one every <b>{inWords(cooldown.regular)}</b>, or <b>{inWords(cooldown.giant)}</b> after a giant</>,
+    commands && <>Add one every <b>{inWords(cooldown.regular)}</b>, or <b>{inWords(cooldown.giant)}</b> after a giant</>,
+    payLine && <>The bigger the Super Chat, the <b>bigger the pimple</b>!</>,
     payLine && <>Super Chat from ${GIFT_FROM.wash} for a <b>face wash</b>, ${GIFT_FROM.party} for a <b>pimple party</b>!</>,
     countLine && longest?.mm >= 3 && <>The longest one: <b>{longest.mm} mm</b>{longest.by && <>, from <b>{longest.by}</b></>}</>,
     !ON_TALL && <>This game is <b>Pore Perfect</b></>,
     ON_TALL && goal.on && <>{goal.text}</>, // its bar at the bottom lies under YouTube's chat
+    !commands && !payLine && <>Sit back and watch!</>, // never an empty message
   ].filter(Boolean); // the tall page shows the words and the name all the time
 
   const now = news[0];
@@ -807,6 +826,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
           <p className="live-how">{shownNow(lines)}</p>
         )}
       </div>
+      <SidePops />
       {waitSlot && createPortal(waitingLine, waitSlot)}
       {goalSlot && createPortal(goalBar, goalSlot)}
       {!tucked && (

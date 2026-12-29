@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import './colors.css';
 import './stage.css';
-import { BlackheadIcon, ClockIcon, CommentIcon, GiantIcon, GiftIcon, LikeIcon, LogoO, PimpleIcon, SubIcon, ViewIcon } from './StageArt.jsx';
-import { COOLDOWN, inWords, readCommand } from './liveQueue.js';
+import { BlackheadIcon, ClockIcon, CommentIcon, FoamIcon, GiantIcon, GiftIcon, LikeIcon, LogoO, PartyIcon, PimpleIcon, SubIcon, ViewIcon } from './StageArt.jsx';
+import { COOLDOWN, GIFT_LEVELS, inWords, readCommand } from './liveQueue.js';
 import { onWall } from './chatWall.js';
 import { onBeat, sendOrder } from './onStage.js';
 import { joinRelay } from './link.js';
@@ -12,7 +12,7 @@ import { Ear } from './ear.js';
 import { savedSession } from './chatFeed.js';
 import { savedLook, wearLook } from './looks.js';
 
-const EMPTY = { comments: [], subs: [], likers: [], gifts: [], likes: 0, viewers: null, cooldown: COOLDOWN, full: false, ending: null, quiet: false };
+const EMPTY = { comments: [], subs: [], likers: [], gifts: [], likes: 0, viewers: null, commands: true, payLine: true, cooldown: COOLDOWN, full: false, ending: null, quiet: false };
 const KEEP = 'poreperfect.stage'; // the watchdog's memory, when the whole page opens again
 const EAR_WAIT = 1500; // ms a restart waits at most for the page's own link to the chat
 const WORDS = [['pimple', PimpleIcon], ['blackhead', BlackheadIcon], ['giant', GiantIcon]]; // what viewers can type
@@ -41,6 +41,25 @@ const Words = () =>
       <b className={`word ${word}`}>{word}</b>
     </li>
   ));
+
+const [, BIG, WASH, PARTY] = GIFT_LEVELS;
+/** With the chat commands off: what gifts do, or just a welcome while the channel can't get Super Chats. */
+const GiftSign = ({ payLine = true }) => (payLine ? (
+  <>
+    <h2>Send a Super Chat</h2>
+    <p>The bigger it is, the bigger the pimple.</p>
+    <ul className="stage-deals">
+      <li><b>${BIG.from}</b> <GiantIcon /> <span>a giant one</span></li>
+      <li><b>${WASH.from}</b> <FoamIcon /> <span>a face wash</span></li>
+      <li><b>${PARTY.from}</b> <PartyIcon /> <span>a pimple party</span></li>
+    </ul>
+  </>
+) : (
+  <>
+    <h2>Sit back and watch</h2>
+    <p>Say hi in the chat!</p>
+  </>
+));
 
 /** A number that keeps changing: how many are watching, how many liked. */
 const Count = ({ icon, n, what }) => (
@@ -101,7 +120,7 @@ export function Wall({ comments, subs, gifts = [], likes, viewers = null, quiet 
  * The phone page: a strip on top with the name, the newest subscriber, the likes and what to type. YouTube shows the
  * chat itself over the lower part of a tall live, so there are no comments here, and nothing to read down there.
  */
-export function SmallWall({ subs, likes, viewers = null, full, ending }) {
+export function SmallWall({ subs, likes, viewers = null, full, ending, commands = true, payLine = true }) {
   const sub = subs[0];
   return (
     <>
@@ -112,7 +131,9 @@ export function SmallWall({ subs, likes, viewers = null, full, ending }) {
         {likes > 0 && <p><LikeIcon /> <span>{number(likes)}</span></p>}
       </div>
       <div className="tall-type">
-        {ending ? <strong className="tall-end">{ending === 'bye' ? 'Bye! Thank you for watching' : 'Last ones! We stop soon'}</strong> : (
+        {ending ? <strong className="tall-end">{ending === 'bye' ? 'Bye! Thank you for watching' : 'Last ones! We stop soon'}</strong> : !commands ? (
+          <strong className="tall-end">{payLine ? 'Super Chat: bigger gift, bigger pimple' : 'Sit back and watch'}</strong>
+        ) : (
           <>
             <strong>{full ? 'Line is full' : 'Type'}</strong>
             <ul><Words /></ul>
@@ -320,6 +341,8 @@ export function StageView({ tall, wall, game, covered }) {
                 <h2>{wall.ending === 'bye' ? 'Bye for now!' : 'Last ones!'}</h2>
                 <p>{wall.ending === 'bye' ? 'Thank you for watching.' : 'The stream ends soon, so the line is closed. Thank you for popping with us!'}</p>
               </>
+            ) : wall.commands === false ? (
+              <GiftSign payLine={wall.payLine} />
             ) : (
               <>
                 <h2>Type in the chat</h2>

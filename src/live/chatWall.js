@@ -39,6 +39,8 @@ export class ChatWall {
     this.full = false; // the line has no place for commands now
     this.ending = null; // the stream is ending: 'last' | 'bye' (ending.js)
     this.quiet = false; // the streamer hid the comments
+    this.commands = true; // off: only gifts and members bring something, so the page says what gifts do
+    this.payLine = true; // may the page speak of Super Chats?
     this.look = undefined; // the colours the streamer picked (looks.js)
     this.clear();
   }
@@ -193,7 +195,7 @@ export class ChatWall {
   show(now = Date.now()) {
     this.changed = false;
     this.shownViewers = this.viewers(now);
-    return { look: this.look, viewers: this.shownViewers, comments: this.quiet ? [] : this.comments, subs: this.subs, likers: this.likers, gifts: this.gifts, likes: this.likes, cooldown: this.cooldown, full: this.full, ending: this.ending, quiet: this.quiet };
+    return { look: this.look, commands: this.commands, payLine: this.payLine, viewers: this.shownViewers, comments: this.quiet ? [] : this.comments, subs: this.subs, likers: this.likers, gifts: this.gifts, likes: this.likes, cooldown: this.cooldown, full: this.full, ending: this.ending, quiet: this.quiet };
   }
 }
 

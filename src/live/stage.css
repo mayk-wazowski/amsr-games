@@ -64,6 +64,10 @@ html:has(.stage) { overscroll-behavior: none; }
 .stage-how h2 + p { margin-top: calc(var(--u) * 1); }
 .stage-how .stage-turns { display: flex; align-items: center; gap: calc(var(--u) * 5.1); margin-top: calc(var(--u) * 3); }
 .stage-how p .stage-icon { width: calc(var(--u) * 8); height: calc(var(--u) * 8); margin-left: calc(var(--u) * 2.4); }
+.stage-deals { display: grid; gap: calc(var(--u) * 2.4); margin-top: calc(var(--u) * 3) !important; font-size: max(15px, calc(var(--u) * 6.6)); font-weight: 750; }
+.stage-deals li { display: flex; align-items: center; gap: 0.5em; }
+.stage-deals b { flex: none; min-width: 2.3em; padding: 0.1em 0.3em 0.18em; border-radius: 0.5em; background: var(--lk-giant); color: var(--lk-on-word); font: 400 1.05em/1.2 'Bagel Fat One', system-ui, sans-serif; text-align: center; }
+.stage-deals .stage-icon { width: 1.7em; height: 1.7em; }
 /* a narrow side: the words need the room */
 @container (max-width: 250px) {
   .stage-pair { grid-auto-flow: row; height: auto; }

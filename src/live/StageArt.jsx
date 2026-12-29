@@ -78,3 +78,23 @@ export const ViewIcon = () => (
     <circle cx="30" cy="30" r="6.5" fill={INK} />
   </Icon>
 );
+/** Foam: the face wash. */
+export const FoamIcon = () => (
+  <Icon>
+    {[[22, 36, 15], [40, 38, 13], [32, 20, 12], [48, 21, 6], [12, 17, 5]].map(([x, y, r]) => (
+      <g key={x}>
+        <circle cx={x} cy={y} r={r} fill="#bfe6f7" />
+        <circle cx={x - r * 0.3} cy={y - r * 0.35} r={r * 0.28} fill="#fff" />
+      </g>
+    ))}
+  </Icon>
+);
+/** Many at once: the pimple party. */
+export const PartyIcon = () => (
+  <Icon>
+    <Spot x={22} y={24} r={10} />
+    <Spot x={43} y={38} r={9} />
+    <Spot x={19} y={47} r={6} />
+    <Spot x={44} y={15} r={5.5} />
+  </Icon>
+);

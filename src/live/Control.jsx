@@ -421,7 +421,7 @@ export default function Control() {
           <Switch label="Music" on={ready && s.music} disabled={!ready} onChange={(on) => press({ do: 'music', on })} />
           <Switch label="Blood after some pops" on={ready && s.blood} disabled={!ready} onChange={(on) => press({ do: 'blood', on })} />
           <label className="ctl-field">
-            Face
+            Character
             <select disabled={!ready || !s?.faces?.length} value={s?.face || ''} onChange={(e) => press({ do: 'face', id: e.target.value })}>
               {!s?.face && <option value="">–</option>}
               {(s?.faces || []).map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
@@ -474,7 +474,8 @@ export default function Control() {
 
         <section className="ctl-card">
           <h2>Chat commands</h2>
-          <p className="ctl-small">Viewers type pimple, blackhead or giant. After one that counts, the same viewer waits:</p>
+          <Switch label="Viewers can type for a pimple" on={ready && s.commands !== false} disabled={!ready} onChange={(on) => press({ do: 'commands', on })} />
+          <p className="ctl-small">{s?.commands === false ? 'Gifts only: what people type does nothing, and the stream page says what gifts do. The game keeps adding cases of its own.' : 'Turn it off for gifts only. Viewers type pimple, blackhead or giant. After one that counts, the same viewer waits:'}</p>
           <Cooldown label="After a pimple or blackhead" value={cooldown.regular} disabled={!ready} onPick={(regular) => press({ do: 'cooldown', cooldown: { regular } })} />
           <Cooldown label="After a giant" value={cooldown.giant} disabled={!ready} onPick={(giant) => press({ do: 'cooldown', cooldown: { giant } })} />
           <h3>How viewers are told apart</h3>
