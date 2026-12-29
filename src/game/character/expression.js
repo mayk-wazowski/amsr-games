@@ -24,7 +24,7 @@ export function express(w, mood, k, { strain, hold }, still, dt) {
   for (const key of ALL_KEYS) {
     // customers relax with their eyes closed while they are treated
     const rest = key === 'eyesClosed' && still ? 1 : 0;
-    let to = k > 0 && mood !== 'neutral' ? target[key] || (mood === 'happy' ? 0 : rest) : rest;
+    let to = k > 0 && mood !== 'neutral' ? target[key] || (mood === 'happy' && !still ? 0 : rest) : rest;
     if (strain > 0.01) to = key === 'eyesClosed' ? Math.max(to, rest) : Math.max(to * (1 - 0.6 * strain), (EXPRESSIONS.wince[key] || 0) * strain);
     w[key] = THREE.MathUtils.damp(w[key] || 0, to, 10, dt);
   }

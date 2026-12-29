@@ -149,6 +149,7 @@ class PimpleParty {
         this.tries = 0;
       }
     }
+    if (this.at > 3 && !this.fed) { this.fed = true; this.c.feast?.(20); } // the hands come right away, whatever they were at
     return this.at >= this.list.length && this.t > 2.6;
   }
 

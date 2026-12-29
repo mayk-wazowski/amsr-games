@@ -455,7 +455,7 @@ export class SwabsTool {
     if (this.held && ctx.hit && ctx.hit.point.distanceTo(b.pos) > b.r * 4) this.up();
     const up = ctx.upgrade('swabs');
     if (this.held) {
-      const rate = (0.42 / (0.8 + 0.2 * b.difficulty)) * up.speed * ctx.prepBonus * (ctx.auto ? 1 + 0.6 * (ctx.rush || 0) : 1);
+      const rate = (0.42 / (0.8 + 0.2 * b.difficulty)) * up.speed * ctx.prepBonus * (ctx.auto ? 1 + 0.6 * ctx.hurry : 1);
       b.progress = Math.min(1, b.progress + dt * rate * (0.4 + 0.6 * this.squeeze));
       b.pressTarget = 0.4 + 0.6 * this.squeeze;
       b.swell = 0.35 * b.progress;

@@ -413,6 +413,20 @@ export class TreatmentController {
     return !!this.stroke || this.hauls.length > 0 || this.blemishes.some((b) => !b.done && !b.field && b.progress > 0.02);
   }
 
+  /** How much faster "Just watch" works right now, 0..1: many viewers wait (`rush`, from Live), or a gift just filled the face. */
+  get hurry() {
+    return this.time < (this.feastUntil || 0) ? 1 : this.rush || 0;
+  }
+
+  /** A gift filled the face with spots: "Just watch" leaves the long job it is at and pops them right away, fast. */
+  feast(seconds) {
+    this.feastUntil = this.time + seconds;
+    if (!this.auto) return;
+    this.seenNext ||= new Set();
+    for (const b of this.blemishes) if (!b.done && (b.field || b.hairs || b.cyst)) { this.seenNext.add(b.id); b.turn = this.time + seconds - 25; b.born = Math.max(b.born || 0, this.time - 20); }
+    this.auto.leave();
+  }
+
   /** Popped spots whose hole is still open. */
   holes() {
     return this.blemishes.filter((b) => b.open);

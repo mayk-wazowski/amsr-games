@@ -18,6 +18,15 @@ export class AutoPlay {
     this.script.next();
   }
 
+  /** Leaves what it does and starts with something else: a gift just filled the face. */
+  leave() {
+    const { ctl } = this;
+    ctl.tools.strip.comeOff?.();
+    this.release();
+    this.script.return();
+    this.script = this.run();
+  }
+
   stop() {
     this.release();
     this.script.return();
@@ -63,7 +72,7 @@ export class AutoPlay {
 
   /** 1, or less while many viewers wait: shorter ways and pauses. */
   get pace() {
-    return 1 - 0.42 * (this.ctl.rush || 0);
+    return 1 - 0.42 * this.ctl.hurry;
   }
 
   /* ---------- the script: one step per frame ---------- */
@@ -187,7 +196,7 @@ export class AutoPlay {
   * soothe(b) {
     const { ctl } = this;
     if (!b.open) return;
-    if (ctl.rush > 0.4 || ctl.blemishes.filter((x) => !x.done).length >= 8) { b.selfHeal = 0.9; return; } // many are waiting: it closes by itself
+    if (ctl.hurry > 0.4 || ctl.blemishes.filter((x) => !x.done).length >= 8) { b.selfHeal = 0.9; return; } // many are waiting: it closes by itself
     ctl.setTool('cotton');
     ctl.emit({ type: 'toolSwitch', tool: 'cotton' });
     ctl.film(b, 'close');
