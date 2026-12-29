@@ -2,12 +2,14 @@
 // and closes) and a pimple party (the face fills up at once). They only use what the player's tools use.
 import { Vector3 } from 'three';
 import { SurfaceAnchor, castOnto } from '../game/treatment/Surface.js';
+import { MAX_BLOBS } from '../game/treatment/SkinOverlay.js';
 import { spotFor } from './liveQueue.js';
 
 const PARTY = ['giantPimple', 'juicyPimple', 'blackhead', 'juicyPimple', 'giantPimple', 'juicyPimple', 'blackhead', 'juicyPimple', 'giantPimple',
   'blackhead', 'juicyPimple', 'juicyPimple', 'blackhead', 'juicyPimple', 'blackhead', 'juicyPimple', 'blackhead', 'juicyPimple'];
 const PARTY_ON_FACE = 19; // of the 24 places; the rest are for holes
-const FOAM = { forehead: [10, 0.036], leftCheek: [7, 0.027], rightCheek: [7, 0.027], nose: [3, 0.012], chin: [4, 0.018] }; // dabs, and how far apart (metres)
+const FOAM = { forehead: [10, 0.038], leftCheek: [10, 0.036], rightCheek: [10, 0.036], nose: [3, 0.012], chin: [6, 0.021] }; // dabs, and how far apart (metres)
+const DABS = MAX_BLOBS - 1;
 
 const _o = new Vector3();
 const _u = new Vector3();
@@ -29,10 +31,16 @@ function dabs(c) {
       const t = i * 2.4; // the golden angle: even, without rows
       _o.copy(a.point).addScaledVector(_u, Math.sin(t) * r * 0.8).addScaledVector(_v, Math.cos(t) * r).addScaledVector(normal, 0.05 * c.scale);
       const hit = castOnto(c.faceMesh, _o, normal.clone().negate(), 0.12 * c.scale);
-      if (!hit?.face || (c.sensitive || []).some((z) => z.id !== 'nostril' && z.pos.distanceTo(hit.point) < z.r + 0.008 * c.scale)) continue;
+      if (!hit?.face || (c.sensitive || []).some((z) => z.id !== 'nostril' && z.pos.distanceTo(hit.point) < z.r + (z.id === 'lips' ? 0.018 : 0.008) * c.scale)) continue;
       if (id === 'forehead' && c.spots?.reach && !c.spots.reach(hit, 0)) continue; // not into the hair
-      out.push({ anchor: new SurfaceAnchor(c.faceMesh, hit), pos: hit.point.clone(), normal: (hit.wn || normal).clone() });
+      out.push({ id, anchor: new SurfaceAnchor(c.faceMesh, hit), pos: hit.point.clone(), normal: (hit.wn || normal).clone() });
     }
+  }
+  // the skin shows a limited number of dabs: the widest areas give up their outer ones
+  while (out.length > DABS) {
+    const many = (id) => out.filter((p) => p.id === id).length;
+    const id = Object.keys(FOAM).reduce((m, x) => (many(x) > many(m) ? x : m));
+    out.splice(out.findLastIndex((p) => p.id === id), 1);
   }
   return out.sort((a, b) => b.pos.y - a.pos.y);
 }
@@ -67,7 +75,7 @@ class FaceWash {
     if (t < 3) {
       for (const b of this.foam) {
         b.amount = Math.min(1, b.amount + dt * 1.8);
-        b.r = Math.min(0.0205 * c.scale, b.r + dt * 0.017 * c.scale);
+        b.r = Math.min(0.022 * c.scale, b.r + dt * 0.0185 * c.scale);
         if (Math.random() < dt * 5) {
           _o.copy(b.pos).addScaledVector(_u.set(Math.random() - 0.5, Math.random() - 0.5, 0), b.r * 1.4);
           c.fx.bubbles.spawn(_o, b.normal, (0.0008 + Math.random() * 0.0018) * c.scale, 1.5 + Math.random() * 2);
