@@ -172,6 +172,9 @@ const HOLES = new Set(['whitehead', 'juicyPimple', 'giantPimple', 'bigCyst', 'de
 
 let _uid = 0;
 
+/** A new spot swells up a little too far, then settles. */
+const swell = (g) => (g >= 1 ? 1 : 1 + 2.4 * (g - 1) ** 3 + 1.4 * (g - 1) ** 2);
+
 export class Blemish {
   constructor({ def, mesh, hit, scale, areaId, seed, difficulty = 1, fx }) {
     this.id = `b${++_uid}`;
@@ -307,7 +310,7 @@ export class Blemish {
         }
       }
       u.uHL.value = this.highlight;
-      const R = this.r * this.grow;
+      const R = this.r * swell(this.grow);
       d.visible = h > 0.004 && R > 0;
       _q.setFromUnitVectors(_up, this.normal);
       if (this.lean > 0.001) {
@@ -339,7 +342,7 @@ export class Blemish {
     if (this.hairs) { this.hairs.writeUniforms(overlay, i); return; }
     const u = overlay.uniforms;
     const r = this.anchor.rest;
-    u.uPPA.value[i].set(r.x, r.y, r.z, this.restR * Math.max(0.05, this.grow));
+    u.uPPA.value[i].set(r.x, r.y, r.z, this.restR * Math.max(0.05, swell(this.grow)));
     u.uPPB.value[i].set(this.code, this.amount, this.redness, this.seed);
     u.uPPC.value[i].set(this.swell + this.press * 0.6, this.residue, this.healed, this.highlight);
   }

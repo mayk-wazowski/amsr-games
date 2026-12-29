@@ -316,3 +316,33 @@ def ice_tick(g):
         m.at(y, 0.0003 + i * g.u(0.015, 0.04), g.u(0.4, 1.0), g.u(-0.8, 0.8))
     m.at(burst(g, 1900, 2300, 0.003, 300, 0.0004, 0.5, 0.7), 0.0003, 0.35, g.u(-0.5, 0.5))
     return m.done(g, fout=0.01, room=0.05)
+
+
+# ------------------------------------------------------------------ Live: a viewer's spot lands on the face
+def _swell(g, d, size, low, up, weight):
+    """Skin fills up from below: a closed wet hollow that opens and rises, then goes taut with a soft 'p'."""
+    m = Mix(d + 0.16)
+    n = _n(d)
+    k = np.arange(n) / n
+    env = np.interp(k, [0, 0.15, 0.8, 1], [0, 0.35, 1, 0])
+    c = 0.05 + 0.5 * k ** 1.6 + wander(g, n, 9, -0.04, 0.05)
+    m.wide(lambda: mouth(events(g, n, 160 + 260 * k, env, (0.0008, 0.0024), (1100, 3600), 0.7, 0.6), c, size, 1.3, raw=0.03, g=g), 0, 0.8)
+    f = np.linspace(low, low * up, n)
+    m.at(tvres(g.pink(d)[:n], f, 60 + f * 0.12) * env, 0, 0.5)
+    for _ in range(g.ui(2, 4)):
+        t = d * g.u(0.2, 0.9)
+        m.at(bub(g, low * g.u(1.6, 3.0), g.u(0.006, 0.012)), t, g.u(0.08, 0.2), g.u(-0.6, 0.6))
+    f = low * up * g.u(1.1, 1.3)
+    m.at(burst(g, f, f * 1.35, 0.014, 120, 0.002, 0.45, 1.1), d * 0.97, 0.55)
+    m.at(knock(g, g.u(95, 135) / size ** 0.5, 0.018 * size), d * 0.98, weight)
+    return m.done(g, 0.006, 0.05, room=0.05)
+
+
+def spot_rise(g):
+    """A pimple comes up: a short, soft 'bwup'."""
+    return _swell(g, g.u(0.11, 0.16), g.u(1.0, 1.25), g.u(210, 290), g.u(1.8, 2.3), 0.25)
+
+
+def spot_rise_giant(g):
+    """A giant one swells up: slow, deep and creamy, taut at the end."""
+    return _swell(g, g.u(0.42, 0.55), g.u(1.35, 1.6), g.u(135, 170), g.u(2.4, 3.0), 0.4)

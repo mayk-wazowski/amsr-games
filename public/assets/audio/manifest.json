@@ -132,6 +132,18 @@
    "variants": 6,
    "description": "A wax strip rips a whole patch of hairs out: roots let go faster and faster, then the skin slaps back."
   },
+  "spot_rise": {
+   "category": "asmr",
+   "loop": false,
+   "variants": 10,
+   "description": "Live: a pimple comes up on the face: a short, soft 'bwup'."
+  },
+  "spot_rise_giant": {
+   "category": "asmr",
+   "loop": false,
+   "variants": 5,
+   "description": "Live: a giant pimple swells up: slow, deep and creamy, taut at the end."
+  },
   "cyst_cut": {
    "category": "asmr",
    "loop": false,
@@ -4063,6 +4075,156 @@
    "lufs": -31.7,
    "truePeakDb": -7.0,
    "limitedDb": -5.8,
+   "seam": null
+  },
+  {
+   "id": "spot_rise",
+   "file": "asmr/spot_rise_01",
+   "seconds": 0.265,
+   "channels": 2,
+   "lufs": -25.0,
+   "truePeakDb": -11.85,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "spot_rise",
+   "file": "asmr/spot_rise_02",
+   "seconds": 0.281,
+   "channels": 2,
+   "lufs": -25.0,
+   "truePeakDb": -12.36,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "spot_rise",
+   "file": "asmr/spot_rise_03",
+   "seconds": 0.25,
+   "channels": 2,
+   "lufs": -25.0,
+   "truePeakDb": -9.68,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "spot_rise",
+   "file": "asmr/spot_rise_04",
+   "seconds": 0.296,
+   "channels": 2,
+   "lufs": -25.0,
+   "truePeakDb": -13.39,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "spot_rise",
+   "file": "asmr/spot_rise_05",
+   "seconds": 0.285,
+   "channels": 2,
+   "lufs": -25.0,
+   "truePeakDb": -13.52,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "spot_rise",
+   "file": "asmr/spot_rise_06",
+   "seconds": 0.276,
+   "channels": 2,
+   "lufs": -25.0,
+   "truePeakDb": -12.78,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "spot_rise",
+   "file": "asmr/spot_rise_07",
+   "seconds": 0.264,
+   "channels": 2,
+   "lufs": -25.0,
+   "truePeakDb": -11.23,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "spot_rise",
+   "file": "asmr/spot_rise_08",
+   "seconds": 0.254,
+   "channels": 2,
+   "lufs": -25.0,
+   "truePeakDb": -10.73,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "spot_rise",
+   "file": "asmr/spot_rise_09",
+   "seconds": 0.27,
+   "channels": 2,
+   "lufs": -25.0,
+   "truePeakDb": -12.04,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "spot_rise",
+   "file": "asmr/spot_rise_10",
+   "seconds": 0.251,
+   "channels": 2,
+   "lufs": -25.0,
+   "truePeakDb": -12.88,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "spot_rise_giant",
+   "file": "asmr/spot_rise_giant_01",
+   "seconds": 0.63,
+   "channels": 2,
+   "lufs": -20.0,
+   "truePeakDb": -10.86,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "spot_rise_giant",
+   "file": "asmr/spot_rise_giant_02",
+   "seconds": 0.662,
+   "channels": 2,
+   "lufs": -20.0,
+   "truePeakDb": -11.26,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "spot_rise_giant",
+   "file": "asmr/spot_rise_giant_03",
+   "seconds": 0.719,
+   "channels": 2,
+   "lufs": -20.0,
+   "truePeakDb": -11.76,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "spot_rise_giant",
+   "file": "asmr/spot_rise_giant_04",
+   "seconds": 0.71,
+   "channels": 2,
+   "lufs": -20.0,
+   "truePeakDb": -10.17,
+   "limitedDb": 0.0,
+   "seam": null
+  },
+  {
+   "id": "spot_rise_giant",
+   "file": "asmr/spot_rise_giant_05",
+   "seconds": 0.697,
+   "channels": 2,
+   "lufs": -20.0,
+   "truePeakDb": -11.11,
+   "limitedDb": 0.0,
    "seam": null
   },
   {

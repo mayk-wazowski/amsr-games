@@ -394,7 +394,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     refresh();
   };
 
-  // a new spot swells up with a ring around it, and a soft tap (a chime for a giant one)
+  // a new spot swells up with a ring around it and the sound of it: a soft 'bwup', slow and deep for a giant one, a tap for a blackhead
   const landed = useRef(0);
   const land = useCallback((c, type) => {
     const b = c.blemishes[c.blemishes.length - 1];
@@ -402,9 +402,9 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     c.ripple?.(b.pos, b.normal, b.r * (giant ? 1.6 : 2.4));
     if (giant) c.fx?.sparkle?.(b.pos, b.normal, 14, b.r * 1.8, 0xffd98a);
     const now = performance.now();
-    if (!giant && now - landed.current < LAND_GAP) return;
+    if (!giant && now - landed.current < (show.current ? 170 : LAND_GAP)) return; // a party rains down
     landed.current = now;
-    sfx([giant ? 'success_chime' : 'skin_tap'], { volume: giant ? 0.6 : 0.5 });
+    sfx(giant ? ['spot_rise_giant', 'success_chime'] : type === 'blackhead' ? ['skin_tap'] : ['spot_rise', 'skin_tap'], { volume: giant ? 0.9 : type === 'blackhead' ? 0.5 : 0.7 });
   }, []);
 
   // one new spot at a time, whenever there is room
