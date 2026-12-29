@@ -4,11 +4,13 @@
 // but placing one viewer's pimple on a busy face asks hundreds of times, which froze the game for up
 // to a second. Here each triangle gets a small ball around it (big enough for every expression the
 // face can make), and only triangles whose ball the ray touches are tested exactly. Neighbouring
-// triangles also share one bigger ball, so most of the face is skipped a group at a time. Same answers.
+// triangles also share one bigger ball, so most of the face is skipped a group at a time. The balls only
+// grow by what the shapes in use right now can do (closed eyes don't make the chin's balls bigger). Same answers.
 
 import * as THREE from 'three';
 
 const _inv = new THREE.Matrix4();
+const _m3 = new THREE.Matrix3();
 const _ray = new THREE.Ray();
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
@@ -16,21 +18,23 @@ const _c = new THREE.Vector3();
 const _p = new THREE.Vector3();
 const _w = new THREE.Vector3();
 const GROUP = 24; // triangles that share a bigger ball, at most
+const NOTCH = 8; // a shape's strength is rounded up to eighths, so the balls aren't measured again in every frame of a smile
 
-/** Four numbers per triangle: the centre of its ball and how far its corners reach, plus how far shapes can move it. */
+/** Five numbers per triangle: the centre of its ball, how far its corners reach, and how far the shapes in use move it (see `stretch`). */
 function buildBalls(geometry) {
   const { position } = geometry.attributes;
   const index = geometry.index;
   const morphs = geometry.morphAttributes.position || [];
-  const reach = new Float32Array(position.count); // furthest each corner moves with every shape at full
-  for (const m of morphs) {
+  const count = index.count / 3;
+  const far = new Float32Array(position.count);
+  const reach = morphs.map((m) => { // how far each shape at full moves each triangle
     for (let i = 0; i < position.count; i++) {
       _a.fromBufferAttribute(m, i);
       if (!geometry.morphTargetsRelative) _a.sub(_b.fromBufferAttribute(position, i));
-      reach[i] += _a.length();
+      far[i] = _a.length();
     }
-  }
-  const count = index.count / 3;
+    return Float32Array.from({ length: count }, (_, t) => Math.max(far[index.getX(t * 3)], far[index.getX(t * 3 + 1)], far[index.getX(t * 3 + 2)]) * 1.001);
+  });
   const balls = new Float32Array(count * 5);
   for (let t = 0; t < count; t++) {
     const i = index.getX(t * 3);
@@ -44,9 +48,30 @@ function buildBalls(geometry) {
     balls[t * 5 + 1] = _p.y;
     balls[t * 5 + 2] = _p.z;
     balls[t * 5 + 3] = Math.max(_p.distanceTo(_a), _p.distanceTo(_b), _p.distanceTo(_c)) * 1.001;
-    balls[t * 5 + 4] = Math.max(reach[i], reach[j], reach[k]);
   }
-  return { balls, ...buildGroups(balls, count) };
+  return { balls, reach, key: '', ...buildGroups(balls, count) };
+}
+
+/** Makes room in the balls for the shapes in use, whenever those change. */
+function stretch(face, influences) {
+  let key = '';
+  for (let m = 0; m < influences.length; m++) if (influences[m]) key += `${m}:${Math.ceil(Math.abs(influences[m]) * NOTCH)} `;
+  if (key === face.key) return;
+  face.key = key;
+  const { balls, groups, order, reach } = face;
+  for (let o = 4; o < balls.length; o += 5) balls[o] = 0;
+  for (let m = 0; m < reach.length; m++) {
+    if (!influences[m]) continue;
+    const v = Math.ceil(Math.abs(influences[m]) * NOTCH) / NOTCH;
+    const of = reach[m];
+    for (let t = 0; t < of.length; t++) balls[t * 5 + 4] += of[t] * v;
+  }
+  let n = 0;
+  for (let g = 0; g < groups.length; g += 6) {
+    let most = 0;
+    for (; n < groups[g + 5]; n++) most = Math.max(most, balls[order[n] * 5 + 4]);
+    groups[g + 4] = most * 1.001;
+  }
 }
 
 /** Halves the triangles along their longest side until each group is small, then puts a ball around each group. */
@@ -74,13 +99,11 @@ function buildGroups(balls, count) {
     }
     const c = min.map((v, k) => (v + max[k]) / 2);
     let r = 0;
-    let reach = 0;
     for (let n = from; n < to; n++) {
       const o = order[n] * 5;
       r = Math.max(r, Math.hypot(balls[o] - c[0], balls[o + 1] - c[1], balls[o + 2] - c[2]) + balls[o + 3]);
-      reach = Math.max(reach, balls[o + 4]);
     }
-    groups.push(...c, r * 1.001, reach * 1.001, to);
+    groups.push(...c, r * 1.001, 0, to);
   };
   if (count) split(0, count);
   return { order, groups: new Float64Array(groups) };
@@ -88,21 +111,22 @@ function buildGroups(balls, count) {
 
 function raycast(raycaster, hits) {
   const { geometry, material, matrixWorld } = this;
-  const { balls, order, groups } = (geometry.userData.ppBalls ||= buildBalls(geometry));
+  const face = (geometry.userData.ppBalls ||= buildBalls(geometry));
+  if (this.morphTargetInfluences) stretch(face, this.morphTargetInfluences);
+  const { balls, order, groups } = face;
   const index = geometry.index;
   const uv = geometry.attributes.uv;
   _ray.copy(raycaster.ray).applyMatrix4(_inv.copy(matrixWorld).invert());
   const { x: ox, y: oy, z: oz } = _ray.origin;
   const { x: dx, y: dy, z: dz } = _ray.direction; // applyMatrix4 keeps it one unit long
-  let shape = 0;
-  for (const v of this.morphTargetInfluences || []) shape = Math.max(shape, Math.abs(v));
+  const reach = raycaster.far * _w.copy(raycaster.ray.direction).applyMatrix3(_m3.setFromMatrix4(_inv)).length() * 1.001; // as long as the ray is, in the face's own measure
   const misses = (list, o) => {
     const x = list[o] - ox;
     const y = list[o + 1] - oy;
     const z = list[o + 2] - oz;
-    const r = list[o + 3] + list[o + 4] * shape;
+    const r = list[o + 3] + list[o + 4];
     const along = x * dx + y * dy + z * dz;
-    return along < -r || x * x + y * y + z * z - along * along > r * r;
+    return along < -r || along > reach + r || x * x + y * y + z * z - along * along > r * r;
   };
   let n = 0;
   for (let g = 0; g < groups.length; g += 6) {
