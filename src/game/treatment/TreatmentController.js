@@ -421,6 +421,7 @@ export class TreatmentController {
   /** A gift filled the face with spots: "Just watch" leaves the long job it is at and pops them right away, fast. */
   feast(seconds) {
     this.feastUntil = this.time + seconds;
+    this.bigFirst = true; // it opens with a giant one
     if (!this.auto) return;
     this.seenNext ||= new Set();
     for (const b of this.blemishes) if (!b.done && (b.field || b.hairs || b.cyst)) { this.seenNext.add(b.id); b.turn = this.time + seconds - 25; b.born = Math.max(b.born || 0, this.time - 20); }
@@ -1792,6 +1793,9 @@ export class TreatmentController {
     // (a packed nose, hairs and a big cyst take longer, so they'd always lose against the small ones: they wait their turn like a viewer's)
     const waited = this.customer?.live ? open.filter((x) => (x.by || x.field || x.hairs || x.cyst) && !seen.has(x.id) && this.time - (x.born || 0) > 45) : [];
     if (waited.length) pool = [waited.reduce((m, x) => (x.born < m.born ? x : m))];
+    const giants = this.bigFirst ? open.filter((x) => x.typeId === 'giantPimple') : [];
+    this.bigFirst = false;
+    if (giants.length) pool = giants;
     const b = last ? pool.reduce((m, x) => (x.pos.distanceTo(last.pos) < m.pos.distanceTo(last.pos) ? x : m)) : pool[0];
     seen.add(b.id);
     b.turn = this.time;

@@ -122,7 +122,8 @@ class FaceWash {
 class PimpleParty {
   constructor(c, by, land) {
     Object.assign(this, { c, by, land, t: 0, at: 0, tries: 0 });
-    c.wholeFace?.(3.4);
+    c.auto?.rest(4); // hands off while the spots land; feast() below calls them back
+    c.wholeFace?.(2.8, 0.3);
     this.back = []; // spots that make way; the line gets them back
     const off = idle(c);
     const room = PARTY_ON_FACE - (c.blemishes.filter((b) => !b.done).length - off.length);
@@ -150,7 +151,7 @@ class PimpleParty {
         this.tries = 0;
       }
     }
-    if (this.at > 3 && !this.fed) { this.fed = true; this.c.feast?.(20); } // the hands come right away, whatever they were at
+    if (!this.fed && this.t > 2 && this.at > 3) { this.fed = true; this.c.feast?.(20); } // the hands come right away, whatever they were at
     return this.at >= this.list.length && this.t > 2.6;
   }
 
