@@ -44,7 +44,8 @@ class FaceWash {
   constructor(c) {
     this.c = c;
     this.t = 0;
-    c.wholeFace?.(4.8); // the gift is all over the face: everybody sees it
+    c.auto?.rest(4.7); // no tool pokes at the foam meanwhile
+    c.wholeFace?.(4.8, 0.3); // the gift is all over the face: everybody sees it
     this.points = dabs(c);
     this.foam = [];
     this.popped = 0;

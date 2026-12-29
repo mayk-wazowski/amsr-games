@@ -1824,14 +1824,14 @@ export class TreatmentController {
   }
 
   /** Something happens all over the face (a gift): the camera shows all of it for a while. */
-  wholeFace(seconds) {
+  wholeFace(seconds, far = 0.36) {
     if (!this.auto || this.closeUps === false) return;
     this.faceUntil = this.time + seconds;
     this.shotNext = seconds && this.filmed && !this.filmed.done ? [this.filmed, 'close'] : null; // then back to the case in hand
     const nose = this.areas?.nose?.point;
     if (!nose || !seconds) { cameraApi?.reset?.(true); return; }
     const tall = this.size ? Math.min(1.55, Math.max(1, (this.size.height / this.size.width) ** 0.75)) : 1;
-    cameraApi?.focus?.(new THREE.Vector3(nose.x, nose.y + 0.012 * this.scale, nose.z - 0.02 * this.scale), new THREE.Vector3(0, 0, 1), 0.36 * tall * this.scale, 0.4);
+    cameraApi?.focus?.(new THREE.Vector3(nose.x, nose.y + 0.012 * this.scale, nose.z - 0.02 * this.scale), new THREE.Vector3(0, 0, 1), far * tall * this.scale, 0.4);
   }
 
   /** The nearest open hole: the camera goes there with the cleanser (or the serum, when that is in hand). */

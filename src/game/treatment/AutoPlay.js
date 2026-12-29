@@ -19,12 +19,17 @@ export class AutoPlay {
   }
 
   /** Leaves what it does and starts with something else: a gift just filled the face. */
-  leave() {
-    const { ctl } = this;
-    ctl.tools.strip.comeOff?.();
+  leave(pause = 0) {
+    this.ctl.tools.strip.comeOff?.();
     this.release();
     this.script.return();
-    this.script = this.run();
+    if (pause) this.reach = 0; // the hand is gone
+    this.script = this.run(pause);
+  }
+
+  /** Hands off for a while: a gift is all over the face. */
+  rest(seconds) {
+    this.leave(seconds);
   }
 
   stop() {
@@ -124,8 +129,9 @@ export class AutoPlay {
     this.moveTo(s.x + Math.cos(t * 5) * r, s.y + Math.sin(t * 5) * r);
   }
 
-  * run() {
+  * run(pause = 0) {
     const { ctl } = this;
+    for (let t = 0; t < pause; t += this.dt) yield;
     while (true) {
       yield* this.glide(null, 0.4);
       const holes = ctl.holes().length;
