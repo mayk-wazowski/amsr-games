@@ -67,9 +67,9 @@ test('a huge burst: all 600 gifts are seen, each with its name, and none waits f
 
 test('a few gifts bring everything they promise', () => {
   const q = new LiveQueue();
-  for (let i = 0; i < 12; i++) q.push(gift(`Fan${i}`, ['small', 'big'][i % 2]));
+  for (let i = 0; i < 8; i++) q.push(gift(`Fan${i}`, ['small', 'big'][i % 2]));
   const { seen } = play(q, 20000);
-  for (let i = 0; i < 12; i++) assert.equal(seen.filter((x) => x.by === `Fan${i}`).length, spotsOf(['small', 'big'][i % 2]));
+  for (let i = 0; i < 8; i++) assert.equal(seen.filter((x) => x.by === `Fan${i}`).length, spotsOf(['small', 'big'][i % 2]));
 });
 
 test('a new gift shows something soon, however long the line is', () => {

@@ -69,6 +69,18 @@ test('nobody who paid is dropped when spots are shared', () => {
   assert.ok(q.giftLog().every((g) => g.state === 'done'));
 });
 
+test('someone who sends a gift is on the face soon, even behind a hundred spots of others', () => {
+  const q = new LiveQueue();
+  for (let i = 0; i < 6; i++) q.push(gift(`Old${i}`));
+  for (let i = 0; i < 20; i++) q.push(say(`v${i}`));
+  for (let i = 0; i < 12; i++) q.next(0);
+  q.push(gift('New', 'small'));
+  const at = Array.from({ length: 8 }, () => q.next(0)?.by).indexOf('New');
+  assert.ok(at >= 0 && at < 4, `turn ${at}`);
+  for (let i = 0; i < 9; i++) q.push(gift('Again', 'small'));
+  assert.equal(q.items.filter((i) => i.by === 'Again' && i.lead).length, 1, 'many gifts from one person are one turn ahead, not nine');
+});
+
 test('a flood of comments never pushes a gift out before it is read', () => {
   const got = [];
   const box = new Inbox((e) => got.push(e));

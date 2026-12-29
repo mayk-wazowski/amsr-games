@@ -175,9 +175,11 @@ export class AutoPlay {
   * clearAway(b) {
     const { ctl } = this;
     const from = this.y;
-    yield* this.until(() => !b.paste?.moving, 3.2, () => { this.moveTo(this.x, Math.min(from + this.ctl.el.getBoundingClientRect().height * 0.09, this.y + 60 * this.dt)); });
+    // a crowd is waiting: a short look is enough, the pile and the hole go by themselves (soothe). The tissue comes now and then
+    const quick = ctl.hurry >= 1 && (this.piles = (this.piles || 0) + 1) % 4 !== 1;
+    yield* this.until(() => !b.paste?.moving, quick ? 1.4 : 3.2, () => { this.moveTo(this.x, Math.min(from + this.ctl.el.getBoundingClientRect().height * 0.09, this.y + 60 * this.dt)); });
     yield* this.wait(0.7);
-    if (!b.paste || b.paste.fade) return;
+    if (quick || !b.paste || b.paste.fade) return;
     ctl.setTool('tissue');
     ctl.emit({ type: 'toolSwitch', tool: 'tissue' });
     const pile = { pos: b.paste.mid(b.pos.clone()), normal: b.normal, r: b.r };

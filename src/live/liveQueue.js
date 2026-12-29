@@ -46,7 +46,7 @@ const COMMENT_LINE = 30; // commands waiting at most
 const GIANT_LINE = 6; // giant ones among them: few fit on the face at once, and they must not crowd out the rest
 const BUSY_LINE = 20; // from here on the places left are for viewers who had none lately, or the fastest typers would take them all
 const LATELY = 10 * 60e3; // ms
-const CROWD = 120; // paid spots waiting: with more, each gift brings fewer, so everyone's own spot comes soon
+const CROWD = 60; // paid spots waiting: with more, each gift brings fewer, so everyone's own spot comes soon
 const TOGETHER = 4; // face washes (or parties) waiting at most: with more, one is from several people (from all of them while the stream ends)
 const LAST_SPOTS = 25; // while the stream ends, everyone who paid comes on with about this many spots, a few names on each
 const GIFT_LINE = 3000; // spots from gifts and members: paid for, so there is always room (this only stops a runaway)
@@ -215,7 +215,7 @@ export class LiveQueue {
   }
 
   putFront(items) {
-    this.items.unshift(...items.filter((i) => !i.test || this.testing).map((i) => ({ ...i, tries: 0, rest: 0, due: this.clock[partOf(i)] })));
+    this.items.unshift(...items.filter((i) => !i.test || this.testing).map((i) => ({ ...i, tries: 0, rest: 0, due: this.clock[partOf(i)], ...(!i.free && !SPECIAL.has(i.type) && { lead: true }) })));
     this.keep();
   }
 
@@ -246,6 +246,7 @@ export class LiveQueue {
   share(item) {
     if (!this.closed && this.items.length < 2 * CROWD) return;
     const waiting = this.items.filter((i) => !i.free && !SPECIAL.has(i.type) && !!i.test === !!item.test);
+    waiting.sort((a, b) => !!b.lead - !!a.lead); // whoever hasn't been on yet comes first
     const more = waiting.slice(0, (this.closed ? this.lastShare : Math.floor(waiting.length / CROWD)) - 1);
     if (!more.length) return;
     const all = [item, ...more];
@@ -421,7 +422,12 @@ export class LiveQueue {
     const who = `${part}:${evt.platform || ''}:${id || handle || nameKey(evt.name)}`;
     const lot = free ? undefined : `${this.giftId}-${++this.lotId}`; // what came together
     let due = Math.max(this.clock[part], this.booked.get(who) || 0);
-    for (const [type, n] of Object.entries(give)) for (let i = 0; i < n; i++) this.items.push({ type, by: name, kind: evt.kind, free, test, gift, lot, due: due++ });
+    // someone who paid and has nothing else in the line: their first spot goes before the rest of anybody's batch
+    let lead = !free && !SPECIAL.has(Object.keys(give)[0]) && !this.items.some((i) => !i.free && i.by === name);
+    for (const [type, n] of Object.entries(give)) for (let i = 0; i < n; i++) {
+      this.items.push({ type, by: name, kind: evt.kind, free, test, gift, lot, ...(lead && { lead }), due: due++ });
+      lead = false;
+    }
     if (!free) {
       this.squeeze(CROWD);
       // it brings fewer than usual now: then it is a plain thank you, not a promise
@@ -457,11 +463,13 @@ export class LiveQueue {
   next(giantsOnFace) {
     const first = {}; // the next one in each part of the line: who has had the least so far
     const oldest = {}; // and who came first
+    let lead = null; // someone who paid and hasn't been on yet
     this.items.forEach((i, at) => {
       if (SPECIAL.has(i.type)) return;
       if (i.rest > 0) i.rest -= 1;
       else if (i.type !== 'giantPimple' || giantsOnFace < MAX_GIANTS) {
         const part = partOf(i);
+        if (i.lead) lead ||= { at, due: i.due };
         oldest[part] ||= { at };
         if (!first[part] || i.due < first[part].due) first[part] = { at, due: i.due };
       }
@@ -472,7 +480,8 @@ export class LiveQueue {
       if (!pick) continue;
       // every other turn goes to whoever came first, so new viewers can't keep the rest of a batch waiting for ever
       this.even[part] = !this.even[part];
-      if (this.even[part]) this.clock[part] = Math.max(this.clock[part], pick.due);
+      if (part === 'paid' && lead) pick = lead;
+      else if (this.even[part]) this.clock[part] = Math.max(this.clock[part], pick.due);
       else pick = oldest[part];
       this.turn = (this.turn + k + 1) % TURNS.length;
       this.keep();
