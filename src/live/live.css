@@ -71,14 +71,15 @@
 .on-stage .live-news { font-weight: 800; }
 /* the tall page: YouTube's chat lies over the lower third, so the goodbye and the cards stand higher */
 .on-tall .live-between { padding-bottom: 38%; }
-/* a small gift: a card slides in from the side, clear of the face's middle */
-.side-pops { position: absolute; z-index: 5; right: 0; top: 24%; display: grid; justify-items: end; gap: 8px; pointer-events: none; zoom: var(--z, 1); }
+/* a small gift: a card slides in from the side, beside the neck, so it covers no spots or names. On the tall page YouTube's chat lies there */
+.side-pops { position: absolute; z-index: 5; right: 0; top: 76%; display: grid; justify-items: end; gap: 8px; pointer-events: none; zoom: var(--z, 1); }
 .side-pop { display: flex; align-items: center; gap: 8px; max-width: 230px; margin: 0; padding: 8px 14px 8px 10px; border-radius: 18px 0 0 18px; background: var(--gold); color: var(--ink); font-size: 15px; font-weight: 700; line-height: 1.25; box-shadow: var(--shadow-soft); animation: side-pop 3.2s var(--ease) both; }
 .side-pop b { font-weight: 900; }
 .side-pop span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .side-pop .stage-icon { flex: none; width: 26px; height: 26px; }
 @keyframes side-pop { 0% { transform: translateX(105%); } 12%, 88% { transform: none; } 100% { transform: translateX(105%); } }
 @media (prefers-reduced-motion: reduce) { .side-pop { animation: none; } }
+.on-tall .side-pops { top: 24%; }
 /* how many wait stands with how many are on the face, in place of the bar */
 .on-stage .stage-waiting:empty { display: none; }
 .on-stage .stage-waiting:not(:empty) + .progress { display: none; }
