@@ -236,3 +236,37 @@ h1, h2, h3, h4,
   .hud .hud-bottom { left: calc(8px + var(--safe-left)); right: calc(8px + var(--safe-right)); }
   .hud .hud-left { top: auto; bottom: calc(68px + var(--safe-bottom)); grid-template-columns: repeat(6, 54px); }
 }
+
+/* ---------- customers with a story ---------- */
+.story-card { display: grid; gap: 10px; justify-items: center; }
+.story-card .chip { font-size: 15px; padding: 6px 14px; }
+.story-card p { margin: 0; font-family: var(--font-display); font-size: clamp(25px, 7vw, 34px); line-height: 1.12; text-wrap: balance; }
+.story-card p + p { font-family: var(--font); font-weight: 700; font-size: 18px; line-height: 1.35; color: var(--text-1); }
+.story-chip { position: absolute; left: calc(12px + var(--safe-left)); top: calc(12px + var(--safe-top)); display: flex; align-items: center; gap: 9px; padding: 5px 2px 5px 6px; border-radius: 20px; pointer-events: auto; }
+.story-chip img { border-radius: 12px !important; }
+.story-who { display: grid; font-size: 13px; line-height: 1.2; font-weight: 700; color: var(--text-1); white-space: nowrap; }
+.story-who strong { font-size: 15px; color: var(--text-0); }
+.story-skip { width: 44px; height: 44px; margin: -5px 0; border: 0; background: none; color: var(--text-2); font-size: 15px; cursor: pointer; }
+.story-end { margin: 0; padding: 13px 18px; border-radius: 22px 22px 22px 8px; background: #f1faf6; color: var(--ink); font-weight: 800; font-size: 17px; line-height: 1.35; }
+.story-go.btn, .story-next.btn { justify-content: center; flex-direction: column; gap: 0; }
+.story-go-why { font-size: 14px; font-weight: 700; opacity: 0.8; }
+.story-next.btn { width: 100%; flex-direction: row; justify-content: space-between; text-align: left; min-height: 60px; padding: 10px 18px; margin-bottom: 14px; border-radius: 20px; background: var(--peach); color: var(--ink); }
+.story-next.btn > span { display: grid; font-weight: 700; font-size: 14px; }
+.story-next strong { font-family: var(--font-display); font-weight: 400; font-size: 21px; line-height: 1.1; }
+@media (max-width: 760px) {
+  .story-chip { top: calc(66px + var(--safe-top)); left: calc(8px + var(--safe-left)); }
+  .hud:has(.story-chip) .speech { top: calc(118px + var(--safe-top)); }
+}
+
+/* ---------- a phone held sideways: the face stands in the middle over the whole height, everything else beside it ---------- */
+@media (max-height: 480px) and (orientation: landscape) {
+  .hud .stepper { justify-content: flex-start; }
+  .story-chip { top: calc(62px + var(--safe-top)); left: calc(8px + var(--safe-left)); }
+  .hud .speech, .hud:has(.story-chip) .speech { left: calc(8px + var(--safe-left)); top: calc(118px + var(--safe-top)); transform: none; max-width: 28vw; text-align: left; font-size: 15px; animation: none; }
+  .hud .hud-bottom .hint-bar.panel:not(.round-guide) { position: absolute; left: 0; bottom: 60px; flex: none; max-width: 28vw; }
+  .hud .hud-bottom .quick-tools { max-width: 26vw; }
+  .hud .hud-left { grid-template-columns: repeat(4, 54px); } /* four beside the face, not six across it */
+  .hud:has(.hud-left) .speech, .hud:has(.hud-left) .story-chip { display: none; }
+  .toast-stack { left: calc(8px + var(--safe-left)); top: calc(118px + var(--safe-top)); transform: none; align-items: flex-start; max-width: 30vw; }
+  .toast { border-radius: 18px; }
+}

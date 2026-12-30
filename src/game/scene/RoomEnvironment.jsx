@@ -169,7 +169,8 @@ function AccentGlow({ theme }) {
   );
 }
 
-export default function RoomEnvironment({ manifest, theme, decorations = [], quality = 'medium' }) {
+/** `light`: a phone in a round. The room is only a blurred background there, so it comes small and without furniture. */
+export default function RoomEnvironment({ manifest, theme, decorations = [], quality = 'medium', light = false }) {
   const shadows = true; // constant, so switching quality never recompiles shaders
   const offset = HEAD_IN_ROOM.clone().negate();
   return (
@@ -179,10 +180,10 @@ export default function RoomEnvironment({ manifest, theme, decorations = [], qua
       <group position={offset.toArray()}>
         <Quiet>
           <Suspense fallback={<group name={COMING} />}>
-            <Room url={manifest.room.url} theme={theme} themeTextures={manifest.themeTextures} shadows={shadows} />
+            <Room url={(light && manifest.room.urlLite) || manifest.room.url} theme={theme} themeTextures={manifest.themeTextures} shadows={shadows} />
           </Suspense>
         </Quiet>
-        {decorations.map((id) => {
+        {!light && decorations.map((id) => {
           const d = manifest.decorations?.[id];
           const place = DECO_PLACES[id];
           if (!d?.url || !place) return null;
@@ -194,7 +195,7 @@ export default function RoomEnvironment({ manifest, theme, decorations = [], qua
             </Quiet>
           );
         })}
-        {quality !== 'low' &&
+        {quality !== 'low' && !light &&
           FURNITURE.map((f) => {
             const d = (manifest.furniture || []).find((x) => x.id === f.id);
             if (!d?.url) return null;

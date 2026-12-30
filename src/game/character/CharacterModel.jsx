@@ -16,6 +16,7 @@ import { setSkinZones } from './skinDetail.js';
 import { FaceShelf } from './faceShelf.js';
 
 import { assetUrl } from '../../app/assetUrl.js';
+import { PHONE } from '../../app/device.js';
 
 const BASE = import.meta.env.BASE_URL || '/';
 const abs = assetUrl;
@@ -99,7 +100,6 @@ function finalize(root, entry, quality, shadows, isPlaceholder) {
 }
 
 // phones get the light files: a third of the download and much less graphics memory
-const PHONE = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches && Math.min(window.screen.width, window.screen.height) < 600;
 
 // only the face on screen stays in memory
 const shelf = new FaceShelf((url) => useGLTF.clear(url));

@@ -37,6 +37,13 @@ export function rememberFace() {
   if (typeof id === 'string') gameStore.setState({ characterFor: FREEPLAY_CUSTOMER.id, characterId: id });
 }
 
+/** A customer with a story brought a face of their own: the player's pick is back for the player's own round. */
+export function forgetStoryFace() {
+  if (!gameStore.getState().customer?.story) return;
+  const id = readJson(FACE_KEY);
+  gameStore.setState({ characterFor: typeof id === 'string' ? FREEPLAY_CUSTOMER.id : null, characterId: typeof id === 'string' ? id : null, customer: null });
+}
+
 /** watch: the game plays by itself. No timer, no coins. */
 export async function startFreeplay({ watch = false, counts = loadCounts() } = {}) {
   const base = FREEPLAY_CUSTOMER;

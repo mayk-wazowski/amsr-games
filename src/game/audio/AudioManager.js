@@ -50,6 +50,8 @@ export const MIX_PRESETS = Object.freeze({
   soft: { level: 0.72, treble: -7, threshold: -22, ratio: 3, cats: { ui: 0.6, music: 0.8, asmr: 0.85, tools: 0.9, reactions: 0.85 } },
 });
 
+const PHONE = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
+const AT_ONCE = PHONE ? 4 : 16; // sounds that download side by side ahead of time
 const GLOBAL_MAX_VOICES = 40;
 const CATEGORY_MAX_VOICES = { asmr: 18, tools: 12, cleaning: 5, water: 6, reactions: 1, ambience: 4, music: 4, ui: 6 };
 const TOUCH = new Set(['asmr', 'tools', 'cleaning']); // these follow the hand from ear to ear
@@ -159,6 +161,8 @@ class AudioManager {
     this.settings = loadSettings();
     this.unlocked = false;
 
+    this._waiting = [];
+    this._loading = 0;
     this._buffers = new Map(); // file -> Promise<AudioBuffer|null>
     this._ready = new Map(); // file -> AudioBuffer (decoded)
     this._bounds = new WeakMap();
@@ -329,6 +333,27 @@ class AudioManager {
     return p;
   }
 
+  /** Waits its turn: hundreds of sounds at once would hold up the face and the tools on a slow line. */
+  _loadSoon(file) {
+    if (this._buffers.has(file)) return this._buffers.get(file);
+    return new Promise((done) => {
+      this._waiting.push([file, done]);
+      this._loadNext();
+    });
+  }
+
+  _loadNext() {
+    while (this._loading < AT_ONCE && this._waiting.length) {
+      const [file, done] = this._waiting.shift();
+      this._loading += 1;
+      this._loadFile(file).then((buf) => {
+        this._loading -= 1;
+        done(buf);
+        this._loadNext();
+      });
+    }
+  }
+
   /** Loads sounds ahead of time. No argument = every sound marked preload in sounds.js. */
   preload(ids) {
     const list = ids || Object.keys(SOUNDS).filter((id) => SOUNDS[id].preload);
@@ -337,7 +362,7 @@ class AudioManager {
       const def = SOUNDS[id];
       if (def) files.push(...def.files);
     }
-    return Promise.all(files.map((f) => this._loadFile(f)));
+    return Promise.all(files.map((f) => this._loadSoon(f)));
   }
 
   // ------------------------------------------------------------- one-shots
@@ -373,7 +398,9 @@ class AudioManager {
 
     const variation = opts.variation !== false;
     if (def.layers && variation) this._playLayers(def.layers, opts);
-    const file = this._pickFile(id, def, variation, opts.variant);
+    let file = this._pickFile(id, def, variation, opts.variant);
+    // still loading: another take that is there beats silence
+    if (variation && opts.variant == null && !this._ready.get(file)) file = def.files.find((f) => this._ready.get(f)) || file;
     const handle = this._makeHandle(id, cat);
     const requestedAt = ctx.currentTime;
     const maxLatency = opts.maxLatency ?? DEFAULT_MAX_LATENCY;

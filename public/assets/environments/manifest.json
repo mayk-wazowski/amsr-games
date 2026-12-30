@@ -2,11 +2,13 @@
   "note": "Metres, Y up, floor at y=0. The room is open toward +Z for the camera. Markers (empty nodes) inside each GLB give suggested spots.",
   "environmentMap": {
     "url": "/assets/environments/clinic_studio.hdr",
+    "urlLite": "/assets/environments/clinic_studio_lite.hdr",
     "type": "equirect-rgbe",
     "note": "Original soft studio lighting; use as scene.environment (drei <Environment files=...>). Works offline."
   },
   "room": {
     "url": "/assets/environments/clinic_room.glb",
+    "urlLite": "/assets/environments/clinic_room_lite.glb",
     "recolorMaterials": {
       "Wall_Paint": "wall colour per theme",
       "Floor_Oak": "floor; swap map to /assets/textures/marble_albedo.webp for theme_marble"

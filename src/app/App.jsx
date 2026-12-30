@@ -4,6 +4,7 @@ import { Modal, Toasts } from '../components/common.jsx';
 import { useGame, refreshProfile, refreshSession, gameStore, go } from './gameStore.js';
 import { audio, loopSfx, progress, CUSTOMERS } from './modules.js';
 import { rememberFace, startFreeplay } from './freeplay.js';
+import { nextStory, opensWithStory, showFace, startStory } from './stories.js';
 import { canStream, checkAdmin, homeScreen, screenAllowed, useAdmin } from '../services/admin.js';
 import { applyAudioSettings } from './settings.js';
 import { startLive } from '../live/startLive.js';
@@ -125,8 +126,10 @@ export default function App() {
     document.title = 'Pore Perfect · ASMR Games';
     applyAudioSettings();
     refreshSession();
-    rememberFace();
-    // Straight into popping: opening the game starts a Freeplay round, and its setup is behind Pause.
+    const story = !START_SCREEN && !ON_STAGE && opensWithStory() ? nextStory() : null;
+    if (story) showFace(story);
+    else rememberFace();
+    // Straight into popping: opening the game brings the next customer (or the player's own Freeplay mix, when that came last), and the setup is behind Pause.
     // Another first screen (?screen=menu) waits until we know who is signed in. Live on this computer never waits for that.
     const goLive = START_SCREEN === 'live';
     const asked = goLive ? !canStream() : START_SCREEN && SCREENS[START_SCREEN] && !['treatment', 'results'].includes(START_SCREEN);
@@ -137,6 +140,7 @@ export default function App() {
       if (gameStore.getState().screen !== 'loading') return;
       if (goLive && canStream()) startLive(nextCampaignCustomer(CUSTOMERS, profile));
       else if (asked && !goLive && screenAllowed(START_SCREEN)) gameStore.setState({ screen: START_SCREEN });
+      else if (story) startStory(story);
       else startFreeplay();
     });
     // keep the profile in sync if the progression service pushes changes

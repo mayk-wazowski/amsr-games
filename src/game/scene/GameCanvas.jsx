@@ -1,5 +1,5 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Canvas, useThree } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { PerformanceMonitor } from '@react-three/drei';
 import * as THREE from 'three';
 import Lighting from './Lighting.jsx';
@@ -16,13 +16,33 @@ import ToolWarmup from './ToolWarmup.jsx';
 import CharacterRig from '../character/CharacterRig.jsx';
 import { useGame, gameStore, setCharacter } from '../../app/gameStore.js';
 import { useSettings, QUALITY, QUALITY_STEPS, guessQuality } from '../../app/settings.js';
+import { PHONE } from '../../app/device.js';
+import { useAdmin } from '../../services/admin.js';
 
 const ON_STAGE = new URLSearchParams(window.location.search).has('stage');
+
+const VISITOR_THEME = 'theme_midnight';
+const ROUND_SCREENS = new Set(['loading', 'treatment', 'results', 'freeplay', 'settings']);
 
 /** The quality actually in use (Auto resolves to low / medium / high). */
 export const effectiveGraphics = { current: 'medium' };
 import { useTreatment, layerRef } from '../../app/treatmentStore.js';
 import { TreatmentLayer } from '../../app/modules.js';
+
+/** On a phone the shadows are drawn anew every third picture: a face hardly moves, and they are a good part of the work. */
+function CalmShadows() {
+  const gl = useThree((s) => s.gl);
+  const ready = useGame((s) => s.toolsReady);
+  const n = useRef(0);
+  useEffect(() => {
+    gl.shadowMap.autoUpdate = !(PHONE && ready);
+    gl.shadowMap.needsUpdate = true;
+  }, [gl, ready]);
+  useFrame(() => {
+    if (!gl.shadowMap.autoUpdate && ++n.current % 3 === 0) gl.shadowMap.needsUpdate = true;
+  });
+  return null;
+}
 
 function SnapshotBridge() {
   const { gl, scene, camera } = useThree();
@@ -76,7 +96,12 @@ function Scene({ graphics }) {
   const rootRef = useRef(null);
   const envManifest = useEnvironmentManifest();
 
-  const theme = themeById(previewTheme || profile?.equipped?.theme || DEFAULT_THEME);
+  // visitors have no shop to pick a room in: theirs is the evening one, so a face never stands before green
+  const { admin } = useAdmin();
+  const theme = themeById(previewTheme || (!admin && VISITOR_THEME) || profile?.equipped?.theme || DEFAULT_THEME);
+  // on a phone the room is only the blurred background of a round (the admin's other screens show it whole)
+  const light = PHONE && ROUND_SCREENS.has(screen);
+  const env = envManifest?.environmentMap;
   const decorations = previewDecorations || profile?.equipped?.decorations || DEFAULT_DECORATIONS;
 
   const onReady = useCallback((r) => {
@@ -93,10 +118,10 @@ function Scene({ graphics }) {
 
   return (
     <>
-      <Lighting theme={theme} quality={q} envFile={envManifest?.environmentMap?.url ? assetUrl(envManifest.environmentMap.url) : null} />
+      <Lighting theme={theme} quality={q} envFile={env?.url ? assetUrl((PHONE && env.urlLite) || env.url) : null} />
       <SoftRoom on={screen === 'treatment' || screen === 'results'}>
         {envManifest?.room?.url ? (
-          <RoomEnvironment manifest={envManifest} theme={theme} decorations={decorations} quality={graphics} />
+          <RoomEnvironment manifest={envManifest} theme={theme} decorations={decorations} quality={graphics} light={light} />
         ) : (
           envManifest === null && <ClinicEnvironment theme={theme} decorations={decorations} quality={graphics} />
         )}
@@ -125,6 +150,7 @@ function Scene({ graphics }) {
       <ToolWarmup ready={!!root} soft={screen === 'treatment' || screen === 'results'} quality={graphics} />
       <CameraController />
       <SnapshotBridge />
+      <CalmShadows />
       <TouchLens />
     </>
   );

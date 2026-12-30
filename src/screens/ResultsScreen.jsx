@@ -10,12 +10,14 @@ import ResultsAds from '../ads/ResultsAds.jsx';
 import RewardedButton from '../ads/RewardedButton.jsx';
 import { ADS, h5Ready } from '../ads/config.js';
 import { showInterstitial } from '../ads/adsense.js';
+import { fetchAhead, nextStory, startStory, storiesOn } from '../app/stories.js';
+import { clockText } from '../game/data/stories.js';
 import { progress } from '../app/modules.js';
 import { refreshProfile } from '../app/gameStore.js';
 import { useAdmin } from '../services/admin.js';
 
 /** Next round, with a full-screen ad between customers every few rounds (never mid-round). */
-async function nextRound(customer) {
+async function nextRound(customer, start = () => startTreatment(customer)) {
   let n = 0;
   try {
     n = Number(sessionStorage.getItem('asmr.rounds') || 0) + 1;
@@ -25,7 +27,7 @@ async function nextRound(customer) {
   }
   const every = ADS.placements.interstitial?.everyRounds || 3;
   if (h5Ready('interstitial') && n % every === 0) await showInterstitial('next-customer');
-  startTreatment(customer);
+  start();
 }
 import { medalFor } from './scoring.js';
 import { cardFacts, drawResultCard } from '../game/resultCard.js';
@@ -160,6 +162,12 @@ export default function ResultsScreen() {
     return list[i + 1] || null;
   }, [customer, profile]);
 
+  const [comes] = useState(nextStory); // the customer after this one
+  const tells = !!customer?.freeplay && storiesOn();
+  useEffect(() => {
+    if (tells) fetchAhead(comes);
+  }, [tells, comes]);
+
   if (!result) return null;
   const saved = result.saved || {};
   // Freeplay is scored here: the saved result counts against the customer's usual number of cases
@@ -211,6 +219,7 @@ export default function ResultsScreen() {
             </h2>
           </div>
           <BeforeAfter before={pictures[0]} after={pictures[1]} />
+          {result.story && <p className="story-end">“{missed > 0 ? result.story.early : result.story.end}”</p>}
           <p className="tiny muted">Drag across the picture to compare before and after.</p>
         </div>
 
@@ -305,9 +314,15 @@ export default function ResultsScreen() {
                 Next customer: {nextCustomer.name.split(' ')[0]}
               </button>
             )}
+            {tells && (
+              <button className="btn btn-primary btn-lg btn-block story-go" onClick={() => nextRound(null, () => startStory(comes))}>
+                <span>Next customer</span>
+                <span className="story-go-why">{clockText(comes)}</span>
+              </button>
+            )}
             {customer?.freeplay && (
-              <button className="btn btn-primary btn-lg btn-block" onClick={() => go('freeplay')}>
-                New Freeplay setup
+              <button className={`btn btn-block ${tells ? '' : 'btn-primary btn-lg'}`} onClick={() => go('freeplay')}>
+                {tells ? 'Choose the face myself' : 'New Freeplay setup'}
               </button>
             )}
             <div className="row results-actions">

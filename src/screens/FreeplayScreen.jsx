@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import { TopBar } from '../components/common.jsx';
 import CountPicker, { sumCounts as sum } from '../components/CountPicker.jsx';
@@ -7,6 +7,8 @@ import CharacterPicker from '../components/CharacterPicker.jsx';
 import { useGame, go } from '../app/gameStore.js';
 import { BLEMISH_TYPES, sfx } from '../app/modules.js';
 import { FREEPLAY_CUSTOMER, loadCounts, saveCounts, startFreeplay } from '../app/freeplay.js';
+import { forgetStoryFace, nextStory, playedOwn, startStory } from '../app/stories.js';
+import { clockText } from '../game/data/stories.js';
 import { canStream, useAdmin } from '../services/admin.js';
 import { ON_STAGE } from '../live/onStage.js';
 import { startLive } from '../live/startLive.js';
@@ -49,7 +51,12 @@ export default function FreeplayScreen() {
     setCounts(next);
     saveCounts(next);
   };
-  const start = (watch) => startFreeplay({ watch, counts });
+  useEffect(forgetStoryFace, []);
+  const start = (watch) => {
+    playedOwn();
+    startFreeplay({ watch, counts });
+  };
+  const [next] = useState(nextStory);
 
   return (
     <div className="screen dim">
@@ -64,7 +71,16 @@ export default function FreeplayScreen() {
             </button>
           }
         />
-        <p className="freeplay-intro">Choose what’s on the face, then pick a face at the bottom. No timer, just popping.</p>
+        {!ON_STAGE && (
+          <button className="btn story-next" onClick={() => startStory(next)}>
+            <span>
+              <strong>Next customer</strong>
+              <span>{clockText(next)}</span>
+            </span>
+            <Icon name="play" size={20} />
+          </button>
+        )}
+        <p className="freeplay-intro">Or choose what’s on the face, then pick a face at the bottom. No timer, just popping.</p>
         <CasePicker counts={counts} onChange={change} />
         {counts.packedNose > 0 && <PlugSliders />}
         <CharacterPicker defaultId={base.modelKey || 'head'} customerId={base.id} />

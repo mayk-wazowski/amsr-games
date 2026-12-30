@@ -7,7 +7,8 @@ export const guessQuality = () => {
   if (typeof window === 'undefined') return 'medium';
   const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia?.('(pointer: coarse)').matches;
   const cores = navigator.hardwareConcurrency || 4;
-  if (mobile) return cores >= 8 ? 'medium' : 'low';
+  // an iPhone tells every page that it has few cores, however fast it is
+  if (mobile) return cores >= 8 || /iPhone|iPad/i.test(navigator.userAgent) ? 'medium' : 'low';
   return cores >= 8 ? 'high' : 'medium';
 };
 

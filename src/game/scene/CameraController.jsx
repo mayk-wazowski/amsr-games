@@ -25,6 +25,7 @@ export default function CameraController() {
   const reduceMotion = useSettings((s) => s.reduceMotion);
   const { size, gl, camera } = useThree();
   const narrow = size.width < 700;
+  const flat = size.height <= 480 && size.width > size.height; // a phone held sideways
   const screenRef = useRef(screen);
   screenRef.current = screen;
   const speedRef = useRef(speed);
@@ -146,7 +147,7 @@ export default function CameraController() {
       c.setLookAt(0.0, 0.02, 0.8, 0, -0.02, 0, true);
       c.setFocalOffset(narrow ? 0 : 0.16, narrow ? 0.09 : 0, 0, true);
     }
-  }, [screen, narrow, forehead, chin]);
+  }, [screen, narrow, flat, forehead, chin]);
 
   // the tall stream page: everything is drawn a little higher (onStage.js)
   useEffect(() => {

@@ -25,6 +25,8 @@ import { isAdmin } from '../services/admin.js';
 import { ON_STAGE, ON_TALL, wholePage } from '../live/onStage.js';
 import { offer } from '../live/streamer.js';
 import { theTally } from '../live/theTally.js';
+import { clockText } from '../game/data/stories.js';
+import { setStories, startStory, storiesOn, storyDone } from '../app/stories.js';
 
 const DEFAULT_LINES = {
   greeting: ['Hi! I have heard great things about this clinic.', 'Hello. Please be gentle with me today.'],
@@ -150,8 +152,14 @@ export default function TreatmentScreen() {
   const [toolsOpen, setToolsOpen] = useState(false); // the tray and the view buttons are tucked behind the arrow
   const [waitSlot, setWaitSlot] = useState(null); // on the stream page: where LiveLayer shows how many wait
   const [goalSlot, setGoalSlot] = useState(null); // and the team goal, off the face
+  // a customer with a story: what they said already in this round, and whether the player skipped the talking
+  const [quiet, setQuiet] = useState(false);
+  const [tales, setTales] = useState(storiesOn);
+  const story = !quiet && !ON_STAGE ? customer?.story : null;
+  const said = useRef(new Set());
   const stats = useRef({ mistakes: 0, completed: 0, total: 0, startedAt: 0, treatStats: null, streak: 0, bestStreak: 0 });
   const speechTimer = useRef();
+  const greeting = useRef([]);
   const finished = useRef(false);
   const treatmentId = useRef(null);
   const closeUp = useRef(null); // where the close before and after pictures are taken
@@ -166,6 +174,11 @@ export default function TreatmentScreen() {
     if (q.ouch) l.wince = [q.ouch, ...DEFAULT_LINES.wince.slice(0, 1)];
     if (q.happy) l.relief = [q.happy, ...DEFAULT_LINES.relief];
     if (q.done) l.happy = [q.done];
+    const tale = customer?.story;
+    if (tale) {
+      if (tale.ouch) l.wince = [tale.ouch, ...DEFAULT_LINES.wince.slice(0, 1)];
+      l.happy = ['Can I see? Can I see?'];
+    }
     return l;
   }, [customer]);
   const plannedTotal = useMemo(() => totalBlemishes(customer), [customer]);
@@ -209,9 +222,13 @@ export default function TreatmentScreen() {
         go('select');
       }
     );
-    const g = setTimeout(() => say(pick(lines.greeting), 2800), 700);
+    said.current = new Set();
+    setQuiet(false);
+    const hello = customer.story?.hello || [pick(lines.greeting)];
+    const g = hello.map((line, i) => setTimeout(() => say(line, 3300), 700 + i * 3500));
+    greeting.current = g;
     return () => {
-      clearTimeout(g);
+      g.forEach(clearTimeout);
       treatmentStore.setState({ stage: 'intro', activeTool: null });
       cameraApi.setUserLock(false);
       clearTimeout(speechTimer.current);
@@ -283,6 +300,23 @@ export default function TreatmentScreen() {
     return () => clearTimeout(id);
   }, [refill, watchNow]);
 
+  /* ---------- the customer's story ---------- */
+  /** Says a line of the story, each one once. Returns false when there is none (or it was said). */
+  const tell = useCallback((part) => {
+    const line = customer?.story?.[part];
+    if (!line || quiet || ON_STAGE || said.current.has(part)) return false;
+    said.current.add(part);
+    greeting.current.forEach(clearTimeout);
+    say(line, 3300);
+    return true;
+  }, [customer, quiet, say]);
+  const hush = () => {
+    setQuiet(true);
+    greeting.current.forEach(clearTimeout);
+    setSpeech(null);
+    sfx(['ui_click']);
+  };
+
   /* ---------- results ---------- */
   const finishTreatment = useCallback(async () => {
     if (finished.current) return;
@@ -309,7 +343,9 @@ export default function TreatmentScreen() {
       score.stars = t.stars ?? score.stars;
     }
     treatmentStore.setState({ stage: 'done' });
+    if (customer.story && !customer.daily) storyDone(customer.story);
     const result = {
+      story: quiet ? null : customer.story || null,
       customerId: customer.id,
       treatmentId: treatmentId.current,
       customerName: faceNames[root?.userData?.characterId] || customer.name,
@@ -341,7 +377,7 @@ export default function TreatmentScreen() {
     }
     await refreshProfile();
     showResults({ ...result, saved: saved || null });
-  }, [customer, mode, sandbox, plannedTotal, lines, say, faceNames, root]);
+  }, [customer, mode, sandbox, plannedTotal, lines, say, faceNames, root, quiet]);
 
   // a close look at the best case, before and after, for the picture at the end
   const takeCloseUp = useCallback(() => {
@@ -389,6 +425,7 @@ export default function TreatmentScreen() {
             setRefill((n) => n + 1);
             break;
           }
+          if (customer?.story) { finishTreatment(); break; } // they have somewhere to be: straight to the before and after
           setMore(randomCounts(8));
           setAdding('clear');
           break;
@@ -412,7 +449,11 @@ export default function TreatmentScreen() {
           stats.current.bestStreak = Math.max(stats.current.bestStreak, stats.current.streak);
           setStreak(stats.current.streak);
           setGuide((g) => (g === 0 || g === 1 ? 2 : g));
-          if (Math.random() < 0.35) say(pick(lines.relief), 1800);
+          {
+            const { completed: did, total: all } = stats.current;
+            const told = (did >= all - 1 && did < all && tell('almost')) || (did >= all / 2 && tell('half')) || (did >= 1 && tell('first'));
+            if (!told && !quiet && Math.random() < (customer?.story ? 0.2 : 0.35)) say(pick(lines.relief), 1800);
+          }
           break;
         case 'mistake': {
           stats.current.mistakes += 1;
@@ -444,6 +485,7 @@ export default function TreatmentScreen() {
           clearTimeout(poresTimer.current);
           if (evt.out) {
             setPores(evt);
+            if (evt.out >= evt.total) tell('nose');
             poresTimer.current = setTimeout(() => setPores(null), evt.out >= evt.total ? 3500 : 6000);
           } else setPores(null);
           break;
@@ -466,7 +508,7 @@ export default function TreatmentScreen() {
           break;
       }
     },
-    [say, lines, finishTreatment, customer, plannedTotal]
+    [say, lines, finishTreatment, customer, plannedTotal, tell, quiet]
   );
 
   useEffect(() => {
@@ -710,7 +752,7 @@ export default function TreatmentScreen() {
   return (
     <div className="hud">
       <div className="hud-top">
-        {!minimal && !ON_TALL && (
+        {!minimal && !ON_TALL && !story && (
           <div className="hud-customer panel">
             <Avatar customer={customer} size={40} />
             <div className="col" style={{ gap: 1, minWidth: 0 }}>
@@ -755,6 +797,19 @@ export default function TreatmentScreen() {
       </div>
 
       {liveLayer}
+
+      {story && !minimal && (
+        <div className="story-chip panel">
+          <Avatar customer={customer} size={34} />
+          <span className="story-who">
+            <strong>{(faceNames[root?.userData?.characterId] || customer.name).split(' ')[0]}</strong>
+            <span>{clockText(story, left || !counts.total ? frac : 1)}</span>
+          </span>
+          <button className="story-skip" onClick={hush} aria-label="Skip the story" title="Skip the story: just popping">
+            ✕
+          </button>
+        </div>
+      )}
 
       {speech && !live && (
         <div className="speech" key={speech.k}>
@@ -971,6 +1026,21 @@ export default function TreatmentScreen() {
                 </>
               )}
             </div>
+            {customer.freeplay && !live && (
+              <div className="row" style={{ justifyContent: 'space-between' }}>
+                <span className="small">Customers with a story</span>
+                <Toggle
+                  on={tales}
+                  onChange={(v) => {
+                    setStories(v);
+                    setTales(v);
+                    if (!v && customer.story) hush();
+                    else if (v && !customer.story) startStory();
+                  }}
+                  label="Customers with a story"
+                />
+              </div>
+            )}
             {customer.freeplay && !live && (
               <button
                 className="btn btn-block"

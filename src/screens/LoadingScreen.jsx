@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useProgress } from '@react-three/drei';
 import { useGame } from '../app/gameStore.js';
+import { nextStory, opensWithStory } from '../app/stories.js';
+import { clockText } from '../game/data/stories.js';
+import { ON_STAGE } from '../live/onStage.js';
 
 const TIPS = [
   'Tip: pinch or scroll to zoom right into the pores.',
@@ -52,6 +55,10 @@ export default function LoadingScreen() {
     return () => clearTimeout(t);
   }, [busy, starting]);
 
+  // the wait is for reading who comes in
+  const customer = useGame((s) => s.customer);
+  const story = customer ? customer.story : !ON_STAGE && !new URLSearchParams(window.location.search).get('screen') && opensWithStory() ? nextStory() : null;
+
   const pct = Math.round(Math.min(99, Math.max(5, progress)));
   if (!busy) return null;
   if (starting) {
@@ -59,7 +66,14 @@ export default function LoadingScreen() {
     return (
       <div className="loading-screen">
         <div className="loading-inner">
-          <Logo />
+          {story ? (
+            <div className="story-card">
+              <span className="chip peach">{clockText(story)}</span>
+              {story.hello.map((l) => <p key={l}>{l}</p>)}
+            </div>
+          ) : (
+            <Logo />
+          )}
           <div className="progress">
             <span style={{ width: `${pct}%` }} />
           </div>
