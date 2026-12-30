@@ -6,6 +6,7 @@ import ErrorScreen from './components/ErrorScreen.jsx';
 import Hub from './hub/Hub.jsx';
 import { Privacy, About, Contact } from './hub/Pages.jsx';
 import { findGameByPath } from './hub/games.js';
+import { notePlayed } from './extras/played.js';
 import { ADMIN_POSSIBLE, canStream, useAdmin } from './services/admin.js';
 
 // Routes: "/" is the game hub (no 3D code), "/privacy", "/about", "/contact" are plain
@@ -52,6 +53,7 @@ if (game) {
   } catch {
     /* optional */
   }
+  notePlayed(game.id);
 }
 // two fingers on the trackpad zoom the face (CameraController.jsx), never the page around it that viewers see
 if (path.startsWith('/stream')) window.addEventListener('wheel', (e) => e.ctrlKey && e.preventDefault(), { passive: false });

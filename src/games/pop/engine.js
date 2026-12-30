@@ -16,7 +16,7 @@ const buzz = (ms) => {
 };
 
 export class PopEngine {
-  /** on: { pop(), toy(icon), cleared() } */
+  /** on: { pop(), toy(icon), cleared(), onward() } onward: a tap on a sheet that is already empty */
   constructor(canvas, on) {
     this.canvas = canvas;
     this.g = canvas.getContext('2d');
@@ -120,6 +120,24 @@ export class PopEngine {
     return this.now ? this.now.bubbles.reduce((n, b) => n + (b.popped ? 0 : 1), 0) : 0;
   }
 
+  /** The last finished sheet as a picture on its own: full of bubbles, or popped. */
+  photo(popped) {
+    const s = this.last;
+    if (!s) return null;
+    const c = document.createElement('canvas');
+    c.width = s.back.c.width;
+    c.height = s.back.c.height;
+    const g = c.getContext('2d');
+    g.drawImage(s.back.c, 0, 0);
+    g.scale(this.scale, this.scale);
+    g.translate(s.back.room, s.back.room);
+    for (const b of s.bubbles) {
+      stamp(g, popped ? s.pics.flat(b) : s.pics.full(b), b.x, b.y);
+      if (popped && b.jelly) stamp(g, s.pics.jelly(JELLY.indexOf(b.jelly)), b.x, b.y);
+    }
+    return c;
+  }
+
   // ------------------------------------------------------------ fingers
   at(e) {
     const r = this.canvas.getBoundingClientRect();
@@ -135,6 +153,7 @@ export class PopEngine {
     e.preventDefault();
     this.canvas.focus({ preventScroll: true });
     this.focus = null;
+    if (this.ended === this.now) this.on.onward?.();
     try {
       this.canvas.setPointerCapture(e.pointerId);
     } catch {
@@ -274,7 +293,7 @@ export class PopEngine {
 
   check() {
     if (this.left || this.ended === this.now) return;
-    this.ended = this.now;
+    this.ended = this.last = this.now;
     clearTimeout(this.nudge);
     sound.play('done', { volume: 0.45 });
     const { w, h, r } = this.now;

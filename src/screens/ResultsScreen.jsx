@@ -30,7 +30,9 @@ async function nextRound(customer, start = () => startTreatment(customer)) {
   start();
 }
 import { medalFor } from './scoring.js';
-import { cardFacts, drawResultCard } from '../game/resultCard.js';
+import { cardFacts } from '../game/resultCard.js';
+import PlayNext from '../extras/PlayNext.jsx';
+import { CAN_SHARE, saveCard } from '../extras/picture.js';
 import { isCustomerUnlocked } from './customerLogic.js';
 
 function BeforeAfter({ before, after }) {
@@ -86,46 +88,6 @@ function BeforeAfter({ before, after }) {
       </span>
     </div>
   );
-}
-
-const loadPicture = (src) =>
-  new Promise((res) => {
-    if (!src) return res(null);
-    const im = new Image();
-    im.onload = () => res(im);
-    im.onerror = () => res(null);
-    im.src = src;
-    return undefined;
-  });
-
-/** The card as a file: tall on a phone held upright, wide everywhere else. */
-async function makeCard({ pictures, result, stars, customer }) {
-  const [before, after] = await Promise.all(pictures.map(loadPicture));
-  await document.fonts?.ready;
-  const cv = drawResultCard({ before, after, result, stars, name: (result.customerName || customer?.name || '').split(' ')[0], tall: window.innerHeight > window.innerWidth });
-  return new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('no picture'))), 'image/png'));
-}
-
-/** Phones keep a picture through their own share sheet ("Save image"); a computer downloads it. */
-async function keepPicture(blob, name) {
-  const file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
-  if (file && window.matchMedia?.('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file] });
-      return 'shared';
-    } catch (e) {
-      if (e?.name === 'AbortError') return 'closed';
-    }
-  }
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 20000);
-  return 'saved';
 }
 
 export default function ResultsScreen() {
@@ -198,8 +160,8 @@ export default function ResultsScreen() {
     if (saving) return;
     setSaving(true);
     try {
-      const blob = await makeCard({ pictures, result: { ...result, score }, stars, customer });
-      const how = await keepPicture(blob, `pore-perfect-${customer?.id || 'result'}.png`);
+      const name = (result.customerName || customer?.name || '').split(' ')[0];
+      const how = await saveCard({ before: pictures[0], after: pictures[1], result: { ...result, score }, stars, name, file: `pore-perfect-${name || 'result'}` });
       if (how === 'saved') toast('Picture saved.', 'good');
     } catch {
       toast('The picture could not be made. Try it once more.', 'bad');
@@ -330,7 +292,7 @@ export default function ResultsScreen() {
                 <Icon name="reset" size={16} /> Replay
               </button>
               <button className="btn" style={{ flex: 1 }} onClick={share} disabled={saving}>
-                <Icon name="download" size={16} /> Save picture
+                <Icon name="download" size={16} /> {CAN_SHARE ? 'Share picture' : 'Save picture'}
               </button>
               {admin ? (
                 <button className="btn" style={{ flex: 1 }} onClick={() => go('menu')}>
@@ -343,6 +305,7 @@ export default function ResultsScreen() {
               )}
             </div>
           </div>
+          <PlayNext game="pore-perfect" />
           <ResultsAds game="pore-perfect" />
         </div>
       </div>

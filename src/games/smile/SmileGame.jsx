@@ -17,6 +17,8 @@ import { makeVisit, makeFreeplay, randomCounts, FREE_KINDS, FREE_MAX, TOOLS, STA
 import { LOOKS } from './tartar.js';
 import { fx } from './sound.js';
 import { resumeBox } from '../resume.js';
+import PlayNext from '../../extras/PlayNext.jsx';
+import SavePicture from '../../extras/SavePicture.jsx';
 import '../../styles/variables.css';
 import '../ear/ear.css';
 import './smile.css';
@@ -162,54 +164,7 @@ function Stars({ n }) {
   );
 }
 
-/** A tall picture with the before and after, ready to send to friends or post. */
-async function sharePicture({ before, after }, name) {
-  const load = (src) => new Promise((yes, no) => {
-    const i = new Image();
-    i.onload = () => yes(i);
-    i.onerror = no;
-    i.src = src;
-  });
-  const [b, a] = await Promise.all([load(before), load(after), document.fonts?.load("60px 'Bagel Fat One'").catch(() => {})]);
-  const c = document.createElement('canvas');
-  c.width = 1080;
-  c.height = 1920;
-  const g = c.getContext('2d');
-  g.fillStyle = '#17303c';
-  g.fillRect(0, 0, 1080, 1920);
-  const text = (t, x, y, size, color, align = 'center') => {
-    g.font = `${size}px 'Bagel Fat One', sans-serif`;
-    g.textAlign = align;
-    g.fillStyle = color;
-    g.fillText(t, x, y);
-    return g.measureText(t).width;
-  };
-  const w = text('Smile ', 0, -99, 112, '#fff', 'left');
-  const all = w + text('Perfect', 0, -99, 112, '#fff', 'left');
-  text('Smile ', 540 - all / 2, 138, 112, '#fff7ea', 'left');
-  text('Perfect', 540 - all / 2 + w, 138, 112, '#a9dcff', 'left');
-  [[b, 190, 'Before', '#ffd166'], [a, 1052, 'After', '#7fe3c4']].forEach(([img, y, label, color]) => {
-    g.save();
-    g.beginPath();
-    g.roundRect(120, y, 840, 840, 56);
-    g.clip();
-    g.drawImage(img, 120, y, 840, 840);
-    g.restore();
-    g.fillStyle = color;
-    g.beginPath();
-    g.roundRect(150, y + 30, 250, 92, 46);
-    g.fill();
-    text(label, 275, y + 96, 58, '#12312d');
-  });
-  const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.92));
-  const file = new File([blob], `smile-perfect-${name.toLowerCase().replace(/[^a-z]+/g, '-')}.jpg`, { type: 'image/jpeg' });
-  if (navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file], title: 'Smile Perfect' }).catch(() => {});
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = file.name;
-  link.click();
-  return setTimeout(() => URL.revokeObjectURL(link.href), 4000);
-}
+const CARD = { game: 'Smile Perfect', square: true, back: '#b5e1ff', note: 'Made-up teeth in a cleaning game' };
 
 function BeforeAfter({ before, after }) {
   const [x, setX] = useState(50);
@@ -798,7 +753,7 @@ export default function SmileGame() {
           <h2>{first(result.who)}’s teeth sparkle!</h2>
           {saved && <Stars n={saved.stars} />}
           <BeforeAfter {...result.photos} />
-          <button className="ear-btn smile-share" onClick={() => { fx.play('ui_click'); sharePicture(result.photos, first(result.who)).catch(() => {}); }}>Share the before and after</button>
+          <SavePicture className="ear-btn smile-share" onClick={() => fx.play('ui_click')} card={() => ({ ...result.photos, ...CARD, name: first(result.who), stars: saved?.stars, facts: [{ value: `${result.lengthMm} mm`, label: KINDS[result.kind].chunk.toLowerCase() }], file: `smile-perfect-${first(result.who)}` })} />
           <p className="ear-found">
             {KINDS[result.kind].chunk}, {result.lengthMm} mm{result.surprise ? `, and ${SURPRISES[result.surprise].name}` : ''}
           </p>
@@ -832,6 +787,7 @@ export default function SmileGame() {
               <button className="ear-btn" onClick={() => begin(result.who)} disabled={result.saving}>Clean {first(result.who)}’s teeth again</button>
             </>
           )}
+          <PlayNext game="smile-perfect" />
           <ResultsAds game="smile-perfect" />
         </main>
       )}

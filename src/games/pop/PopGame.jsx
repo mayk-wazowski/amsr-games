@@ -6,6 +6,8 @@ import AdSlot from '../../ads/AdSlot.jsx';
 import { PopEngine, preview } from './engine.js';
 import { SHEETS, TOYS, themeFor } from './sheets.js';
 import { sound } from './sound.js';
+import PlayNext from '../../extras/PlayNext.jsx';
+import SavePicture from '../../extras/SavePicture.jsx';
 import '../../styles/variables.css';
 import './pop.css';
 
@@ -48,6 +50,8 @@ function nextToy(found) {
   if (!missing.length || (found.length && Math.random() > 0.6)) return null;
   return missing[Math.floor(Math.random() * missing.length)].icon;
 }
+
+const LINGER = 3200; // ms an empty sheet stays, with its picture to keep; a tap brings the next one at once
 
 const ICONS = {
   back: <path d="M15 5l-7 7 7 7" />,
@@ -93,6 +97,10 @@ export default function PopGame() {
   const [picking, setPicking] = useState(false);
   const [muted, setMuted] = useState(sound.isMuted);
   const [left, setLeft] = useState(0);
+  const [end, setEnd] = useState(null); // the sheet that was just finished
+  const onward = useRef(null);
+  const stay = useRef(false);
+  const turn = useRef(0); // moves on when the player picks a sheet
   const lastAd = useRef(performance.now());
   const sheet = SHEETS[save.at];
   const theme = themeFor(sheet, round);
@@ -128,6 +136,7 @@ export default function PopGame() {
       hintTimer = setTimeout(() => live && setHint(''), 2400);
     };
     const e = new PopEngine(canvas.current, {
+      onward: () => onward.current?.(),
       pop: () => {
         count.current += 1;
         setTotal(count.current);
@@ -146,6 +155,16 @@ export default function PopGame() {
         const next = (at + 1) % SHEETS.length;
         const fresh = at + 1 === open && open < SHEETS.length;
         store({ done: done + 1, at: next, open: fresh ? open + 1 : open });
+        const mine = turn.current;
+        setEnd({ name: SHEETS[at].name, theme: themeFor(SHEETS[at], done), n: e.last.bubbles.length });
+        await new Promise((go) => {
+          onward.current = go;
+          const wait = () => setTimeout(() => (stay.current ? wait() : go()), LINGER);
+          wait();
+        });
+        if (!live || turn.current !== mine) return;
+        onward.current = null;
+        setEnd(null);
         // a full-screen ad only fits here, between two sheets
         if (h5Ready('interstitial') && (done + 1) % (ADS.placements.interstitial?.everyRounds || 3) === 0 && performance.now() - lastAd.current > 180000) {
           lastAd.current = performance.now();
@@ -215,6 +234,9 @@ export default function PopGame() {
   }, [picking]);
 
   const pick = (at) => {
+    turn.current += 1;
+    onward.current = null;
+    setEnd(null);
     setPicking(false);
     lay(at, round + 1);
   };
@@ -235,7 +257,16 @@ export default function PopGame() {
           <Icon name="sheets" />
         </button>
       </header>
-      <p className={`pop-hint ${hint ? 'on' : ''}`} role="status">{hint}</p>
+      <p className={`pop-hint ${hint && !end ? 'on' : ''}`} role="status">{end ? 'All popped!' : hint}</p>
+      {end && (
+        <div className="pop-end">
+          <SavePicture
+            className="pop-main" onClick={() => { stay.current = true; setTimeout(() => { stay.current = false; }, 4000); }}
+            card={() => ({ before: eng.current.photo(false), after: eng.current.photo(true), whole: true, game: 'Pop Perfect', back: end.theme.page, picBack: '#ffffff', note: '', name: end.name, facts: [{ value: String(end.n), label: 'bubbles popped' }], file: `pop-perfect-${end.name}` })}
+          />
+          <PlayNext game="pop-perfect" small />
+        </div>
+      )}
 
       <dialog ref={dialog} className="pop-picker" aria-labelledby="pop-pick" onClose={() => setPicking(false)} onClick={(e) => e.target === dialog.current && setPicking(false)}>
         {picking && (
