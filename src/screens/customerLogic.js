@@ -35,6 +35,9 @@ export function nextCampaignCustomer(customers, profile) {
   return unlocked.find((c) => !completedStars(profile, c.id)) || unlocked[unlocked.length - 1] || customers[0];
 }
 
+/** "Maya" of "Maya Santos"; "The back" stays whole. */
+export const firstName = (name) => (/^the\s/i.test(name || '') ? name : (name || '').split(' ')[0]);
+
 export const totalBlemishes = (c) => (c?.conditions || []).reduce((a, x) => a + (x.count || 1), 0);
 
 export const rewardOf = (c) => ({

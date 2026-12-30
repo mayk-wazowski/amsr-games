@@ -13,6 +13,7 @@ const HEADROOM = 66;
 let headroom = HEADROOM; // px kept free above the face
 let faceTop = 0.084; // this customer's hairline and chin, in metres
 let faceEnd = -0.112;
+let wideOne = false; // a back: its sides stay in the picture on a phone too
 let footroom = 0; // px the buttons below need at least (they are larger in a big stream window)
 const FOOT = { narrow: 170, wide: 84 }; // px kept free below the chin
 const HALF_FACE = 0.088;
@@ -27,7 +28,7 @@ function faceFraming() {
   const top = flat ? FLAT.head : headroom;
   const foot = flat ? FLAT.foot : Math.max(footroom, narrowView ? FOOT.narrow : FOOT.wide);
   const free = Math.max(120, h - top - foot);
-  const perMetre = Math.min(free / (faceTop - faceEnd), w / 2 / (narrowView && !ON_STAGE ? CLOSE_FACE : HALF_FACE));
+  const perMetre = Math.min(free / (faceTop - faceEnd), w / 2 / (narrowView && !ON_STAGE && !wideOne ? CLOSE_FACE : HALF_FACE));
   const distance = THREE.MathUtils.clamp(h / perMetre / (2 * TAN) + PLANE, flat ? 0.3 : 0.42, 1.2);
   const scale = h / (2 * TAN * (distance - PLANE));
   // extra room goes mostly above the head, so the end of the shoulders never shows
@@ -124,7 +125,8 @@ export const cameraApi = {
     narrowView = !!v;
   },
   /** Where this customer's hairline and chin are, in metres. */
-  setFace(forehead, chin) {
+  setFace(forehead, chin, isBack = false) {
+    wideOne = isBack;
     faceTop = forehead != null ? forehead + 0.03 : 0.084;
     faceEnd = chin != null ? chin - 0.012 : -0.112;
   },

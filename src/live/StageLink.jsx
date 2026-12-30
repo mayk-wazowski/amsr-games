@@ -22,7 +22,7 @@ function Between({ kind }) {
   if (kind === 'bye') return <Goodbye />;
   return (
     <div className="live-between" role="status">
-      <strong>{kind === 'face' ? 'Next face!' : 'Back in a moment!'}</strong>
+      <strong>{kind === 'face' ? 'Next customer!' : 'Back in a moment!'}</strong>
       <span>{kind === 'face' ? 'Your pimples are coming along.' : 'Your pimples are safe in line. Keep them coming!'}</span>
       {kind === 'break' && (
         <button className="btn btn-primary btn-lg" onClick={() => treatmentStore.setState({ between: null })}>

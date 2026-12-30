@@ -272,7 +272,7 @@ export class TreatmentController {
   build() {
     this.clearBlemishes();
     const c = this.customer;
-    const conds = c?.conditions?.length ? c.conditions : DEFAULT_CONDITIONS;
+    const conds = this.fitting(c?.conditions?.length ? c.conditions : DEFAULT_CONDITIONS);
     const valid = conds.map((x) => ({ ...x, def: getBlemishType(x.type) })).filter((x) => {
       if (!x.def) console.warn(`[TreatmentLayer] unknown blemish type "${x.type}", skipped`);
       return !!x.def;
@@ -524,6 +524,7 @@ export class TreatmentController {
   /** Freeplay: puts more cases on the face mid-round. Finished ones are taken off to make room. */
   addCases(conditions) {
     if (!this.ready || !this.faceMesh) return 0;
+    conditions = this.fitting(conditions);
     this.endStroke();
     if (conditions.some((c) => getBlemishType(c.type)?.interaction === 'pores')) {
       const nose = this.blemishes.find((b) => b.field);
@@ -642,6 +643,12 @@ export class TreatmentController {
     this.hover = null;
     this.waitHoles = false;
     this.holesLeft = 0;
+  }
+
+  /** Brows, a beard and nose hair don't grow on a back: ingrown hairs take their places, so a round never starts empty. */
+  fitting(conditions) {
+    if (!this.isBack) return conditions;
+    return conditions.map((x) => (getBlemishType(x.type)?.interaction === 'pluck' ? { ...x, type: 'ingrownHair', count: Math.max(3, x.count || 1) } : x));
   }
 
   /** What the player reads. On a back the packed nose is a patch of pores. */

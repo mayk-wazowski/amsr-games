@@ -11,7 +11,7 @@ import { uvLamp } from '../game/treatment/store.js';
 import { snapshot } from '../game/scene/snapshot.js';
 import { reactions } from '../game/character/reactions.js';
 import { AREA_LABELS, BACK_LABELS } from '../game/character/faceAreas.js';
-import { totalBlemishes, rewardOf } from './customerLogic.js';
+import { firstName, totalBlemishes, rewardOf } from './customerLogic.js';
 import { computeScore } from './scoring.js';
 import { useToolIcons } from '../app/toolIcons.js';
 import { CasePicker } from './FreeplayScreen.jsx';
@@ -805,7 +805,7 @@ export default function TreatmentScreen() {
         <div className="story-chip panel">
           <Avatar customer={customer} size={34} />
           <span className="story-who">
-            <strong>{(faceNames[root?.userData?.characterId] || customer.name).split(' ')[0]}</strong>
+            <strong>{firstName(faceNames[root?.userData?.characterId] || customer.name)}</strong>
             <span>{clockText(story, left || !counts.total ? frac : 1)}</span>
           </span>
           <button className="story-skip" onClick={hush} aria-label="Skip the story" title="Skip the story: just popping">

@@ -35,7 +35,7 @@ import { DailyButton } from '../extras/Daily.jsx';
 import { dailyDone } from '../extras/daily.js';
 import PlayNext from '../extras/PlayNext.jsx';
 import { CAN_SHARE, saveCard } from '../extras/picture.js';
-import { isCustomerUnlocked } from './customerLogic.js';
+import { firstName, isCustomerUnlocked } from './customerLogic.js';
 
 function BeforeAfter({ before, after }) {
   const [x, setX] = useState(0.5);
@@ -162,7 +162,7 @@ export default function ResultsScreen() {
     if (saving) return;
     setSaving(true);
     try {
-      const name = (result.customerName || customer?.name || '').split(' ')[0];
+      const name = firstName(result.customerName || customer?.name);
       const how = await saveCard({ before: pictures[0], after: pictures[1], result: { ...result, score }, stars, name, file: `pore-perfect-${name || 'result'}` });
       if (how === 'saved') toast('Picture saved.', 'good');
     } catch {
@@ -178,7 +178,7 @@ export default function ResultsScreen() {
           <div className="results-head">
             <Avatar customer={customer} size={52} />
             <h2>
-              {(result.customerName || customer?.name || '').split(' ')[0]} is {satisfaction.toLowerCase()}
+              {firstName(result.customerName || customer?.name)} is {satisfaction.toLowerCase()}
               {happy >= 40 ? '!' : '.'}
             </h2>
           </div>
