@@ -59,6 +59,7 @@ export async function keepPicture(blob, name) {
       return 'shared';
     } catch (e) {
       if (e?.name === 'AbortError') return 'closed';
+      return showPicture(blob); // the share sheet didn't open
     }
   }
   const url = URL.createObjectURL(blob);
