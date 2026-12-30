@@ -26,7 +26,7 @@ import { ON_STAGE, ON_TALL, wholePage } from '../live/onStage.js';
 import { offer } from '../live/streamer.js';
 import { theTally } from '../live/theTally.js';
 import { clockText } from '../game/data/stories.js';
-import { setStories, startStory, storiesOn, storyDone } from '../app/stories.js';
+import { nextStory, setStories, startStory, storiesOn, storyDone } from '../app/stories.js';
 import { markDaily } from '../extras/daily.js';
 import { LessGoreRow, VibrationRow } from '../extras/Settings.jsx';
 
@@ -344,8 +344,8 @@ export default function TreatmentScreen() {
       score.stars = t.stars ?? score.stars;
     }
     treatmentStore.setState({ stage: 'done' });
-    if (customer.daily) markDaily('pore-perfect', customer.daily);
-    else if (customer.tale) storyDone(customer.tale);
+    if (customer.daily && completed >= totalB) markDaily('pore-perfect', customer.daily);
+    if (customer.tale && (!customer.daily || customer.tale.id === nextStory().id)) storyDone(customer.tale); // nobody comes twice in a row
     const result = {
       story: quiet ? null : customer.tale || null,
       customerId: customer.id,

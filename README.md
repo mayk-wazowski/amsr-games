@@ -228,6 +228,15 @@ Zoom and turning always work, even while a tool is selected: a tool only takes t
 
 For OBS / livestreams: Settings › Minimal interface, then press **H** for a clean picture. No pop-ups and no ads appear during a treatment.
 
+## What all four games share
+
+Everything here is in `src/extras/`, with one small hook in each game. None of it shows on a stream, and play next and the daily special are hidden for the admin.
+
+- **Before and after picture:** a button at the end draws one card with both pictures. A phone opens its share sheet, a computer downloads it. `picture.js` saves it, `src/game/resultCard.js` draws it. Nothing is sent anywhere by the game itself.
+- **Play next:** a card at the end leads to the game that wasn't opened for the longest time.
+- **Today's specials:** one customer or sheet in each game, the same for everybody that day, worked out from the date (`daily.js`), so no server is needed. They are listed on the home page, and `?daily` behind a game's address opens it.
+- **Settings:** volume, vibration (only on phones whose browser can vibrate, so not on iPhones) and less gore. One choice counts in all games. In Pore Perfect less gore means no blood, in Ear and Smile Perfect milky wax and tartar instead of brown. Pop Perfect has nothing to tone down.
+
 ## On a phone
 
 Phones get a small room, a small light file and small collars (made by `src/game/scene/make_light_files.py`), a closer face, and calmer shadows. The first download is about 1.8 MB of game files instead of 4.6 MB. `src/app/device.js` says what counts as a phone.
