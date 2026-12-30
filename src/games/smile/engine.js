@@ -1126,17 +1126,15 @@ export class SmileEngine {
       thing.rotation.set(0.25, (t - 2.5) * 1.1, 0);
     }
     const end = thing ? 4.2 : 2.5;
-    const leave = smooth(end - 0.4, end, t);
-    if (thing) m.position.y -= leave * size;
     if (thing && t > 1.5 && !this.tossed) {
       this.tossed = true;
       for (let i = 0; i < 7; i++) this._toss(v2.copy(front).add(v3.set((Math.random() - 0.5) * size * 0.4, (Math.random() - 0.5) * size * 0.3, 0)), size * 0.05, this.core.kind);
     }
-    if (thing) thing.position.y -= leave * size;
     if (t < end) return;
     this.trophyT = -1;
     this.tossed = false;
-    if (!thing) {
+    if (thing) this.tray.keep(thing, v1.copy(thing.position).project(this.camera), this._pixels(thing.position, thing.scale.x), 0.62, new THREE.Vector3(0, 0.2, -0.04)); // the treasure stays on show
+    else {
       v1.copy(m.position).project(this.camera);
       this.tray.keep(m, v1, this._pixels(m.position, m.scale.x), 0.3);
     }

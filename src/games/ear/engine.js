@@ -172,7 +172,7 @@ export class EarEngine {
     this.camera.add(lamp, lamp.target);
     this.lamp = lamp;
     // warm light that seems to come through the thin skin deep inside
-    this.glow = new THREE.PointLight('#ff6a48', 1.6, 5, 1.6);
+    this.glow = new THREE.PointLight('#ff8468', 0.75, 5, 1.6);
     s.add(this.glow);
 
     this.film = new Film();
@@ -481,6 +481,7 @@ export class EarEngine {
       this.pull = this.pullShown = 1;
       this.plugGone = true;
       this.wax.group.visible = false;
+      this.bridges.forEach((b) => (b.visible = false));
     }
     if (at > STAGES.indexOf('crumbs')) {
       this.crumbs.forEach((c) => {
@@ -999,8 +1000,6 @@ export class EarEngine {
          Math.sin(t * 2) * 0.08);
     }
     const end = surprise ? 4.4 : 2.6;
-    const leave = smooth(end - 0.4, end, t);
-    if (surprise) this.trophy.position.y = 0.02 - leave * 1.4;
     this._drip(t, size * (1 - crack));
     // a shell that opened leaves its halves in the dish; a whole plug goes in whole
     if (surprise && t > 1.5 && !this.tossed) {
@@ -1012,7 +1011,8 @@ export class EarEngine {
       this.trophy.visible = false;
       this.trophy.position.y = 0.02;
       if (surprise) surprise.visible = false;
-      if (!surprise) {
+      if (surprise) this.tray.keep(surprise, v1.copy(inFront).project(this.camera), this._pixels(inFront, 0.95), 0.62, new THREE.Vector3(0, 0.2, -0.04)); // the treasure stays on show
+      else {
         v1.copy(g.position).project(this.camera);
         this.tray.keep(this.wax.plugs[this.def.kind], v1, this._pixels(g.position, size), this.def.kind === 'peel' ? 0.15 : 0.2);
       }
