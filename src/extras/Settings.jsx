@@ -47,9 +47,10 @@ export function LessGoreRow({ sub, onChange }) {
 function VolumeRow({ sound, sample, onSound }) {
   const [value, setValue] = useState(() => (sound.isMuted() ? 0 : sound.volume()));
   const id = useId();
+  const before = useRef(sound.volume() || 0.85); // what comes back after a drag down to nothing
   const set = (v) => {
     setValue(v);
-    if (v > 0) sound.setVolume(v);
+    sound.setVolume(v > 0 ? v : before.current);
     if (sound.isMuted() !== (v === 0)) sound.toggleMute();
     onSound?.();
   };
@@ -58,7 +59,7 @@ function VolumeRow({ sound, sample, onSound }) {
       <label htmlFor={id}><strong>Volume</strong></label>
       <input
         id={id} type="range" min="0" max="100" value={Math.round(value * 100)} style={{ '--at': `${Math.round(value * 100)}%` }}
-        onChange={(e) => set(Number(e.target.value) / 100)} onPointerUp={() => sample && sound.play(sample)}
+        onChange={(e) => set(Number(e.target.value) / 100)} onPointerDown={() => { if (value > 0) before.current = value; }} onPointerUp={() => sample && sound.play(sample)}
       />
       <output htmlFor={id}>{Math.round(value * 100)}</output>
     </div>
@@ -85,13 +86,13 @@ export default function SettingsButton({ className, sound, sample, gore, onSound
   const button = useRef(null);
   const title = useId();
   const close = () => {
-    if (again) {
-      window.history.replaceState({ ...window.history.state, xt: undefined }, '');
-      window.location.reload();
-    } else if (window.history.state?.xt) window.history.back(); // takes our step back, and the listener below closes the panel
+    if (window.history.state?.xt) window.history.back(); // takes our step back, and the listener below closes the panel
+    else if (again) window.location.reload();
     else setOpen(false);
   };
   const shut = useRef(close);
+  const fresh = useRef(false);
+  fresh.current = again;
   shut.current = close;
   useEffect(() => {
     if (!open) return undefined;
@@ -104,7 +105,8 @@ export default function SettingsButton({ className, sound, sample, gore, onSound
     // the phone's Back button closes the panel, and only that: the round behind it stays
     const back = (e) => {
       e.stopImmediatePropagation();
-      setOpen(false);
+      if (fresh.current) window.location.reload();
+      else setOpen(false);
     };
     if (!window.history.state?.xt) window.history.pushState({ ...window.history.state, xt: true }, '');
     window.addEventListener('popstate', back, true);

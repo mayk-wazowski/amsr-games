@@ -1,3 +1,4 @@
+import './extras/older.js';
 import { StrictMode, Suspense, lazy } from 'react';
 import '@fontsource/bagel-fat-one/latin.css';
 import '@fontsource-variable/nunito/index.css';

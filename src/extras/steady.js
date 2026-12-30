@@ -12,6 +12,10 @@ export function steady(fetch, wait = (ms) => new Promise((r) => setTimeout(r, ms
       const last = i >= WAITS.length;
       try {
         const r = await fetch(input?.clone ? input.clone() : input, init);
+        if (r.ok && r.body) {
+          const body = await r.arrayBuffer(); // a line that drops half way throws here, and the file is asked for again
+          return new Response(body, { status: r.status, statusText: r.statusText, headers: r.headers });
+        }
         if (last || r.status < 500) return r;
       } catch (e) {
         if (last || e?.name === 'AbortError' || (init?.signal ?? input?.signal)?.aborted) throw e;

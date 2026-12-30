@@ -154,6 +154,9 @@ function GLBHead({ entry, quality, shadows, onReady }) {
     onReady?.(root);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [model, quality, shadows, entry]);
+  // this face leaves, and the next one is still on its way
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => () => onReady?.(null), []);
 
   const drawn = useRef(0);
   useEffect(() => {

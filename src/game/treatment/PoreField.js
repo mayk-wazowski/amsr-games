@@ -248,6 +248,8 @@ export class PoreField {
     this.out -= n;
     this.b.progress = this.out / this.total;
     this.all = true;
+    this.ending = false; // a nose filled again in its last seconds doesn't empty itself
+    this.endT = 0;
     this.told = -1;
     this.tell(true);
     return n;

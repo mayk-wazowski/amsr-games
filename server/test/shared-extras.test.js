@@ -174,3 +174,32 @@ test('keeping the picture: shared on a phone, shown to press and hold where a ph
   assert.equal(await shown, 'shown');
   assert.ok(shade.gone);
 });
+
+test('today’s sheet has a colour for every bubble on any window, also a big square one', async () => {
+  const { dailySheet } = await import('../../src/games/pop/sheets.js');
+  const { rng } = await import('../../src/games/ear/noise.js');
+  for (let seed = 1; seed < 300; seed++) {
+    const s = dailySheet(rng(seed));
+    for (const [w, h] of [[980, 914], [370, 700], [1900, 900], [300, 260]]) assert.ok(s.layout(w, h).bubbles.every((b) => /^#[0-9a-f]{6}$/.test(b.color)), `${seed} ${w}x${h}`);
+  }
+});
+
+test('a file that breaks off half way is asked for again', async () => {
+  const { steady } = await import('../../src/extras/steady.js');
+  let n = 0;
+  const f = steady(async () => {
+    n += 1;
+    const half = new ReadableStream({ start(c) { c.enqueue(new Uint8Array([1])); if (n < 3) c.error(new TypeError('network')); else c.close(); } });
+    return new Response(half, { status: 200, headers: { 'content-type': 'model/gltf-binary' } });
+  }, async () => {});
+  const r = await f('/assets/face.glb');
+  assert.equal((await r.arrayBuffer()).byteLength, 1);
+  assert.equal(r.headers.get('content-type'), 'model/gltf-binary');
+  assert.equal(n, 3);
+});
+
+test('nothing in the site keeps an iPhone before iOS 16.4 out: no look-behind in any pattern', async () => {
+  const { readdir, readFile } = await import('node:fs/promises');
+  const src = new URL('../../src/', import.meta.url);
+  for (const f of await readdir(src, { recursive: true })) if (/\.jsx?$/.test(f)) assert.ok(!/\(\?<[!=]/.test(await readFile(new URL(f, src), 'utf8')), f);
+});

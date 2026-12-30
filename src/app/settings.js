@@ -1,7 +1,7 @@
 import { createStore } from './createStore.js';
 import { audio, usingFallbackAudio } from './modules.js';
 import { PHONE } from './device.js';
-import { STREAM, getPrefs, goreChosen, setPrefs } from '../extras/prefs.js';
+import { STREAM, getPrefs, setPrefs } from '../extras/prefs.js';
 
 const KEY = 'poreperfect.settings.v1';
 
@@ -10,7 +10,7 @@ export const guessQuality = () => {
   const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia?.('(pointer: coarse)').matches;
   const cores = navigator.hardwareConcurrency || 4;
   // an iPhone tells every page that it has few cores, however fast it is
-  if (mobile) return cores >= 8 || /iPhone|iPad/i.test(navigator.userAgent) ? 'medium' : 'low';
+  if (mobile) return cores >= 8 || /iPhone|iPad|Macintosh/i.test(navigator.userAgent) ? 'medium' : 'low';
   return cores >= 8 ? 'high' : 'medium';
 };
 
@@ -77,7 +77,8 @@ export function updateSettings(patch) {
   settingsStore.setState(patch);
   const s = settingsStore.getState();
   try {
-    localStorage.setItem(KEY, JSON.stringify(s));
+    // the players' choice about blood is kept with the other games' (less gore), so it never reaches the stream's own switch
+    localStorage.setItem(KEY, JSON.stringify(STREAM ? s : { ...s, blood: load().blood }));
   } catch {
     /* storage may be full or blocked */
   }
@@ -101,6 +102,5 @@ export const QUALITY_STEPS = ['low', 'medium', 'high'];
 
 // Less gore is one choice for all games, so what was chosen in another game counts here too. A stream keeps the streamer's own switch.
 if (!STREAM && typeof window !== 'undefined') {
-  if (goreChosen()) settingsStore.setState({ blood: !getPrefs().lessGore });
-  else if (settingsStore.getState().blood === false) setPrefs({ lessGore: true }); // switched off before there was one for all games
+  settingsStore.setState({ blood: !getPrefs().lessGore });
 }

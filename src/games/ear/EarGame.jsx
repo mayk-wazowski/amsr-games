@@ -154,7 +154,7 @@ export default function EarGame() {
   const [result, setResult] = useState(null);
   const [shown, setShown] = useState(0);
   const [doubled, setDoubled] = useState(false);
-  const [muted, setMuted] = useState(false);
+  const [muted, setMuted] = useState(fx.isMuted);
   const [done, setDone] = useState(readDone);
   const [found, setFound] = useState(readFound);
   const [fresh, setFresh] = useState(null); // a thing found for the first time
@@ -216,7 +216,7 @@ export default function EarGame() {
     };
     cv.addEventListener('webglcontextlost', onLost);
     // The phone's Back button goes to the game's menu first, not off the site.
-    const onBack = () => live && back.current();
+    const onBack = () => live && !window.history.state?.xt && back.current(); // (xt: the settings panel's own step)
     window.addEventListener('popstate', onBack);
     loadProfile().then((p) => live && setProfile(p)).catch(() => {});
     const off = subscribe((p) => live && setProfile(p));

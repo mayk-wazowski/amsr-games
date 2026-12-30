@@ -88,6 +88,7 @@ export class PopEngine {
     this.canvas.width = Math.round(width * scale);
     this.canvas.height = Math.round(height * scale);
     this.old = null;
+    this.focus = null;
     if (this.now) {
       // keep what was popped: every new bubble copies the old one nearest to its place
       const was = this.now;
@@ -331,7 +332,8 @@ export class PopEngine {
       for (const b of this.now.bubbles) if (b.press && t - b.press >= hold) this.pop(b);
     }
     this.draw(t, dt);
-    if (t < this.awake && !this.dead) this.frame = requestAnimationFrame(this.tick);
+    // a pop in this frame has already asked for the next one: asking again would draw everything twice, three times, ... with every pop
+    if (!this.frame && t < this.awake && !this.dead) this.frame = requestAnimationFrame(this.tick);
   }
 
   draw(t, dt) {

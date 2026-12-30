@@ -202,7 +202,7 @@ export default function SmileGame() {
   const [big, setBig] = useState(null);
   const [result, setResult] = useState(null);
   const [doubled, setDoubled] = useState(false);
-  const [muted, setMuted] = useState(false);
+  const [muted, setMuted] = useState(fx.isMuted);
   const [done, setDone] = useState(readDone);
   const [found, setFound] = useState(readFound);
   const [fresh, setFresh] = useState(null); // a treasure found for the first time in this visit
@@ -274,7 +274,7 @@ export default function SmileGame() {
     window.addEventListener('pointerdown', unlock, true);
     window.addEventListener('keydown', unlock, true);
     // The phone's Back button goes to the game's menu first, not off the site.
-    const onBack = () => live && back.current();
+    const onBack = () => live && !window.history.state?.xt && back.current(); // (xt: the settings panel's own step)
     window.addEventListener('popstate', onBack);
     const pending = timers.current;
     return () => {

@@ -21,14 +21,18 @@ const read = () => {
   }
 };
 export const dailyDone = (game, day = dayNumber()) => read()[game] === day;
+/** Takes ?daily off the address, so reloading the page, or coming back to it, doesn't start the finished one again. */
+const strip = () => {
+  if (dailyAsked()) window.history?.replaceState(window.history.state, '', window.location.pathname);
+};
 export function markDaily(game, day = dayNumber()) {
   try {
     localStorage.setItem(KEY, JSON.stringify({ ...read(), [game]: day }));
   } catch {
     /* optional */
   }
-  // reloading the page, or coming back to it, doesn't start the finished one again
-  if (dailyAsked()) window.history?.replaceState(window.history.state, '', window.location.pathname);
+  strip();
+  globalThis.window?.addEventListener?.('popstate', strip); // the step before the round still has it
 }
 
 /** The page was opened for today's special: from the home page, or from another game's end. */
