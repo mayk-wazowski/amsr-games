@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { layerRef, treatmentStore } from '../app/treatmentStore.js';
-import { toast } from '../app/gameStore.js';
+import { gameStore, toast } from '../app/gameStore.js';
 import { cameraApi } from '../game/scene/cameraApi.js';
 import { sfx } from '../app/modules.js';
 import { Modal } from '../components/common.jsx';
@@ -14,7 +14,11 @@ import { LAST, LAST_PAID } from './ending.js';
 import { theEnding } from './theEnding.js';
 import { MEMBER_HIT, giftHit, readHit } from './boss.js';
 import { BossFight } from './bossFight.js';
-import { theBoss, theClips } from './theBoss.js';
+import { theBoss, theClips, theVote } from './theBoss.js';
+import { VOTE_SPOTS, VOTE_TOOLS, some } from './vote.js';
+import VoteCard from './VoteCard.jsx';
+import { loadCharacters } from '../game/character/characters.js';
+import { loadToolIcons } from '../app/toolIcons.js';
 import BossBar, { BossWon } from './BossBar.jsx';
 import SidePops, { sidePop } from './SidePops.jsx';
 import { areaInView, placeTags, tagsOn } from './tags.js';
@@ -23,7 +27,7 @@ import { EXTRA_KINDS, Extras, NOSE_STYLES, cleanExtras } from './extras.js';
 import { ON_STAGE, ON_TALL, stageZoom } from './onStage.js';
 import { ChatWall, WALL_EVERY, sendWall } from './chatWall.js';
 import { TESTS, TEST_STAYS, pretend } from './tests.js';
-import { facts, offer } from './streamer.js';
+import { facts, offer, perform } from './streamer.js';
 import { savedLook } from './looks.js';
 import './colors.css';
 import '@fontsource-variable/inter/index.css';
@@ -49,6 +53,7 @@ if (ON_STAGE && theEnding().startsFresh()) {
   theGoal().startOver();
   theTally().startOver();
   theBoss().over();
+  theVote().startOver();
   wall.clear();
   keepWall();
   theEnding().go(null);
@@ -255,9 +260,14 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
 
   useEffect(() => {
     queue.current.commands = commands;
-    if (!commands) queue.current.clearFree(); // what was typed before leaves the line
+    if (!commands) {
+      queue.current.clearFree(); // what was typed before leaves the line
+      if (theVote().open) stopVote(); // gifts only: no votes either
+    }
     wall.tell({ commands, payLine });
     refresh();
+    // stopVote stands below and never changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [commands, payLine, refresh]);
 
   // the boss: its fight on the face, and whether its bar or its thank you is up (boss.js, bossFight.js)
@@ -293,8 +303,48 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     theBoss().over();
     setBossOn(false);
   }, []);
+  // chat votes (vote.js)
+  const [voteOn, setVoteOn] = useState(() => !!theVote().open);
+  const choices = useRef({ faces: [], tools: {} });
+  useEffect(() => {
+    loadCharacters().then((l) => (choices.current.faces = l), () => {});
+    loadToolIcons().then((icons) => (choices.current.tools = icons || {}), () => {});
+  }, []);
+  const startVote = useCallback((kind) => {
+    const v = theVote();
+    if (theEnding().phase) return 'The stream is ending.';
+    if (!v.settings.on) return 'Votes are switched off.';
+    if (!queue.current.commands) return 'Gifts only is on, so viewers can’t vote.';
+    if (v.open) return 'A vote is open already.';
+    if (theBoss().on) return 'Pop the boss first.';
+    const c = layerRef.current?.controller;
+    let list = [];
+    if (kind === 'face') {
+      const here = gameStore.getState().character?.root?.userData?.characterId;
+      // first names, as short as they fit under a picture
+      list = choices.current.faces.filter((f) => f.id !== here && !f.isPlaceholder).map((f) => ({ id: f.id, label: f.name.length > 12 ? f.name.split(' ')[0] : f.name, pic: f.portrait }));
+    } else if (kind === 'spot') {
+      const there = new Set((c?.blemishes || []).filter((b) => !b.done).map((b) => b.typeId));
+      list = VOTE_SPOTS.filter((s) => s.id === 'giantPimple' || !there.has(s.id));
+    } else if (kind === 'tool') list = VOTE_TOOLS.map((t) => ({ ...t, pic: choices.current.tools[t.id] || null }));
+    if (!v.start(kind, some(list, 3))) return 'There is nothing to choose from right now. Try again in a moment.';
+    setVoteOn(true);
+    return '';
+  }, []);
+  const stopVote = useCallback(() => {
+    theVote().cancel();
+    setVoteOn(false);
+  }, []);
+  // the card is higher than a message: from the next move of the camera on, the face makes room for it
+  useEffect(() => {
+    if (!voteOn) return undefined;
+    cameraApi.setHeadroom(Math.round(205 * zoomNow.current), Math.round(84 * zoomNow.current), false);
+    return () => cameraApi.setHeadroom(Math.round(122 * zoomNow.current), Math.round(84 * zoomNow.current), false);
+  }, [voteOn]);
+
   const startBoss = useCallback(() => {
     if (theEnding().phase) return 'The stream is ending.';
+    if (theVote().open) return 'A vote is open. Start the boss when it is over.';
     if (!theBoss().start()) return 'A boss is there already.';
     setWon(null);
     setBossOn(true);
@@ -312,7 +362,10 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     const wasTesting = queue.current.testing;
     const said = queue.current.push(evt, evt.at);
     const boss = theBoss();
-    if (wasTesting && !queue.current.testing) boss.dropTests();
+    if (wasTesting && !queue.current.testing) {
+      boss.dropTests();
+      theVote().dropTests();
+    }
     if (evt.kind === 'comment') {
       const keys = queue.current.keysOf(evt);
       boss.saw(keys[0]);
@@ -320,6 +373,12 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
         const hit = boss.type(keys, evt.name, queue.current.cooldown.regular);
         if (hit.ignored !== 'cooldown' && ON_STAGE) wall.add(evt);
         if (!hit.ignored) hitShown(hit.name, hit.took, false);
+        return;
+      }
+    }
+    if (evt.kind === 'comment' && theVote().open && queue.current.commands) {
+      if (theVote().take(queue.current.keysOf(evt), evt.text)) {
+        if (ON_STAGE) wall.add({ ...evt, vote: true });
         return;
       }
     }
@@ -418,6 +477,8 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     theTally().startOver();
     bossOver();
     setWon(null);
+    theVote().startOver();
+    setVoteOn(false);
     theClips().startOver();
     showGoal();
     wall.clear();
@@ -457,6 +518,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     const id = setInterval(() => {
       const { phase } = theEnding();
       wall.tell({ full: queue.current.isFull(), ending: phase === 'wash' ? 'last' : phase, look: savedLook(), popped: safeStorage.getItem(COUNT_LINE_KEY) === 'off' ? null : theTally().state.out });
+      wall.tellVote(theVote().shown);
       sendWall(wall.tick());
     }, WALL_EVERY);
     // the line too: on a long break nothing changes in it, and an old one isn't picked up again
@@ -465,6 +527,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       queue.current.keep();
       theTally().save();
       if (theBoss().on) theBoss().save();
+      if (theVote().open) theVote().save();
     }, 5000);
     return () => {
       clearInterval(id);
@@ -495,6 +558,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       inbox.current.finish();
       queue.current.save();
       theBoss().save();
+      theVote().save();
       keepWall();
     };
     window.addEventListener('pagehide', save);
@@ -531,6 +595,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       const q = queue.current;
       setPhase(to);
       q.closed = !!to;
+      if (to) stopVote();
       q.over = to === 'bye';
       if (to === 'last') {
         q.squeeze(LAST_PAID);
@@ -625,6 +690,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       const q = queue.current;
       // the face was made new: what viewers sent and nobody popped goes to the front of the line
       if (q.settle(c.blemishes)) refresh();
+      if (!theEnding().phase) stepVote.current(layer, c);
       if (show.current) return void theEnding().step(STEP, { left: 1, show: true }); // nothing new lands during a face wash or a party
       const boss = theBoss();
       if (boss.on || fight.current) {
@@ -632,7 +698,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
         fight.current ||= new BossFight(c, boss, { giveBack: (spots) => { q.giveBack(spots); refresh(); } });
         return void theEnding().step(STEP, { left: 1, show: true });
       }
-      if (!theEnding().phase && boss.wait(STEP)) return void startBoss();
+      if (!theEnding().phase && !theVote().open && !theVote().pending && boss.wait(STEP)) return void startBoss();
       const open = c.blemishes.filter((b) => !b.done);
       still += STEP;
       const end = theEnding();
@@ -679,6 +745,40 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     }, STEP);
     return () => clearInterval(id);
   }, [running, refresh, land, announce, startBoss]);
+
+  // votes: the time they are open, the result, and what won comes when there is a good moment. Gifts always go first
+  const stepVote = useRef(null);
+  stepVote.current = (layer, c) => {
+    const v = theVote();
+    const won = v.step(STEP);
+    if (won) {
+      setVoteOn(false);
+      if (won.kind === 'face' && !won.none) announce(won.label, 'is next!');
+      else if (won.kind === 'spot' && !won.none) announce(won.label, 'coming up!');
+      else if (!won.none) announce('The chat', `wants the ${won.label.toLowerCase()}!`);
+      if (!won.none) sfx(['success_chime']);
+      refresh();
+      return;
+    }
+    const busy = !!show.current || theBoss().on || !!fight.current || !!treatmentStore.getState().between;
+    if (v.pending) {
+      if (busy) return;
+      const late = v.late(STEP);
+      const { kind, id, age } = v.pending;
+      if (age < 2500 || (!late && (c.inWork || queue.current.items.some((i) => !i.free)))) return;
+      if (kind === 'face') {
+        perform({ do: 'face', id }); // (it says so when that face can't come: then there is none)
+        v.arrived();
+      } else {
+        const landed = layer.roomForMore() > 0 && layer.addLiveSpot(spotFor({ type: id }, (area) => areaInView(c, area)), 'The chat');
+        if (landed) land(c, id);
+        if (landed || late) v.arrived();
+      }
+      return;
+    }
+    const kind = !busy && queue.current.commands && v.due();
+    if (kind && startVote(kind)) v.sinceLast -= 60e3; // it didn't work now: again in a minute
+  };
 
   // the boss, step by step. On another face, or after a restart, it rises again with the health it had
   const stepBoss = useRef(null);
@@ -787,8 +887,9 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     payLine,
     countLine,
     closeUps,
-    showing: !!show.current || !!theEnding().phase || theBoss().on || !!fight.current,
+    showing: !!show.current || !!theEnding().phase || theBoss().on || !!fight.current || theVote().open?.kind === 'face' || !!theVote().pending,
     boss: theBoss().status,
+    vote: theVote().status,
     clips: theClips().status, // no other face comes by itself now
     ending: theEnding().phase,
     comments,
@@ -826,6 +927,14 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
         if (on === true) return startBoss();
         if (on === false) bossOver();
         return '';
+      }),
+      offer('vote', ({ start, stop, settings }) => {
+        if (settings) {
+          theVote().set(settings);
+          setVoteOn(!!theVote().open);
+        }
+        if (stop) stopVote();
+        return start ? startVote(start) : '';
       }),
       offer('clip', ({ remove, start }) => {
         if (remove !== undefined) theClips().remove(remove);
@@ -870,7 +979,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       offer('link', ({ session: id }) => link(cleanSession(id))),
     ];
     return () => undo.forEach((fn) => fn());
-  }, [test, send, changeGoal, changeCooldown, changeByName, changePayLine, changeCountLine, changeCloseUps, changeCamera, changeComments, changeCommands, changeExtras, newStream, link, refresh, startBoss, bossOver]);
+  }, [test, send, changeGoal, changeCooldown, changeByName, changePayLine, changeCountLine, changeCloseUps, changeCamera, changeComments, changeCommands, changeExtras, newStream, link, refresh, startBoss, bossOver, startVote, stopVote]);
 
   // messages, one after the other (faster when many are waiting)
   useEffect(() => {
@@ -990,8 +1099,8 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       <div className="live-tags" ref={tags} aria-hidden="true" />
       <div className="boss-hits" ref={hits} aria-hidden="true" />
       {won && <div className="boss-flash" key={won.id} aria-hidden="true" />}
-      <div className="live-top">
-        {bossOn ? <BossBar news={now} commands={commands && !phase} payLine={payLine && !phase} turn={turn} /> : won && phase !== 'bye' ? <BossWon won={won} /> : now ? (
+      <div className={`live-top ${bossOn || won || voteOn ? 'low' : ''}`}>
+        {bossOn ? <BossBar news={now} commands={commands && !phase} payLine={payLine && !phase} turn={turn} /> : won && phase !== 'bye' ? <BossWon won={won} /> : voteOn && !phase ? <VoteCard news={now} /> : now ? (
           <p className={`live-news ${now.big ? 'big' : ''}`} key={now.id} role="status">
             <b>{now.name}</b> {now.said}
           </p>

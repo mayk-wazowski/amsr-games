@@ -98,3 +98,11 @@ export const PartyIcon = () => (
     <Spot x={44} y={15} r={5.5} />
   </Icon>
 );
+/** A few thick hairs: the nose, the brows or the beard. */
+export const HairIcon = () => (
+  <Icon>
+    <ellipse cx="30" cy="47" rx="24" ry="9" fill="#f4937f" opacity="0.6" />
+    {['M14 46C12 32 17 22 11 12', 'M23 48c1-15-3-24 2-38', 'M32 48c-1-13 5-22 2-34', 'M41 47c0-12 7-19 6-32', 'M48 45c1-8 5-13 7-22'].map((d) => <path key={d} d={d} fill="none" stroke="#f3efe8" strokeWidth="7" strokeLinecap="round" />)}
+    {['M14 46C12 32 17 22 11 12', 'M23 48c1-15-3-24 2-38', 'M32 48c-1-13 5-22 2-34', 'M41 47c0-12 7-19 6-32', 'M48 45c1-8 5-13 7-22'].map((d) => <path key={d} d={d} fill="none" stroke="#3a2620" strokeWidth="4" strokeLinecap="round" />)}
+  </Icon>
+);

@@ -1,0 +1,17 @@
+/* A chat vote, above the head like the boss's health (boss.css). */
+.vote-card { width: min(100%, 400px); padding: 10px 12px 9px; border-radius: 20px; background: var(--lk-hud, #12332e); color: #fff; box-shadow: var(--shadow-soft); animation: boss-in 0.5s var(--ease); }
+.live-top .vote-card p[class] { padding: 0; border-radius: 0; box-shadow: none; }
+.live-top .vote-card .vote-title { font-size: 19px; line-height: 1.2; text-align: center; }
+.vote-card ol { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 7px 0; padding: 0; }
+.vote-card li { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 7px 6px 6px; border-radius: 15px; background: var(--lk-hud-2, #2e625a); text-align: center; }
+.vote-pic { position: relative; display: grid; place-items: center; width: 100%; height: 58px; }
+.vote-pic img { width: 58px; height: 58px; border-radius: 13px; object-fit: cover; }
+.vote-pic .stage-icon { width: 50px; height: 50px; }
+.vote-pic b { position: absolute; left: 0; top: 0; min-width: 26px; padding: 0 4px; border-radius: 9px; background: var(--gold, #f1c755); color: var(--lk-on-word, #1b1712); font-size: 18px; font-weight: 800; line-height: 26px; text-align: center; }
+.vote-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 700; line-height: 1.25; }
+.vote-bar { width: 100%; height: 8px; overflow: hidden; border-radius: 4px; background: #0006; }
+.vote-bar i { display: block; height: 100%; border-radius: 4px; background: #fff; opacity: 0.6; transform-origin: 0 50%; transition: transform 0.4s ease-out; }
+.ahead .vote-bar i { background: var(--gold, #f1c755); opacity: 1; }
+.vote-count { font-size: 14px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+@media (max-height: 500px) { .vote-pic { height: 40px; } .vote-pic img, .vote-pic .stage-icon { width: 40px; height: 40px; } }
+@media (prefers-reduced-motion: reduce) { .vote-card { animation: none; } .vote-bar i { transition: none; } }

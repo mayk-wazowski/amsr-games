@@ -42,7 +42,13 @@
 .w-hello { margin: auto; color: var(--lk-soft); }
 .w-word { display: inline-block; padding: 0 0.5em; border-radius: 0.4em; background: var(--lk-pimple); color: var(--lk-on-word); font-style: normal; font-weight: 700; font-size: 0.9em; line-height: 1.45; }
 .w-word.blackhead { background: var(--lk-black); color: var(--lk-on-black); }
-.w-word.giant, .w-word.pop { background: var(--lk-giant); }
+.w-word.giant, .w-word.pop, .w-word.vote { background: var(--lk-giant); }
+.w-join li.vote b { min-width: 1.5em; border-radius: 0.4em; background: var(--lk-giant); color: var(--lk-on-word); text-align: center; }
+.w-join li.vote span { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.w-join li.vote em { font-style: normal; color: var(--lk-soft); }
+.w-join li.vote.ahead em { color: var(--lk-money); }
+.w-join.rows li.vote { padding-right: calc(var(--p) * 30); }
+.w-join.rows li.vote em { margin-left: auto; }
 .w-join li.pop { background: var(--lk-giant); color: var(--lk-on-word); font-size: calc(var(--p) * 40); }
 
 .w-join { flex: none; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; }

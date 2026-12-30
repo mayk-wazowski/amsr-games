@@ -11,6 +11,7 @@ import { NEW_FACE_CHOICES, NEW_FACE_EVERY } from './newFaces.js';
 import { GOAL_KINDS, GOAL_PRIZES } from './goal.js';
 import { TESTS } from './tests.js';
 import { BOSS_CHOICES } from './boss.js';
+import { VOTE_EVERY, VOTE_KINDS } from './vote.js';
 import { asTime, clipLine, clipsText, keepClips, startFrom } from './clips.js';
 import { SITE } from '../hub/site.js';
 
@@ -338,6 +339,47 @@ function BossCard({ boss, busy, ready, press }) {
   );
 }
 
+const VOTE_SAID = { face: 'The chat picked', spot: 'The chat picked', tool: 'The chat would like to see the' };
+
+/** Chat votes (vote.js): start one, or let them come by themselves. */
+function VoteBox({ s, ready, press }) {
+  const v = s?.vote;
+  const set = v?.settings;
+  const gifts = s?.commands === false;
+  const can = ready && !!set?.on && !gifts;
+  const change = (settings) => press({ do: 'vote', settings });
+  return (
+    <section className="ctl-card">
+      <h2>Chat votes</h2>
+      <Switch label="Viewers can vote" on={ready && !!set?.on} disabled={!ready} onChange={(on) => change({ on })} />
+      {gifts && <p className="ctl-small">Off while gifts only is on.</p>}
+      {can && v.open ? (
+        <>
+          <p className="ctl-line">{v.open.title} <b>{v.open.total.toLocaleString('en-US')}</b> {v.open.total === 1 ? 'vote' : 'votes'}</p>
+          <ul className="ctl-gifts">
+            {v.open.options.map((o) => <li key={o.id}><b>{o.n}</b><span>{o.label}</span><span className="ctl-when">{o.votes.toLocaleString('en-US')}</span></li>)}
+          </ul>
+          <button type="button" className="ctl-btn quiet" onClick={once(() => press({ do: 'vote', stop: true }))}>Stop this vote</button>
+        </>
+      ) : (
+        <div className="ctl-row">
+          {VOTE_KINDS.map((k) => <button key={k.id} type="button" className="ctl-btn" disabled={!can || !!s?.boss?.on || !!s?.ending} onClick={once(() => press({ do: 'vote', start: k.id }))}>{k.label}</button>)}
+        </div>
+      )}
+      {v?.pending && <p className="ctl-small">{v.pending} comes at the next good moment. Gifts go first.</p>}
+      {v?.last && !v.open && <p className="ctl-small">{VOTE_SAID[v.last.kind]} <b>{v.last.kind === 'tool' ? v.last.label.toLowerCase() : v.last.label}</b>, {v.last.mine.toLocaleString('en-US')} of {v.last.votes.toLocaleString('en-US')} votes.{v.last.kind === 'tool' && ' Take it if you like, the game doesn’t change your tool.'}</p>}
+      <label className="ctl-field">
+        Votes by themselves
+        <select disabled={!can} value={set?.every ?? 0} onChange={(e) => change({ every: Number(e.target.value) })}>
+          {VOTE_EVERY.map((n) => <option key={n} value={n}>{n ? `Every ${n} minutes` : 'Never'}</option>)}
+        </select>
+      </label>
+      {set?.every > 0 && VOTE_KINDS.map((k) => <Switch key={k.id} label={k.label} on={!!set[k.id]} disabled={!can} onChange={(on) => change({ [k.id]: on })} />)}
+      <p className="ctl-small">Viewers type 1, 2 or 3. Each one has one vote, and nobody gets anything for it.</p>
+    </section>
+  );
+}
+
 const CLIPS_KEY = 'poreperfect.control.clips';
 const keptClips = () => {
   try {
@@ -539,6 +581,7 @@ export default function Control() {
         </section>
 
         <BossCard boss={s?.boss} busy={!!s?.ending} ready={ready} press={press} />
+        <VoteBox s={s} ready={ready} press={press} />
         <ClipCard s={s} ready={ready} now={now} press={press} />
         <EndStream s={s} ready={ready} press={press} />
 

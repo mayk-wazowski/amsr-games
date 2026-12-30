@@ -66,6 +66,7 @@
 .on-stage .live-tag > span { padding: 0.15em 0.7em; border-radius: 0.9em; font-size: calc(13px * var(--z, 1)); }
 .on-stage .live-tag.giant > span { font-size: calc(17px * var(--z, 1)); }
 .on-stage .live-top { top: calc(66px + var(--safe-top)); }
+.on-stage .live-top.low { top: calc(80px + var(--safe-top)); } /* a wide card, clear of a pill with two lines above it */
 .on-stage .live-top p { padding: 7px 15px; font-size: 17px; }
 .on-stage .live-how { max-width: 20em; }
 .on-stage .live-news { font-weight: 800; }

@@ -13,7 +13,7 @@ const WAITING = 6; // the newest ones kept while others are being shown
 const LONGEST = 90; // letters in one comment
 const REMEMBER = 5000; // viewers whose like was already counted
 const SAME_TEXT = 2; // the same sentence from different people: a copied message doesn't fill the list
-const HITS = 4; // "pop" comments in the list at once
+const HITS = 4; // "pop" comments, or votes, in the list at once
 const VIEWERS_OLD = 150e3; // ms: the app sends the number of viewers every half minute. An older one is not shown any more
 const SAME_WALL = 15 * 60e3; // older than this it was another stream (the same as the waiting line)
 
@@ -47,6 +47,7 @@ export class ChatWall {
     this.payLine = true; // may the page speak of Super Chats?
     this.camera = false; // a frame beside the game for the streamer's camera
     this.boss = false; // a boss is on the face: the page says how to hit it (boss.js)
+    this.vote = null; // the open vote, for the page (vote.js)
     this.popped = null; // how much came out in this stream, or null while the streamer hides it
     this.look = undefined; // the colours the streamer picked (looks.js)
     this.clear();
@@ -106,7 +107,7 @@ export class ChatWall {
     }
     const thank = (what) => this.wait({ sub: 'subs', gift: 'gifts' }[what] || 'likers', { what, name: evt.name, test, small: what === 'like', kind: what === 'sub' && evt.kind === 'member' ? 'member' : what, paid: evt.paid || '', at: now });
     if (evt.kind === 'comment') {
-      this.wait('comments', { name: evt.name, text: evt.text, test, small: !!readCommand(evt.text) || readHit(evt.text) });
+      this.wait('comments', { name: evt.name, text: evt.text, test, small: !!readCommand(evt.text) || readHit(evt.text) || !!evt.vote, vote: !!evt.vote });
     } else if (evt.kind === 'like') {
       const who = `${evt.platform}:${evt.who || evt.name}`;
       if (this.liked.has(who)) return;
@@ -141,6 +142,13 @@ export class ChatWall {
     }
   }
 
+  /** The open vote, or null. It is made new each time, so it is compared by what is in it. */
+  tellVote(vote) {
+    if (JSON.stringify(vote) === JSON.stringify(this.vote)) return;
+    this.vote = vote;
+    this.changed = true;
+  }
+
   /** The first real viewer sweeps the pretend ones away. */
   dropTests() {
     for (const k of LISTS) {
@@ -170,12 +178,12 @@ export class ChatWall {
       const name = nameOnScreen(c.name);
       if (!c.small && this.comments.filter((x) => x.name !== name && sameName(x.text) === sameName(text)).length >= SAME_TEXT) continue;
       // hits on the boss show as they come, a few of them: what people really say stays readable
-      if (readHit(text)) {
-        const hits = this.comments.filter((x) => readHit(x.text));
+      if (readHit(text) || c.vote) {
+        const hits = this.comments.filter((x) => readHit(x.text) || x.vote);
         if (hits.length >= HITS) this.comments = this.comments.filter((x) => x !== hits[0]);
       }
       // the same person saying the same thing again takes the place of the first
-      this.comments = [...this.comments.filter((x) => x.name !== name || x.text !== text), { id: ++this.id, name, text, test: c.test }].slice(-COMMENTS);
+      this.comments = [...this.comments.filter((x) => x.name !== name || x.text !== text), { id: ++this.id, name, text, test: c.test, ...(c.vote && { vote: true }) }].slice(-COMMENTS);
       this.changed = true;
       break;
     }
@@ -226,7 +234,7 @@ export class ChatWall {
   show(now = Date.now()) {
     this.changed = false;
     this.shownViewers = this.viewers(now);
-    return { look: this.look, boss: this.boss, commands: this.commands, payLine: this.payLine, camera: this.camera, popped: this.popped, events: this.events, top: this.top && { name: this.top.name, paid: this.top.paid }, viewers: this.shownViewers, comments: this.quiet ? [] : this.comments, subs: this.subs, likers: this.likers, gifts: this.gifts, likes: this.likes, cooldown: this.cooldown, full: this.full, ending: this.ending, quiet: this.quiet };
+    return { look: this.look, boss: this.boss, vote: this.vote, commands: this.commands, payLine: this.payLine, camera: this.camera, popped: this.popped, events: this.events, top: this.top && { name: this.top.name, paid: this.top.paid }, viewers: this.shownViewers, comments: this.quiet ? [] : this.comments, subs: this.subs, likers: this.likers, gifts: this.gifts, likes: this.likes, cooldown: this.cooldown, full: this.full, ending: this.ending, quiet: this.quiet };
   }
 }
 

@@ -64,10 +64,10 @@ const Event = ({ e, now }) => {
   );
 };
 const Comment = ({ c }) => {
-  const word = readCommand(c.text) || (readHit(c.text) && BOSS_WORD);
+  const word = readCommand(c.text) || (readHit(c.text) && BOSS_WORD) || (c.vote && c.text);
   return (
     <li className="w-comment">
-      <b dir="auto">{c.name}</b> {word ? <i className={`w-word ${word}`}>{word}</i> : <span dir="auto">{c.text}</span>}
+      <b dir="auto">{c.name}</b> {word ? <i className={`w-word ${c.vote ? 'vote' : word}`}>{word}</i> : <span dir="auto">{c.text}</span>}
     </li>
   );
 };
@@ -89,10 +89,11 @@ const WORDS = [['pimple', PimpleIcon], ['blackhead', BlackheadIcon], ['giant', G
 /** What viewers can do: type a word, or send a gift while typing is off. With `fill` it takes all the room that is left:
  *  three buttons side by side, or under each other while there are few names above it. */
 const Join = ({ wall, fill }) => {
-  const { ending, commands, payLine, full, cooldown, boss } = wall;
+  const { ending, commands, payLine, full, cooldown, boss, vote } = wall;
   const [title, text, buttons] = ending === 'bye' ? ['Bye for now!', 'Thank you for watching.']
     : ending ? ['Last ones!', 'The stream ends soon, so the line is closed.']
       : boss && commands !== false ? ['Hit the boss!', `One hit every ${cooldown.regular} seconds.${payLine ? ' Super Chats hit harder.' : ''}`, <li key="pop" className="pop"><GiantIcon />Type {BOSS_WORD}</li>]
+      : vote && commands !== false ? [vote.title, vote.last ? 'Last votes!' : 'Type 1, 2 or 3. One vote each, the last one counts.', vote.options.map((o) => <li key={o.id} className={`vote ${o.ahead ? 'ahead' : ''}`}><b>{o.n}</b><span>{o.label}</span><em>{o.part}%</em></li>)]
       : boss && payLine ? ['Hit the boss!', 'Every Super Chat hits it. The bigger, the harder.']
       : commands === false ? (payLine ? ['Send a Super Chat', 'The bigger it is, the bigger the pimple.', DEALS.map(([from, what, Icon]) => <li key={what} className="deal"><Icon /><span><b>${from}</b> {what}</span></li>)] : ['Sit back and watch', 'Say hi in the chat!'])
         : ['Type in the chat', full ? 'The line is full right now. Places open up all the time.' : `One every ${cooldown.regular} seconds, ${cooldown.giant} after a giant.`, WORDS.map(([word, Icon]) => <li key={word} className={word}><Icon />{word}</li>)];
