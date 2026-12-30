@@ -12,6 +12,7 @@ import { giftLevel, outranks } from './liveQueue.js';
 
 const KEY = 'poreperfect.live.session';
 const PAID = new Set(['superchat', 'supersticker', 'jeweldonation', 'donation', 'gift', 'cheer', 'thankyou']); // money, even when the amount is missing
+const MEMBER = new Set(['sponsorship', 'resub', 'giftpurchase', 'subscription_gift', 'new_subscriber']); // paid memberships
 
 /** The secret stream key from YouTube Studio, pasted by mistake: it must not go anywhere. */
 export const isStreamKey = (text) => /^\w{4}(-\w{4}){3,4}$/.test(String(text || '').trim());
@@ -59,8 +60,10 @@ export const isBot = (m) => !!m.bot || [m.chatname, m.username].some((n) => BOTS
 
 /** One message from the app as a Live event, or null when it means nothing to the game. */
 export function readMessage(m) {
-  if (!m || typeof m !== 'object' || !m.chatname || m.bot) return null;
+  if (!m || typeof m !== 'object' || m.bot) return null;
   const event = typeof m.event === 'string' ? m.event.toLowerCase() : m.event ? 'other' : '';
+  // somebody who gives without a name still gets what they paid for
+  if (!m.chatname && !m.hasDonation && !PAID.has(event) && !MEMBER.has(event)) return null;
   const base = { name: plain(m.chatname), platform: String(m.type || '').replace(/^youtube.*/, 'youtube'), who: String(m.userid || m.meta?.channelId || ''), user: String(m.username || ''), id: onceKey(m) };
   if (event === 'liked' || event === 'like') return { ...base, kind: 'like' };
   if (event === 'followed' || event === 'new_follower') return { ...base, kind: 'follow' };
@@ -69,7 +72,7 @@ export function readMessage(m) {
   // five or more memberships given away at once is worth a show of its own
   if (event === 'giftpurchase' && giftedCount(m) >= 5) return { ...base, kind: 'gift', size: giftLevel(giftedCount(m)), worth: 5 * giftedCount(m) };
   // joining, renewing or giving memberships away is paid; getting one as a gift ("giftredemption") is not
-  if (['sponsorship', 'resub', 'giftpurchase', 'subscription_gift', 'new_subscriber'].includes(event)) return { ...base, kind: 'member' };
+  if (MEMBER.has(event)) return { ...base, kind: 'member' };
   if (m.hasDonation || PAID.has(event)) return { ...base, kind: 'gift', size: giftLevel(dollarsOf(m)), worth: dollarsOf(m), ...(paidText(m.hasDonation) && { paid: paidText(m.hasDonation) }) };
   // a member's milestone message is an ordinary comment with a badge on it
   if ((!event || event === 'membermilestone' || event === 'membershiprenewal') && m.chatmessage && !isBot(m)) return { ...base, kind: 'comment', text: plain(m.chatmessage) };
@@ -85,7 +88,7 @@ function onceKey(m) {
   const streak = m.meta?.tiktokGiftStreakId;
   if (streak) return `streak:${streak}`;
   const id = m.meta?.messageId ?? m.id;
-  return id == null ? null : `${id}:${m.chatname}`;
+  return id == null ? null : `${id}:${m.chatname || ''}`;
 }
 /** Is that only the app's own counting? The platform's message ID and a gift streak stay the same for good. */
 const isCount = (m) => m.meta?.messageId == null && !m.meta?.tiktokGiftStreakId;
@@ -112,7 +115,13 @@ const WORTH = [
   [/€|eur/i, 1.1],
   [/£|gbp/i, 1.25],
   [/(ca|cad|au?|aud|nz|nzd|s|sg|sgd)\s?\$|\b(cad|aud|nzd|sgd)\b/i, 0.7],
-  [/(hk|nt|mx|r|ar|cl|co)\s?\$|\b(hkd|twd|mxn|brl)\b/i, 1 / 15],
+  [/hk\s?\$|\bhkd\b/i, 0.128],
+  [/nt\s?\$|\btwd\b/i, 0.031],
+  [/mx\s?\$|\bmxn\b/i, 0.055],
+  [/ar\s?\$/i, 0.0007],
+  [/cl\s?\$/i, 0.00105],
+  [/co\s?\$/i, 0.00025],
+  [/r\s?\$|\bbrl\b/i, 0.18],
   [/¥|jpy|円/i, 1 / 150],
   [/₩|krw/i, 1 / 1400],
   [/₹|inr/i, 1 / 85],
@@ -120,6 +129,9 @@ const WORTH = [
   [/฿|thb/i, 1 / 34],
   [/\brp|idr/i, 1 / 16000],
   [/\brm|myr/i, 1 / 4.5],
+  // YouTube shows a Super Chat in the viewer's own money, most of it with its three letters
+  [/₪/, 0.27], [/₺/, 0.025], [/₽/, 0.0125], [/₴/, 0.024], [/₦/, 0.00065], [/zł/i, 0.27], [/kč/i, 0.047], [/\bft\b/i, 0.003], [/\bkr\b/i, 0.1],
+  ...Object.entries({ CHF: 1.2, PLN: 0.27, SEK: 0.105, NOK: 0.1, DKK: 0.155, CZK: 0.047, HUF: 0.003, RON: 0.23, BGN: 0.6, TRY: 0.025, ILS: 0.27, AED: 0.27, SAR: 0.27, QAR: 0.27, KWD: 3.2, BHD: 2.6, OMR: 2.6, JOD: 1.4, EGP: 0.02, MAD: 0.11, ZAR: 0.056, NGN: 0.00065, KES: 0.0077, GHS: 0.09, UGX: 0.00028, TZS: 0.0004, PKR: 0.0036, BDT: 0.0082, LKR: 0.0033, NPR: 0.0072, UAH: 0.024, RUB: 0.0125, BYN: 0.33, KZT: 0.0019, GEL: 0.37, RSD: 0.0099, ISK: 0.008, BAM: 0.6, MKD: 0.019, ARS: 0.0007, CLP: 0.00105, COP: 0.00025, PEN: 0.28, UYU: 0.025, BOB: 0.14, PYG: 0.00014, CRC: 0.002, GTQ: 0.13, HNL: 0.038, NIO: 0.027, DOP: 0.016, CNY: 0.14, RMB: 0.14 }).map(([code, usd]) => [new RegExp(`\\b${code}(?![a-z])`, 'i'), usd]),
   [/\$/, 1],
 ];
 
@@ -152,6 +164,7 @@ export function dollarsOf(m) {
 const RECENT = 'poreperfect.live.recent';
 const SAME_CHAT = 5 * 60e3; // ms: longer ago, and the app may have started counting its messages again
 const SEEN = 3000; // messages remembered, so one that is sent again counts once; gifts on their own, so a flood of comments can't push them out
+const OPENS = 15000; // ms a new link gets to open: a browser would wait for minutes on a line that went away
 const QUIET = 120000; // after this long without a word the link is checked
 
 /** Money or a member, told from the raw text alone: these are the last to go when too many messages come at once. */
@@ -170,6 +183,7 @@ export function listenToChat(session, onEvent, onState, store = null) {
   let ws = null; // the link we listen to
   let spare = null; // a second one, being opened to check on a silent link
   let timer = 0;
+  let slow = 0;
   let tries = 0;
   let stopped = false;
   let heard = Date.now();
@@ -266,7 +280,9 @@ export function listenToChat(session, onEvent, onState, store = null) {
       return;
     }
     listen(link);
+    slow = setTimeout(() => link === ws && link.readyState === 0 && again(), OPENS);
     link.onopen = () => {
+      clearTimeout(slow);
       tries = 0;
       heard = Date.now();
       onState('on');
@@ -274,8 +290,10 @@ export function listenToChat(session, onEvent, onState, store = null) {
   };
   const again = (since) => {
     if (stopped) return;
+    clearTimeout(slow);
     drop(spare);
     spare = null;
+    drop(ws); // one that hangs must not come back later beside the next one
     tries += 1;
     onState('retry', since);
     clearTimeout(timer);
@@ -310,11 +328,25 @@ export function listenToChat(session, onEvent, onState, store = null) {
       if (spare === link) spare = null;
     };
   }, 15000);
+  // the internet is back: not one second longer than needed, a gift sent now would be lost
+  const back = () => {
+    if (stopped) return;
+    if (ws?.readyState === 1) patience = 0; // it may only look alive: checked at the next turn
+    else if (tries) {
+      clearTimeout(timer);
+      clearTimeout(slow);
+      drop(ws);
+      open();
+    }
+  };
+  globalThis.addEventListener?.('online', back);
   open();
   const stop = () => {
     stopped = true;
+    globalThis.removeEventListener?.('online', back);
     clearInterval(watch);
     clearTimeout(timer);
+    clearTimeout(slow);
     drop(spare);
     drop(ws);
   };

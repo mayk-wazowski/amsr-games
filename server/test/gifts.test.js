@@ -31,8 +31,8 @@ test('every kind of money, and none at all', () => {
   const usd = (hasDonation, donoValue) => Math.round(dollarsOf({ hasDonation, donoValue }) * 100) / 100;
   for (const [label, want] of [
     ['$5.00', 5], ['US$5', 5], ['5 USD', 5], ['$1,250.00', 1250], ['₱300.00', 5], ['PHP 1,200.00', 20], ['1.250,00 €', 1375], ['€2,50', 2.75], ['£4', 5],
-    ['CA$10.00', 7], ['A$10', 7], ['SGD 10', 7], ['¥1,500', 10], ['₩14,000', 10], ['₹850.00', 10], ['Rp160.000', 10], ['RM45.00', 10], ['฿340', 10], ['HK$75.00', 5], ['NT$150', 10], ['R$15,00', 1], ['MX$150.00', 10],
-    ['₫250.000', 10], ['1 coin', 0.01], ['1,000 coins', 10], ['500 Stars', 5], ['250 bits', 2.5], ['99 Jewels', 0.99], ['1 YouTube Gift', 0], ['zł 20,00', 0], ['', 0], [undefined, 0], [null, 0], [true, 0], ['free', 0], [{}, 0],
+    ['CA$10.00', 7], ['A$10', 7], ['SGD 10', 7], ['¥1,500', 10], ['₩14,000', 10], ['₹850.00', 10], ['Rp160.000', 10], ['RM45.00', 10], ['฿340', 10], ['HK$75.00', 9.6], ['NT$150', 4.65], ['R$15,00', 2.7], ['MX$150.00', 8.25],
+    ['₫250.000', 10], ['1 coin', 0.01], ['1,000 coins', 10], ['500 Stars', 5], ['250 bits', 2.5], ['99 Jewels', 0.99], ['1 YouTube Gift', 0], ['zł 20,00', 5.4], ['20,00 zz', 0], ['', 0], [undefined, 0], [null, 0], [true, 0], ['free', 0], [{}, 0],
   ]) assert.equal(usd(label), want, String(label));
   assert.equal(usd('₱300.00', 6.2), 6.2, "the app's own number wins");
   assert.equal(usd('$5.00', 0), 5, 'but not when it failed to work it out');

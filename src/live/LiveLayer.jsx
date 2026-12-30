@@ -692,7 +692,12 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       const q = queue.current;
       // the face was made new: what viewers sent and nobody popped goes to the front of the line
       if (q.settle(c.blemishes)) refresh();
-      if (!theEnding().phase) stepVote.current(layer, c);
+      try {
+        if (!theEnding().phase) stepVote.current(layer, c);
+      } catch (e) {
+        console.error('[live] the vote stopped early', e); // it must never hold up the line
+        stopVote();
+      }
       if (show.current) return void theEnding().step(STEP, { left: 1, show: true }); // nothing new lands during a face wash or a party
       const boss = theBoss();
       if (boss.on || fight.current) {
@@ -710,7 +715,13 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
           q.landed({ type, by, kind: item.kind, free: false, test: item.test, show: item.show }, c.blemishes[c.blemishes.length - 1]);
           land(c, type);
         };
-        show.current = { c, show: startSpecial(item, c, landed) };
+        try {
+          show.current = { c, show: startSpecial(item, c, landed) };
+        } catch (e) {
+          console.error('[live] a gift could not start', e); // the ones behind it still can
+          q.specialDone();
+          return;
+        }
         q.giveBack(show.current.show.back || []);
         announce(item.by, end.phase === 'wash' ? 'gets one last face wash!' : item.type === 'wash' ? 'gets everyone a face wash!' : 'throws a pimple party!');
         refresh();
@@ -737,7 +748,13 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       if (layer.roomForMore() <= 0) return;
       const item = q.next(open.filter((b) => b.typeId === 'giantPimple').length);
       if (!item) return;
-      if (layer.addLiveSpot(spotFor(item, (area) => areaInView(c, area)), item.by)) {
+      let fits = false;
+      try {
+        fits = layer.addLiveSpot(spotFor(item, (area) => areaInView(c, area)), item.by);
+      } catch (e) {
+        console.error('[live] a spot did not land', e); // it goes back in the line
+      }
+      if (fits) {
         still = 0;
         q.landed(item, c.blemishes[c.blemishes.length - 1]);
         land(c, item.type);

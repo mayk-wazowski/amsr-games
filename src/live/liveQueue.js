@@ -548,8 +548,17 @@ export class Inbox {
     this.timer = 0;
     const now = this.waiting.splice(0, this.perTurn);
     this.paid = Math.max(0, this.paid - now.length);
-    now.forEach(this.each);
+    now.forEach((e) => this.give(e));
     if (this.waiting.length) this.timer = setTimeout(() => this.turn(), this.every);
+  }
+
+  /** One message that goes wrong must not take the ones behind it along. */
+  give(evt) {
+    try {
+      this.each(evt);
+    } catch (e) {
+      console.error('[live] a message was skipped', e);
+    }
   }
 
   /** The round is closing: everything that already came in still counts. */
@@ -557,7 +566,7 @@ export class Inbox {
     clearTimeout(this.timer);
     this.timer = 0;
     this.paid = 0;
-    this.waiting.splice(0).forEach(this.each);
+    this.waiting.splice(0).forEach((e) => this.give(e));
   }
 
   clear() {
