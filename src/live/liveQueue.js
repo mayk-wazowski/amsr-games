@@ -157,16 +157,22 @@ export class LiveQueue {
     }
   }
 
-  /** Saves the line soon, not on every change. */
-  keep() {
+  /** Saves the line soon, not on every change. A new gift at once, so a crash right after it doesn't lose it. */
+  keep(paid = false) {
     if (!this.store) return;
-    this.saving ??= setTimeout(() => this.save(), 1000);
+    if (paid && !this.soon) {
+      clearTimeout(this.saving);
+      this.saving = undefined;
+      this.soon = true;
+    }
+    this.saving ??= setTimeout(() => this.save(), !this.soon ? 1000 : this.asked.size > 2000 ? 300 : 40);
     this.saving.unref?.();
   }
 
   save() {
     clearTimeout(this.saving);
     this.saving = undefined;
+    this.soon = false;
     const unpopped = [...this.face].filter(([b, i]) => !b.done && !this.replays(i)).map(([, i]) => ({ ...i, due: 0 }));
     const items = [...(this.playing ? [this.playing] : []), ...unpopped, ...this.items].filter((i) => !i.test);
     const now = Date.now();
@@ -454,7 +460,7 @@ export class LiveQueue {
     this.booked.delete(who);
     this.booked.set(who, due);
     if (this.booked.size > 2000) this.booked.delete(this.booked.keys().next().value);
-    this.keep();
+    this.keep(!free && !test);
     return { name, said, big: !free, as: evt.kind, ...(mini && { mini }) };
   }
 
@@ -517,27 +523,32 @@ export class LiveQueue {
   }
 }
 
+const PAID = new Set(['gift', 'member']);
 /**
  * Takes in a rush of events a few at a time, so hundreds of viewers at once never hold up a frame.
- * `each` gets every event. When far too many wait, the oldest ones go first; gifts and members are kept.
+ * `each` gets every event, gifts and members before comments. When far too many wait, the oldest comments are dropped.
  */
 export class Inbox {
   constructor(each, { perTurn = 20, every = 30, most = 3000 } = {}) {
-    Object.assign(this, { each, perTurn, every, most, waiting: [], timer: 0 });
+    Object.assign(this, { each, perTurn, every, most, waiting: [], paid: 0, timer: 0 });
   }
 
   add(evt) {
-    this.waiting.push(evt);
+    if (PAID.has(evt.kind)) this.waiting.splice(this.paid++, 0, evt); // gifts don't wait behind thousands of comments
+    else this.waiting.push(evt);
     if (this.waiting.length > this.most) {
-      const at = this.waiting.findIndex((e) => e.kind !== 'gift' && e.kind !== 'member');
-      this.waiting.splice(at < 0 ? 0 : at, 1);
+      const at = this.paid < this.waiting.length ? this.paid : 0; // the oldest comment
+      this.waiting.splice(at, 1);
+      this.paid = Math.min(this.paid, this.waiting.length);
     }
     this.timer ||= setTimeout(() => this.turn(), 0);
   }
 
   turn() {
     this.timer = 0;
-    this.waiting.splice(0, this.perTurn).forEach(this.each);
+    const now = this.waiting.splice(0, this.perTurn);
+    this.paid = Math.max(0, this.paid - now.length);
+    now.forEach(this.each);
     if (this.waiting.length) this.timer = setTimeout(() => this.turn(), this.every);
   }
 
@@ -545,12 +556,14 @@ export class Inbox {
   finish() {
     clearTimeout(this.timer);
     this.timer = 0;
+    this.paid = 0;
     this.waiting.splice(0).forEach(this.each);
   }
 
   clear() {
     clearTimeout(this.timer);
     this.timer = 0;
+    this.paid = 0;
     this.waiting = [];
   }
 }

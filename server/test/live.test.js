@@ -72,7 +72,23 @@ test('a rush comes in a few events at a time, in order, and loses no gift', asyn
   assert.ok(seen.length % 20 === 0);
   while (box.waiting.length) await new Promise((r) => { setTimeout(r, 5); });
   assert.equal(seen.filter((e) => e.kind === 'gift').length, 250);
-  assert.deepEqual(seen.map((e) => e.i), seen.map((e) => e.i).sort((a, b) => a - b));
+  const order = (kind) => seen.filter((e) => e.kind === kind).map((e) => e.i);
+  for (const kind of ['gift', 'comment']) assert.deepEqual(order(kind), order(kind).sort((a, b) => a - b));
+  assert.ok(seen.slice(0, 250).every((e) => e.kind === 'gift'), 'gifts don’t wait behind comments');
+  box.add({ kind: 'comment', i: 1 });
+  box.add({ kind: 'gift', i: 2 });
+  box.finish();
+  assert.deepEqual(seen.slice(-2).map((e) => e.kind), ['gift', 'comment']);
+});
+
+test('a gift is saved at once: a crash right after it doesn’t lose it', async () => {
+  let saved = null;
+  const store = { getItem: () => saved, setItem: (k, v) => { saved = v; } };
+  const q = new LiveQueue(store);
+  q.push(typed('Ana', 'pimple', UC));
+  q.push({ kind: 'gift', name: 'Gio', platform: 'youtube', size: 'big', worth: 2 });
+  await new Promise((r) => { setTimeout(r, 120); });
+  assert.ok(new LiveQueue(store).items.some((i) => i.by === 'Gio' && i.type === 'giantPimple'));
 });
 
 test('a silent chat link is checked with a second one, and only then replaced', (t) => {
