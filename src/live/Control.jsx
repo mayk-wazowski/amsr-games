@@ -522,7 +522,7 @@ export default function Control() {
     document.body.classList.add('ctl-body');
     return () => document.body.classList.remove('ctl-body');
   }, []);
-  const stage = mainStage(stages);
+  const stage = mainStage(stages, now);
   const s = stage?.status || null;
   const ready = s?.state === 'ok' && !frozen(stage, now);
   useEffect(() => void wearLook(s?.look || savedLook()), [s?.look]);

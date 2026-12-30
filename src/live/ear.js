@@ -5,6 +5,7 @@ import { chatLink, looksPaid } from './chatFeed.js';
 
 const MOST = 2000; // messages kept
 const AGAIN = 2000; // ms before a link that closed is opened again
+const OPENS = 15000; // ms a link may take to open: one that hangs is given up for a new one
 
 /** Starts listening. `before`: messages kept by an earlier one. Without a session there is nothing to hear. */
 export class Ear {
@@ -27,7 +28,13 @@ export class Ear {
       return;
     }
     this.link = link;
+    this.slow = setTimeout(() => {
+      link.onopen = link.onmessage = link.onclose = null;
+      link.close();
+      this.later();
+    }, OPENS);
     link.onopen = () => {
+      clearTimeout(this.slow);
       this.linked = true;
       this.onLinked();
     };
@@ -44,6 +51,7 @@ export class Ear {
   }
 
   later() {
+    clearTimeout(this.slow);
     this.linked = false;
     this.link = null;
     if (!this.stopped) this.timer ??= setTimeout(() => this.open(), AGAIN);
@@ -52,6 +60,7 @@ export class Ear {
   stop() {
     this.stopped = true;
     clearTimeout(this.timer);
+    clearTimeout(this.slow);
     this.onLinked();
     if (!this.link) return;
     this.link.onopen = this.link.onmessage = this.link.onclose = null;

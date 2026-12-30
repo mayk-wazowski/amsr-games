@@ -29,8 +29,8 @@ const LINKING = 5; // seconds after linking in which the stream page may still b
 /** Open, but it stopped talking: the whole page hangs, so it can't start itself again. */
 export const frozen = (stage, now) => !!stage?.status && now - stage.seen > FROZEN * 1000;
 
-/** The stream page to show: the one that runs, or the newest. */
-export const mainStage = (stages) => stages.find((s) => s.status?.state === 'ok') || stages[stages.length - 1] || null;
+/** The stream page to show: the one that runs, or the newest. One that hangs still says it runs, so with `now` it comes last. */
+export const mainStage = (stages, now = 0) => stages.find((s) => s.status?.state === 'ok' && !(now && frozen(s, now))) || stages[stages.length - 1] || null;
 
 /** Does this look like a session ID, or a link that holds one? */
 export function sessionLooksRight(text) {
@@ -63,7 +63,7 @@ export function headline({ relay, stages, now = 0, linkedAt = -Infinity }) {
   if (relay === 'none') return { tone: 'bad', title: 'This page works with Start Live', help: 'Double-click Start Live in the game’s folder, then open this page at localhost:4173/control.' };
   if (relay === 'off') return { tone: 'bad', title: 'Start Live isn’t answering', help: 'Keep the stream page as it is, it goes on by itself. Look at the Start Live window: if it closed, double-click Start Live again.' };
   if (relay !== 'on') return { tone: 'wait', title: 'One moment…', help: '' };
-  const stage = mainStage(stages);
+  const stage = mainStage(stages, now);
   if (!stage && now - linkedAt < LINKING * 1000) return { tone: 'wait', title: 'One moment…', help: '' };
   if (!stage) return { tone: 'bad', title: 'The stream page isn’t open', help: 'Viewers who were waiting keep their place for 15 minutes.', open: true };
   if (frozen(stage, now)) return { tone: 'bad', title: 'The stream page hangs', help: 'If the picture stands still too, close that window and open it again here. The waiting line is saved.', open: true };
@@ -90,7 +90,7 @@ export function headline({ relay, stages, now = 0, linkedAt = -Infinity }) {
 
 /** The list for before going live: { id, label, state: 'ok' | 'wait' | 'bad', text } */
 export function checklist({ relay, stages, now = 0 }) {
-  const stage = relay === 'on' ? mainStage(stages) : null;
+  const stage = relay === 'on' ? mainStage(stages, now) : null;
   const s = stage?.status;
   const hangs = frozen(stage, now);
   const up = s?.state === 'ok' && !hangs;

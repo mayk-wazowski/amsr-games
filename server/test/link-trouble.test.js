@@ -2,6 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Inbox, LiveQueue } from '../../src/live/liveQueue.js';
+import { Ear } from '../../src/live/ear.js';
+import { frozen, mainStage } from '../../src/live/checks.js';
 import { dollarsOf, listenToChat, readMessage } from '../../src/live/chatFeed.js';
 
 const withSockets = (t, run) => {
@@ -86,4 +88,26 @@ test('Super Chats in other money have about the right size', () => {
   const near = (label, usd) => { const got = dollarsOf({ hasDonation: label }); assert.ok(got > usd * 0.6 && got < usd * 1.6, `${label}: ${got}`); };
   for (const [label, usd] of [['CHF 10.00', 12], ['PLN 50.00', 13.5], ['SEK 100.00', 10], ['50 kr', 5], ['CZK 200.00', 9], ['HUF 5,000', 15], ['₪20.00', 5.5], ['AED 50.00', 13.5], ['ZAR 100.00', 5.6], ['CLP 10,000', 10.5], ['PEN 20.00', 5.6], ['₱500.00', 8.5], ['R$25.00', 4.5], ['MX$100.00', 5.5], ['CA$10.00', 7], ['A$10.00', 6.5], ['€5.00', 5.5], ['$20.00', 20], ['₹500.00', 6], ['NT$150.00', 4.7], ['RM20.00', 4.5]]) near(label, usd);
   assert.equal(dollarsOf({ hasDonation: '100 coins' }), 1);
+});
+
+test('the page that listens during a restart gives a hanging link up too', (t) => withSockets(t, ({ links, pass }) => {
+  const ear = new Ear('abc');
+  pass(16000);
+  assert.equal(links[0].readyState, 3);
+  pass(2500);
+  assert.equal(links.length, 2);
+  links[1].opens();
+  assert.equal(ear.linked, true);
+  pass(40000);
+  assert.equal(links.length, 2);
+  ear.stop();
+}));
+
+test('a stream page that hangs does not hide the one opened after it', () => {
+  const now = 1e6;
+  const hung = { id: 'a', seen: now - 30000, status: { state: 'ok' } };
+  const fresh = { id: 'b', seen: now - 1000, status: { state: 'starting' } };
+  assert.equal(frozen(hung, now), true);
+  assert.equal(mainStage([hung, fresh], now).id, 'b');
+  assert.equal(mainStage([hung], now).id, 'a');
 });
