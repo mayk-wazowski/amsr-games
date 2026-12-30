@@ -80,7 +80,7 @@ test('today’s sheet: the same colours and gifts from the same seed, on every s
 test('vibration and less gore: one choice for all games, kept on the device', async () => {
   const taps = [];
   Object.defineProperty(globalThis, 'navigator', { value: { vibrate: (p) => taps.push(p) }, configurable: true });
-  const { buzz, canVibrate, cleaner, getPrefs, setPrefs } = await import('../../src/extras/prefs.js');
+  const { buzz, canVibrate, cleaner, getPrefs, goreChosen, setPrefs } = await import('../../src/extras/prefs.js');
   assert.deepEqual(getPrefs(), { vibration: true, lessGore: false });
   buzz(8);
   setPrefs({ vibration: false });
@@ -90,7 +90,10 @@ test('vibration and less gore: one choice for all games, kept on the device', as
   buzz([30, 40]);
   assert.deepEqual(taps, [8, [30, 40]]);
   assert.equal(canVibrate(), false, 'a computer shows no switch');
-  assert.deepEqual(JSON.parse(box.get('asmrgames.prefs.v1')), { vibration: true, lessGore: false });
+  assert.equal(goreChosen(), false, 'a choice about vibration says nothing about gore');
+  assert.deepEqual(JSON.parse(box.get('asmrgames.prefs.v1')), { vibration: true });
+  setPrefs({ lessGore: false });
+  assert.equal(goreChosen(), true);
   const looks = { rock: { deep: '#1c0d05', mid: '#40200d', light: '#6b3a16', rough: 0.6 } };
   assert.equal(cleaner(looks, false).rock.deep, '#1c0d05');
   const clean = cleaner(looks, true).rock;
@@ -138,4 +141,36 @@ test('the extras look right on the home page too, which has none of the games’
   const { readFile } = await import('node:fs/promises');
   const css = await readFile(new URL('../../src/extras/extras.css', import.meta.url), 'utf8');
   assert.deepEqual(css.match(/var\(--(?!at\b)[a-z0-9-]+\)/g), null, 'every colour and font names its own value');
+});
+
+test('keeping the picture: shared on a phone, shown to press and hold where a phone can’t share, never lost', async () => {
+  const made = [];
+  const el = () => ({ style: {}, setAttribute() {}, append(...k) { this.kids = k; }, focus() {}, remove() { this.gone = true; }, click() { made.push(`saved ${this.download}`); } });
+  const page = (nav) => {
+    globalThis.window = { matchMedia: () => ({ matches: true }), innerWidth: 390, innerHeight: 844 };
+    globalThis.document = { createElement: el, body: { append: (x) => made.push(x) } };
+    globalThis.FileReader = class { readAsDataURL() { this.result = 'data:x'; this.onload(); } };
+    Object.defineProperty(globalThis, 'navigator', { value: nav, configurable: true });
+  };
+  const { registerHooks } = await import('node:module');
+  registerHooks?.({ load: (url, ctx, next) => (url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : next(url, ctx)) });
+  if (!registerHooks) return;
+  const blob = new Blob(['x'], { type: 'image/jpeg' });
+  let shared = 0;
+  page({ canShare: () => true, share: async () => void (shared += 1) });
+  let m = await import('../../src/extras/picture.js?share');
+  assert.equal(await m.keepPicture(blob, 'a.jpg'), 'shared');
+  page({ canShare: () => true, share: async () => { throw Object.assign(new Error('no'), { name: 'AbortError' }); } });
+  m = await import('../../src/extras/picture.js?closed');
+  assert.equal(await m.keepPicture(blob, 'a.jpg'), 'closed');
+  assert.equal(shared, 1);
+  page({});
+  m = await import('../../src/extras/picture.js?none');
+  const shown = m.keepPicture(blob, 'a.jpg');
+  const shade = made.at(-1);
+  assert.match(shade.kids[0].textContent, /Press and hold/);
+  assert.equal(shade.kids[1].src, 'data:x');
+  shade.kids[2].onclick();
+  assert.equal(await shown, 'shown');
+  assert.ok(shade.gone);
 });

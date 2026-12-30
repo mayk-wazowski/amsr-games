@@ -4,30 +4,28 @@ import { useSyncExternalStore } from 'react';
 const KEY = 'asmrgames.prefs.v1';
 /** This page is the stream, or the streamer's page beside it: none of the players' extras there. */
 export const STREAM = typeof window !== 'undefined' && !!window.location && (/^\/(stream|control)/.test(window.__route || window.location.pathname) || /[?&]stage\b/.test(window.location.search));
-const read = () => {
+/** Only what the player has chosen. */
+const kept = () => {
   try {
-    const p = JSON.parse(localStorage.getItem(KEY)) || {};
-    return { vibration: p.vibration !== false, lessGore: p.lessGore === true };
+    return JSON.parse(localStorage.getItem(KEY)) || {};
   } catch {
-    return { vibration: true, lessGore: false };
+    return {};
   }
+};
+const read = () => {
+  const p = kept();
+  return { vibration: p.vibration !== false, lessGore: p.lessGore === true };
 };
 let prefs = read();
 const listeners = new Set();
 
 export const getPrefs = () => prefs;
-/** True once the player has chosen something here. */
-export const prefsKept = () => {
-  try {
-    return !!localStorage.getItem(KEY);
-  } catch {
-    return false;
-  }
-};
+/** True once the player has chosen with or without gore in any game. */
+export const goreChosen = () => typeof kept().lessGore === 'boolean';
 export function setPrefs(patch) {
   prefs = { ...prefs, ...patch };
   try {
-    localStorage.setItem(KEY, JSON.stringify(prefs));
+    localStorage.setItem(KEY, JSON.stringify({ ...kept(), ...patch }));
   } catch {
     /* it holds for this visit */
   }
