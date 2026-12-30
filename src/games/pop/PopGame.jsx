@@ -4,8 +4,11 @@ import { ADS, h5Ready } from '../../ads/config.js';
 import { showInterstitial } from '../../ads/adsense.js';
 import AdSlot from '../../ads/AdSlot.jsx';
 import { PopEngine, preview } from './engine.js';
-import { SHEETS, TOYS, themeFor } from './sheets.js';
+import { SHEETS, TOYS, dailySheet, themeFor } from './sheets.js';
+import { rng } from '../ear/noise.js';
 import { sound } from './sound.js';
+import { DailyButton } from '../../extras/Daily.jsx';
+import { dailyAsked, dailySeed, markDaily } from '../../extras/daily.js';
 import PlayNext from '../../extras/PlayNext.jsx';
 import SavePicture from '../../extras/SavePicture.jsx';
 import '../../styles/variables.css';
@@ -102,7 +105,9 @@ export default function PopGame() {
   const stay = useRef(false);
   const turn = useRef(0); // moves on when the player picks a sheet
   const lastAd = useRef(performance.now());
-  const sheet = SHEETS[save.at];
+  const [today, setToday] = useState(null); // today's sheet, while it is on the table
+  const special = useRef(null);
+  const sheet = today || SHEETS[save.at];
   const theme = themeFor(sheet, round);
 
   const store = useCallback((change) => {
@@ -113,11 +118,23 @@ export default function PopGame() {
 
   /** Puts sheet number `at` on the table. */
   const lay = useCallback((at, n) => {
+    special.current = null;
+    setToday(null);
     store({ at });
     setRound(n);
     eng.current.show(SHEETS[at], themeFor(SHEETS[at], n), nextToy(saved.current.toys));
     setLeft(eng.current.left);
   }, [store]);
+
+  /** Today's sheet: the same colours, pattern and toy for everybody. */
+  const layToday = useCallback(() => {
+    const r = rng(dailySeed('pop-perfect'));
+    const s = dailySheet(r);
+    special.current = s;
+    setToday(s);
+    eng.current.show(s, themeFor(s), TOYS[Math.floor(r() * TOYS.length)].icon, r);
+    setLeft(eng.current.left);
+  }, []);
 
   useEffect(() => {
     document.title = 'Pop Perfect · ASMR Games';
@@ -152,11 +169,13 @@ export default function PopGame() {
       },
       cleared: async () => {
         const { at, open, done } = saved.current;
-        const next = (at + 1) % SHEETS.length;
-        const fresh = at + 1 === open && open < SHEETS.length;
+        const daily = special.current;
+        if (daily) markDaily('pop-perfect');
+        const next = daily ? at : (at + 1) % SHEETS.length;
+        const fresh = !daily && at + 1 === open && open < SHEETS.length;
         store({ done: done + 1, at: next, open: fresh ? open + 1 : open });
         const mine = turn.current;
-        setEnd({ name: SHEETS[at].name, theme: themeFor(SHEETS[at], done), n: e.last.bubbles.length });
+        setEnd({ name: (daily || SHEETS[at]).name, daily: !!daily, theme: themeFor(daily || SHEETS[at], done), n: e.last.bubbles.length });
         await new Promise((go) => {
           onward.current = go;
           const wait = () => setTimeout(() => (stay.current ? wait() : go()), LINGER);
@@ -185,7 +204,8 @@ export default function PopGame() {
       e.resize(w, h, { x: side, y: top, w: Math.max(200, w - side * 2), h: Math.max(160, h - top - bottom) });
     };
     fit();
-    lay(saved.current.at, saved.current.done);
+    if (dailyAsked()) layToday();
+    else lay(saved.current.at, saved.current.done);
     const watch = new ResizeObserver(fit);
     watch.observe(root.current);
 
@@ -219,7 +239,7 @@ export default function PopGame() {
       window.removeEventListener('popstate', onBack);
       document.removeEventListener('visibilitychange', hide);
     };
-  }, [lay, store]);
+  }, [lay, layToday, store]);
 
   useEffect(() => {
     const d = dialog.current;
@@ -233,11 +253,14 @@ export default function PopGame() {
     }
   }, [picking]);
 
-  const pick = (at) => {
+  const pickNone = () => {
     turn.current += 1;
     onward.current = null;
     setEnd(null);
     setPicking(false);
+  };
+  const pick = (at) => {
+    pickNone();
     lay(at, round + 1);
   };
 
@@ -264,7 +287,7 @@ export default function PopGame() {
             className="pop-main" onClick={() => { stay.current = true; setTimeout(() => { stay.current = false; }, 4000); }}
             card={() => ({ before: eng.current.photo(false), after: eng.current.photo(true), whole: true, game: 'Pop Perfect', back: end.theme.page, picBack: '#ffffff', note: '', name: end.name, facts: [{ value: String(end.n), label: 'bubbles popped' }], file: `pop-perfect-${end.name}` })}
           />
-          <PlayNext game="pop-perfect" small />
+          <PlayNext game="pop-perfect" small daily={end.daily} />
         </div>
       )}
 
@@ -274,9 +297,10 @@ export default function PopGame() {
             <h2 id="pop-pick">Pick a sheet</h2>
             <div className="pop-tiles">
               {SHEETS.map((s, i) => (
-                <SheetTile key={s.id} sheet={s} i={i} locked={i >= save.open} current={i === save.at} onPick={pick} />
+                <SheetTile key={s.id} sheet={s} i={i} locked={i >= save.open} current={!today && i === save.at} onPick={pick} />
               ))}
             </div>
+            <DailyButton game="pop-perfect" onStart={() => { pickNone(); layToday(); }} />
             <h2>Toys found</h2>
             <ul className="pop-toys" aria-label={`${save.toys.length} of ${TOYS.length} toys found`}>
               {TOYS.map((t) => (

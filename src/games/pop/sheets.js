@@ -152,6 +152,29 @@ export const SHEETS = [
   { id: 'donut', name: 'Donut', kind: 'toy', hold: 45, pitch: 0.82, theme: 'mint', base: '#e9b374', lip: '#b87d40', icing: '#ff86a8', layout: donut },
 ];
 
+/** Today's sheet: a pop-it whose colours and pattern come from the seed. The same for everybody, on any screen. */
+export function dailySheet(random) {
+  const pickOne = (list) => list.splice(Math.floor(random() * list.length), 1)[0];
+  const left = [...RAINBOW];
+  const colors = [pickOne(left), pickOne(left), pickOne(left)];
+  const [cx, cy] = [0.25 + random() * 0.5, 0.25 + random() * 0.5];
+  const wide = 0.09 + random() * 0.06;
+  const pattern = pickOne([
+    (x, y) => (x + y) / wide, // slanted stripes
+    (x, y) => Math.hypot(x - cx, y - cy) / wide, // rings
+    (x, y) => (y + Math.sin(x * 9) * 0.05) / wide, // waves
+    (x, y) => Math.max(Math.abs(x - cx), Math.abs(y - cy)) / wide, // boxes
+  ]);
+  const theme = pickOne(Object.keys(THEMES));
+  const layout = (w, h) => {
+    const s = wrap(w, h, 74);
+    const m = Math.min(w, h);
+    s.bubbles.forEach((b) => { b.color = colors[Math.floor(pattern(b.x / m, b.y / m)) % 3]; });
+    return s;
+  };
+  return { id: 'daily', name: 'Today’s sheet', kind: 'toy', hold: 45, pitch: 0.95, theme, layout };
+}
+
 // The tiny toys that hide inside bubbles.
 export const TOYS = [
   ['🦆', 'duck'], ['🐸', 'frog'], ['🐙', 'octopus'], ['🍓', 'strawberry'], ['🍄', 'mushroom'], ['🚀', 'rocket'],
@@ -159,9 +182,9 @@ export const TOYS = [
 ].map(([icon, name]) => ({ icon, name }));
 
 /** Hides glitter and jelly in a few bubbles, and sometimes one toy (`toy` is its icon). */
-export function hideGifts(bubbles, toy) {
-  const order = bubbles.map((_, i) => i).sort(() => Math.random() - 0.5);
+export function hideGifts(bubbles, toy, random = Math.random) {
+  const order = bubbles.map((_, i) => [random(), i]).sort((a, b) => a[0] - b[0]).map(([, i]) => i);
   if (toy) bubbles[order.pop()].gift = { type: 'toy', icon: toy };
   const n = Math.max(2, Math.min(12, Math.round(bubbles.length * 0.13)));
-  for (let i = 0; i < n && order.length; i++) bubbles[order.pop()].gift = { type: i % 2 ? 'jelly' : 'glitter', hue: Math.floor(Math.random() * 5) };
+  for (let i = 0; i < n && order.length; i++) bubbles[order.pop()].gift = { type: i % 2 ? 'jelly' : 'glitter', hue: Math.floor(random() * 5) };
 }

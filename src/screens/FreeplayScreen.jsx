@@ -7,7 +7,8 @@ import CharacterPicker from '../components/CharacterPicker.jsx';
 import { useGame, go } from '../app/gameStore.js';
 import { BLEMISH_TYPES, sfx } from '../app/modules.js';
 import { FREEPLAY_CUSTOMER, loadCounts, saveCounts, startFreeplay } from '../app/freeplay.js';
-import { forgetStoryFace, nextStory, playedOwn, startStory } from '../app/stories.js';
+import { DailyButton } from '../extras/Daily.jsx';
+import { forgetStoryFace, nextStory, playedOwn, startDaily, startStory } from '../app/stories.js';
 import { clockText } from '../game/data/stories.js';
 import { canStream, useAdmin } from '../services/admin.js';
 import { ON_STAGE } from '../live/onStage.js';
@@ -80,6 +81,7 @@ export default function FreeplayScreen() {
             <Icon name="play" size={20} />
           </button>
         )}
+        {!ON_STAGE && <DailyButton game="pore-perfect" onStart={startDaily} />}
         <p className="freeplay-intro">Or choose what’s on the face, then pick a face at the bottom. No timer, just popping.</p>
         <CasePicker counts={counts} onChange={change} />
         {counts.packedNose > 0 && <PlugSliders />}

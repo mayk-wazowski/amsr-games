@@ -4,7 +4,8 @@ import { Modal, Toasts } from '../components/common.jsx';
 import { useGame, refreshProfile, refreshSession, gameStore, go } from './gameStore.js';
 import { audio, loopSfx, progress, CUSTOMERS } from './modules.js';
 import { rememberFace, startFreeplay } from './freeplay.js';
-import { nextStory, opensWithStory, showFace, startStory } from './stories.js';
+import { firstStory, showFace, startDaily, startStory } from './stories.js';
+import { dailyAsked } from '../extras/daily.js';
 import { canStream, checkAdmin, homeScreen, screenAllowed, useAdmin } from '../services/admin.js';
 import { applyAudioSettings } from './settings.js';
 import { startLive } from '../live/startLive.js';
@@ -126,7 +127,7 @@ export default function App() {
     document.title = 'Pore Perfect · ASMR Games';
     applyAudioSettings();
     refreshSession();
-    const story = !START_SCREEN && !ON_STAGE && opensWithStory() ? nextStory() : null;
+    const story = !START_SCREEN && !ON_STAGE ? firstStory() : null;
     if (story) showFace(story);
     else rememberFace();
     // Straight into popping: opening the game brings the next customer (or the player's own Freeplay mix, when that came last), and the setup is behind Pause.
@@ -140,6 +141,7 @@ export default function App() {
       if (gameStore.getState().screen !== 'loading') return;
       if (goLive && canStream()) startLive(nextCampaignCustomer(CUSTOMERS, profile));
       else if (asked && !goLive && screenAllowed(START_SCREEN)) gameStore.setState({ screen: START_SCREEN });
+      else if (story && dailyAsked()) startDaily();
       else if (story) startStory(story);
       else startFreeplay();
     });

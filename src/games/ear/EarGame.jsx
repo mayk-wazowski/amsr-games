@@ -15,6 +15,8 @@ import { makeVisit, makeEar, trayFor, TOOLS, STAGES, STAGE_INFO, KINDS, SURPRISE
 import { LOOKS } from './wax.js';
 import { fx } from './sound.js';
 import { resumeBox } from '../resume.js';
+import { DailyButton } from '../../extras/Daily.jsx';
+import { dailyAsked, dailySeed, markDaily } from '../../extras/daily.js';
 import PlayNext from '../../extras/PlayNext.jsx';
 import SavePicture from '../../extras/SavePicture.jsx';
 import '../../styles/variables.css';
@@ -270,7 +272,7 @@ export default function EarGame() {
   );
 
   const begin = useCallback(
-    async (who = customer) => {
+    async (who = customer, seed) => {
       if (busy.current) return;
       busy.current = true;
       fx.play('ui_confirm');
@@ -278,7 +280,7 @@ export default function EarGame() {
       eng.current.happy = false;
       eng.current.showHead();
       await eng.current.showCustomer(who);
-      visit.current = { ears: makeVisit(), results: [], startedAt: Date.now(), who };
+      visit.current = { ears: makeVisit(seed), daily: seed !== undefined, results: [], startedAt: Date.now(), who };
       setUnfinished(null);
       setResult(null);
       setDoubled(false);
@@ -291,6 +293,18 @@ export default function EarGame() {
     },
     [customer, travel]
   );
+
+  // today's ears: the same customer and the same wax for everybody
+  const beginDaily = () => {
+    const seed = dailySeed('ear-perfect');
+    begin(PEOPLE[seed % PEOPLE.length], seed);
+  };
+  const asked = useRef(dailyAsked() && !unfinished);
+  useEffect(() => {
+    if (!asked.current || !faceReady || screen !== 'menu') return;
+    asked.current = false;
+    beginDaily();
+  });
 
   // carry on with the visit the phone cut off, at the step it was in
   const carryOn = async () => {
@@ -374,8 +388,9 @@ export default function EarGame() {
   const finishVisit = useCallback(async () => {
     const v = visit.current;
     cut.clear();
+    if (v.daily) markDaily('ear-perfect');
     const mistakes = v.results.reduce((a, r) => a + r.mistakes, 0);
-    const base = { ears: v.results, mistakes, who: v.who };
+    const base = { ears: v.results, mistakes, who: v.who, daily: v.daily };
     setResult({ ...base, saving: true });
     setShown(0);
     setScreen('results');
@@ -625,6 +640,7 @@ export default function EarGame() {
           {unfinished && <button className="ear-btn" disabled={!faceReady} onClick={() => begin()}>Start over</button>}
           <button className="ear-btn" onClick={() => { fx.play('ui_click'); setScreen('pick'); }}>Choose a customer</button>
           <button className="ear-btn calm" disabled={!faceReady} onClick={() => { fx.play('ui_click'); setScreen('relax'); }}>Freeplay</button>
+          <DailyButton game="ear-perfect" disabled={!faceReady} onStart={beginDaily} />
           {found.length > 0 && <Finds found={found} />}
           <small>Best with headphones: you hear each ear on its own side.</small>
           <details>
@@ -761,7 +777,7 @@ export default function EarGame() {
           )}
           <button className="ear-btn main" onClick={nextCustomer} disabled={result.saving}>Next customer</button>
           <button className="ear-btn" onClick={() => begin(result.who)} disabled={result.saving}>Clean {first(result.who)}’s ears again</button>
-          <PlayNext game="ear-perfect" />
+          <PlayNext game="ear-perfect" daily={result.daily} />
           <ResultsAds game="ear-perfect" />
         </main>
       )}

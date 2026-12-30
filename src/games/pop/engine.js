@@ -60,13 +60,13 @@ export class PopEngine {
     };
   }
 
-  /** Brings in a sheet. `toy` hides that toy in one of its bubbles. */
-  show(sheet, theme, toy) {
+  /** Brings in a sheet. `toy` hides that toy in one of its bubbles; `random` puts the gifts where it says. */
+  show(sheet, theme, toy, random) {
     clearTimeout(this.finish);
     this.fingers.clear();
     this.old = this.now;
     this.now = this.build(sheet, theme);
-    hideGifts(this.now.bubbles, toy);
+    hideGifts(this.now.bubbles, toy, random);
     this.focus = null;
     this.slideAt = this.old ? performance.now() : 0;
     this.toys = [];

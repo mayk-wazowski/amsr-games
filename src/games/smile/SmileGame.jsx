@@ -17,6 +17,8 @@ import { makeVisit, makeFreeplay, randomCounts, FREE_KINDS, FREE_MAX, TOOLS, STA
 import { LOOKS } from './tartar.js';
 import { fx } from './sound.js';
 import { resumeBox } from '../resume.js';
+import { DailyButton } from '../../extras/Daily.jsx';
+import { dailyAsked, dailySeed, markDaily } from '../../extras/daily.js';
 import PlayNext from '../../extras/PlayNext.jsx';
 import SavePicture from '../../extras/SavePicture.jsx';
 import '../../styles/variables.css';
@@ -295,7 +297,7 @@ export default function SmileGame() {
 
   // ------------------------------------------------------------- visit
   const begin = useCallback(
-    async (who = customer, own = null, watch = false, from = null) => {
+    async (who = customer, own = null, watch = false, from = null, seed) => {
       if (busy.current) return;
       busy.current = true;
       fx.play('ui_confirm');
@@ -303,9 +305,9 @@ export default function SmileGame() {
       const e = eng.current;
       e.showHead();
       await e.showCustomer(who);
-      const def = from ? from.def : own ? makeFreeplay(own, readFound()) : makeVisit(undefined, lastKind.current, readFound());
+      const def = from ? from.def : own ? makeFreeplay(own, readFound()) : seed !== undefined ? makeVisit(seed) : makeVisit(undefined, lastKind.current, readFound());
       lastKind.current = def.kind;
-      const mine = { def, who, startedAt: Date.now() - (from?.playedMs || 0), own: !!own };
+      const mine = { def, who, startedAt: Date.now() - (from?.playedMs || 0), own: !!own, daily: seed !== undefined };
       visit.current = mine;
       setUnfinished(null);
       if (own) cut.clear();
@@ -337,6 +339,18 @@ export default function SmileGame() {
     [customer]
   );
 
+  // today's smile: the same customer and the same mouth for everybody
+  const beginDaily = () => {
+    const seed = dailySeed('smile-perfect');
+    begin(PEOPLE[seed % PEOPLE.length], null, false, null, seed);
+  };
+  const asked = useRef(dailyAsked() && !unfinished);
+  useEffect(() => {
+    if (!asked.current || !faceReady || screen !== 'menu') return;
+    asked.current = false;
+    beginDaily();
+  });
+
   // Every step is remembered, so nothing is lost but the step itself. Freeplay has nothing to lose.
   useEffect(() => {
     const v = visit.current;
@@ -347,7 +361,8 @@ export default function SmileGame() {
   const finishVisit = useCallback(async (data) => {
     const v = visit.current;
     cut.clear();
-    const base = { ...data, who: v.who };
+    if (v.daily) markDaily('smile-perfect');
+    const base = { ...data, who: v.who, daily: v.daily };
     setResult({ ...base, saving: !data.free });
     setScreen('results');
     eng.current.showHead(true);
@@ -634,6 +649,7 @@ export default function SmileGame() {
             <button className="ear-btn free" onClick={() => { fx.play('ui_click'); setScreen('freeplay'); }}>Freeplay</button>
             <button className="ear-btn" onClick={() => { fx.play('ui_click'); setScreen('pick'); }}>Customers</button>
           </div>
+          <DailyButton game="smile-perfect" disabled={!faceReady} onStart={beginDaily} />
           <Treasures found={found} />
           <small>Best with headphones: sounds move with your hand, left and right.</small>
           <details>
@@ -787,7 +803,7 @@ export default function SmileGame() {
               <button className="ear-btn" onClick={() => begin(result.who)} disabled={result.saving}>Clean {first(result.who)}’s teeth again</button>
             </>
           )}
-          <PlayNext game="smile-perfect" />
+          <PlayNext game="smile-perfect" daily={result.daily} />
           <ResultsAds game="smile-perfect" />
         </main>
       )}

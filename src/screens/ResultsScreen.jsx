@@ -10,7 +10,7 @@ import ResultsAds from '../ads/ResultsAds.jsx';
 import RewardedButton from '../ads/RewardedButton.jsx';
 import { ADS, h5Ready } from '../ads/config.js';
 import { showInterstitial } from '../ads/adsense.js';
-import { fetchAhead, nextStory, startStory, storiesOn } from '../app/stories.js';
+import { fetchAhead, nextStory, startDaily, startStory, storiesOn } from '../app/stories.js';
 import { clockText } from '../game/data/stories.js';
 import { progress } from '../app/modules.js';
 import { refreshProfile } from '../app/gameStore.js';
@@ -31,6 +31,8 @@ async function nextRound(customer, start = () => startTreatment(customer)) {
 }
 import { medalFor } from './scoring.js';
 import { cardFacts } from '../game/resultCard.js';
+import { DailyButton } from '../extras/Daily.jsx';
+import { dailyDone } from '../extras/daily.js';
 import PlayNext from '../extras/PlayNext.jsx';
 import { CAN_SHARE, saveCard } from '../extras/picture.js';
 import { isCustomerUnlocked } from './customerLogic.js';
@@ -305,7 +307,8 @@ export default function ResultsScreen() {
               )}
             </div>
           </div>
-          <PlayNext game="pore-perfect" />
+          {own && !dailyDone('pore-perfect') && <DailyButton game="pore-perfect" onStart={() => nextRound(null, startDaily)} />}
+          <PlayNext game="pore-perfect" daily={!!customer?.daily} />
           <ResultsAds game="pore-perfect" />
         </div>
       </div>

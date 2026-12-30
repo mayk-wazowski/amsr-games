@@ -2,8 +2,9 @@
 // game opens and after every result. They can be skipped in a round and switched off for good.
 import { gameStore, startTreatment } from './gameStore.js';
 import { FREEPLAY_CUSTOMER, forgetStoryFace } from './freeplay.js';
-import { STORIES } from '../game/data/stories.js';
+import { STORIES, dailyStory } from '../game/data/stories.js';
 import { loadCharacters } from '../game/character/characters.js';
+import { dailyAsked } from '../extras/daily.js';
 import { PHONE } from './device.js';
 import { readJson, writeJson } from '../services/storage.js';
 
@@ -19,6 +20,15 @@ export const opensWithStory = () => storiesOn() && !kept().own;
 
 /** Who comes next. */
 export const nextStory = () => STORIES[((kept().next % STORIES.length) + STORIES.length) % STORIES.length];
+/** Today's customer, the same for everybody. */
+export function startDaily() {
+  const { story, seed, day } = dailyStory();
+  return startStory(story, { daily: day, fixedSeed: seed });
+}
+
+/** Who the game opens with: today's customer when the page was opened for that, the next one otherwise, or null for the player's own mix. */
+export const firstStory = () => (dailyAsked() ? dailyStory().story : opensWithStory() ? nextStory() : null);
+
 /** This one has been: the next round brings another. */
 export const storyDone = (story) => keep({ next: STORIES.findIndex((s) => s.id === story.id) + 1 });
 

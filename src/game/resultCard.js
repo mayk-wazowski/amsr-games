@@ -37,8 +37,9 @@ function picture(g, im, [x, y, w, h], label, whole, back) {
   g.fillRect(x, y, w, h);
   if (im) {
     if (whole) {
-      const s = Math.min((w - 24) / im.width, (h - 24) / im.height);
-      g.drawImage(im, x + (w - im.width * s) / 2, y + (h - im.height * s) / 2, im.width * s, im.height * s);
+      const top = 80; // room for the label
+      const s = Math.min((w - 24) / im.width, (h - top - 12) / im.height);
+      g.drawImage(im, x + (w - im.width * s) / 2, y + top + (h - top - 12 - im.height * s) / 2, im.width * s, im.height * s);
     } else {
       const s = Math.max(w / im.width, h / im.height);
       g.drawImage(im, (im.width - w / s) / 2, (im.height - h / s) / 2, w / s, h / s, x, y, w, h);

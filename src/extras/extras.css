@@ -8,3 +8,18 @@
 .xt-next:active { transform: scale(0.98); }
 .xt-next.small { min-height: 56px; }
 .xt-next.small img { width: 64px; height: 40px; border-radius: 12px; }
+
+button.xt-daily.xt-daily { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; padding: 8px 18px; border: 0; border-radius: 22px; background: var(--gold); color: var(--ink); text-align: left; line-height: 1.2; cursor: pointer; font-family: var(--font); flex: none; }
+.xt-daily span { display: flex; flex-direction: column; }
+.xt-daily strong { font: 400 20px/1.15 var(--font-display); }
+.xt-daily small { font-size: 14px; font-weight: 700; color: inherit; }
+button.xt-daily.xt-daily:active { transform: scale(0.98); }
+button.xt-daily.xt-daily:disabled { opacity: 0.6; cursor: default; }
+.xt-tick { flex: none; padding: 4px; border-radius: 50%; background: var(--ink); color: #fff; box-sizing: content-box; }
+
+.xt-today { margin: 26px 0 8px; }
+.xt-today h2 { margin: 0; }
+.xt-today p { margin: 4px 0 12px; }
+.xt-today ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.xt-today a { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 64px; padding: 8px 16px; border-radius: 22px; box-sizing: border-box; color: var(--ink); text-decoration: none; font: 400 19px/1.15 var(--font-display); }
+@media (max-width: 760px) { .xt-today ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

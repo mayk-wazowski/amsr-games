@@ -27,6 +27,7 @@ import { offer } from '../live/streamer.js';
 import { theTally } from '../live/theTally.js';
 import { clockText } from '../game/data/stories.js';
 import { setStories, startStory, storiesOn, storyDone } from '../app/stories.js';
+import { markDaily } from '../extras/daily.js';
 
 const DEFAULT_LINES = {
   greeting: ['Hi! I have heard great things about this clinic.', 'Hello. Please be gentle with me today.'],
@@ -343,7 +344,8 @@ export default function TreatmentScreen() {
       score.stars = t.stars ?? score.stars;
     }
     treatmentStore.setState({ stage: 'done' });
-    if (customer.tale && !customer.daily) storyDone(customer.tale);
+    if (customer.daily) markDaily('pore-perfect', customer.daily);
+    else if (customer.tale) storyDone(customer.tale);
     const result = {
       story: quiet ? null : customer.tale || null,
       customerId: customer.id,

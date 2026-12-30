@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useProgress } from '@react-three/drei';
 import { useGame } from '../app/gameStore.js';
-import { nextStory, opensWithStory } from '../app/stories.js';
+import { firstStory } from '../app/stories.js';
 import { clockText } from '../game/data/stories.js';
 import { ON_STAGE } from '../live/onStage.js';
 
@@ -57,7 +57,7 @@ export default function LoadingScreen() {
 
   // the wait is for reading who comes in
   const customer = useGame((s) => s.customer);
-  const story = customer ? customer.tale : !ON_STAGE && !new URLSearchParams(window.location.search).get('screen') && opensWithStory() ? nextStory() : null;
+  const story = customer ? customer.tale : !ON_STAGE && !new URLSearchParams(window.location.search).get('screen') ? firstStory() : null;
 
   const pct = Math.round(Math.min(99, Math.max(5, progress)));
   if (!busy) return null;
