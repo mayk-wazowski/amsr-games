@@ -9,7 +9,7 @@
 .xt-next.small { min-height: 56px; }
 .xt-next.small img { width: 64px; height: 40px; border-radius: 12px; }
 
-button.xt-daily.xt-daily { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; padding: 8px 18px; border: 0; border-radius: 22px; background: var(--gold); color: var(--ink); text-align: left; line-height: 1.2; cursor: pointer; font-family: var(--font); flex: none; }
+button.xt-daily.xt-daily { display: flex; width: 100%; box-sizing: border-box; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; padding: 8px 18px; border: 0; border-radius: 22px; background: var(--gold); color: var(--ink); text-align: left; line-height: 1.2; cursor: pointer; font-family: var(--font); flex: none; }
 .xt-daily span { display: flex; flex-direction: column; }
 .xt-daily strong { font: 400 20px/1.15 var(--font-display); }
 .xt-daily small { font-size: 14px; font-weight: 700; color: inherit; }

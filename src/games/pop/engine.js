@@ -91,6 +91,7 @@ export class PopEngine {
     if (this.now) {
       // keep what was popped: every new bubble copies the old one nearest to its place
       const was = this.now;
+      const over = this.ended === was;
       this.now = this.build(was.sheet, was.theme);
       const near = (all, b, from, to) => all.reduce((best, o) => {
         const d = Math.hypot(o.x / from.w - b.x / to.w, o.y / from.h - b.y / to.h);
@@ -105,7 +106,8 @@ export class PopEngine {
         const b = near(this.now.bubbles.filter((n) => !n.popped && !n.gift), o, this.now, was);
         if (b) b.gift = o.gift;
       });
-      this.check();
+      if (over) this.ended = this.last = this.now; // turning the phone must not finish the same sheet twice
+      else this.check();
     }
     this.wake(50);
   }

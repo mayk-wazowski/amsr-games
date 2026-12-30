@@ -86,6 +86,7 @@ export default function SettingsButton({ className, sound, sample, gore, onSound
   const title = useId();
   const close = () => {
     if (again) window.location.reload();
+    else if (window.history.state?.xt) window.history.back(); // takes our step back, and the listener below closes the panel
     else setOpen(false);
   };
   const shut = useRef(close);
@@ -98,8 +99,16 @@ export default function SettingsButton({ className, sound, sample, gore, onSound
       e.stopPropagation(); // the game's own keys rest while this is open
       if (e.key === 'Escape') shut.current();
     };
+    // the phone's Back button closes the panel, and only that: the round behind it stays
+    const back = (e) => {
+      e.stopImmediatePropagation();
+      setOpen(false);
+    };
+    if (!window.history.state?.xt) window.history.pushState({ ...window.history.state, xt: true }, '');
+    window.addEventListener('popstate', back, true);
     window.addEventListener('keydown', key, true);
     return () => {
+      window.removeEventListener('popstate', back, true);
       window.removeEventListener('keydown', key, true);
       from?.focus();
     };

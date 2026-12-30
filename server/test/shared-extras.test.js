@@ -98,3 +98,38 @@ test('vibration and less gore: one choice for all games, kept on the device', as
   assert.ok(clean.deep < clean.mid && clean.mid < clean.light, 'it keeps its shape');
   assert.equal(clean.rough, 0.6);
 });
+
+test('a dropped download is asked for again, and only the game’s own files are', async () => {
+  const { steady } = await import('../../src/extras/steady.js');
+  const waits = [];
+  const wait = async (ms) => void waits.push(ms);
+  const run = (answers) => {
+    let n = 0;
+    const f = steady(async () => {
+      const a = answers[Math.min(n++, answers.length - 1)];
+      if (a instanceof Error) throw a;
+      return { status: a };
+    }, wait);
+    return { f, tries: () => n };
+  };
+  const drop = new TypeError('Failed to fetch');
+  let t = run([drop, drop, 200]);
+  assert.equal((await t.f('/assets/characters/customer_f11_lite.glb')).status, 200);
+  assert.equal(t.tries(), 3);
+  t = run([drop]);
+  await assert.rejects(t.f('https://games.example/assets/a.mp3'), /Failed/);
+  assert.equal(t.tries(), 4);
+  t = run([404]);
+  assert.equal((await t.f('/assets/none.png')).status, 404);
+  assert.equal(t.tries(), 1, 'a file that isn’t there is not asked for again');
+  t = run([503, 200]);
+  assert.equal((await t.f('/assets/a.png')).status, 200);
+  t = run([drop]);
+  await assert.rejects(t.f('/api/session'));
+  await assert.rejects(t.f('/assets/upload', { method: 'POST' }));
+  assert.equal(t.tries(), 2, 'everything else is left alone');
+  t = run([Object.assign(new Error('stop'), { name: 'AbortError' })]);
+  await assert.rejects(t.f('/assets/a.png'));
+  assert.equal(t.tries(), 1);
+  assert.ok(waits.every((w) => w <= 3500));
+});

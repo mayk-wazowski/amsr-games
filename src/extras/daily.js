@@ -27,6 +27,8 @@ export function markDaily(game, day = dayNumber()) {
   } catch {
     /* optional */
   }
+  // reloading the page, or coming back to it, doesn't start the finished one again
+  if (dailyAsked()) window.history?.replaceState(window.history.state, '', window.location.pathname);
 }
 
 /** The page was opened for today's special: from the home page, or from another game's end. */
