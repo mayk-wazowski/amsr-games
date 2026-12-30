@@ -313,6 +313,7 @@ export default function TreatmentScreen() {
     return true;
   }, [customer, quiet, say]);
   const hush = () => {
+    if (customer.tale && !customer.daily) storyDone(customer.tale); // skipped is skipped: somebody else comes next
     setQuiet(true);
     greeting.current.forEach(clearTimeout);
     setSpeech(null);
@@ -881,7 +882,13 @@ export default function TreatmentScreen() {
 
       {isPlaceholder && !minimal && (
         <div className="placeholder-badge">
-          <span className="placeholder-tag">Placeholder head · realistic model not loaded</span>
+          {ON_STAGE ? (
+            <span className="placeholder-tag">Placeholder head · realistic model not loaded</span>
+          ) : (
+            <button className="btn" style={{ pointerEvents: 'auto' }} onClick={() => window.location.reload()}>
+              <Icon name="reset" size={16} /> The face didn’t load. Try again
+            </button>
+          )}
         </div>
       )}
 

@@ -55,5 +55,5 @@ body.pop-body { margin: 0; overflow: hidden; overscroll-behavior: none; }
   .pop-top > button:last-child { grid-row: 1; }
   .pop-root p.pop-count { display: none; }
 }
-@media (max-width: 380px) { .pop-round { width: 44px; height: 44px; } .pop-top { gap: 6px; } .pop-root p.pop-count { font-size: 27px; } }
+@media (max-width: 380px) { .pop-round { width: 44px; height: 44px; } .pop-top { gap: 6px; } .pop-root p.pop-count { font-size: 24px; } }
 @media (prefers-reduced-motion: reduce) { .pop-root, .pop-root p.pop-hint, .pop-round { transition: none; } }

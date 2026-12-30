@@ -16,7 +16,7 @@ import { LOOKS } from './wax.js';
 import { fx } from './sound.js';
 import { resumeBox } from '../resume.js';
 import { DailyButton } from '../../extras/Daily.jsx';
-import { dailyAsked, dailySeed, markDaily } from '../../extras/daily.js';
+import { dailyAsked, dailySeed, dayNumber, markDaily } from '../../extras/daily.js';
 import SettingsButton from '../../extras/Settings.jsx';
 import PlayNext from '../../extras/PlayNext.jsx';
 import SavePicture from '../../extras/SavePicture.jsx';
@@ -282,7 +282,7 @@ export default function EarGame() {
       eng.current.happy = false;
       eng.current.showHead();
       await eng.current.showCustomer(who);
-      visit.current = { ears: makeVisit(seed), daily: seed !== undefined, results: [], startedAt: Date.now(), who };
+      visit.current = { ears: makeVisit(seed), daily: seed === undefined ? 0 : dayNumber(), results: [], startedAt: Date.now(), who };
       setUnfinished(null);
       setResult(null);
       setDoubled(false);
@@ -319,7 +319,7 @@ export default function EarGame() {
     eng.current.happy = false;
     eng.current.showHead();
     await eng.current.showCustomer(who);
-    visit.current = { ears: v.ears, results: v.results, startedAt: Date.now() - v.playedMs, who };
+    visit.current = { ears: v.ears, results: v.results, startedAt: Date.now() - v.playedMs, who, daily: v.daily };
     setUnfinished(null);
     setResult(null);
     setDoubled(false);
@@ -333,7 +333,7 @@ export default function EarGame() {
   useEffect(() => {
     const v = visit.current;
     if (screen !== 'play' || !v || v.relax || !STAGES.includes(hud.stage)) return;
-    cut.save({ who: v.who.id, ears: v.ears, index: v.index, results: v.results, stage: hud.stage, mistakes: hud.mistakes, playedMs: Date.now() - v.startedAt });
+    cut.save({ who: v.who.id, ears: v.ears, index: v.index, results: v.results, stage: hud.stage, mistakes: hud.mistakes, playedMs: Date.now() - v.startedAt, daily: v.daily });
   }, [screen, hud.stage, hud.mistakes, ear]);
 
   // Freeplay: one ear after another, no stars, no coins, nothing to get wrong
@@ -390,7 +390,7 @@ export default function EarGame() {
   const finishVisit = useCallback(async () => {
     const v = visit.current;
     cut.clear();
-    if (v.daily) markDaily('ear-perfect');
+    if (v.daily) markDaily('ear-perfect', v.daily);
     const mistakes = v.results.reduce((a, r) => a + r.mistakes, 0);
     const base = { ears: v.results, mistakes, who: v.who, daily: v.daily };
     setResult({ ...base, saving: true });
@@ -455,7 +455,7 @@ export default function EarGame() {
       visit.current.results.push(data);
       flash(setBubble, 'bubble', THANKS[Math.floor(Math.random() * THANKS.length)], 2600);
       const v = visit.current;
-      if (!v.relax && v.index + 1 < v.ears.length) cut.save({ who: v.who.id, ears: v.ears, index: v.index + 1, results: v.results, stage: STAGES[0], mistakes: 0, playedMs: Date.now() - v.startedAt });
+      if (!v.relax && v.index + 1 < v.ears.length) cut.save({ who: v.who.id, ears: v.ears, index: v.index + 1, results: v.results, stage: STAGES[0], mistakes: 0, playedMs: Date.now() - v.startedAt, daily: v.daily });
       if (!visit.current.relax) fx.react('content', voice);
       timers.current.next = setTimeout(() => {
         if (!visit.current) return;
@@ -780,7 +780,7 @@ export default function EarGame() {
           )}
           <button className="ear-btn main" onClick={nextCustomer} disabled={result.saving}>Next customer</button>
           <button className="ear-btn" onClick={() => begin(result.who)} disabled={result.saving}>Clean {first(result.who)}’s ears again</button>
-          <PlayNext game="ear-perfect" daily={result.daily} />
+          <PlayNext game="ear-perfect" daily={!!result.daily} />
           <ResultsAds game="ear-perfect" />
         </main>
       )}

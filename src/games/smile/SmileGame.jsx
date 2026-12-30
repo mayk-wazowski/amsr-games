@@ -18,7 +18,7 @@ import { LOOKS } from './tartar.js';
 import { fx } from './sound.js';
 import { resumeBox } from '../resume.js';
 import { DailyButton } from '../../extras/Daily.jsx';
-import { dailyAsked, dailySeed, markDaily } from '../../extras/daily.js';
+import { dailyAsked, dailySeed, dayNumber, markDaily } from '../../extras/daily.js';
 import SettingsButton from '../../extras/Settings.jsx';
 import PlayNext from '../../extras/PlayNext.jsx';
 import SavePicture from '../../extras/SavePicture.jsx';
@@ -309,7 +309,7 @@ export default function SmileGame() {
       await e.showCustomer(who);
       const def = from ? from.def : own ? makeFreeplay(own, readFound()) : seed !== undefined ? makeVisit(seed) : makeVisit(undefined, lastKind.current, readFound());
       lastKind.current = def.kind;
-      const mine = { def, who, startedAt: Date.now() - (from?.playedMs || 0), own: !!own, daily: seed !== undefined };
+      const mine = { def, who, startedAt: Date.now() - (from?.playedMs || 0), own: !!own, daily: from ? from.daily : seed === undefined ? 0 : dayNumber() };
       visit.current = mine;
       setUnfinished(null);
       if (own) cut.clear();
@@ -357,13 +357,13 @@ export default function SmileGame() {
   useEffect(() => {
     const v = visit.current;
     if (screen !== 'play' || !v || v.own || !STAGES.includes(hud.stage)) return;
-    cut.save({ who: v.who.id, def: v.def, stage: hud.stage, mistakes: hud.mistakes, playedMs: Date.now() - v.startedAt });
+    cut.save({ who: v.who.id, def: v.def, stage: hud.stage, mistakes: hud.mistakes, playedMs: Date.now() - v.startedAt, daily: v.daily });
   }, [screen, hud.stage, hud.mistakes]);
 
   const finishVisit = useCallback(async (data) => {
     const v = visit.current;
     cut.clear();
-    if (v.daily) markDaily('smile-perfect');
+    if (v.daily) markDaily('smile-perfect', v.daily);
     const base = { ...data, who: v.who, daily: v.daily };
     setResult({ ...base, saving: !data.free });
     setScreen('results');
@@ -806,7 +806,7 @@ export default function SmileGame() {
               <button className="ear-btn" onClick={() => begin(result.who)} disabled={result.saving}>Clean {first(result.who)}’s teeth again</button>
             </>
           )}
-          <PlayNext game="smile-perfect" daily={result.daily} />
+          <PlayNext game="smile-perfect" daily={!!result.daily} />
           <ResultsAds game="smile-perfect" />
         </main>
       )}

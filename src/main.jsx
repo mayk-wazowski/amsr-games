@@ -7,6 +7,8 @@ import Hub from './hub/Hub.jsx';
 import { Privacy, About, Contact } from './hub/Pages.jsx';
 import { findGameByPath } from './hub/games.js';
 import { notePlayed } from './extras/played.js';
+import { STREAM as ON_STREAM } from './extras/prefs.js';
+import { steadyFiles } from './extras/steady.js';
 import { ADMIN_POSSIBLE, canStream, useAdmin } from './services/admin.js';
 
 // Routes: "/" is the game hub (no 3D code), "/privacy", "/about", "/contact" are plain
@@ -45,6 +47,8 @@ function Stream() {
   return who.known ? <NotFound /> : <GameLoading />;
 }
 if (ADMIN_POSSIBLE) PAGES['/admin'] = lazy(() => import('./hub/Admin.jsx'));
+
+if (!ON_STREAM) steadyFiles(); // (a stream has files on its own computer)
 
 const game = findGameByPath(path);
 if (game) {
