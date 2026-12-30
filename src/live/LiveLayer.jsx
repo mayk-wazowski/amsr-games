@@ -277,6 +277,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
   const [bossOn, setBossOn] = useState(() => theBoss().on);
   const [won, setWon] = useState(null);
   useEffect(() => wall.tell({ boss: bossOn }), [bossOn]);
+  const giftHits = useRef(0);
   const hitShown = useCallback((name, part, gift) => {
     fight.current?.hit(gift ? Math.min(1, 0.25 + part * 3) : 0);
     const box = hits.current;
@@ -291,10 +292,11 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     el.className = `boss-hit ${gift ? 'gift' : ''}`;
     el.textContent = gift ? `${name} -${Math.max(1, Math.round(part * 100))}%` : name;
     const side = Math.random() * Math.PI * 2;
-    const keep = (x, most) => Math.max(70 * zoomNow.current, Math.min(most - 70 * zoomNow.current, x));
-    el.style.setProperty('--x', `${Math.round(keep(((at.x + 1) / 2) * box.clientWidth + Math.cos(side) * r * 0.8, box.clientWidth))}px`);
-    el.style.setProperty('--y', `${Math.round(((1 - at.y) / 2) * box.clientHeight + Math.sin(side) * r * 0.6)}px`);
     box.append(el);
+    const half = el.offsetWidth * 0.56 + 8; // it swells a little as it comes; a long name stays inside the picture
+    const keep = (x, most) => Math.max(half, Math.min(most - half, x));
+    el.style.setProperty('--x', `${Math.round(keep(((at.x + 1) / 2) * box.clientWidth + Math.cos(side) * r * 0.8, box.clientWidth))}px`);
+    el.style.setProperty('--y', `${Math.round(((1 - at.y) / 2) * box.clientHeight + (gift ? ((giftHits.current++ % 3) - 1) * 46 * zoomNow.current : Math.sin(side) * r * 0.6))}px`); // gifts take turns above each other
     setTimeout(() => el.remove(), 2000);
   }, []);
   const bossOver = useCallback(() => {
