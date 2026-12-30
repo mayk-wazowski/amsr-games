@@ -991,7 +991,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       <div className="boss-hits" ref={hits} aria-hidden="true" />
       {won && <div className="boss-flash" key={won.id} aria-hidden="true" />}
       <div className="live-top">
-        {bossOn ? <BossBar news={now} commands={commands && !phase} payLine={payLine && !phase} turn={turn} /> : won && !phase ? <BossWon won={won} /> : now ? (
+        {bossOn ? <BossBar news={now} commands={commands && !phase} payLine={payLine && !phase} turn={turn} /> : won && phase !== 'bye' ? <BossWon won={won} /> : now ? (
           <p className={`live-news ${now.big ? 'big' : ''}`} key={now.id} role="status">
             <b>{now.name}</b> {now.said}
           </p>

@@ -55,7 +55,9 @@ export class Boss {
         this.gifts = Math.max(0, Number(s.gifts) || 0);
         this.others = Math.max(0, Math.round(Number(s.others)) || 0);
         for (const h of Array.isArray(s.helpers) ? s.helpers.slice(0, KEPT) : []) {
-          if (typeof h?.key === 'string' && typeof h.name === 'string') this.helpers.set(h.key, { name: h.name, did: Number(h.did) || 0, gift: !!h.gift, at: Number(h.at) || 0 });
+          if (!Array.isArray(h?.keys) || typeof h.name !== 'string') continue;
+          const one = { name: h.name, did: Number(h.did) || 0, gift: !!h.gift, at: Number(h.at) || 0 };
+          for (const key of h.keys) this.helpers.set(String(key), one);
         }
       }
     } catch {
@@ -119,9 +121,10 @@ export class Boss {
         this.store?.removeItem(KEY);
         return;
       }
-      const all = [...this.helpers].filter(([key]) => !key.startsWith('test:'));
-      const top = all.map(([key, h]) => ({ key, ...h })).sort(best).slice(0, KEPT);
-      this.store?.setItem(KEY, JSON.stringify({ at: this.now(), left: Math.max(0.01, this.left), gifts: this.gifts, helpers: top, others: this.others + all.length - top.length }));
+      const all = new Map(); // each person once, with all their keys
+      for (const [key, h] of this.helpers) if (!key.startsWith('test:')) all.set(h, [...(all.get(h) || []), key]);
+      const top = [...all.keys()].sort(best).slice(0, KEPT).map((h) => ({ ...h, keys: all.get(h) }));
+      this.store?.setItem(KEY, JSON.stringify({ at: this.now(), left: Math.max(0.01, this.left), gifts: this.gifts, helpers: top, others: this.others + all.size - top.length }));
     } catch {
       /* optional */
     }

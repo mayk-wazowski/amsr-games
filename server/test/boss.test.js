@@ -90,7 +90,7 @@ test('a restart in the middle: the same health, helpers and cooldowns', () => {
   let now = 1e6;
   const boss = new Boss(store, () => now);
   boss.start();
-  boss.type(['youtube:id:a'], 'Ana', 30);
+  boss.type(['youtube:id:a', 'youtube:handle:@ana'], 'Ana', 30);
   boss.type(['test:id:t'], 'Test Jun', 30);
   boss.give('youtube:id:g', 'Gio', 0.2);
   for (let i = 0; i < 200; i++) boss.step(0.05);
@@ -98,7 +98,7 @@ test('a restart in the middle: the same health, helpers and cooldowns', () => {
   const again = new Boss(store, () => now + 5000);
   assert.equal(again.on, true);
   assert.equal(again.left, boss.left);
-  assert.deepEqual(again.thanks().names, ['Gio', 'Ana']);
+  assert.deepEqual(again.thanks(), { names: ['Gio', 'Ana'], more: 0, all: 2 });
   assert.deepEqual(again.type(['youtube:id:a'], 'Ana', 30), { ignored: 'cooldown' });
   assert.equal(new Boss(store, () => now + 16 * 60e3).on, false, 'not the one of yesterday');
   again.over();
