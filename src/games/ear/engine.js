@@ -660,7 +660,7 @@ export class EarEngine {
   /** What this step needs, in words. */
   _next() {
     const need = STAGE_INFO[this.stage]?.tool;
-    return `Now pick the ${TOOLS.find((t) => t.id === need)?.name.toLowerCase() || 'next tool'}.`;
+    return `Next tool: ${TOOLS.find((t) => t.id === need)?.name || 'the glowing one'}.`;
   }
 
   _hurt(text, mood = 'ouch') {

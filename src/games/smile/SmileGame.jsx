@@ -761,7 +761,7 @@ export default function SmileGame() {
           </div>
           {auto && <p className="ear-hint ear-watch">Watching. Tap to take over</p>}
           {!auto && !big && hud.stage !== 'done' && (
-            <p className="ear-hint" role="status">{hint || (info && hud.tool !== info.tool ? `Now pick the ${TOOLS.find((t) => t.id === info.tool).name.toLowerCase()}` : info?.hint)}</p>
+            <p className="ear-hint" role="status">{hint || (info && hud.tool !== info.tool ? `Next tool: ${TOOLS.find((t) => t.id === info.tool).name}` : info?.hint)}</p>
           )}
           {!auto && <nav className="ear-tools" aria-label="Tools">
             {TOOLS.map((t) => (

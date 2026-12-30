@@ -670,7 +670,7 @@ export default function EarGame() {
           </div>
           {auto && <p className="ear-hint ear-watch">Watching. Tap to take over</p>}
           {!auto && !big && hud.stage !== 'done' && (
-            <p className="ear-hint" role="status">{hint || (info && !fits(hud) ? `Now pick the ${TOOLS.find((t) => t.id === info.tool).name.toLowerCase()}` : info?.hint)}</p>
+            <p className="ear-hint" role="status">{hint || (info && !fits(hud) ? `Next tool: ${TOOLS.find((t) => t.id === info.tool).name}` : info?.hint)}</p>
           )}
           {!auto && <nav className="ear-tools" aria-label="Tools">
             {trayFor(hud.stage).map((t) => (
