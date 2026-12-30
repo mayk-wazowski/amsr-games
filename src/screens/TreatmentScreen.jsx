@@ -10,7 +10,7 @@ import { cameraApi } from '../game/scene/cameraApi.js';
 import { uvLamp } from '../game/treatment/store.js';
 import { snapshot } from '../game/scene/snapshot.js';
 import { reactions } from '../game/character/reactions.js';
-import { AREA_LABELS } from '../game/character/faceAreas.js';
+import { AREA_LABELS, BACK_LABELS } from '../game/character/faceAreas.js';
 import { totalBlemishes, rewardOf } from './customerLogic.js';
 import { computeScore } from './scoring.js';
 import { useToolIcons } from '../app/toolIcons.js';
@@ -100,6 +100,7 @@ export default function TreatmentScreen() {
   const profile = useGame((s) => s.profile);
   const root = useGame((s) => s.character.root);
   const isPlaceholder = useGame((s) => s.character.isPlaceholder);
+  const isBack = useGame((s) => !!s.character.root?.userData.isBack);
   const { activeTool, between } = useTreatment();
   const hudMode = useSettings((s) => s.hud);
   const showHints = useSettings((s) => s.showHints);
@@ -814,7 +815,7 @@ export default function TreatmentScreen() {
         <div className="panel focus-menu" style={{ position: 'absolute', right: 80, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'auto' }}>
           {Object.keys(AREA_LABELS).map((a) => (
             <button key={a} className="btn" style={{ minHeight: 38, justifyContent: 'space-between', gap: 14 }} onClick={() => focusArea(a)}>
-              {AREA_LABELS[a]}
+              {(isBack ? BACK_LABELS : AREA_LABELS)[a]}
               {areaCounts[a] ? <span className="chip peach">{areaCounts[a]}</span> : null}
             </button>
           ))}

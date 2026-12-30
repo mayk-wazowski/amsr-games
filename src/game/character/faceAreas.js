@@ -18,6 +18,15 @@ export const AREA_LABELS = {
   chin: 'Chin',
 };
 
+/** The same five places on a back. */
+export const BACK_LABELS = {
+  forehead: 'Upper back',
+  nose: 'Middle',
+  leftCheek: 'Left side',
+  rightCheek: 'Right side',
+  chin: 'Lower back',
+};
+
 const ray = new THREE.Raycaster();
 
 /** Box around the skin meshes only, in world space. */

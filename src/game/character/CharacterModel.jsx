@@ -69,7 +69,7 @@ function finalize(root, entry, quality, shadows, isPlaceholder) {
       if (!a?.point) continue;
       const p = root.localToWorld(new THREE.Vector3(...a.point));
       const n = new THREE.Vector3(...(a.normal || [0, 0, 1])).transformDirection(root.matrixWorld).normalize();
-      areas[name] = { point: p, normal: n, uv: null, object: faceMesh };
+      areas[name] = { point: p, normal: n, uv: null, object: faceMesh, spread: a.spread };
     }
   }
   if (entry?.headHeight) {
@@ -78,6 +78,7 @@ function finalize(root, entry, quality, shadows, isPlaceholder) {
     box = box.clone();
     box.min.y = Math.max(box.min.y, c.y - entry.headHeight);
   }
+  root.userData.isBack = !!entry?.isBack; // a back instead of a face: no nose, no eyes (character/back/make_back.py)
   root.userData.faceMesh = faceMesh;
   root.userData.skinMeshes = skinMeshes;
   root.userData.areas = areas;
@@ -91,7 +92,7 @@ function finalize(root, entry, quality, shadows, isPlaceholder) {
   const fromFace = fh && ch ? (fh.y - ch.y) / 0.62 : 0;
   root.userData.headHeight = entry?.headHeight || (fromFace > 0.12 && fromFace < 0.4 ? fromFace : Math.min(box.getSize(new THREE.Vector3()).y, 0.26));
   if (!isPlaceholder) {
-    skinMeshes.forEach((m) => setSkinZones(m, areas, root.userData.headHeight, !!entry?.paleNostrils));
+    skinMeshes.forEach((m) => setSkinZones(m, entry?.isBack ? null : areas, root.userData.headHeight, !!entry?.paleNostrils));
   }
   root.userData.isPlaceholder = !!isPlaceholder;
   root.userData.manifestEntry = entry || null;
@@ -116,8 +117,10 @@ function GLBHead({ entry, quality, shadows, onReady }) {
 
   const model = useMemo(() => {
     const obj = skeletonClone(gltf.scene);
-    smoothHead(obj, entry);
-    fitEyelids(obj.getObjectByName(entry.faceMeshName), obj.getObjectByName('Hair'));
+    if (!entry.isBack) {
+      smoothHead(obj, entry);
+      fitEyelids(obj.getObjectByName(entry.faceMeshName), obj.getObjectByName('Hair'));
+    }
     // Fit the model: manifest values win, otherwise scale the head to ~24 cm and center it.
     if (entry.rotation) obj.rotation.set(...entry.rotation.map((d) => (Math.abs(d) > 6.3 ? THREE.MathUtils.degToRad(d) : d)));
     obj.updateMatrixWorld(true);
@@ -187,7 +190,7 @@ function GLBHead({ entry, quality, shadows, onReady }) {
         <primitive object={model} />
       </group>
       {neck && <Robe neckY={neck.y - 0.06} neckZ={neck.z} neckRadius={neck.r} />}
-      {outfitId && entry.outfits && <Outfit outfits={entry.outfits} eventId={outfitId} modelId={entry.id} shadows={shadows} rootRef={holder} />}
+      {outfitId && entry.outfits && !entry.isBack && <Outfit outfits={entry.outfits} eventId={outfitId} modelId={entry.id} shadows={shadows} rootRef={holder} />}
     </group>
   );
 }

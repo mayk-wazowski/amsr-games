@@ -29,6 +29,8 @@ The number of viewers is the one YouTube gives Social Stream Ninja, about every 
 
 **Chat votes:** press **Next customer**, **Next case** or **Tool** on `/control` to ask the chat, or let a vote come by itself every 5 to 30 minutes (off at first). Viewers type **1**, **2** or **3** for 45 seconds. Each account has one vote and can change it; nobody gets anything for voting. A gift costs or adds no vote. Gifts in the line are treated first, then the spot or customer that won comes. A tool vote is only a wish: the screen says what the chat wants, and you pick the tool yourself. **Viewers can vote** switches votes off, and **Gifts only** does too. The rules and choices are in `src/live/vote.js`.
 
+**The back:** a customer without a face: pick **The back** where you pick the customer look (Freeplay) or the face (`/control`). Everything works on it, also gifts, the boss and the face wash; brows, beard and nose hair don’t grow there, and the packed nose is a patch of pores. The model is made by `src/game/character/back/make_back.py`; nothing in it is copied.
+
 **To link your chat:** open the stream controls and paste the session ID from Social Stream Ninja there, never in the stream window. The link also opens with a wrong ID, so type hello in your own chat: the controls say “Everything is running” once it arrives.
 
 **Two ways to read YouTube in Social Stream Ninja.** Use one of them, not both, or a comment can count twice.

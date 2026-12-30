@@ -327,7 +327,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       list = choices.current.faces.filter((f) => f.id !== here && !f.isPlaceholder).map((f) => ({ id: f.id, label: f.name.length > 12 ? f.name.split(' ')[0] : f.name, pic: f.portrait }));
     } else if (kind === 'spot') {
       const there = new Set((c?.blemishes || []).filter((b) => !b.done).map((b) => b.typeId));
-      list = VOTE_SPOTS.filter((s) => s.id === 'giantPimple' || !there.has(s.id));
+      list = VOTE_SPOTS.filter((s) => (s.id === 'giantPimple' || !there.has(s.id)) && !(c?.isBack && s.id.endsWith('Hair'))); // no brows on a back
     } else if (kind === 'tool') list = VOTE_TOOLS.map((t) => ({ ...t, pic: choices.current.tools[t.id] || null }));
     if (!v.start(kind, some(list, 3))) return 'There is nothing to choose from right now. Try again in a moment.';
     setVoteOn(true);
@@ -676,7 +676,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     };
     // one of the game's own cases, when viewers leave room for it
     const extra = (layer, open) => {
-      const type = own.current.step(STEP, { onFace: open.map((b) => b.typeId), waiting: queue.current.length, room: layer.roomForMore() });
+      const type = own.current.step(STEP, { onFace: open.map((b) => b.typeId), waiting: queue.current.length, room: layer.roomForMore(), bare: layer.controller.isBack });
       if (!type) return false;
       const landed = layer.addLiveSpot(spotFor({ type }, (area) => areaInView(layer.controller, area)));
       own.current.done(type, landed);

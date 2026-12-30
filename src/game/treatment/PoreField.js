@@ -114,6 +114,23 @@ function* findPlaces(ctx, plugs) {
   const light = (c) => c.r * 0.35 + c.g * 0.5 + c.b * 0.15;
   const tone = front ? light(sampleSkinColor(ctx.faceMesh, front)) : 0;
   const dark = (hit) => light(sampleSkinColor(ctx.faceMesh, hit, _col)) < tone * 0.52;
+  if (ctx.isBack) { // a round patch on the back
+    for (let tries = 0; tries < want * 9 && anchors.length < want; tries++) {
+      if (tries % 6 === 5) yield;
+      const far = Math.sqrt(Math.random());
+      const turn = Math.random() * Math.PI * 2;
+      _o.copy(nose.point).add(_d.set(Math.cos(turn) * far * 0.0165 * s, Math.sin(turn) * far * 0.018 * s, 0.05 * s));
+      const hit = castOnto(ctx.faceMesh, _o, _d.set(0, 0, -1), 0.1 * s);
+      if (!hit?.face || !hit.wn || dark(hit) || !free(hit.point)) continue;
+      const k = key(hit.point.x, hit.point.y, hit.point.z);
+      if (!cell.has(k)) cell.set(k, []);
+      cell.get(k).push(hit.point.clone());
+      const rim = far + 0.09 * Math.sin(turn * 3 + 1) + 0.06 * Math.sin(turn * 5);
+      if (Math.random() < (rim - 0.55) * 2.1) continue; // thinner toward the edge, and not a neat circle
+      anchors.push(new SurfaceAnchor(ctx.faceMesh, hit));
+    }
+    return keepPlaces(ctx, plugs, { tight, anchors });
+  }
   const back = nose.point.z - 0.02 * s; // the middle of the nose, seen from above
   for (let tries = 0; tries < want * 8 && anchors.length < want; tries++) {
     if (tries % 6 === 5) yield;
@@ -142,7 +159,10 @@ function* findPlaces(ctx, plugs) {
     if (Math.random() < edge) continue;
     anchors.push(new SurfaceAnchor(ctx.faceMesh, hit));
   }
-  const places = { tight, anchors };
+  return keepPlaces(ctx, plugs, { tight, anchors });
+}
+
+function keepPlaces(ctx, plugs, places) {
   const all = (ctx.faceMesh.userData.ppPores ||= new Map());
   all.set(plugs.key, places);
   if (all.size > 6) all.delete(all.keys().next().value);

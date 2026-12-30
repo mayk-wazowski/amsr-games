@@ -225,7 +225,7 @@ export function placeConditions(mesh, areas, conditions, { scale = 1, rng = Math
     for (let i = 0; i < count; i++) {
       const areaId = areaIds[i % areaIds.length];
       const area = areas[areaId];
-      const spread = (FACE_AREAS[areaId]?.spread || 0.015) * scale;
+      const spread = (area.spread || FACE_AREAS[areaId]?.spread || 0.015) * scale;
       const n = area.normal.clone().normalize();
       // tangent frame for scattering
       t1.set(0, 1, 0);
@@ -258,7 +258,7 @@ export function placeConditions(mesh, areas, conditions, { scale = 1, rng = Math
           .sort((a, b) => areas[a].point.distanceTo(area.point) - areas[b].point.distanceTo(area.point));
         for (const other of others) {
           const oa = areas[other];
-          const os = (FACE_AREAS[other]?.spread || 0.015) * scale;
+          const os = (oa.spread || FACE_AREAS[other]?.spread || 0.015) * scale;
           for (let tries = 0; tries < 20 && !best && !stop(); tries++) {
             const ang = rng() * Math.PI * 2;
             const rad = Math.sqrt(rng()) * os;
@@ -281,7 +281,7 @@ export function placeConditions(mesh, areas, conditions, { scale = 1, rng = Math
           const ids = Object.keys(areas);
           const oid = ids[Math.floor(rng() * ids.length)];
           const oa = areas[oid];
-          const os = (FACE_AREAS[oid]?.spread || 0.015) * scale * 1.5;
+          const os = (oa.spread || FACE_AREAS[oid]?.spread || 0.015) * scale * 1.5;
           const on = oa.normal.clone().normalize();
           const u = new THREE.Vector3(0, 1, 0);
           if (Math.abs(on.dot(u)) > 0.9) u.set(1, 0, 0);

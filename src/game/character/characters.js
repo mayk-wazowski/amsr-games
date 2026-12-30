@@ -42,6 +42,7 @@ export async function loadCharacters() {
       portrait: v.portrait ? assetUrl(v.portrait) : null,
       attribution: v.attribution || null,
       isPlaceholder: !!v.isPlaceholder,
+      isBack: !!v.isBack,
     });
   }
   // extra heads may also be listed in an array

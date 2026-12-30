@@ -1682,6 +1682,98 @@
       },
       "source": "Rocketbox Male_Adult_12",
       "attribution": "Microsoft Rocketbox Avatar Library (MIT License, Copyright (c) 2020 Microsoft), converted for Pore Perfect"
+    },
+    "customer_back": {
+      "url": "/assets/characters/customer_back.glb",
+      "urlLite": "/assets/characters/customer_back_lite.glb",
+      "portrait": "/assets/characters/portraits/model_customer_back.webp",
+      "label": "A back instead of a face",
+      "displayName": "The back",
+      "isBack": true,
+      "hasBody": true,
+      "scale": 1,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "faceMeshName": "Back_Skin",
+      "rootNodeName": "Customer_Back",
+      "headHeight": 0.238,
+      "units": "metres",
+      "anchors": {
+        "forehead": {
+          "point": [
+            0.001,
+            0.032,
+            0.0267
+          ],
+          "normal": [
+            -0.008,
+            0.2,
+            0.98
+          ],
+          "spread": 0.034
+        },
+        "nose": {
+          "point": [
+            -0.0003,
+            -0.028,
+            0.032
+          ],
+          "normal": [
+            0.003,
+            0.015,
+            1.0
+          ],
+          "spread": 0.03
+        },
+        "leftCheek": {
+          "point": [
+            0.049,
+            -0.008,
+            0.0309
+          ],
+          "normal": [
+            0.329,
+            0.126,
+            0.936
+          ],
+          "spread": 0.03
+        },
+        "rightCheek": {
+          "point": [
+            -0.049,
+            -0.008,
+            0.0312
+          ],
+          "normal": [
+            -0.328,
+            0.157,
+            0.932
+          ],
+          "spread": 0.03
+        },
+        "chin": {
+          "point": [
+            -0.001,
+            -0.086,
+            0.0227
+          ],
+          "normal": [
+            0.16,
+            -0.204,
+            0.966
+          ],
+          "spread": 0.036
+        }
+      },
+      "source": "Made for Pore Perfect by src/game/character/back/make_back.py"
     }
   },
   "customerModels": {

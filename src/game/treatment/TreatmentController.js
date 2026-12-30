@@ -204,7 +204,8 @@ export class TreatmentController {
     const h = root.userData?.headHeight || box.getSize(_v).y;
     this.scale = THREE.MathUtils.clamp(h > 0 ? h / 0.24 : 1, 0.4, 4);
     this.areas = this.readAreas();
-    this.spots = spotAreas(this.faceMesh, this.areas, this.scale); // where spots may go: never under the chin
+    this.isBack = !!root.userData?.isBack; // a back instead of a face
+    this.spots = this.isBack ? { areas: this.areas, reach: (hit) => (hit.wn?.z ?? 1) > 0.72 } : spotAreas(this.faceMesh, this.areas, this.scale); // where spots may go: never under the chin
     this.keepOffHair();
     this.overlay = new SkinOverlay(this.faceMesh, root);
     this.build();
@@ -252,7 +253,7 @@ export class TreatmentController {
     const out = {};
     if (ua) {
       for (const [k, a] of Object.entries(ua)) {
-        if (a?.point) out[k] = { point: a.point.clone(), normal: (a.normal || new THREE.Vector3(0, 0, 1)).clone().normalize() };
+        if (a?.point) out[k] = { point: a.point.clone(), normal: (a.normal || new THREE.Vector3(0, 0, 1)).clone().normalize(), ...(a.spread && { spread: a.spread }) };
       }
     }
     if (Object.keys(out).length < 3) {
@@ -278,7 +279,7 @@ export class TreatmentController {
     });
     const rng = mulberry32((c?.roundSeed >>> 0 || hashStr(String(c?.id || 'demo'))) ^ 0x9e3779b9);
     this.plugs = c?.plugs || null; // the player's plug sliders (Freeplay)
-    this.sensitive = sensitiveZones(this.areas, this.scale);
+    this.sensitive = this.isBack ? [] : sensitiveZones(this.areas, this.scale);
     const packed = this.placePacked(valid);
     // big cases first, so clusters and patches get their area before the small spots fill it
     valid.sort((a, b) => b.def.radius - a.def.radius);
@@ -304,7 +305,7 @@ export class TreatmentController {
     this.enterStage(this.stage, true);
     if (this.free && !this.zones.length) this.buildZones();
     this.search = null;
-    if (c?.live) { findBrows(this); findNostrils(this); } // hairs may come in the middle of a stream: what takes a moment is done now
+    if (c?.live && !this.isBack) { findBrows(this); findNostrils(this); } // hairs may come in the middle of a stream: what takes a moment is done now
   }
 
   /** One case on the face. A packed nose brings its own field of pores. */
@@ -326,7 +327,7 @@ export class TreatmentController {
     const out = [];
     const s = this.scale;
     for (const [type, areaId] of Object.entries(FIELD_AREA)) {
-      if (!list.some((x) => getBlemishType(x.type)?.id === type)) continue;
+      if (!list.some((x) => getBlemishType(x.type)?.id === type) || (this.isBack && type !== 'packedNose')) continue; // brows, a beard and nose hair don't grow on a back
       const a = this.spots.areas[areaId] || this.areas[areaId];
       if (!a) continue;
       if (type === 'noseHair') {
@@ -643,8 +644,13 @@ export class TreatmentController {
     this.holesLeft = 0;
   }
 
+  /** What the player reads. On a back the packed nose is a patch of pores. */
+  nameOf(b) {
+    return this.isBack && b.typeId === 'packedNose' ? 'Packed pores' : b.def.name;
+  }
+
   summary() {
-    return this.blemishes.map((b) => ({ id: b.id, type: b.typeId, name: b.def.name, area: b.areaId, tool: b.def.tools[0], state: b.state, progress: b.progress }));
+    return this.blemishes.map((b) => ({ id: b.id, type: b.typeId, name: this.nameOf(b), area: b.areaId, tool: b.def.tools[0], state: b.state, progress: b.progress }));
   }
 
   treatTargets() {
@@ -1185,7 +1191,7 @@ export class TreatmentController {
 
   tellHover() {
     const b = this.hover;
-    this.emit({ type: 'hover', blemish: b ? { id: b.id, type: b.typeId, name: b.def.name, tool: b.def.tools[0], how: b.def.interaction, hint: b.def.short, done: b.done } : null });
+    this.emit({ type: 'hover', blemish: b ? { id: b.id, type: b.typeId, name: this.nameOf(b), tool: b.def.tools[0], how: b.def.interaction, hint: b.def.short, done: b.done } : null });
   }
 
   /** A case needs another tool now (a cyst's next step). */
@@ -1767,7 +1773,7 @@ export class TreatmentController {
       done: this.blemishes.filter((b) => b.done).length,
       total: this.blemishes.length,
       progress: this.lastProgress[this.stage] ?? 0,
-      hover: this.hover ? { id: this.hover.id, type: this.hover.typeId, name: this.hover.def.name, tool: this.hover.def.tools[0], hint: this.hover.def.short } : null,
+      hover: this.hover ? { id: this.hover.id, type: this.hover.typeId, name: this.nameOf(this.hover), tool: this.hover.def.tools[0], hint: this.hover.def.short } : null,
       mistakes: this.treat.mistakes,
       prepBonus: this.prepBonus,
       ...extra,

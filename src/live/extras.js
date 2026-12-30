@@ -42,11 +42,11 @@ export class Extras {
     this.noses = 0;
   }
 
-  /** onFace: the kinds that are there, unfinished. waiting: viewers' spots in line. room: free places. */
-  step(ms, { onFace, waiting, room }) {
+  /** onFace: the kinds that are there, unfinished. waiting: viewers' spots in line. room: free places. bare: a back, where these hairs don't grow. */
+  step(ms, { onFace, waiting, room, bare = false }) {
     this.wait = Math.max(0, this.wait - ms);
     if (this.wait > 0 || waiting > SHORT_LINE || room < 2) return null;
-    const mine = EXTRA_KINDS.map((k) => k.type);
+    const mine = EXTRA_KINDS.map((k) => k.type).filter((t) => !bare || !t.endsWith('Hair'));
     if (onFace.filter((t) => mine.includes(t)).length >= AT_ONCE) return null;
     // one after the other, starting behind the last one
     const from = mine.indexOf(this.last) + 1;

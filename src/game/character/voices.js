@@ -15,6 +15,7 @@ export const VOICES = {
   customer_m09: 'm1', // Theo
   customer_m10: 'm1', // Dev
   customer_m12: 'm1', // Blaze
+  customer_back: 'f1',
 };
 
 export function voiceFor(id, entry) {

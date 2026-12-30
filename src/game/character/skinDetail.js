@@ -222,7 +222,7 @@ function warmSkin(mesh, picks) {
   mat.color.setRGB(r, 1, b).multiplyScalar(before / after);
 }
 
-/** Works out where the pores, the oil and the redness are on this face. Call it once the face is in place. */
+/** Works out where the pores, the oil and the redness are on this face (areas: null for a back). Call it once the face is in place. */
 export function setSkinZones(mesh, areas, headHeight, paleNostrils = false) {
   const g = mesh.geometry;
   mesh.updateWorldMatrix(true, false);
@@ -234,16 +234,17 @@ export function setSkinZones(mesh, areas, headHeight, paleNostrils = false) {
   const nor = g.attributes.normal;
   const out = new Float32Array(pos.count * 4);
   const s = headHeight / 0.238;
-  const nose = areas.nose?.point;
-  const chin = areas.chin?.point;
-  const brow = areas.forehead?.point;
+  const back = !areas; // a back: the same skin all over
+  const nose = areas?.nose?.point;
+  const chin = areas?.chin?.point;
+  const brow = areas?.forehead?.point;
   const zones = nose ? sensitiveZones(areas, s) : [];
   const picks = [];
   const eyeUv = mesh.morphTargetDictionary?.eyesClosed != null ? g.attributes.uv : null;
   for (let i = 0; i < pos.count; i++) {
-    let pores = 0.6;
-    let oil = 0.3;
-    let red = 0.1;
+    let pores = back ? 0.95 : 0.6;
+    let oil = back ? 0.42 : 0.3;
+    let red = back ? 0.16 : 0.1;
     let open = 1;
     const ball = eyeUv && isEyeUv(eyeUv.getX(i), eyeUv.getY(i));
     if (nose) {
