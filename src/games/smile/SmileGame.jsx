@@ -259,6 +259,7 @@ export default function SmileGame() {
   const handler = useRef(() => {});
   const back = useRef(() => {});
   const busy = useRef(false);
+  const trip = useRef(0); // goes up each time the player leaves, so nothing late pulls them back in
 
   const flash = useCallback((set, key, value, ms) => {
     clearTimeout(timers.current[key]);
@@ -347,7 +348,12 @@ export default function SmileGame() {
       if (who.id !== customer.id) setCustomer(who);
       const e = eng.current;
       e.showHead();
+      const left = trip.current;
       await e.showCustomer(who);
+      if (left !== trip.current) {
+        busy.current = false;
+        return;
+      }
       const def = from ? from.def : own ? makeFreeplay(own, readFound()) : makeVisit(undefined, lastKind.current, readFound());
       lastKind.current = def.kind;
       const mine = { def, who, startedAt: Date.now() - (from?.playedMs || 0), own: !!own };
@@ -465,6 +471,7 @@ export default function SmileGame() {
   };
 
   const leave = () => {
+    trip.current += 1;
     setAdding(null);
     setAuto(false);
     eng.current.setAuto(false);

@@ -531,10 +531,11 @@ export function gumMaterial(grain, fine = true) {
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5, 0.07, 0.09), vein * 0.34 * veiny);
       }
       float sore = 0.0, raw = 0.0;
+      float ragged = (sNoise(vAt * 7.0) - 0.5) * 0.5;
       for (int i = 0; i < ${SORES}; i++) {
         if (uSore[i].w < 0.01) continue;
         float far = length((vAt - uSore[i].xyz) * vec3(1.0, 0.9, 0.7)) / (0.3 + 0.35 * uSore[i].w);
-        far += (sNoise(vAt * 7.0) - 0.5) * 0.5;
+        far += ragged;
         sore = max(sore, (1.0 - smoothstep(0.25, 1.0, far)) * min(1.0, uSore[i].w));
         raw = max(raw, (1.0 - smoothstep(0.1, 0.42, far)) * min(1.0, uSore[i].w));
       }

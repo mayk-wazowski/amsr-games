@@ -451,6 +451,7 @@ export class EarEngine {
   }
 
   startEar(def, customer, relax = false) {
+    this.pointer.down = false; // a finger from the last ear doesn't work on this one
     this.relax = relax;
     this.gl.toneMappingExposure = relax ? 0.86 : 1.05; // softer light to relax in
     this._prepareEar(def, TONES[customer?.look?.skinTone] || TONES.medium);
@@ -880,7 +881,7 @@ export class EarEngine {
     }
 
     if (this.tool === 'swab') {
-      if (this.stage !== 'dry') return this._hint(this.plugGone ? 'Rinse first, then dry.' : 'Take the big piece out first.');
+      if (this.stage !== 'dry') return this._hint(!this.plugGone ? 'Take the big piece out first.' : this.stage === 'rinse' ? 'Rinse first, then dry.' : this._next());
       if (!aim.uv || !move) return;
       this.touch.play('ear_swab_loop', this._hand(), 1, this.pan);
       this.film.brush(aim.uv, 1, -move * 1500 - 60 * dt, 0.8);
@@ -956,6 +957,8 @@ export class EarEngine {
   _pop() {
     this.plugGone = true;
     this.grabbed = false;
+    this.pointer.down = false; // a finger still holding on presses again after the big moment
+    this.trophySize = this.wax.group.scale.x;
     this._stopLoops();
     this.trophyT = 0;
     this.trophy.visible = true;
@@ -980,7 +983,7 @@ export class EarEngine {
     const surprise = this.def.surprise && this.surprises[this.def.surprise];
     const inFront = this.trophy.localToWorld(v1.set(0, 0, 0));
     g.position.lerpVectors(this.trophyFrom, inFront, smooth(0, 0.55, t));
-    const size = lerp(radius(PLUG_S), 0.36, smooth(0, 0.6, t));
+    const size = lerp(this.trophySize, 0.36, smooth(0, 0.6, t));
     // the long peel turns side-on, so all of it can be seen
     const yaw = this.def.kind === 'peel' ? smooth(0.1, 0.9, t) * 1.2 + 0.2 * Math.sin(t * 1.7) : 0.85 * Math.sin(t * 1.7);
     g.rotation.set(0.35 * Math.sin(t * 1.1), yaw, 0.5 + t * 0.12);
@@ -1057,6 +1060,8 @@ export class EarEngine {
     this.tools[this.tool].visible = false;
     this.toolShown = false;
     this.film.wetAll(0.5); // clean skin has a healthy shine
+    this.dustBits.forEach((b) => (b.life = 0));
+    this._particles(0); // no crumbs in the air on the picture
     this.photos.after = this._photo();
     this.stage = 'done';
     this.stageAt = this.time;

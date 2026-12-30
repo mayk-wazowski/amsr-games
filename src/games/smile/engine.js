@@ -328,6 +328,7 @@ export class SmileEngine {
     this.white = 0;
     this._dustLook(def.kind);
     this.tray.reset();
+    this.foamStart = 0;
     this.tossed = false; // the last visit may have ended in the middle of the big pop
     this.sores = this.gumMat.userData.sore.value;
     this.sores.forEach((q) => q.set(0, 99, 0, 0));
@@ -564,6 +565,7 @@ export class SmileEngine {
   _nextStage() {
     this.fx.play('count_milestone', { volume: 0.7 });
     this._setStage(STAGES[STAGES.indexOf(this.stage) + 1]);
+    this._fed(); // someone may have picked all the food out already
   }
 
   _report(progress, force) {
@@ -577,7 +579,7 @@ export class SmileEngine {
     this._stopLoops();
     this.tool = id;
     this._letGo();
-    Object.entries(this.tools).forEach(([k, t]) => (t.visible = k === id));
+    Object.entries(this.tools).forEach(([k, t]) => (t.visible = k === id && this.stage !== 'done' && !(this.trophyT >= 0)));
     this.onState({ tool: id });
   }
 
@@ -971,7 +973,7 @@ export class SmileEngine {
   _polish(aim, move, dt) {
     if (this.stage === 'scrape') return this._hint('Scrape off the tartar first.');
     if (this.stage === 'food') return this._hint('Pick out the food first.');
-    if (this.stage !== 'polish') return this._hint('Polished already. Rinse the foam away.');
+    if (this.stage !== 'polish') return this._hint(this.stage === 'rinse' ? 'Polished already. Rinse the foam away.' : 'Polished already. Suction the water out.');
     const onTooth = aim.on === 'tooth';
     this.touch.play('smile_polish', (onTooth ? 0.6 : 0.3) + this._hand(0.4), (onTooth ? 0.95 : 1.08) + this._hand(0.08), this.pan);
     if (aim.on !== 'tooth' && aim.on !== 'gum') return;
@@ -1102,7 +1104,7 @@ export class SmileEngine {
     const thing = this.surprises[this.def.surprise];
     const dist = 5.2;
     const size = 2 * dist * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * Math.min(1, this.aspect);
-    const front = this.camera.localToWorld(v1.set(0, size * 0.04, -dist));
+    const front = this.camera.localToWorld((this.front ||= new THREE.Vector3()).set(0, size * 0.04, -dist));
     m.position.lerpVectors(this.trophyFrom, front, smooth(0, 0.6, t));
     v2.set(0.3 * Math.sin(t * 1.1), 0.75 * Math.sin(t * 1.7), 0.06 * t);
     const q = (this.quat ||= new THREE.Quaternion()).setFromEuler((this.euler ||= new THREE.Euler()).set(v2.x, v2.y, v2.z)).premultiply(this.camera.quaternion);

@@ -152,6 +152,7 @@ export default function EarGame() {
   const timers = useRef({});
   const handler = useRef(() => {});
   const busy = useRef(false);
+  const trip = useRef(0); // goes up each time the player leaves, so nothing late pulls them back in
   const back = useRef(() => {});
   const [lost, setLost] = useState(false);
 
@@ -271,7 +272,12 @@ export default function EarGame() {
       if (who.id !== customer.id) setCustomer(who);
       eng.current.happy = false;
       eng.current.showHead();
+      const mine = trip.current;
       await eng.current.showCustomer(who);
+      if (mine !== trip.current) {
+        busy.current = false;
+        return;
+      }
       visit.current = { ears: makeVisit(), results: [], startedAt: Date.now(), who };
       setUnfinished(null);
       setResult(null);
@@ -443,8 +449,9 @@ export default function EarGame() {
   };
 
   const leave = () => {
+    trip.current += 1;
+    if (visit.current && !visit.current.relax) cut.clear(); // a visit still waiting to be carried on stays
     visit.current = null;
-    cut.clear();
     setFresh(null);
     setAuto(false);
     eng.current.setAuto(false);
@@ -468,6 +475,7 @@ export default function EarGame() {
   };
 
   const nextCustomer = async () => {
+    const mine = trip.current;
     let n = 0;
     try {
       n = Number(sessionStorage.getItem('asmr.rounds') || 0) + 1;
@@ -476,7 +484,7 @@ export default function EarGame() {
       /* private mode */
     }
     if (h5Ready('interstitial') && n % (ADS.placements.interstitial?.everyRounds || 3) === 0) await showInterstitial('next-customer').catch(() => {});
-    begin(PEOPLE[(PEOPLE.findIndex((c) => c.id === customer.id) + 1) % PEOPLE.length]);
+    if (mine === trip.current) begin(PEOPLE[(PEOPLE.findIndex((c) => c.id === customer.id) + 1) % PEOPLE.length]);
   };
 
   const pickTool = (id) => {
@@ -536,7 +544,7 @@ export default function EarGame() {
     };
     const key = (e) => {
       const t = trayFor(eng.current.stage)[Number(e.key) - 1];
-      if (t) pickTool(t.id);
+      if (t && !eng.current.auto) pickTool(t.id);
       if (e.key === '+' || e.key === '=') eng.current.setZoom(eng.current.zoom + 0.4);
       if (e.key === '-') eng.current.setZoom(eng.current.zoom - 0.4);
     };

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { smooth } from './noise.js';
 
+const ONE = new THREE.Vector3(1, 1, 1);
 const MAX = 84; // small pieces in the pile
 const v = new THREE.Vector3();
 const o = new THREE.Object3D();
@@ -80,9 +81,9 @@ export class Tray {
     this.camera.updateProjectionMatrix();
     const side = (w - 620) / 2; // the room beside the tools
     const beside = side > 96;
-    const size = beside ? Math.min(side - 24, 190, h * 0.3) : Math.min(w * 0.27, h * 0.24, 118);
+    const size = beside ? Math.min(side - 24, 190, h * 0.3) : Math.min(w * (w < 350 ? 0.19 : 0.27), h * 0.24, 118);
     this.dish.scale.setScalar(size / 1.07);
-    this.dish.position.set(size / 2 + (beside ? 18 : 10), beside ? size * 0.42 + 12 : size * 0.4 + 170, 0);
+    this.dish.position.set(size / 2 + (beside ? 18 : 10), beside ? size * 0.42 + 12 : size * 0.4 + (h < 520 && w > h ? 90 : 170), 0);
   }
 
   _slot() {
@@ -115,9 +116,12 @@ export class Tray {
   _fly(mesh, from, size, at, wide, more) {
     const start = new THREE.Vector3((from.x * 0.5 + 0.5) * this.w, (from.y * 0.5 + 0.5) * this.h, 700);
     mesh.position.copy(start);
-    mesh.scale.setScalar(size);
+    // it leaves with the shape and turn it had, and rounds off on the way
+    const shape = mesh.scale.clone().divideScalar(Math.max(mesh.scale.x, mesh.scale.y, mesh.scale.z, 1e-4));
+    const turn = mesh.rotation.clone();
+    mesh.scale.copy(shape).multiplyScalar(size);
     this.scene.add(mesh);
-    this.air.push({ mesh, start, size, at, wide, t: 0, spin: 5 + Math.random() * 5, ...more });
+    this.air.push({ mesh, shape, turn, start, size, at, wide, t: 0, spin: 5 + Math.random() * 5, ...more });
   }
 
   step(dt) {
@@ -130,8 +134,8 @@ export class Tray {
       v.copy(f.at).applyMatrix4(this.dish.matrixWorld);
       f.mesh.position.lerpVectors(f.start, v, k);
       f.mesh.position.y += Math.sin(k * Math.PI) * this.h * (f.big ? 0.06 : 0.1);
-      f.mesh.scale.setScalar(f.size + (f.wide * s - f.size) * k);
-      f.mesh.rotation.set(f.spin * f.t, f.spin * 0.6 * f.t, 0);
+      f.mesh.scale.copy(f.shape).lerp(ONE, k).multiplyScalar(f.size + (f.wide * s - f.size) * k);
+      f.mesh.rotation.set(f.turn.x + f.spin * f.t, f.turn.y + f.spin * 0.6 * f.t, f.turn.z);
       if (f.t < 1) continue;
       this.landed += 1;
       this.bump = Math.max(this.bump, f.big ? 1 : 0.35);
@@ -149,12 +153,21 @@ export class Tray {
         f.mesh.position.copy(f.at);
         f.mesh.scale.setScalar(f.wide);
         f.mesh.rotation.set(-0.5, 0.5, 0.2);
+        if (f.big) {
+          // one big thing at a time: a treasure stays, a lump makes room
+          const old = this.kept.find((q) => q.big);
+          if (old && old.wide > f.wide) continue;
+          if (old) {
+            old.mesh.removeFromParent();
+            this.kept.splice(this.kept.indexOf(old), 1);
+          }
+        }
         this.dish.add(f.mesh);
         this.kept.push(f);
         f.sink = 1;
         if (f.big) {
           this.shadow.visible = true;
-          this.shadow.scale.setScalar(f.wide * 6);
+          this.shadow.scale.setScalar(Math.min(1.9, f.wide * 6));
         }
       }
     }
