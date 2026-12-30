@@ -1807,7 +1807,7 @@
           },
           {
             "id": "christmas_scarf",
-            "url": "/assets/characters/outfits/christmas_scarf.glb",
+            "url": "/assets/characters/outfits/christmas_scarf_lite.glb",
             "slot": "neck",
             "name": "Striped knit scarf",
             "yOffset": 0
@@ -1847,7 +1847,7 @@
           },
           {
             "id": "newyear_boa",
-            "url": "/assets/characters/outfits/newyear_boa.glb",
+            "url": "/assets/characters/outfits/newyear_boa_lite.glb",
             "slot": "neck",
             "name": "Gold tinsel garland",
             "yOffset": 0

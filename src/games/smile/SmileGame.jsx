@@ -17,6 +17,12 @@ import { makeVisit, makeFreeplay, randomCounts, FREE_KINDS, FREE_MAX, TOOLS, STA
 import { LOOKS } from './tartar.js';
 import { fx } from './sound.js';
 import { resumeBox } from '../resume.js';
+import { DailyButton } from '../../extras/Daily.jsx';
+import { dailyAsked, dailySeed, markDaily } from '../../extras/daily.js';
+import SettingsButton from '../../extras/Settings.jsx';
+import PlayNext from '../../extras/PlayNext.jsx';
+import SavePicture from '../../extras/SavePicture.jsx';
+import { buzz } from '../../extras/prefs.js';
 import '../../styles/variables.css';
 import '../ear/ear.css';
 import './smile.css';
@@ -162,54 +168,7 @@ function Stars({ n }) {
   );
 }
 
-/** A tall picture with the before and after, ready to send to friends or post. */
-async function sharePicture({ before, after }, name) {
-  const load = (src) => new Promise((yes, no) => {
-    const i = new Image();
-    i.onload = () => yes(i);
-    i.onerror = no;
-    i.src = src;
-  });
-  const [b, a] = await Promise.all([load(before), load(after), document.fonts?.load("60px 'Bagel Fat One'").catch(() => {})]);
-  const c = document.createElement('canvas');
-  c.width = 1080;
-  c.height = 1920;
-  const g = c.getContext('2d');
-  g.fillStyle = '#17303c';
-  g.fillRect(0, 0, 1080, 1920);
-  const text = (t, x, y, size, color, align = 'center') => {
-    g.font = `${size}px 'Bagel Fat One', sans-serif`;
-    g.textAlign = align;
-    g.fillStyle = color;
-    g.fillText(t, x, y);
-    return g.measureText(t).width;
-  };
-  const w = text('Smile ', 0, -99, 112, '#fff', 'left');
-  const all = w + text('Perfect', 0, -99, 112, '#fff', 'left');
-  text('Smile ', 540 - all / 2, 138, 112, '#fff7ea', 'left');
-  text('Perfect', 540 - all / 2 + w, 138, 112, '#a9dcff', 'left');
-  [[b, 190, 'Before', '#ffd166'], [a, 1052, 'After', '#7fe3c4']].forEach(([img, y, label, color]) => {
-    g.save();
-    g.beginPath();
-    g.roundRect(120, y, 840, 840, 56);
-    g.clip();
-    g.drawImage(img, 120, y, 840, 840);
-    g.restore();
-    g.fillStyle = color;
-    g.beginPath();
-    g.roundRect(150, y + 30, 250, 92, 46);
-    g.fill();
-    text(label, 275, y + 96, 58, '#12312d');
-  });
-  const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.92));
-  const file = new File([blob], `smile-perfect-${name.toLowerCase().replace(/[^a-z]+/g, '-')}.jpg`, { type: 'image/jpeg' });
-  if (navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file], title: 'Smile Perfect' }).catch(() => {});
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = file.name;
-  link.click();
-  return setTimeout(() => URL.revokeObjectURL(link.href), 4000);
-}
+const CARD = { game: 'Smile Perfect', square: true, back: '#b5e1ff', note: 'Made-up teeth in a cleaning game' };
 
 function BeforeAfter({ before, after }) {
   const [x, setX] = useState(50);
@@ -340,7 +299,7 @@ export default function SmileGame() {
 
   // ------------------------------------------------------------- visit
   const begin = useCallback(
-    async (who = customer, own = null, watch = false, from = null) => {
+    async (who = customer, own = null, watch = false, from = null, seed) => {
       if (busy.current) return;
       busy.current = true;
       fx.play('ui_confirm');
@@ -348,9 +307,9 @@ export default function SmileGame() {
       const e = eng.current;
       e.showHead();
       await e.showCustomer(who);
-      const def = from ? from.def : own ? makeFreeplay(own, readFound()) : makeVisit(undefined, lastKind.current, readFound());
+      const def = from ? from.def : own ? makeFreeplay(own, readFound()) : seed !== undefined ? makeVisit(seed) : makeVisit(undefined, lastKind.current, readFound());
       lastKind.current = def.kind;
-      const mine = { def, who, startedAt: Date.now() - (from?.playedMs || 0), own: !!own };
+      const mine = { def, who, startedAt: Date.now() - (from?.playedMs || 0), own: !!own, daily: seed !== undefined };
       visit.current = mine;
       setUnfinished(null);
       if (own) cut.clear();
@@ -382,6 +341,18 @@ export default function SmileGame() {
     [customer]
   );
 
+  // today's smile: the same customer and the same mouth for everybody
+  const beginDaily = () => {
+    const seed = dailySeed('smile-perfect');
+    begin(PEOPLE[seed % PEOPLE.length], null, false, null, seed);
+  };
+  const asked = useRef(dailyAsked() && !unfinished);
+  useEffect(() => {
+    if (!asked.current || !faceReady || screen !== 'menu') return;
+    asked.current = false;
+    beginDaily();
+  });
+
   // Every step is remembered, so nothing is lost but the step itself. Freeplay has nothing to lose.
   useEffect(() => {
     const v = visit.current;
@@ -392,7 +363,8 @@ export default function SmileGame() {
   const finishVisit = useCallback(async (data) => {
     const v = visit.current;
     cut.clear();
-    const base = { ...data, who: v.who };
+    if (v.daily) markDaily('smile-perfect');
+    const base = { ...data, who: v.who, daily: v.daily };
     setResult({ ...base, saving: !data.free });
     setScreen('results');
     eng.current.showHead(true);
@@ -431,10 +403,10 @@ export default function SmileGame() {
     if (name === 'ouch') {
       fx.react(data.mood, voice, { interrupt: true });
       flash(setBubble, 'bubble', data.text, 2200);
-      navigator.vibrate?.(60);
+      buzz(60);
     }
     if (name === 'pop') {
-      navigator.vibrate?.([30, 40, 70]);
+      buzz([30, 40, 70]);
       timers.current.relief = setTimeout(() => fx.react('relief', voice), 700);
       flash(setBig, 'big', { title: 'Got it!', sub: `${data.kindName}, ${data.lengthMm} mm` }, data.hidden ? 1500 : 2300);
     }
@@ -663,6 +635,7 @@ export default function SmileGame() {
           >
             <Icon name={muted ? 'muted' : 'sound'} />
           </button>
+          <SettingsButton className="ear-chip round" sound={fx} sample="pop" gore="Clean, milky tartar instead of brown" onSound={() => setMuted(fx.isMuted())} />
         </header>
       )}
 
@@ -679,6 +652,7 @@ export default function SmileGame() {
             <button className="ear-btn free" onClick={() => { fx.play('ui_click'); setScreen('freeplay'); }}>Freeplay</button>
             <button className="ear-btn" onClick={() => { fx.play('ui_click'); setScreen('pick'); }}>Customers</button>
           </div>
+          <DailyButton game="smile-perfect" disabled={!faceReady} onStart={beginDaily} />
           <Treasures found={found} />
           <small>Best with headphones: sounds move with your hand, left and right.</small>
           <details>
@@ -798,7 +772,7 @@ export default function SmileGame() {
           <h2>{first(result.who)}’s teeth sparkle!</h2>
           {saved && <Stars n={saved.stars} />}
           <BeforeAfter {...result.photos} />
-          <button className="ear-btn smile-share" onClick={() => { fx.play('ui_click'); sharePicture(result.photos, first(result.who)).catch(() => {}); }}>Share the before and after</button>
+          <SavePicture className="ear-btn smile-share" onClick={() => fx.play('ui_click')} card={() => ({ ...result.photos, ...CARD, name: first(result.who), stars: saved?.stars, facts: [{ value: `${result.lengthMm} mm`, label: KINDS[result.kind].chunk.toLowerCase() }], file: `smile-perfect-${first(result.who)}` })} />
           <p className="ear-found">
             {KINDS[result.kind].chunk}, {result.lengthMm} mm{result.surprise ? `, and ${SURPRISES[result.surprise].name}` : ''}
           </p>
@@ -832,6 +806,7 @@ export default function SmileGame() {
               <button className="ear-btn" onClick={() => begin(result.who)} disabled={result.saving}>Clean {first(result.who)}’s teeth again</button>
             </>
           )}
+          <PlayNext game="smile-perfect" daily={result.daily} />
           <ResultsAds game="smile-perfect" />
         </main>
       )}

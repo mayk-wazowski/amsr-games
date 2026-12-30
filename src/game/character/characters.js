@@ -40,6 +40,8 @@ export async function loadCharacters() {
       label: name,
       look: v.label || labels[id] || '',
       portrait: v.portrait ? assetUrl(v.portrait) : null,
+      url: assetUrl(v.url),
+      urlLite: v.urlLite ? assetUrl(v.urlLite) : null,
       attribution: v.attribution || null,
       isPlaceholder: !!v.isPlaceholder,
       isBack: !!v.isBack,

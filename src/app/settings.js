@@ -1,5 +1,7 @@
 import { createStore } from './createStore.js';
 import { audio, usingFallbackAudio } from './modules.js';
+import { PHONE } from './device.js';
+import { STREAM, getPrefs, prefsKept, setPrefs } from '../extras/prefs.js';
 
 const KEY = 'poreperfect.settings.v1';
 
@@ -7,7 +9,8 @@ export const guessQuality = () => {
   if (typeof window === 'undefined') return 'medium';
   const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia?.('(pointer: coarse)').matches;
   const cores = navigator.hardwareConcurrency || 4;
-  if (mobile) return cores >= 8 ? 'medium' : 'low';
+  // an iPhone tells every page that it has few cores, however fast it is
+  if (mobile) return cores >= 8 || /iPhone|iPad/i.test(navigator.userAgent) ? 'medium' : 'low';
   return cores >= 8 ? 'high' : 'medium';
 };
 
@@ -70,6 +73,7 @@ export function applyAudioSettings(s = settingsStore.getState()) {
 }
 
 export function updateSettings(patch) {
+  if ('blood' in patch && !STREAM && getPrefs().lessGore !== (patch.blood === false)) setPrefs({ lessGore: patch.blood === false });
   settingsStore.setState(patch);
   const s = settingsStore.getState();
   try {
@@ -89,7 +93,14 @@ export function resetSettings() {
 // so no shader has to recompile. High is tuned to hold 60 fps on a typical MacBook.
 export const QUALITY = {
   low: { dpr: [0.7, 1], shadows: true, envRes: 128, physicalSkin: false, antialias: true, shadowMapSize: 512, furniture: false },
-  medium: { dpr: [1, 1.4], shadows: true, envRes: 128, physicalSkin: true, antialias: true, shadowMapSize: 1024, furniture: true },
+  // (on a phone the face stands closer, so with fewer dots the skin is as sharp as before and the work stays the same)
+  medium: { dpr: [1, PHONE ? 1.25 : 1.4], shadows: true, envRes: 128, physicalSkin: true, antialias: true, shadowMapSize: 1024, furniture: true },
   high: { dpr: [1, 1.75], shadows: true, envRes: 128, physicalSkin: true, antialias: true, shadowMapSize: 1024, furniture: true },
 };
 export const QUALITY_STEPS = ['low', 'medium', 'high'];
+
+// Less gore is one choice for all games, so what was chosen in another game counts here too. A stream keeps the streamer's own switch.
+if (!STREAM && typeof window !== 'undefined') {
+  if (prefsKept()) settingsStore.setState({ blood: !getPrefs().lessGore });
+  else if (settingsStore.getState().blood === false) setPrefs({ lessGore: true }); // switched off before there was one for all games
+}

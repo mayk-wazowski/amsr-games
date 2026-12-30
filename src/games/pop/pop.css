@@ -18,13 +18,16 @@ body.pop-body { margin: 0; overflow: hidden; overscroll-behavior: none; }
 .pop-top > a, .pop-top > button { pointer-events: auto; }
 .pop-round { display: grid; place-items: center; flex: none; width: 48px; height: 48px; padding: 0; border-radius: 50%; background: #fff; color: var(--ink); transition: transform 0.12s var(--ease); }
 .pop-round:active { transform: scale(0.92); }
-.pop-root p.pop-count { flex: 1; padding-left: 56px; text-align: center; font: 400 34px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.pop-root p.pop-count { flex: 1; min-width: 0; padding-left: 0; text-align: center; font: 400 34px/1 var(--font-display); font-variant-numeric: tabular-nums; }
 
 .pop-root p.pop-hint {
   position: absolute; z-index: 2; left: 50%; bottom: calc(34px + var(--safe-bottom)); max-width: calc(100% - 40px); width: max-content; padding: 12px 22px; border-radius: 999px;
   background: #fff; font-size: 17px; font-weight: 800; text-align: center; pointer-events: none; opacity: 0; transform: translate(-50%, 12px); transition: opacity 0.25s, transform 0.25s var(--ease);
 }
 .pop-root p.pop-hint.on { opacity: 1; transform: translate(-50%, 0); }
+
+.pop-end { position: absolute; z-index: 3; left: 50%; bottom: calc(26px + var(--safe-bottom)); transform: translateX(-50%); width: min(340px, calc(100% - 40px)); display: flex; flex-direction: column; gap: 10px; animation: pop-end 0.3s var(--ease); }
+@keyframes pop-end { from { opacity: 0; transform: translate(-50%, 16px); } }
 
 .pop-picker { width: min(460px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 30px; background: #fff; color: var(--ink); overflow: auto; overscroll-behavior: contain; }
 .pop-picker::backdrop { background: rgba(11, 46, 40, 0.55); }
@@ -52,4 +55,5 @@ body.pop-body { margin: 0; overflow: hidden; overscroll-behavior: none; }
   .pop-top > button:last-child { grid-row: 1; }
   .pop-root p.pop-count { display: none; }
 }
+@media (max-width: 380px) { .pop-round { width: 44px; height: 44px; } .pop-top { gap: 6px; } .pop-root p.pop-count { font-size: 27px; } }
 @media (prefers-reduced-motion: reduce) { .pop-root, .pop-root p.pop-hint, .pop-round { transition: none; } }

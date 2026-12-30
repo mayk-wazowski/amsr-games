@@ -4,6 +4,7 @@ import { TopBar, Toggle, Slider, Segmented, Modal } from '../components/common.j
 import { go, toast, refreshProfile } from '../app/gameStore.js';
 import { useSettings, updateSettings, resetSettings, AUDIO_CATEGORIES } from '../app/settings.js';
 import { progress, SoundSettingsPanel, moduleReport } from '../app/modules.js';
+import { LessGoreRow, VibrationRow } from '../extras/Settings.jsx';
 import { CREDITS } from '../app/credits.js';
 import { toggleFullscreen } from './TreatmentScreen.jsx';
 import { resetGuide } from './RoundGuide.jsx';
@@ -87,9 +88,10 @@ export default function SettingsScreen() {
           <Row label="Auto tool" sub="Press any case and the right tool is picked for you.">
             <Toggle on={s.autoTool} onChange={(v) => updateSettings({ autoTool: v })} label="Auto tool" />
           </Row>
-          <Row label="Blood" sub="A small bead of blood after some pops. Turn it off for a clean look.">
-            <Toggle on={s.blood !== false} onChange={(v) => updateSettings({ blood: v })} label="Blood" />
-          </Row>
+          <div className="col" style={{ gap: 8, padding: '8px 0' }}>
+            <LessGoreRow sub="No blood after a pop. Counts for all games" onChange={(v) => updateSettings({ blood: !v })} />
+            <VibrationRow />
+          </div>
           <Row label="Close-up bubble" sub="On touch screens, shows what is under your finger while you press.">
             <Toggle on={s.touchLens} onChange={(v) => updateSettings({ touchLens: v })} label="Close-up bubble" />
           </Row>

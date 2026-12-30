@@ -273,6 +273,20 @@ export class PoreField {
     return n;
   }
 
+  /** Where most of the full ones are, once some are out: the way to look at them. Null while all of it is there. */
+  rest() {
+    if (this.out < this.total * 0.3 || !this.left) return null;
+    const point = new THREE.Vector3();
+    const normal = new THREE.Vector3();
+    let n = 0;
+    for (const x of this.pores) if (!x.done) { point.add(x.p); normal.add(x.n); n += 1; }
+    point.divideScalar(n).applyMatrix4(this.ctx.faceMesh.matrixWorld);
+    normal.transformDirection(this.ctx.faceMesh.matrixWorld);
+    // both sides are left: look at one of them
+    if (Math.abs(normal.x) < 0.25 && normal.z < 0.93) normal.x = normal.x < 0 ? -0.7 : 0.7;
+    return { point, normal: normal.normalize() };
+  }
+
   get left() {
     return this.total - this.out;
   }
@@ -352,8 +366,8 @@ export class PoreField {
     b.progress = this.out / this.total;
     b.redness = Math.min(0.5, 0.05 + 0.42 * b.progress);
     if (this.out % 50 === 0 && this.left > 5) this.ctx.sfx.play('milestone', { volume: 0.3, gap: 400 });
-    // the last few let go together
-    if (!this.ending && this.left <= Math.max(2, this.total * 0.035)) this.ending = true;
+    // the last few let go together. A fingertip hides the sides of the nose, so by touch it is the last seventh
+    if (!this.ending && this.left <= Math.max(2, this.total * (this.ctx.pointer.type === 'touch' ? 0.14 : 0.035))) this.ending = true;
     return true;
   }
 

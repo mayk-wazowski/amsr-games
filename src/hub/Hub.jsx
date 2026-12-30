@@ -6,6 +6,7 @@ import AdSlot from '../ads/AdSlot.jsx';
 import { slotReady } from '../ads/config.js';
 import { getSession } from '../services/auth.js';
 import { useAdmin } from '../services/admin.js';
+import { TodayRow } from '../extras/Daily.jsx';
 import './hub.css';
 
 const asset = (u) => (u ? (import.meta.env.BASE_URL || '/') + u.replace(/^\//, '') : u);
@@ -117,6 +118,7 @@ export default function Hub() {
             <p>{SITE.tagline}</p>
           </div>
           <div className="hub-grid">{cells}</div>
+          <TodayRow />
           <PopBubbles />
           {soon.length > 0 && (
             <>

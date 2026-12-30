@@ -184,7 +184,7 @@ The fourth game, at `/pop-perfect`: bubble wrap and pop-it sheets. Tap or slide 
 
 This part is about Pore Perfect.
 
-1. Opening the game starts a **Freeplay** round with your last setup. Pause, then **Leave this round**, to choose what is on the face, the face (11 realistic ones) and the outfit. The other modes are on the admin's menu.
+1. Opening the game starts a **Freeplay** round with the next **customer with a story**: two short lines, a reason to hurry and an ending. The ✕ on their card skips them, a switch under Pause turns them off, and after a mix of your own the game opens with your mix. Every word is in `src/game/data/stories.js`. Pause, then **Leave this round**, to choose what is on the face, the face (11 realistic ones) and the outfit. The other modes are on the admin's menu.
 2. In the other modes every visit is a **new random mix of cases** in random spots: 12 on the first customers, up to 16 on the hardest, with harder kinds (deep cysts, ingrown hairs, milia) as you go.
 3. Treat them **in any order, with any tool**. The tool tray shows how many cases each tool has left. Using the wrong tool just shows a hint, or turn on **Auto** in the tool tray and pressing a case picks the right tool for you. **Next case** (or **N**) takes you to another case with the right tool in hand.
 4. A pop leaves a **hole** with bits of gunk around it. Press the hole with the foam cleanser or the serum to clean it out and close it (Auto picks the cleanser, or the cold cotton for a whole nose of open pores). The clock stops at the last pop, and the holes don't change the score. **Just watch** closes the hole of a giant pimple or a cyst with the cold cotton right after the tissue, and sews every third one with the **needle** (it closes by itself when many spots are waiting). In a Live round the oldest hole closes by itself when the face fills up. Deep bumps and giant pimples **bleed** a little, and so do some of the others, mostly after a slip: a bead in the hole, sometimes a thin run down the skin. The tissue, the cleanser and the serum take it off. Settings and the pause menu have a **Blood** switch.
@@ -235,6 +235,10 @@ Holiday outfits (Christmas, Halloween, New Year) switch on by themselves during 
 Zoom and turning always work, even while a tool is selected: a tool only takes the press when it starts on a case. Keys during a treatment: **N** next case, **H** hide the interface (for recording), **F** fullscreen, **R** reset the view, **1–9** and **0** pick tools, **Esc** pause (the pause screen lists the controls).
 
 For OBS / livestreams: Settings › Minimal interface, then press **H** for a clean picture. No pop-ups and no ads appear during a treatment.
+
+## On a phone
+
+Phones get a small room, a small light file and small collars (made by `src/game/scene/make_light_files.py`), a closer face, and calmer shadows. The first download is about 1.8 MB of game files instead of 4.6 MB. `src/app/device.js` says what counts as a phone.
 
 ## Settings
 

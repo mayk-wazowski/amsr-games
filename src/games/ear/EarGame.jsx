@@ -15,6 +15,12 @@ import { makeVisit, makeEar, trayFor, TOOLS, STAGES, STAGE_INFO, KINDS, SURPRISE
 import { LOOKS } from './wax.js';
 import { fx } from './sound.js';
 import { resumeBox } from '../resume.js';
+import { DailyButton } from '../../extras/Daily.jsx';
+import { dailyAsked, dailySeed, markDaily } from '../../extras/daily.js';
+import SettingsButton from '../../extras/Settings.jsx';
+import PlayNext from '../../extras/PlayNext.jsx';
+import SavePicture from '../../extras/SavePicture.jsx';
+import { buzz } from '../../extras/prefs.js';
 import '../../styles/variables.css';
 import './ear.css';
 
@@ -79,6 +85,15 @@ function Stars({ n }) {
     </span>
   );
 }
+
+const CARD = { game: 'Ear Perfect', square: true, back: '#ffd76e', note: 'A made-up ear in a cleaning game' };
+/** One cleaned ear as a picture to keep. */
+const SaveEar = ({ ear, who, stars }) => (
+  <SavePicture
+    className="ear-btn smile-share" onClick={() => fx.play('ui_click')}
+    card={() => ({ ...ear.photos, ...CARD, stars, name: first(who), facts: [{ value: `${ear.lengthMm} mm`, label: KINDS[ear.kind].name.toLowerCase() }], file: `ear-perfect-${first(who)}` })}
+  />
+);
 
 function BeforeAfter({ before, after }) {
   const [x, setX] = useState(50);
@@ -259,7 +274,7 @@ export default function EarGame() {
   );
 
   const begin = useCallback(
-    async (who = customer) => {
+    async (who = customer, seed) => {
       if (busy.current) return;
       busy.current = true;
       fx.play('ui_confirm');
@@ -267,7 +282,7 @@ export default function EarGame() {
       eng.current.happy = false;
       eng.current.showHead();
       await eng.current.showCustomer(who);
-      visit.current = { ears: makeVisit(), results: [], startedAt: Date.now(), who };
+      visit.current = { ears: makeVisit(seed), daily: seed !== undefined, results: [], startedAt: Date.now(), who };
       setUnfinished(null);
       setResult(null);
       setDoubled(false);
@@ -280,6 +295,18 @@ export default function EarGame() {
     },
     [customer, travel]
   );
+
+  // today's ears: the same customer and the same wax for everybody
+  const beginDaily = () => {
+    const seed = dailySeed('ear-perfect');
+    begin(PEOPLE[seed % PEOPLE.length], seed);
+  };
+  const asked = useRef(dailyAsked() && !unfinished);
+  useEffect(() => {
+    if (!asked.current || !faceReady || screen !== 'menu') return;
+    asked.current = false;
+    beginDaily();
+  });
 
   // carry on with the visit the phone cut off, at the step it was in
   const carryOn = async () => {
@@ -363,8 +390,9 @@ export default function EarGame() {
   const finishVisit = useCallback(async () => {
     const v = visit.current;
     cut.clear();
+    if (v.daily) markDaily('ear-perfect');
     const mistakes = v.results.reduce((a, r) => a + r.mistakes, 0);
-    const base = { ears: v.results, mistakes, who: v.who };
+    const base = { ears: v.results, mistakes, who: v.who, daily: v.daily };
     setResult({ ...base, saving: true });
     setShown(0);
     setScreen('results');
@@ -402,10 +430,10 @@ export default function EarGame() {
     if (name === 'ouch') {
       fx.react(data.mood, voice, { interrupt: true });
       flash(setBubble, 'bubble', data.text, 2200);
-      navigator.vibrate?.(60);
+      buzz(60);
     }
     if (name === 'pop') {
-      navigator.vibrate?.([30, 40, 70]);
+      buzz([30, 40, 70]);
       if (!visit.current?.relax) timers.current.relief = setTimeout(() => fx.react('relief', voice), 700);
       flash(setBig, 'big', { title: 'Got it!', sub: `${data.kindName}, ${data.lengthMm} mm` }, data.surprise ? 1500 : 2300);
     }
@@ -600,6 +628,7 @@ export default function EarGame() {
           >
             <Icon name={muted ? 'muted' : 'sound'} />
           </button>
+          <SettingsButton className="ear-chip round" sound={fx} sample="pop" gore="Clean, milky wax instead of brown" onSound={() => setMuted(fx.isMuted())} />
         </header>
       )}
 
@@ -614,6 +643,7 @@ export default function EarGame() {
           {unfinished && <button className="ear-btn" disabled={!faceReady} onClick={() => begin()}>Start over</button>}
           <button className="ear-btn" onClick={() => { fx.play('ui_click'); setScreen('pick'); }}>Choose a customer</button>
           <button className="ear-btn calm" disabled={!faceReady} onClick={() => { fx.play('ui_click'); setScreen('relax'); }}>Freeplay</button>
+          <DailyButton game="ear-perfect" disabled={!faceReady} onStart={beginDaily} />
           {found.length > 0 && <Finds found={found} />}
           <small>Best with headphones: you hear each ear on its own side.</small>
           <details>
@@ -705,9 +735,11 @@ export default function EarGame() {
         <main className="ear-card ear-again">
           <h2>{visit.current.results.length === 1 ? 'All clear!' : `${visit.current.results.length} ears clean!`}</h2>
           <BeforeAfter {...visit.current.results.at(-1).photos} />
+          {visit.current.results.at(-1).photos && <SaveEar ear={visit.current.results.at(-1)} who={visit.current.who} />}
           <WaxPicker value={wax} onChange={(k) => { fx.play('ui_click'); setWax(k); }} />
           <button className="ear-btn main" onClick={anotherEar}>Another ear</button>
           <button className="ear-btn" onClick={goMenu}>Finish</button>
+          <PlayNext game="ear-perfect" small />
         </main>
       )}
 
@@ -721,6 +753,7 @@ export default function EarGame() {
             ))}
           </div>
           {result.ears[shown].photos && <BeforeAfter key={shown} {...result.ears[shown].photos} />}
+          {result.ears[shown].photos && <SaveEar ear={result.ears[shown]} who={result.who} stars={saved?.stars} />}
           <p className="ear-found">
             {KINDS[result.ears[shown].kind].name}, {result.ears[shown].lengthMm} mm{result.ears[shown].surprise ? `, and ${SURPRISES[result.ears[shown].surprise].name}` : ''}
           </p>
@@ -747,6 +780,7 @@ export default function EarGame() {
           )}
           <button className="ear-btn main" onClick={nextCustomer} disabled={result.saving}>Next customer</button>
           <button className="ear-btn" onClick={() => begin(result.who)} disabled={result.saving}>Clean {first(result.who)}’s ears again</button>
+          <PlayNext game="ear-perfect" daily={result.daily} />
           <ResultsAds game="ear-perfect" />
         </main>
       )}

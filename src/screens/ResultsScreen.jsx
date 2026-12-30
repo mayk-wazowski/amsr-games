@@ -10,12 +10,14 @@ import ResultsAds from '../ads/ResultsAds.jsx';
 import RewardedButton from '../ads/RewardedButton.jsx';
 import { ADS, h5Ready } from '../ads/config.js';
 import { showInterstitial } from '../ads/adsense.js';
+import { fetchAhead, nextStory, startDaily, startStory, storiesOn } from '../app/stories.js';
+import { clockText } from '../game/data/stories.js';
 import { progress } from '../app/modules.js';
 import { refreshProfile } from '../app/gameStore.js';
 import { useAdmin } from '../services/admin.js';
 
 /** Next round, with a full-screen ad between customers every few rounds (never mid-round). */
-async function nextRound(customer) {
+async function nextRound(customer, start = () => startTreatment(customer)) {
   let n = 0;
   try {
     n = Number(sessionStorage.getItem('asmr.rounds') || 0) + 1;
@@ -25,10 +27,14 @@ async function nextRound(customer) {
   }
   const every = ADS.placements.interstitial?.everyRounds || 3;
   if (h5Ready('interstitial') && n % every === 0) await showInterstitial('next-customer');
-  startTreatment(customer);
+  start();
 }
 import { medalFor } from './scoring.js';
-import { cardFacts, drawResultCard } from '../game/resultCard.js';
+import { cardFacts } from '../game/resultCard.js';
+import { DailyButton } from '../extras/Daily.jsx';
+import { dailyDone } from '../extras/daily.js';
+import PlayNext from '../extras/PlayNext.jsx';
+import { CAN_SHARE, saveCard } from '../extras/picture.js';
 import { isCustomerUnlocked } from './customerLogic.js';
 
 function BeforeAfter({ before, after }) {
@@ -86,46 +92,6 @@ function BeforeAfter({ before, after }) {
   );
 }
 
-const loadPicture = (src) =>
-  new Promise((res) => {
-    if (!src) return res(null);
-    const im = new Image();
-    im.onload = () => res(im);
-    im.onerror = () => res(null);
-    im.src = src;
-    return undefined;
-  });
-
-/** The card as a file: tall on a phone held upright, wide everywhere else. */
-async function makeCard({ pictures, result, stars, customer }) {
-  const [before, after] = await Promise.all(pictures.map(loadPicture));
-  await document.fonts?.ready;
-  const cv = drawResultCard({ before, after, result, stars, name: (result.customerName || customer?.name || '').split(' ')[0], tall: window.innerHeight > window.innerWidth });
-  return new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('no picture'))), 'image/png'));
-}
-
-/** Phones keep a picture through their own share sheet ("Save image"); a computer downloads it. */
-async function keepPicture(blob, name) {
-  const file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
-  if (file && window.matchMedia?.('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file] });
-      return 'shared';
-    } catch (e) {
-      if (e?.name === 'AbortError') return 'closed';
-    }
-  }
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 20000);
-  return 'saved';
-}
-
 export default function ResultsScreen() {
   const result = useGame((s) => s.result);
   const customer = useGame((s) => s.customer);
@@ -160,6 +126,12 @@ export default function ResultsScreen() {
     return list[i + 1] || null;
   }, [customer, profile]);
 
+  const [comes] = useState(nextStory); // the customer after this one
+  const tells = !!customer?.freeplay && storiesOn();
+  useEffect(() => {
+    if (tells) fetchAhead(comes);
+  }, [tells, comes]);
+
   if (!result) return null;
   const saved = result.saved || {};
   // Freeplay is scored here: the saved result counts against the customer's usual number of cases
@@ -190,8 +162,8 @@ export default function ResultsScreen() {
     if (saving) return;
     setSaving(true);
     try {
-      const blob = await makeCard({ pictures, result: { ...result, score }, stars, customer });
-      const how = await keepPicture(blob, `pore-perfect-${customer?.id || 'result'}.png`);
+      const name = (result.customerName || customer?.name || '').split(' ')[0];
+      const how = await saveCard({ before: pictures[0], after: pictures[1], result: { ...result, score }, stars, name, file: `pore-perfect-${name || 'result'}` });
       if (how === 'saved') toast('Picture saved.', 'good');
     } catch {
       toast('The picture could not be made. Try it once more.', 'bad');
@@ -211,6 +183,7 @@ export default function ResultsScreen() {
             </h2>
           </div>
           <BeforeAfter before={pictures[0]} after={pictures[1]} />
+          {result.story && <p className="story-end">“{missed > 0 ? result.story.early : result.story.end}”</p>}
           <p className="tiny muted">Drag across the picture to compare before and after.</p>
         </div>
 
@@ -305,9 +278,15 @@ export default function ResultsScreen() {
                 Next customer: {nextCustomer.name.split(' ')[0]}
               </button>
             )}
+            {tells && (
+              <button className="btn btn-primary btn-lg btn-block story-go" onClick={() => nextRound(null, () => startStory(comes))}>
+                <span>Next customer</span>
+                <span className="story-go-why">{clockText(comes)}</span>
+              </button>
+            )}
             {customer?.freeplay && (
-              <button className="btn btn-primary btn-lg btn-block" onClick={() => go('freeplay')}>
-                New Freeplay setup
+              <button className={`btn btn-block ${tells ? '' : 'btn-primary btn-lg'}`} onClick={() => go('freeplay')}>
+                {tells ? 'Choose the face myself' : 'New Freeplay setup'}
               </button>
             )}
             <div className="row results-actions">
@@ -315,7 +294,7 @@ export default function ResultsScreen() {
                 <Icon name="reset" size={16} /> Replay
               </button>
               <button className="btn" style={{ flex: 1 }} onClick={share} disabled={saving}>
-                <Icon name="download" size={16} /> Save picture
+                <Icon name="download" size={16} /> {CAN_SHARE ? 'Share picture' : 'Save picture'}
               </button>
               {admin ? (
                 <button className="btn" style={{ flex: 1 }} onClick={() => go('menu')}>
@@ -328,6 +307,8 @@ export default function ResultsScreen() {
               )}
             </div>
           </div>
+          {own && !dailyDone('pore-perfect') && <DailyButton game="pore-perfect" onStart={() => nextRound(null, startDaily)} />}
+          <PlayNext game="pore-perfect" daily={!!customer?.daily} />
           <ResultsAds game="pore-perfect" />
         </div>
       </div>

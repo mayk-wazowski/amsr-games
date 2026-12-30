@@ -1,5 +1,6 @@
 // The big wax plug, the crumbs left on the walls, and the surprises hidden inside.
 import * as THREE from 'three';
+import { cleaner } from '../../extras/prefs.js';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { fbm, noise3, rng, clamp, smooth } from './noise.js';
 
@@ -11,6 +12,7 @@ export const LOOKS = {
   peel: { deep: '#8e4f22', mid: '#c98847', light: '#e9bd7c', film: '#cfa070', rough: 0.5, coat: 0.4, glow: '#5a2a0a', bump: 0.45 },
   gum: { deep: '#d9508f', mid: '#f58bb8', light: '#ffc4dc', film: '#f2b4cc', rough: 0.24, coat: 0.95, glow: '#7a1c48', bump: 0.25 },
 };
+cleaner(LOOKS); // Less gore, when the player has it on
 
 function plugGeometry(kind, seed) {
   const g = new THREE.SphereGeometry(1, 96, 72);

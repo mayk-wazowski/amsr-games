@@ -11,6 +11,7 @@ import { HeadStage } from './head.js';
 import { makeTeeth, toothPoint, toothNormal, archAt, Paint, teethGeometry, teethMaterial, gumGeometry, gumMaterial, faceMaterial, tongueGeometry, faceGeometry, drapeGeometry, makeThroat } from './mouth.js';
 import { TartarSet, LOOKS, makeFood, pickFood, makeSurprises, makeSmileTools } from './tartar.js';
 import { KINDS, STAGES, STAGE_INFO, FREE_MAX, pickSurprise } from './cases.js';
+import { buzz } from '../../extras/prefs.js';
 
 const damp = THREE.MathUtils.damp;
 const lerp = THREE.MathUtils.lerp;
@@ -833,7 +834,7 @@ export class SmileEngine {
       c.wob = 1;
       if (c.big) {
         this.shake = Math.max(this.shake, 0.12);
-        navigator.vibrate?.(8);
+        buzz(8);
       }
     }
     const steps = c.big ? 5 : 3;
@@ -843,7 +844,7 @@ export class SmileEngine {
     c.out = 0.001;
     c.from = c.mesh.position.clone();
     this._break(c);
-    navigator.vibrate?.(12);
+    buzz(12);
     if (c.guard && bigOne(this.pieces).guards.every((g) => g.out)) this._hint('The big one is free. Rub it hard!');
     this._scraped();
   }
@@ -893,7 +894,7 @@ export class SmileEngine {
     this.held = null;
     this.touch.stop();
     this.fx.play('smile_pluck', { pan: this.pan });
-    navigator.vibrate?.(20);
+    buzz(20);
     if (b.id === 'hull' && this.def.surprise === 'popcorn') this.onEvent('surprise', 'popcorn');
     this._fed();
   }
@@ -916,7 +917,7 @@ export class SmileEngine {
     g.userData.t = 0;
     g.userData.once = true;
     this.fx.play('smile_squeak', { volume: 0.7, rate: 0.94 + Math.min(12, this.shine.n) * 0.015, pan: clamp(g.position.x / 3, -0.8, 0.8), force: true });
-    navigator.vibrate?.(6);
+    buzz(6);
     this.shine.n += 1;
   }
 

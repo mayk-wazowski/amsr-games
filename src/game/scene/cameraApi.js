@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ON_STAGE } from '../../live/onStage.js';
 
 // Shared camera handle. CameraController registers the drei <CameraControls>
 // instance here; anything (HUD, TreatmentLayer) can call these safely.
@@ -8,24 +9,29 @@ const DEFAULT_TARGET = new THREE.Vector3(0, 0, 0);
 // A round starts close up: from the hairline to the chin, between the top bar (or the Live message) and the
 // buttons below. On a narrow screen the width decides, and the ears may leave the picture.
 let narrowView = false;
-let headroom = 66; // px kept free above the face
+const HEADROOM = 66;
+let headroom = HEADROOM; // px kept free above the face
 let faceTop = 0.084; // this customer's hairline and chin, in metres
 let faceEnd = -0.112;
 let footroom = 0; // px the buttons below need at least (they are larger in a big stream window)
 const FOOT = { narrow: 170, wide: 84 }; // px kept free below the chin
 const HALF_FACE = 0.088;
+const CLOSE_FACE = 0.071; // a phone held upright: the ears leave the picture, so every spot is a quarter bigger
+const FLAT = { head: 12, foot: 14 }; // a phone held sideways: the buttons stand beside the face, so it gets the whole height
 const PLANE = 0.06; // how far the face is in front of the middle of the head
 const TAN = Math.tan(THREE.MathUtils.degToRad(15)); // half of the camera's 30 degree view
 function faceFraming() {
   const w = window.innerWidth;
   const h = window.innerHeight;
-  const foot = Math.max(footroom, narrowView ? FOOT.narrow : FOOT.wide);
-  const free = Math.max(120, h - headroom - foot);
-  const perMetre = Math.min(free / (faceTop - faceEnd), w / 2 / HALF_FACE);
-  const distance = THREE.MathUtils.clamp(h / perMetre / (2 * TAN) + PLANE, 0.42, 1.2);
+  const flat = h <= 480 && w > h && headroom === HEADROOM && !footroom && !ON_STAGE;
+  const top = flat ? FLAT.head : headroom;
+  const foot = flat ? FLAT.foot : Math.max(footroom, narrowView ? FOOT.narrow : FOOT.wide);
+  const free = Math.max(120, h - top - foot);
+  const perMetre = Math.min(free / (faceTop - faceEnd), w / 2 / (narrowView && !ON_STAGE ? CLOSE_FACE : HALF_FACE));
+  const distance = THREE.MathUtils.clamp(h / perMetre / (2 * TAN) + PLANE, flat ? 0.3 : 0.42, 1.2);
   const scale = h / (2 * TAN * (distance - PLANE));
   // extra room goes mostly above the head, so the end of the shoulders never shows
-  const y = headroom + Math.max(0, free - (faceTop - faceEnd) * scale) * 0.7;
+  const y = top + Math.max(0, free - (faceTop - faceEnd) * scale) * 0.7;
   const middle = faceTop - (h / 2 - y) / scale; // the height that belongs at the middle of the screen
   return { distance, lift: DEFAULT_TARGET.y - middle };
 }
