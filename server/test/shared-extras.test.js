@@ -133,3 +133,9 @@ test('a dropped download is asked for again, and only the game’s own files are
   assert.equal(t.tries(), 1);
   assert.ok(waits.every((w) => w <= 3500));
 });
+
+test('the extras look right on the home page too, which has none of the games’ colours', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const css = await readFile(new URL('../../src/extras/extras.css', import.meta.url), 'utf8');
+  assert.deepEqual(css.match(/var\(--(?!at\b)[a-z0-9-]+\)/g), null, 'every colour and font names its own value');
+});
