@@ -12,6 +12,10 @@ import { theTally } from './theTally.js';
 import { startSpecial } from './specials.js';
 import { LAST, LAST_PAID } from './ending.js';
 import { theEnding } from './theEnding.js';
+import { MEMBER_HIT, giftHit, readHit } from './boss.js';
+import { BossFight } from './bossFight.js';
+import { theBoss, theClips } from './theBoss.js';
+import BossBar, { BossWon } from './BossBar.jsx';
 import SidePops, { sidePop } from './SidePops.jsx';
 import { areaInView, placeTags, tagsOn } from './tags.js';
 import { readJson, safeStorage, writeJson } from '../services/storage.js';
@@ -44,11 +48,16 @@ if (ON_STAGE && theEnding().startsFresh()) {
   theLine().newStream();
   theGoal().startOver();
   theTally().startOver();
+  theBoss().over();
   wall.clear();
   keepWall();
   theEnding().go(null);
+  theClips().startOver();
 }
 
+const WON_STAYS = 9000; // ms the names of who beat the boss stay up
+const HITS_SHOWN = 6; // names jumping off the boss at once
+const HIT_GAP = 170; // ms between two of them
 const NOSE_AGAIN = 60000; // ms a cleaned nose stays clean
 const SHOW_GAP = 12000; // ms between two face washes or pimple parties, so each one is seen
 const LAST_GAP = 1500; // the same while the stream is ending
@@ -251,6 +260,47 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     refresh();
   }, [commands, payLine, refresh]);
 
+  // the boss: its fight on the face, and whether its bar or its thank you is up (boss.js, bossFight.js)
+  const fight = useRef(null);
+  const hits = useRef(null); // where the names jump off it
+  const hitAt = useRef(0);
+  const [bossOn, setBossOn] = useState(() => theBoss().on);
+  const [won, setWon] = useState(null);
+  useEffect(() => wall.tell({ boss: bossOn }), [bossOn]);
+  const hitShown = useCallback((name, part, gift) => {
+    fight.current?.hit(gift ? Math.min(1, 0.25 + part * 3) : 0);
+    const box = hits.current;
+    const b = fight.current?.b;
+    const c = layerRef.current?.controller;
+    const now = performance.now();
+    if (!box || !b || !c?.camera || box.childElementCount >= HITS_SHOWN + (gift ? 4 : 0) || (!gift && now - hitAt.current < HIT_GAP)) return;
+    hitAt.current = now;
+    const at = b.pos.clone().project(c.camera);
+    const r = Math.min(box.clientWidth * 0.36, b.r / Math.max(1e-6, c.worldPerPx(b.pos)));
+    const el = document.createElement('span');
+    el.className = `boss-hit ${gift ? 'gift' : ''}`;
+    el.textContent = gift ? `${name} -${Math.max(1, Math.round(part * 100))}%` : name;
+    const side = Math.random() * Math.PI * 2;
+    const keep = (x, most) => Math.max(70 * zoomNow.current, Math.min(most - 70 * zoomNow.current, x));
+    el.style.setProperty('--x', `${Math.round(keep(((at.x + 1) / 2) * box.clientWidth + Math.cos(side) * r * 0.8, box.clientWidth))}px`);
+    el.style.setProperty('--y', `${Math.round(((1 - at.y) / 2) * box.clientHeight + Math.sin(side) * r * 0.6)}px`);
+    box.append(el);
+    setTimeout(() => el.remove(), 2000);
+  }, []);
+  const bossOver = useCallback(() => {
+    fight.current?.stop();
+    fight.current = null;
+    theBoss().over();
+    setBossOn(false);
+  }, []);
+  const startBoss = useCallback(() => {
+    if (theEnding().phase) return 'The stream is ending.';
+    if (!theBoss().start()) return 'A boss is there already.';
+    setWon(null);
+    setBossOn(true);
+    return '';
+  }, []);
+
   const lastHeard = useRef(0); // when something last came in from the real chat
   const told = useRef({ ...NOBODY }); // how the real comments say whose they are
   const take = useCallback((evt) => {
@@ -259,10 +309,31 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       const { id, handle } = accountOf(evt);
       told.current[id ? (evt.platform === 'youtube' ? 'id' : 'other') : handle ? 'handle' : 'none'] += 1;
     }
+    const wasTesting = queue.current.testing;
     const said = queue.current.push(evt, evt.at);
+    const boss = theBoss();
+    if (wasTesting && !queue.current.testing) boss.dropTests();
+    if (evt.kind === 'comment') {
+      const keys = queue.current.keysOf(evt);
+      boss.saw(keys[0]);
+      if (boss.on && queue.current.commands && !queue.current.closed && readHit(evt.text)) {
+        const hit = boss.type(keys, evt.name, queue.current.cooldown.regular);
+        if (hit.ignored !== 'cooldown' && ON_STAGE) wall.add(evt);
+        if (!hit.ignored) hitShown(hit.name, hit.took, false);
+        return;
+      }
+    }
+    // a gift hits the boss too, and still brings all it brings afterwards
+    let hard = null;
+    if (boss.on && !queue.current.over && (evt.kind === 'gift' || evt.kind === 'member')) {
+      const part = evt.kind === 'member' ? MEMBER_HIT : giftHit(evt.worth ?? GIFT_FROM[evt.size] ?? 0);
+      hard = boss.give(queue.current.keysOf(evt)[0] || `${evt.platform === 'test' ? 'test:' : ''}${evt.kind}:${evt.name}`, evt.name, part);
+      hitShown(hard.name, part, true);
+    }
     // the same viewer's next command came too soon: it does nothing, also not on the list of comments
     if (ON_STAGE && said?.ignored !== 'cooldown') wall.add(evt);
     if (!said || said.ignored) return;
+    if (hard) said.said = `hits the boss for ${Math.max(1, Math.round(hard.took * 100))}%!`;
     const l = later.current;
     if (said.mini) sidePop({ name: said.name, text: said.said }); // small ones come in at the side, the message on top is for the big ones
     else l.news.push({ ...said, id: ++newsId.current });
@@ -274,7 +345,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     }
     if (l.news.length > 40) l.news.splice(Math.max(0, l.news.findIndex((x) => !x.big)), 1);
     refresh();
-  }, [refresh, showGoal]);
+  }, [refresh, showGoal, hitShown]);
   // everything goes through here, a few at a time
   const inbox = useRef(null);
   inbox.current ||= new Inbox((evt) => inbox.current.take(evt));
@@ -345,6 +416,9 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     queue.current.newStream();
     theGoal().startOver();
     theTally().startOver();
+    bossOver();
+    setWon(null);
+    theClips().startOver();
     showGoal();
     wall.clear();
     keepWall();
@@ -353,7 +427,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     setNews([]);
     refresh();
     if (!ON_STAGE) toast('New stream: the line is empty and nobody has to wait.', 'info', 2600);
-  }, [refresh]);
+  }, [refresh, bossOver]);
   const link = useCallback((id) => {
     saveSession(id);
     lastHeard.current = 0;
@@ -367,7 +441,9 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
   useEffect(() => {
     if (!ON_STAGE) return undefined;
     const key = (e) => {
-      if (e.code === 'KeyT' && !e.metaKey && !e.ctrlKey && !/INPUT|TEXTAREA/.test(e.target?.tagName || '')) setTesting((t) => !t);
+      if (e.metaKey || e.ctrlKey || e.repeat || /INPUT|TEXTAREA/.test(e.target?.tagName || '')) return;
+      if (e.code === 'KeyT') setTesting((t) => !t);
+      if (e.code === 'KeyC') theClips().mark('you'); // viewers see nothing of it
     };
     // the keys may reach the page around the game instead
     const pages = [window, window.parent !== window && window.parent].filter(Boolean);
@@ -388,6 +464,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       keepWall();
       queue.current.keep();
       theTally().save();
+      if (theBoss().on) theBoss().save();
     }, 5000);
     return () => {
       clearInterval(id);
@@ -417,6 +494,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       feed.current?.remember();
       inbox.current.finish();
       queue.current.save();
+      theBoss().save();
       keepWall();
     };
     window.addEventListener('pagehide', save);
@@ -436,6 +514,16 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       t.onNews = null;
     };
   }, [announce, countLine]);
+  // big and long ones are marked for Shorts by themselves
+  useEffect(() => {
+    theTally().onSpot = (e) => {
+      const b = layerRef.current?.controller?.blemishes.find((x) => x.id === e.id);
+      if (!b?.boss) theClips().spot({ type: e.blemishType, by: e.by, mm: e.mm, size: b?.size, test: queue.current.testing && /^Test\b/.test(e.by || '') });
+    };
+    return () => {
+      theTally().onSpot = null;
+    };
+  }, []);
   // the stream is ending (ending.js)
   const [phase, setPhase] = useState(() => theEnding().phase);
   useEffect(() => {
@@ -454,6 +542,13 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       } else if (to === 'bye') {
         endShow(false);
         q.sweep();
+        bossOver();
+        setWon(null);
+      }
+      // a boss in the middle goes down fast, one that isn't there yet doesn't come any more
+      if (to === 'last' && theBoss().on) {
+        if (fight.current && fight.current.phase !== 'place') theBoss().finish();
+        else bossOver();
       }
       const { between } = treatmentStore.getState();
       if (to === 'bye') treatmentStore.setState({ between: 'bye' });
@@ -531,6 +626,13 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       // the face was made new: what viewers sent and nobody popped goes to the front of the line
       if (q.settle(c.blemishes)) refresh();
       if (show.current) return void theEnding().step(STEP, { left: 1, show: true }); // nothing new lands during a face wash or a party
+      const boss = theBoss();
+      if (boss.on || fight.current) {
+        // the boss has the face to itself: what viewers send meanwhile waits in the line
+        fight.current ||= new BossFight(c, boss, { giveBack: (spots) => { q.giveBack(spots); refresh(); } });
+        return void theEnding().step(STEP, { left: 1, show: true });
+      }
+      if (!theEnding().phase && boss.wait(STEP)) return void startBoss();
       const open = c.blemishes.filter((b) => !b.done);
       still += STEP;
       const end = theEnding();
@@ -576,7 +678,50 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       refresh();
     }, STEP);
     return () => clearInterval(id);
-  }, [running, refresh, land, announce]);
+  }, [running, refresh, land, announce, startBoss]);
+
+  // the boss, step by step. On another face, or after a restart, it rises again with the health it had
+  const stepBoss = useRef(null);
+  stepBoss.current = (dt, layer) => {
+    const f = fight.current;
+    try {
+      if (layer?.controller !== f.c || !f.canGoOn()) {
+        if (f.phase === 'gone') theBoss().over();
+        f.stop();
+        fight.current = null;
+        setBossOn(theBoss().on);
+        return;
+      }
+      const now = f.step(dt, layer);
+      if (now === 'burst') {
+        const boss = theBoss();
+        const thanks = boss.thanks();
+        if (boss.ending || !f.b) theClips().mark('boss');
+        else theClips().mark('boss', { what: thanks.all ? `Boss popped, ${thanks.all.toLocaleString('en-US')} helped` : 'Boss popped' });
+        boss.over();
+        setBossOn(false);
+        setWon({ ...thanks, id: ++newsId.current });
+        sfx(['stage_complete', 'success_chime']);
+      } else if (now === 'over') {
+        fight.current = null;
+        nextShow.current = Math.max(nextShow.current, performance.now() + 2500);
+        if (theEnding().phase) f.c.feast?.(LAST / 1000);
+      } else if (now === 'noroom') bossOver();
+    } catch (e) {
+      console.error('[live] the boss stopped early', e); // it must never stop the stream
+      bossOver();
+    }
+  };
+  useEffect(() => {
+    if (!won) return undefined;
+    const id = setTimeout(() => setWon(null), WON_STAYS);
+    return () => clearTimeout(id);
+  }, [won]);
+  useEffect(() => () => {
+    fight.current?.stop();
+    fight.current = null;
+    theBoss().save();
+  }, []);
 
   // a face wash or a pimple party, step by step; a restart or another face in the middle of it starts it over
   const nextShow = useRef(0);
@@ -599,8 +744,9 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       const dt = Math.min(0.12, (now - last) / 1000);
       last = now;
       const s = show.current;
-      if (!s) return;
       const layer = layerRef.current;
+      if (fight.current) stepBoss.current(dt, layer);
+      if (!s) return;
       let over = false;
       try {
         if (layer?.controller !== s.c || !s.show.canGoOn()) return void endShow(true);
@@ -641,7 +787,9 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     payLine,
     countLine,
     closeUps,
-    showing: !!show.current || !!theEnding().phase, // no other face comes by itself now
+    showing: !!show.current || !!theEnding().phase || theBoss().on || !!fight.current,
+    boss: theBoss().status,
+    clips: theClips().status, // no other face comes by itself now
     ending: theEnding().phase,
     comments,
     commands,
@@ -671,6 +819,18 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       offer('goal', ({ goal: g }) => {
         if (!g || typeof g !== 'object') return 'Pick a goal.';
         changeGoal(g);
+        return '';
+      }),
+      offer('boss', ({ on, every }) => {
+        if (every !== undefined) theBoss().setEvery(every);
+        if (on === true) return startBoss();
+        if (on === false) bossOver();
+        return '';
+      }),
+      offer('clip', ({ remove, start }) => {
+        if (remove !== undefined) theClips().remove(remove);
+        else if (start !== undefined) theClips().startedAt(Number(start));
+        else theClips().mark('you');
         return '';
       }),
       offer('cooldown', ({ cooldown: c }) => {
@@ -710,7 +870,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       offer('link', ({ session: id }) => link(cleanSession(id))),
     ];
     return () => undo.forEach((fn) => fn());
-  }, [test, send, changeGoal, changeCooldown, changeByName, changePayLine, changeCountLine, changeCloseUps, changeCamera, changeComments, changeCommands, changeExtras, newStream, link, refresh]);
+  }, [test, send, changeGoal, changeCooldown, changeByName, changePayLine, changeCountLine, changeCloseUps, changeCamera, changeComments, changeCommands, changeExtras, newStream, link, refresh, startBoss, bossOver]);
 
   // messages, one after the other (faster when many are waiting)
   useEffect(() => {
@@ -828,8 +988,10 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
   return (
     <>
       <div className="live-tags" ref={tags} aria-hidden="true" />
+      <div className="boss-hits" ref={hits} aria-hidden="true" />
+      {won && <div className="boss-flash" key={won.id} aria-hidden="true" />}
       <div className="live-top">
-        {now ? (
+        {bossOn ? <BossBar news={now} commands={commands && !phase} payLine={payLine && !phase} turn={turn} /> : won && !phase ? <BossWon won={won} /> : now ? (
           <p className={`live-news ${now.big ? 'big' : ''}`} key={now.id} role="status">
             <b>{now.name}</b> {now.said}
           </p>
@@ -865,6 +1027,9 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
               </button>
               <button className="btn" onClick={newStream}>
                 New stream
+              </button>
+              <button className="btn" onClick={() => (bossOn ? bossOver() : startBoss())}>
+                {bossOn ? 'Boss away' : 'Boss'}
               </button>
               <button className="btn" onClick={() => setGoalOpen(true)}>
                 Team goal

@@ -578,7 +578,7 @@ export class TreatmentController {
     }
     // finished spots stay until their place is needed
     if (!this.makeRoom(1, 1)) return false;
-    let tight = 1;
+    let tight = conditions[0].boss ? 0.74 : 1; // a boss may reach over an eyebrow
     const size = (t, k = 1) => tight * k * getBlemishType(t).radius * (t === 'giantPimple' ? 1.2 : getBlemishType(t).category === 'bump' ? 1.7 : 1.1);
     const { mini, paid } = conditions[0];
     let { size: sized } = conditions[0];
@@ -905,7 +905,7 @@ export class TreatmentController {
   }
 
   complete(b, quality = 1) {
-    if (b.done) return;
+    if (b.done || b.boss?.holds) return; // a boss goes when its health is gone, whatever tool is on it
     b.state = 'done';
     b.popT = 0;
     b.progress = 1;
@@ -924,14 +924,14 @@ export class TreatmentController {
       }
       this.ripple(b.pos, b.normal, b.r * 2);
       this.leaveStrand(b);
-      const blood = this.blood.pop(b);
+      const blood = b.boss ? 0 : this.blood.pop(b); // a pool as big as a boss's hole is no nice sight
       if (blood) {
         setTimeout(() => sfx.play('bloodBead', { volume: 0.2 + 0.35 * blood, gap: 90 }), 260);
         if (blood > 0.6) this.fx.burst(b.pos.clone().addScaledVector(b.normal, b.r * 0.4), b.normal, { count: Math.round(3 + blood * 4), color: 0x8c0a10, speed: 0.05 * this.scale, r: Math.min(b.r * 0.07, 0.00045 * this.scale), spread: 1, gravity: -0.7, life: 0.6 });
       }
     }
     else if (b.def.content === 'plug') this.leaveStrand(b);
-    if (b.cyst) b.residue = 0.4; // (its crumbs would be huge)
+    if (b.cyst || b.boss) b.residue = b.boss ? 0.1 : 0.4; // (its crumbs would be huge)
     if (b.def.id === 'blackhead' || b.def.id === 'cloggedPore') b.residue = 0.7;
     if (b.def.id === 'inflamedSpot') b.residue = 0.25; // most of it left with the patch
     haptic(14);
@@ -1462,6 +1462,7 @@ export class TreatmentController {
       const hl = (b === this.hover && !b.done ? 1 : 0) + flash;
       b.highlight += (Math.min(1, hl) - b.highlight) * Math.min(1, dt * 10);
       if (b.def.interaction === 'pull' || b.def.id === 'blackhead') b.updatePullDir(this.camera);
+      b.boss?.frame(dt); // (src/live/bossFight.js)
       b.update(dt, this.time);
       b.field?.update(dt);
       b.hairs?.update(dt);
@@ -1807,6 +1808,8 @@ export class TreatmentController {
   nextCase() {
     let open = this.blemishes.filter((x) => !x.done);
     if (!open.length) return this.nextHole();
+    const boss = open.find((x) => x.boss); // nothing else until it is popped
+    if (boss) open = [boss];
     // Live, with a crowd in the line: a packed nose, hairs or a cyst that the game brought itself would hold everyone up
     // for the better part of a minute, so they get a turn every few minutes only
     const long = (x) => !x.by && !!(x.field || x.hairs || x.cyst);
@@ -1854,7 +1857,7 @@ export class TreatmentController {
     if (this.closeUps === false) { if (shot !== 'creep') this.focusOn(b); return; }
     const s = this.scale;
     const tall = this.size ? Math.min(1.45, Math.max(1, (this.size.height / this.size.width) ** 0.6)) : 1; // a narrow picture shows less to the sides
-    const near = b.field ? 0.118 : b.typeId === 'noseHair' ? 0.105 : b.typeId === 'browHair' ? 0.108 : b.hairs || b.cyst ? 0.13 : THREE.MathUtils.clamp(0.08 + (b.r / s) * 7, 0.088, 0.135);
+    const near = b.boss ? 0.15 : b.field ? 0.118 : b.typeId === 'noseHair' ? 0.105 : b.typeId === 'browHair' ? 0.108 : b.hairs || b.cyst ? 0.13 : THREE.MathUtils.clamp(0.08 + (b.r / s) * 7, 0.088, 0.135);
     const [far, seconds] = { wide: [Math.max(0.21, near * 1.4), 0.3], close: [near, 0.36], creep: [near * 0.87, 1.6] }[shot];
     const from = b.typeId === 'noseHair' ? new THREE.Vector3(0, -0.3, 1) : b.normal.clone(); // the nostrils look down, the camera only looks up a little
     cameraApi.focus(b.pos.clone(), from, far * tall * s, seconds);

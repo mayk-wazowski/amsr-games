@@ -107,7 +107,7 @@ test('the relay answers only pages from this computer, and only proper messages'
     assert.equal((await say('{nope')).status, 400);
     assert.equal((await say({ as: 'control' })).status, 400);
     assert.equal((await say({ as: 'stage', id: 'stage-9', status: {} })).status, 409);
-    assert.equal((await say({ as: 'control', cmd: { do: 'x'.repeat(30000) } })).status, 413);
+    assert.equal((await say({ as: 'control', cmd: { do: 'x'.repeat(70000) } })).status, 413);
     assert.deepEqual(await (await fetch(`${base}/live-link/ping`)).json(), { relay: true });
     assert.equal((await fetch(`${base}/live-link/listen?as=boss&id=abcd`)).status, 400);
     assert.equal(await (await fetch(`${base}/stream`)).text(), 'game', 'everything else goes on to the game');

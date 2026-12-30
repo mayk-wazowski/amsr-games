@@ -8,6 +8,7 @@ import { EyeGlyph, HeartGlyph, UserGlyph } from './Glyphs.jsx';
 import { Alert, Sides, number } from './Widgets.jsx';
 import { COOLDOWN } from './liveQueue.js';
 import { onWall } from './chatWall.js';
+import { BOSS_WORD } from './boss.js';
 import { onBeat, sendOrder } from './onStage.js';
 import { joinRelay } from './link.js';
 import { Watchdog } from './watchdog.js';
@@ -15,7 +16,7 @@ import { Ear } from './ear.js';
 import { savedSession } from './chatFeed.js';
 import { savedLook, wearLook } from './looks.js';
 
-const EMPTY = { comments: [], subs: [], likers: [], gifts: [], likes: 0, viewers: null, popped: null, events: [], top: null, camera: false, commands: true, payLine: true, cooldown: COOLDOWN, full: false, ending: null, quiet: false };
+const EMPTY = { comments: [], subs: [], likers: [], gifts: [], likes: 0, viewers: null, popped: null, events: [], top: null, camera: false, commands: true, payLine: true, cooldown: COOLDOWN, full: false, ending: null, quiet: false, boss: false };
 const KEEP = 'poreperfect.stage'; // the watchdog's memory, when the whole page opens again
 const EAR_WAIT = 1500; // ms a restart waits at most for the page's own link to the chat
 const WORDS = [['pimple', PimpleIcon], ['blackhead', BlackheadIcon], ['giant', GiantIcon]]; // what viewers can type
@@ -34,7 +35,7 @@ const Words = () =>
  * The phone page: a strip on top with the name, the newest subscriber, the likes and what to type. YouTube shows the
  * chat itself over the lower part of a tall live, so there are no comments here, and nothing to read down there.
  */
-export function SmallWall({ subs, likes, viewers = null, full, ending, commands = true, payLine = true }) {
+export function SmallWall({ subs, likes, viewers = null, full, ending, commands = true, payLine = true, boss = false }) {
   const sub = subs[0];
   return (
     <>
@@ -45,7 +46,7 @@ export function SmallWall({ subs, likes, viewers = null, full, ending, commands 
         {likes > 0 && <p><HeartGlyph /> <span>{number(likes)}</span></p>}
       </div>
       <div className="tall-type">
-        {ending ? <strong className="tall-end">{ending === 'bye' ? 'Bye! Thank you for watching' : 'Last ones! We stop soon'}</strong> : !commands ? (
+        {boss && !ending ? <strong className="tall-end">{commands ? <>Type <b className="word giant">{BOSS_WORD}</b> to hit the boss</> : payLine ? 'Super Chats hit the boss' : 'Boss pimple!'}</strong> : ending ? <strong className="tall-end">{ending === 'bye' ? 'Bye! Thank you for watching' : 'Last ones! We stop soon'}</strong> : !commands ? (
           <strong className="tall-end">{payLine ? 'Super Chat: bigger gift, bigger pimple' : 'Sit back and watch'}</strong>
         ) : (
           <>

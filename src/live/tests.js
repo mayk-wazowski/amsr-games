@@ -27,6 +27,8 @@ export const TESTS = [
   { id: 'pimple', group: 'chat', label: 'Say “pimple”', make: () => [{ kind: 'comment', text: 'pimple' }] },
   { id: 'blackhead', group: 'chat', label: 'Say “blackhead”', make: () => [{ kind: 'comment', text: 'blackhead' }] },
   { id: 'giant', group: 'chat', label: 'Say “giant”', make: () => [{ kind: 'comment', text: 'giant' }] },
+  // the boss: twelve viewers hit it
+  { id: 'pops', group: 'chat', label: '12 say “pop”', make: () => Array.from({ length: 12 }, (_, i) => ({ kind: 'comment', text: 'pop', name: `Test ${FAKE_NAMES[i]}`, who: `pretend-pop-${i}` })) },
   // one viewer, twenty commands in a row: only the first counts
   { id: 'spam', group: 'more', label: 'One viewer, 20 times', make: () => Array.from({ length: 20 }, (_, i) => ({ kind: 'comment', text: ['pimple', 'blackhead', 'giant'][i % 3] })) },
   // names that must not be seen: each shows as "A viewer"

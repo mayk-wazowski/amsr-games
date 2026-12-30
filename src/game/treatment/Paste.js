@@ -46,7 +46,7 @@ export class Paste {
     this.want = 0;
     this.scale = 1;
     this.seed = Math.random() * 50;
-    this.r = Math.min(b.r * 0.19, 0.0023 * ctx.scale) / b.anchor.restToWorld;
+    this.r = Math.min(b.r * 0.19, (b.boss ? 0.0038 : 0.0023) * ctx.scale) / b.anchor.restToWorld;
     this.hole = (b.r * 0.35) / b.anchor.restToWorld;
     this.turn = Math.random() < 0.5 ? 1 : -1;
     // no two piles fall the same: round coils, long folds that cross each other, or something between
@@ -204,6 +204,10 @@ export class Paste {
     if (c) {
       const top = over ? this.top : (b.r * c.high) / b.anchor.restToWorld;
       if (over && this.loose < 1 && this.len >= this.want) { this.loose = Math.min(1, this.loose + dt * 1.6); this.shape(); }
+      if (Math.abs(top - this.top) > this.r * 0.02) { this.top = top; if (this.len) this.shape(); }
+    }
+    if (b.boss) { // it comes out of the top of the mound, and out of the hole once that is gone
+      const top = over ? Math.max(0, this.top - (b.r / b.anchor.restToWorld) * dt * 2.5) : (b.r * b.domeH) / b.anchor.restToWorld;
       if (Math.abs(top - this.top) > this.r * 0.02) { this.top = top; if (this.len) this.shape(); }
     }
     const k = over ? 1 : c ? c.squeezed * 0.8 : Math.max(0, (b.progress - 0.16) / 0.84) * 0.62;

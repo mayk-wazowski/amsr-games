@@ -51,6 +51,10 @@ body.ctl-body { margin: 0; background: var(--lk-page); color: var(--lk-on-page);
 .ctl ul.ctl-gifts { list-style: none; padding: 0; display: grid; gap: 8px; }
 .ctl-gifts li { display: flex; align-items: baseline; gap: 9px; }
 .ctl-gifts li > span:nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
+.ctl ul.ctl-clips { max-height: 300px; overflow-y: auto; gap: 2px; }
+.ctl-clips li { align-items: center; min-height: 40px; }
+.ctl-clips li > b { flex: none; min-width: 62px; font-variant-numeric: tabular-nums; }
+.ctl-x { margin-left: auto; flex: none; width: 40px; height: 40px; border: 0; border-radius: 12px; background: none; color: var(--lk-soft); font: inherit; cursor: pointer; }
 .ctl-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #f3b62e; }
 .ctl-dot.done { background: var(--lk-name); }
 .ctl-when { margin-left: auto; flex: none; font-size: 14px; color: var(--lk-soft); }

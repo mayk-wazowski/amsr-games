@@ -3,6 +3,7 @@
 // cleaned here, only a few lines are kept, and they come in one at a time so people can read them.
 import { LINK, isRude, nameOnScreen, oneLine } from './viewerNames.js';
 import { COOLDOWN, readCommand } from './liveQueue.js';
+import { readHit } from './boss.js';
 
 export const WALL_EVERY = 1100; // ms between two new lines
 const COMMENTS = 16; // shown at most: as many as fit, the newest ones
@@ -44,6 +45,7 @@ export class ChatWall {
     this.commands = true; // off: only gifts and members bring something, so the page says what gifts do
     this.payLine = true; // may the page speak of Super Chats?
     this.camera = false; // a frame beside the game for the streamer's camera
+    this.boss = false; // a boss is on the face: the page says how to hit it (boss.js)
     this.popped = null; // how much came out in this stream, or null while the streamer hides it
     this.look = undefined; // the colours the streamer picked (looks.js)
     this.clear();
@@ -103,7 +105,7 @@ export class ChatWall {
     }
     const thank = (what) => this.wait({ sub: 'subs', gift: 'gifts' }[what] || 'likers', { what, name: evt.name, test, small: what === 'like', kind: what === 'sub' && evt.kind === 'member' ? 'member' : what, paid: evt.paid || '', at: now });
     if (evt.kind === 'comment') {
-      this.wait('comments', { name: evt.name, text: evt.text, test, small: !!readCommand(evt.text) });
+      this.wait('comments', { name: evt.name, text: evt.text, test, small: !!readCommand(evt.text) || readHit(evt.text) });
     } else if (evt.kind === 'like') {
       const who = `${evt.platform}:${evt.who || evt.name}`;
       if (this.liked.has(who)) return;
@@ -218,7 +220,7 @@ export class ChatWall {
   show(now = Date.now()) {
     this.changed = false;
     this.shownViewers = this.viewers(now);
-    return { look: this.look, commands: this.commands, payLine: this.payLine, camera: this.camera, popped: this.popped, events: this.events, top: this.top && { name: this.top.name, paid: this.top.paid }, viewers: this.shownViewers, comments: this.quiet ? [] : this.comments, subs: this.subs, likers: this.likers, gifts: this.gifts, likes: this.likes, cooldown: this.cooldown, full: this.full, ending: this.ending, quiet: this.quiet };
+    return { look: this.look, boss: this.boss, commands: this.commands, payLine: this.payLine, camera: this.camera, popped: this.popped, events: this.events, top: this.top && { name: this.top.name, paid: this.top.paid }, viewers: this.shownViewers, comments: this.quiet ? [] : this.comments, subs: this.subs, likers: this.likers, gifts: this.gifts, likes: this.likes, cooldown: this.cooldown, full: this.full, ending: this.ending, quiet: this.quiet };
   }
 }
 

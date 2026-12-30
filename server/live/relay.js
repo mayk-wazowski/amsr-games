@@ -11,7 +11,7 @@
 const PATH = '/live-link/';
 const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?$/i;
 const ID = /^[\w-]{4,40}$/;
-const BIGGEST = 20000; // bytes in one message
+const BIGGEST = 64000; // bytes in one message
 const MOST = 12; // open links of one kind
 
 /** Another website open in the same browser must not reach this, nor another device on the network. */

@@ -51,6 +51,7 @@ export function domeMaterial() {
     uHeadAmt: { value: 1 },
     uHeadStart: { value: 0.6 }, // a small ripe tip on a wide pink mound
     uHL: { value: 0 },
+    uCrack: { value: 0 }, // 0..1: the stretched skin splits (the boss in Live)
     uSeed: { value: 0 },
   };
   const mat = new THREE.MeshPhysicalMaterial({
@@ -73,7 +74,7 @@ export function domeMaterial() {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
 varying vec3 vDome; varying float vDomeW;
-uniform vec3 uSkin; uniform vec3 uRed; uniform vec3 uHead; uniform float uRedAmt; uniform float uHeadAmt; uniform float uHeadStart; uniform float uHL; uniform float uSeed;
+uniform vec3 uSkin; uniform vec3 uRed; uniform vec3 uHead; uniform float uRedAmt; uniform float uHeadAmt; uniform float uHeadStart; uniform float uHL; uniform float uSeed; uniform float uCrack;
 float domeFoot = 0.0;
 float dmHash(vec2 p){ p = fract(p * vec2(0.1031, 0.1137) + 0.37); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
 float dmNoise(vec2 p){ vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(dmHash(i), dmHash(i + vec2(1.0, 0.0)), f.x), mix(dmHash(i + vec2(0.0, 1.0)), dmHash(i + vec2(1.0)), f.x), f.y); }`)
@@ -107,6 +108,20 @@ float dmNoise(vec2 p){ vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 
         // the pore it grew from: a small dent, sometimes a little darker
         float eye = smoothstep(0.13, 0.03, length(vDome.xz - vec2(fract(uSeed * 7.3) - 0.5, fract(uSeed * 3.1) - 0.5) * 0.3) + (n3 - 0.5) * 0.05);
         diffuseColor.rgb *= vec3(1.0) - vec3(0.2, 0.42, 0.55) * eye * uHeadAmt * 0.35 * step(0.6, fract(uSeed * 5.7)) * step(uHeadStart, 0.7) * step(0.35, uHeadStart);
+        if (uCrack > 0.001) {
+          // splits that run out from the top, more and wider the weaker it gets: raw red edges, and what is inside shows between them
+          float cr = length(vDome.xz);
+          float ca = ang + (n1 - 0.5) * 1.5 + (n2 - 0.5) * 0.5;
+          float arm = abs(fract(ca * 7.0 / 6.28318 + uSeed) - 0.5) / 3.5 * 3.14159 * max(cr, 0.06); // how far the nearest split is
+          float far = uCrack * (0.55 + 0.6 * dmHash(vec2(floor(ca * 7.0 / 6.28318 + uSeed) + 3.0, 5.0)));
+          float open = uCrack * 0.055 * smoothstep(far, far * 0.35, cr) * (0.55 + 0.9 * n3);
+          float net = abs(dmNoise(vDome.xz * 5.5 + uSeed * 11.0) - 0.5);
+          float fineCut = smoothstep(0.035 * uCrack, 0.0, net) * smoothstep(0.35, 0.9, uCrack) * smoothstep(far * 1.1, far * 0.5, cr);
+          float raw = max(smoothstep(open + 0.05, open, arm) * step(0.001, open), fineCut);
+          float gap = smoothstep(open, open * 0.45, arm) * step(0.004, open);
+          diffuseColor.rgb = mix(diffuseColor.rgb, uRed * vec3(0.62, 0.2, 0.18), 0.85 * raw * smoothstep(0.02, 0.2, uCrack));
+          diffuseColor.rgb = mix(diffuseColor.rgb, uHead * vec3(0.95, 0.8, 0.55) * mix(0.45, 1.0, tone), gap);
+        }
         diffuseColor.rgb *= 1.0 + 0.08 * uHL;
         domeFoot = 1.0 - smoothstep(0.35, 0.75, vDomeY);
         diffuseColor.a *= smoothstep(0.08, 0.6, vDomeY); // the foot melts into the skin, which is already raised there`)
@@ -125,7 +140,7 @@ float dmNoise(vec2 p){ vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += uHead * vec3(1.0, 0.8, 0.55) * 0.035 * tone * tone * hy + uRed * 0.035 * tone * uRedAmt * (1.0 - vDomeY);`);
   };
-  mat.customProgramCacheKey = () => 'pp-dome-v11';
+  mat.customProgramCacheKey = () => 'pp-dome-v12';
   underLamp(mat, 'mix(vec3(0.012, 0.002, 0.055) * (0.25 + 1.5 * ppL) + vec3(0.4, 0.05, 0.03) * uRedAmt * vDomeY, vec3(1.3, 0.42, 0.04), hy)');
   mat.userData.u = u;
   return mat;

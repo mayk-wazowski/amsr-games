@@ -10,6 +10,8 @@ import { EXTRAS, EXTRA_KINDS, NOSE_STYLES } from './extras.js';
 import { NEW_FACE_CHOICES, NEW_FACE_EVERY } from './newFaces.js';
 import { GOAL_KINDS, GOAL_PRIZES } from './goal.js';
 import { TESTS } from './tests.js';
+import { BOSS_CHOICES } from './boss.js';
+import { asTime, clipLine, clipsText, keepClips, startFrom } from './clips.js';
 import { SITE } from '../hub/site.js';
 
 const MARK = { ok: '✓', wait: '…', bad: '!' };
@@ -302,12 +304,155 @@ function EndStream({ s, ready, press }) {
           <ol className="ctl-steps">
             <li>Leave the goodbye on for a minute. Viewers see your stream a little late.</li>
             <li>In OBS, press Stop Streaming. If YouTube Studio still shows you as live, press End stream there.</li>
+            <li>Your moments for Shorts stay on this page. Copy or save the list when you like.</li>
             <li>Close OBS, the two game windows and the Start Live window.</li>
           </ol>
           <p className="ctl-small">Your next stream starts with an empty line.</p>
           <Sure ask="Yes, back to the game" onYes={() => end(null)}>Go back to the live</Sure>
         </>
       )}
+    </section>
+  );
+}
+
+/** The boss (boss.js): one enormous pimple the whole chat wears down. */
+function BossCard({ boss, busy, ready, press }) {
+  const on = ready && !!boss?.on;
+  return (
+    <section className="ctl-card">
+      <h2>Boss pimple</h2>
+      {on ? (
+        <>
+          <p className="ctl-line"><b>{Math.max(1, Math.ceil(boss.left * 100))}%</b> left{boss.helped > 0 && `, ${boss.helped.toLocaleString('en-US')} ${boss.helped === 1 ? 'viewer is' : 'viewers are'} on it`}</p>
+          <Sure ask="Yes, send it away" onYes={() => press({ do: 'boss', on: false })}>Send it away</Sure>
+        </>
+      ) : <button type="button" className="ctl-btn big" disabled={!ready || busy} onClick={once(() => press({ do: 'boss', on: true }))}>Start a boss</button>}
+      <p className="ctl-small">One enormous pimple. Viewers type pop to hit it, gifts hit harder, and so does your squeezing. What viewers send meanwhile waits in line. You can finish it alone in about two minutes.</p>
+      <label className="ctl-field">
+        A boss by itself
+        <select disabled={!ready} value={boss?.every ?? 0} onChange={(e) => press({ do: 'boss', every: Number(e.target.value) })}>
+          {BOSS_CHOICES.map((n) => <option key={n} value={n}>{n ? `Every ${n} minutes` : 'Never'}</option>)}
+        </select>
+      </label>
+    </section>
+  );
+}
+
+const CLIPS_KEY = 'poreperfect.control.clips';
+const keptClips = () => {
+  try {
+    return JSON.parse(localStorage.getItem(CLIPS_KEY) || 'null');
+  } catch {
+    return null;
+  }
+};
+const save = (text) => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+  a.download = 'Moments for Shorts.txt';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+};
+
+/** Moments to cut Shorts from. This page keeps the list too, so it is still here when the game is closed. */
+function ClipCard({ s, ready, now, press }) {
+  const [kept, setKept] = useState(keptClips);
+  const [older, setOlder] = useState(false); // the last stream's list
+  const [said, setSaid] = useState('');
+  const [marked, setMarked] = useState(0);
+  const fresh = s?.clips;
+  const looks = fresh && `${fresh.stream}${fresh.start}${fresh.list.length}${fresh.list.at(-1)?.id}`;
+  useEffect(() => {
+    if (!fresh) return;
+    setKept((was) => {
+      const next = keepClips(was, fresh);
+      try {
+        localStorage.setItem(CLIPS_KEY, JSON.stringify(next));
+      } catch {
+        /* the game has it */
+      }
+      return next;
+    });
+    // `looks` changes when the list does
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [looks]);
+  useEffect(() => {
+    if (!said) return undefined;
+    const id = setTimeout(() => setSaid(''), 4000);
+    return () => clearTimeout(id);
+  }, [said]);
+  const mark = useCallback(() => {
+    if (!ready) return;
+    press({ do: 'clip' });
+    setMarked(Date.now());
+  }, [ready, press]);
+  useEffect(() => {
+    const key = (e) => {
+      if (e.code !== 'KeyC' || e.metaKey || e.ctrlKey || e.altKey || e.repeat || /INPUT|TEXTAREA|SELECT/.test(e.target?.tagName || '')) return;
+      mark();
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [mark]);
+  const shown = (older && kept?.before) || fresh || kept?.now || null;
+  const list = [...(shown?.list || [])].sort((a, b) => b.at - a.at);
+  const text = () => clipsText(shown);
+  const live = shown && shown === fresh && ready;
+  return (
+    <section className="ctl-card">
+      <h2>Moments for Shorts</h2>
+      <button type="button" className="ctl-btn big" disabled={!ready} onClick={once(mark)}>{now - marked < 1500 ? 'Marked!' : 'Mark this moment (C)'}</button>
+      <p className="ctl-small">Press it when something good happened. Bosses, huge pimples, big cysts and very long ones are marked by themselves. Viewers don’t see it.</p>
+      {shown && (
+        <div className="ctl-row">
+          <p>{live ? <>Stream time <b>{asTime((now - shown.start) / 1000)}</b></> : <>Started {clock(shown.start)}</>}</p>
+          {live && <button type="button" className="ctl-btn quiet" onClick={once(() => press({ do: 'clip', start: Date.now() }))}>I went live just now</button>}
+        </div>
+      )}
+      {live && !shown.sure && <p className="ctl-small">Press it when YouTube shows you as live, so the times fit your recording. Or type when it began:</p>}
+      {live && (
+        <label className="ctl-field">
+          My stream started at
+          <input
+            type="time"
+            step="1"
+            defaultValue={new Date(shown.start).toTimeString().slice(0, 8)}
+            key={shown.start}
+            onBlur={(e) => {
+              const at = startFrom(e.target.value);
+              if (Number.isFinite(at) && Math.abs(at - shown.start) >= 1000) press({ do: 'clip', start: at });
+            }}
+          />
+        </label>
+      )}
+      {list.length > 0 ? (
+        <>
+          <ul className="ctl-gifts ctl-clips">
+            {list.map((c) => {
+              const l = clipLine(c, shown.start);
+              return (
+                <li key={c.id}>
+                  <b>{l.from}</b>
+                  <span>{l.label}{l.by && <>, {l.by}</>}</span>
+                  {live && <button type="button" className="ctl-x" aria-label={`Remove ${l.label} at ${l.from}`} onClick={() => press({ do: 'clip', remove: c.id })}>✕</button>}
+                </li>
+              );
+            })}
+          </ul>
+          <div className="ctl-row">
+            <button
+              type="button"
+              className="ctl-btn"
+              onClick={() => (navigator.clipboard?.writeText(text()) || Promise.reject()).then(() => setSaid('Copied.'), () => setSaid('Copying didn’t work. Save it as a file instead.'))}
+            >
+              Copy the list
+            </button>
+            <button type="button" className="ctl-btn quiet" onClick={() => save(text())}>Save as a file</button>
+          </div>
+        </>
+      ) : <p className="ctl-small">{older ? 'Nothing was marked.' : 'Nothing marked yet.'}</p>}
+      {said && <p className="ctl-small" role="status">{said}</p>}
+      {kept?.before && fresh && <button type="button" className="ctl-btn quiet" onClick={() => setOlder(!older)}>{older ? 'Back to this stream' : 'Show the last stream’s list'}</button>}
     </section>
   );
 }
@@ -393,6 +538,8 @@ export default function Control() {
           <p className="ctl-small">Gifts and members always stay in line.</p>
         </section>
 
+        <BossCard boss={s?.boss} busy={!!s?.ending} ready={ready} press={press} />
+        <ClipCard s={s} ready={ready} now={now} press={press} />
         <EndStream s={s} ready={ready} press={press} />
 
         <Gifts stage={stage} s={s} ready={ready} press={press} />

@@ -14,6 +14,7 @@ export class Tally {
     this.store = store;
     this.now = now;
     this.onNews = null; // (name, said) of something worth a message
+    this.onSpot = null; // hears of every spot that is done (clips.js)
     this.lastRecord = -Infinity;
     this.field = { id: null, out: 0 };
     this.state = { ...START };
@@ -54,6 +55,7 @@ export class Tally {
 
   /** An event of the treatment: pores and hairs one by one, and every spot that is done. */
   hear(e) {
+    if (e.type === 'blemishDone') this.onSpot?.(e);
     if (e.type === 'pores' || e.type === 'hairs') {
       // each of these says how many are out of its own nose or eyebrow so far
       const id = `${e.type}-${e.id ?? ''}`;

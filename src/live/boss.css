@@ -1,0 +1,31 @@
+/* The boss of a Live round: its health above the head, the names that hit it, and the thank you. Wears the look of the page. */
+.boss-bar { width: min(100%, 400px); padding: 10px 14px 9px; border-radius: 20px; background: var(--lk-hud, #12332e); color: #fff; box-shadow: var(--shadow-soft); animation: boss-in 0.5s var(--ease); }
+.live-top .boss-bar p[class], .live-top .boss-won p[class] { padding: 0; border-radius: 0; box-shadow: none; }
+.live-top .boss-bar .boss-title { display: flex; align-items: baseline; justify-content: space-between; font-size: 20px; line-height: 1.15; }
+.boss-title span { font-variant-numeric: tabular-nums; font-size: 22px; font-weight: 800; }
+.boss-health { position: relative; overflow: hidden; height: 20px; margin: 6px 0 7px; border-radius: 10px; background: #0006; }
+.boss-health i { position: absolute; inset: 0; transform-origin: 0 50%; border-radius: 10px; }
+.boss-lost { background: #fff; opacity: 0.75; transition: transform 0.9s 0.25s ease-out; }
+.boss-left { background: var(--lk-badge, #d8463c); transition: transform 0.15s linear; }
+.weak .boss-left { background: var(--gold, #f1c755); animation: boss-pulse 0.6s ease-in-out infinite alternate; }
+.live-top .boss-line { font-size: 16px; line-height: 1.35; }
+.boss-line .word { display: inline-block; padding: 0 0.5em; border-radius: 0.45em; background: var(--gold, #f1c755); color: var(--lk-on-word, #1b1712); font-size: 1.12em; }
+.boss-line.hit { animation: live-in 0.3s var(--ease); }
+.boss-line.hit b { color: var(--gold, #f1c755); }
+
+.boss-won { width: min(100%, 400px); padding: 14px 16px; border-radius: 22px; background: var(--gold, #f1c755); color: #1b1712; text-align: center; box-shadow: var(--shadow-soft); animation: boss-in 0.5s var(--ease); }
+.boss-won strong { display: block; font-size: 30px; font-weight: 800; line-height: 1.1; letter-spacing: -0.01em; }
+.live-top .boss-won .boss-names { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 12px; margin-top: 6px; font-size: 17px; text-align: center; line-height: 1.35; }
+.boss-won b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* the names that jump off it */
+.boss-hits { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.boss-hit { position: absolute; left: 0; top: 0; padding: 3px 11px; border-radius: 13px; background: var(--lk-hud, #12332e); color: #fff; font-size: calc(15px * var(--z, 1)); font-weight: 700; line-height: 1.35; white-space: nowrap; animation: boss-hit 1.3s ease-out both; }
+.boss-hit.gift { background: var(--gold, #f1c755); color: #1b1712; font-size: calc(21px * var(--z, 1)); font-weight: 800; animation-duration: 1.9s; }
+.boss-flash { position: absolute; inset: 0; background: #fff3d6; pointer-events: none; animation: boss-flash 0.6s ease-out both; }
+@keyframes boss-in { from { opacity: 0; transform: translateY(-14px) scale(0.92); } }
+@keyframes boss-pulse { to { filter: brightness(1.25); } }
+@keyframes boss-hit { 0% { opacity: 0; transform: translate(var(--x), var(--y)) translate(-50%, -50%) scale(0.5); } 15% { opacity: 1; transform: translate(var(--x), var(--y)) translate(-50%, -50%) scale(1.12); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), calc(var(--y) - 60px)) translate(-50%, -50%); } }
+@keyframes boss-flash { from { opacity: 0.6; } to { opacity: 0; } }
+@media (max-height: 500px) { .boss-bar { padding: 7px 12px; } .live-top .boss-line { font-size: 14px; } }
+@media (prefers-reduced-motion: reduce) { .boss-bar, .boss-won, .boss-line.hit, .weak .boss-left { animation: none; } .boss-flash { display: none; } }
