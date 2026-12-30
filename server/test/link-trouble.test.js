@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Inbox, LiveQueue } from '../../src/live/liveQueue.js';
+import { Vote } from '../../src/live/vote.js';
 import { Ear } from '../../src/live/ear.js';
 import { frozen, mainStage } from '../../src/live/checks.js';
 import { dollarsOf, listenToChat, readMessage } from '../../src/live/chatFeed.js';
@@ -123,4 +124,16 @@ test('when the storage is nearly full, the gifts are still saved', () => {
   q.save();
   const again = new LiveQueue(store);
   assert.ok(again.items.some((i) => i.by === 'Ana' && i.type === 'giantPimple'));
+});
+
+test('one person whose two votes turn out to be theirs has one vote', () => {
+  const v = new Vote();
+  v.start('face', [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }, { id: 'c', label: 'C' }]);
+  v.take(['id:1'], '1');
+  v.take(['h:ana'], '2');
+  v.take(['id:9'], '2');
+  v.take(['id:1', 'h:ana'], '3');
+  assert.deepEqual(v.counts, [0, 1, 1]);
+  v.take(['h:ana'], '1');
+  assert.deepEqual(v.counts, [1, 1, 0]);
 });

@@ -127,8 +127,13 @@ export class Vote {
   }
 
   put(keys, n) {
-    const was = keys.map((k) => this.votes.get(k)).find(Boolean);
+    const [was, ...rest] = new Set(keys.map((k) => this.votes.get(k)).filter(Boolean));
     if (was) {
+      // the same person voted once with an ID and once with a handle: one of the two goes
+      for (const v of rest) {
+        this.counts[v.n] -= 1;
+        for (const [k, x] of this.votes) if (x === v) this.votes.set(k, was);
+      }
       this.counts[was.n] -= 1;
       was.n = n;
     } else if (this.votes.size >= MOST) return false;
