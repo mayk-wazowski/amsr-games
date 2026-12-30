@@ -328,7 +328,8 @@ class AudioManager {
       })
       .catch((err) => {
         this._warnOnce(`load:${file}`, `[audio] could not load ${file}: ${err.message}`);
-        setTimeout(() => this._buffers.delete(file), 5000); // not lost for good: it may be asked for again later
+        // the line may have been down for a moment: the next time it is asked for again, or it would stay silent for good
+        setTimeout(() => this._buffers.delete(file), 5000);
         return null;
       });
     this._buffers.set(file, p);
