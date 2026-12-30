@@ -46,6 +46,7 @@ export function forgetStoryFace() {
 
 /** watch: the game plays by itself. No timer, no coins. */
 export async function startFreeplay({ watch = false, counts = loadCounts() } = {}) {
+  forgetStoryFace(); // a story's customer is not the player's own choice of face
   const base = FREEPLAY_CUSTOMER;
   const [list, usual] = await Promise.all([loadCharacters(), suggestedCharacter(base.id)]).catch(() => [[], null]);
   const { characterId, characterFor, customer } = gameStore.getState();

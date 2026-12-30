@@ -254,6 +254,7 @@ class AudioManager {
       });
     };
     events.forEach((e) => window.addEventListener(e, handler, true));
+    window.addEventListener('pagehide', () => this._saveTimer && this._save()); // a change made just before leaving counts
     document.addEventListener('visibilitychange', () => {
       if (!this.ctx || !this.unlocked) return;
       if (document.hidden && this.settings.pauseWhenHidden) this.ctx.suspend().catch(() => {});
@@ -402,7 +403,13 @@ class AudioManager {
     if (def.layers && variation) this._playLayers(def.layers, opts);
     let file = this._pickFile(id, def, variation, opts.variant);
     // still loading: another take that is there beats silence
-    if (variation && opts.variant == null && !this._ready.get(file)) file = def.files.find((f) => this._ready.get(f)) || file;
+    if (variation && opts.variant == null && !this._ready.get(file)) {
+      const there = def.files.find((f) => this._ready.get(f));
+      if (there) {
+        this._loadFile(file); // for the next time, or the same take would play for ever
+        file = there;
+      }
+    }
     const handle = this._makeHandle(id, cat);
     const requestedAt = ctx.currentTime;
     const maxLatency = opts.maxLatency ?? DEFAULT_MAX_LATENCY;
@@ -624,7 +631,13 @@ class AudioManager {
     rec.started = true;
     const file = this._pickFile(rec.id, rec.def, false);
     this._loadFile(file).then((buffer) => {
-      if (!buffer || rec.stopping || this._loops.get(rec.key) !== rec) return;
+      if (rec.stopping || this._loops.get(rec.key) !== rec) return;
+      if (!buffer) {
+        // the download failed: it is asked for again as long as this sound is still wanted
+        rec.started = false;
+        setTimeout(() => this._loops.get(rec.key) === rec && this._startLoop(rec), 6000);
+        return;
+      }
       let b = this._bounds.get(buffer);
       if (!b) {
         b = loopBounds(buffer);
@@ -812,6 +825,7 @@ class AudioManager {
 
   _save() {
     clearTimeout(this._saveTimer);
+    this._saveTimer = null;
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(this.settings));
     } catch {

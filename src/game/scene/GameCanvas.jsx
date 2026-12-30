@@ -105,6 +105,11 @@ function Scene({ graphics }) {
   const decorations = previewDecorations || profile?.equipped?.decorations || DEFAULT_DECORATIONS;
 
   const onReady = useCallback((r) => {
+    if (!r) {
+      // a round never starts on the face that just left. (Live keeps going while a face changes.)
+      if (!ON_STAGE && !gameStore.getState().customer?.live) setCharacter({ root: null, ready: false });
+      return;
+    }
     rootRef.current = r;
     setCharacter({ root: r, ready: true, isPlaceholder: !!r.userData.isPlaceholder, error: null });
   }, []);

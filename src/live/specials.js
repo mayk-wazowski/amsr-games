@@ -138,6 +138,8 @@ class PimpleParty {
     this.list = PARTY.slice(0, Math.max(6, room));
     for (const b of off) {
       this.back.push(b);
+      if (b.out) c.yard?.fade([b.out], 3); // what was half out goes with it
+      b.out = null;
       c.fx.sparkle(b.pos, b.normal, 4, b.r * 1.5);
       // off the face without a pop: makeRoom() below takes it away
       Object.assign(b, { state: 'done', healed: 1, popT: 99 });

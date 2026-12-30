@@ -225,8 +225,8 @@ export default function TreatmentScreen() {
       }
     );
     said.current = new Set();
-    setQuiet(false);
-    const hello = customer.tale?.hello || [pick(lines.greeting)];
+    setQuiet(!!customer.hushed);
+    const hello = customer.hushed ? [] : customer.tale?.hello || [pick(lines.greeting)];
     const g = hello.map((line, i) => setTimeout(() => say(line, 3300), 700 + i * 3500));
     greeting.current = g;
     return () => {
@@ -313,6 +313,7 @@ export default function TreatmentScreen() {
     return true;
   }, [customer, quiet, say]);
   const hush = () => {
+    customer.hushed = true; // Restart and Replay stay quiet too
     if (customer.tale && !customer.daily) storyDone(customer.tale); // skipped is skipped: somebody else comes next
     setQuiet(true);
     greeting.current.forEach(clearTimeout);
@@ -380,6 +381,8 @@ export default function TreatmentScreen() {
       toast(e?.message ? `Not saved: ${e.message}` : 'Could not save this result.', 'bad', 3500);
     }
     await refreshProfile();
+    const now = gameStore.getState();
+    if (now.screen !== 'treatment' || now.customer !== customer) return; // the player has left in the meantime
     showResults({ ...result, saved: saved || null });
   }, [customer, mode, sandbox, plannedTotal, lines, say, faceNames, root, quiet]);
 
@@ -431,6 +434,7 @@ export default function TreatmentScreen() {
           }
           if (customer?.tale) { finishTreatment(); break; } // they have somewhere to be: straight to the before and after
           setMore(randomCounts(8));
+          setHidden(false);
           setAdding('clear');
           break;
         case 'holes':
@@ -595,6 +599,7 @@ export default function TreatmentScreen() {
       if (watching) stopWatching();
     else if (adding) setAdding(null);
       else if (confirmFinish) setConfirmFinish(false);
+      else if (hidden && !paused) setHidden(false); // a pause behind a hidden interface could not be seen
       else setPaused((p) => !p);
       return;
     }
@@ -1043,7 +1048,10 @@ export default function TreatmentScreen() {
                     setStories(v);
                     setTales(v);
                     if (!v && customer.tale) hush();
-                    else if (v && !customer.tale) startStory();
+                    else if (v && (!customer.tale || customer.hushed)) {
+                      setPaused(false);
+                      startStory();
+                    }
                   }}
                   label="Customers with a story"
                 />

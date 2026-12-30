@@ -537,3 +537,13 @@ export async function resetProgress() {
 }
 
 export { currentUser };
+
+// A page that the browser kept (Back), or another tab, can hold an older save in memory. It reads the newer one
+// before it adds anything, so coins earned in another game in between are not lost.
+const fromStore = () => {
+  if (!loaded || mode !== 'guest') return;
+  state = migrateState(readJson(KEYS.guest) || createInitialState());
+  notify();
+};
+globalThis.window?.addEventListener?.('pageshow', (e) => e.persisted && fromStore());
+globalThis.window?.addEventListener?.('storage', (e) => e.key === KEYS.guest && fromStore());

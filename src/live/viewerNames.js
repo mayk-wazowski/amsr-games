@@ -21,7 +21,8 @@ const WHOLE = [
 // what people throw at others: insults and threats are more than one word
 const MEAN = /\b(?:kill (?:yo)?ur ?sel(?:f|ves)|(?:i(?: wi|')?ll|gonna|going to) (?:kill|rape|beat) (?:yo)?u|hang (?:yo)?ur ?self|neck (?:yo)?ur ?self|go (?:and )?die|(?:hope|wish) (?:yo)?u die|drink bleach|mamatay ka|patayin (?:kita|ka)|papatayin (?:kita|ka)|(?:bobo|tanga|gago|ulol|inutil|pangit) (?:mo|ka|nyo|niyo)|ang (?:bobo|tanga|pangit) (?:mo|nyo|niyo))\b/;
 // the same in its own letters
-const CYRILLIC = /(?<!\p{L})(?:сук[аи]|ху[йяеи]\p{L}*|пизд\p{L}*|бля(?:ть|дь)?|пид[оа]р\p{L}*|еба(?:ть|л|н)\p{L}*)(?!\p{L})/u;
+// (no look-behind in this file: an iPhone before iOS 16.4 can't even open a page that has one)
+const CYRILLIC = /(?:^|[^\p{L}])(?:сук[аи]|ху[йяеи]\p{L}*|пизд\p{L}*|бля(?:ть|дь)?|пид[оа]р\p{L}*|еба(?:ть|л|н)\p{L}*)(?!\p{L})/u;
 // letters of other alphabets that look like ours, to write a rude word that a filter doesn't see
 const LOOKS = { а: 'a', в: 'b', с: 'c', е: 'e', ё: 'e', н: 'h', і: 'i', ї: 'i', ј: 'j', к: 'k', м: 'm', о: 'o', р: 'p', ѕ: 's', т: 't', у: 'y', х: 'x', ԁ: 'd', ɡ: 'g', α: 'a', β: 'b', ε: 'e', ι: 'i', κ: 'k', ν: 'v', ο: 'o', ρ: 'p', τ: 't', υ: 'u', χ: 'x', ı: 'i' };
 const unmask = (t) => t.replace(/[\p{L}\p{N}]+/gu, (w) => (/[a-z]/.test(w) && /[^\x00-\x7f]/.test(w) ? w.replace(/[^\x00-\x7f]/g, (c) => LOOKS[c] || c) : w));
@@ -34,7 +35,7 @@ const SCUNTHORPE = /scunthorpe/;
 // each letter may be repeated: "fuuuck"
 const loose = (w) => w.replace(/(.)/g, '$1+');
 const SPLIT_UP = new RegExp(ANYWHERE.filter((w) => w !== 'fuk' && !w.includes(' ')).map(loose).join('|')); // for "fu_ck"; "raf_uk" is a name
-const RUDE = new RegExp(`${ANYWHERE.map(loose).join('|')}|(?<![a-z])(?:${WHOLE.map(loose).join('|')})(?![a-z])`);
+const RUDE = new RegExp(`${ANYWHERE.map(loose).join('|')}|(?:^|[^a-z])(?:${WHOLE.map(loose).join('|')})(?![a-z])`);
 
 // a web address, also "mysite dot com"
 export const LINK = /https?:|www\.|\S@\S+\.\S|[\p{L}\p{N}-]+\s?(?:\.|\(?\bdot\b\)?)\s?(?:com|net|org|io|gg|tv|co|me|ly|xyz|info|biz|app|link|live|shop|site|online|club|top|ru|ph|uk|us|be|cc|gl|to)(?![\p{L}\p{N}])|\w\.\w+\/\S/iu;
@@ -60,7 +61,7 @@ export function isRude(name) {
   const leet = base.replace(/\S+/g, (w) => (/[a-z]/.test(w) ? w.replace(/[0134578@$!|]/g, (c) => LEET[c]) : w));
   return [leet, base.replace(/\d+/g, ' ')].some((t) => {
     // letters written apart: "f u c k", "f.u.c.k"
-    const joined = t.replace(/(?<![a-z])([a-z])[^a-z]+(?=[a-z](?![a-z]))/g, '$1');
+    const joined = t.replace(/(^|[^a-z])([a-z](?:[^a-z]+[a-z](?![a-z]))+)/g, (_, a, b) => a + b.replace(/[^a-z]+/g, ''));
     return [t, joined].some((x) => (RUDE.test(x) && !SCUNTHORPE.test(x)) || MEAN.test(x));
   });
 }
@@ -73,7 +74,7 @@ const calm = (letter) => letter.replace(/(\p{M}{2})\p{M}+/gu, '$1');
 /** One plain line: no hidden or control characters, and emoji made of several parts stay whole. */
 export const oneLine = (text) =>
   String(text || '')
-    .replace(/(?<!\p{Extended_Pictographic}\uFE0F?|\p{Emoji_Modifier})\u200d|\u200d(?!\p{Extended_Pictographic})/gu, ' ')
+    .replace(/\u200d/g, (z, i, s) => (/(?:\p{Extended_Pictographic}\uFE0F?|\p{Emoji_Modifier})$/u.test(s.slice(0, i)) && /^\p{Extended_Pictographic}/u.test(s.slice(i + 1)) ? z : ' '))
     .replace(/(?:(?!\u200d)[\p{C}\s])+/gu, ' ')
     .trim();
 

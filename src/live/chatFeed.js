@@ -114,7 +114,7 @@ const WORTH = [
   [/₱|php/i, 1 / 60],
   [/€|eur/i, 1.1],
   [/£|gbp/i, 1.25],
-  [/(?<![a-z])(ca|cad|au?|aud|nz|nzd|s|sg|sgd)\s?\$|\b(cad|aud|nzd|sgd)\b/i, 0.7],
+  [/(?:^|[^a-z])(ca|cad|au?|aud|nz|nzd|s|sg|sgd)\s?\$|\b(cad|aud|nzd|sgd)\b/i, 0.7],
   [/hk\s?\$|\bhkd\b/i, 0.128],
   [/nt\s?\$|\btwd\b/i, 0.031],
   [/mx\s?\$|\bmxn\b/i, 0.055],

@@ -21,6 +21,8 @@ export default defineConfig({
     proxy: api,
   },
   build: {
+    // also iPhones that stopped getting updates: the usual setting leaves out everything before iOS 16.4
+    target: ['es2020', 'safari15', 'ios15', 'chrome100', 'firefox100'],
     chunkSizeWarningLimit: 2000,
   },
 });

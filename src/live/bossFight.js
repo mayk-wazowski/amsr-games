@@ -39,6 +39,8 @@ export class BossFight {
       c.auto?.leave(0.6);
       const off = c.blemishes.filter((b) => !b.done && !b.field && !b.hairs && !b.cyst);
       for (const b of off) {
+        if (b.out) c.yard?.fade([b.out], 3); // what was half out goes with it
+        b.out = null;
         c.fx.sparkle(b.pos, b.normal, 3, b.r * 1.5);
         Object.assign(b, { state: 'done', healed: 1, popT: 99 }); // off the face without a pop
       }

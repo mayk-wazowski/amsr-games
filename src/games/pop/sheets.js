@@ -169,7 +169,7 @@ export function dailySheet(random) {
   const layout = (w, h) => {
     const s = wrap(w, h, 74);
     const m = Math.min(w, h);
-    s.bubbles.forEach((b) => { b.color = colors[Math.floor(pattern(b.x / m, b.y / m)) % 3]; });
+    s.bubbles.forEach((b) => { b.color = colors[((Math.floor(pattern(b.x / m, b.y / m)) % 3) + 3) % 3]; }); // (the pattern goes below nothing in places)
     return s;
   };
   return { id: 'daily', name: 'Today’s sheet', kind: 'toy', hold: 45, pitch: 0.95, theme, layout };

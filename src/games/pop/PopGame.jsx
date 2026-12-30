@@ -8,7 +8,7 @@ import { SHEETS, TOYS, dailySheet, themeFor } from './sheets.js';
 import { rng } from '../ear/noise.js';
 import { sound } from './sound.js';
 import { DailyButton } from '../../extras/Daily.jsx';
-import { dailyAsked, dailySeed, markDaily } from '../../extras/daily.js';
+import { dailyAsked, dailySeed, dayNumber, markDaily } from '../../extras/daily.js';
 import SettingsButton from '../../extras/Settings.jsx';
 import PlayNext from '../../extras/PlayNext.jsx';
 import SavePicture from '../../extras/SavePicture.jsx';
@@ -131,6 +131,7 @@ export default function PopGame() {
   const layToday = useCallback(() => {
     const r = rng(dailySeed('pop-perfect'));
     const s = dailySheet(r);
+    s.day = dayNumber();
     special.current = s;
     setToday(s);
     eng.current.show(s, themeFor(s), TOYS[Math.floor(r() * TOYS.length)].icon, r);
@@ -171,12 +172,12 @@ export default function PopGame() {
       cleared: async () => {
         const { at, open, done } = saved.current;
         const daily = special.current;
-        if (daily) markDaily('pop-perfect');
+        if (daily) markDaily('pop-perfect', daily.day);
         const next = daily ? at : (at + 1) % SHEETS.length;
         const fresh = !daily && at + 1 === open && open < SHEETS.length;
         store({ done: done + 1, at: next, open: fresh ? open + 1 : open });
         const mine = turn.current;
-        setEnd({ name: (daily || SHEETS[at]).name, daily: !!daily, theme: themeFor(daily || SHEETS[at], done), n: e.last.bubbles.length });
+        setEnd({ name: (daily || SHEETS[at]).name, daily: !!daily, theme: e.last.theme, n: e.last.bubbles.length });
         await new Promise((go) => {
           onward.current = go;
           const wait = () => setTimeout(() => (stay.current ? wait() : go()), LINGER);
@@ -190,7 +191,7 @@ export default function PopGame() {
           lastAd.current = performance.now();
           await showInterstitial('next-sheet').catch(() => {}); // the next sheet comes either way
         }
-        if (!live || saved.current.at !== next) return;
+        if (!live || turn.current !== mine) return;
         lay(next, done + 1);
         if (fresh) say(`New sheet: ${SHEETS[next].name}`);
       },
@@ -293,7 +294,7 @@ export default function PopGame() {
         </div>
       )}
 
-      <dialog ref={dialog} className="pop-picker" aria-labelledby="pop-pick" onClose={() => setPicking(false)} onClick={(e) => e.target === dialog.current && setPicking(false)}>
+      <dialog ref={dialog} className="pop-picker" aria-labelledby="pop-pick" onCancel={(e) => { e.preventDefault(); setPicking(false); }} onClose={() => setPicking(false)} onClick={(e) => e.target === dialog.current && setPicking(false)}>
         {picking && (
           <div className="pop-inner">
             <h2 id="pop-pick">Pick a sheet</h2>

@@ -1,3 +1,4 @@
+import { useEffect, useReducer } from 'react';
 import { useAdmin } from '../services/admin.js';
 import { GAMES } from '../hub/games.js';
 import { DAILY_NAMES, dailyDone } from './daily.js';
@@ -26,6 +27,16 @@ export function DailyButton({ game, onStart, disabled }) {
 /** The home page's row: today's special of all four games. */
 export function TodayRow() {
   const { admin } = useAdmin();
+  const [, look] = useReducer((n) => n + 1, 0);
+  useEffect(() => {
+    // back from a game, or a new day: the ticks are looked up again
+    window.addEventListener('pageshow', look);
+    document.addEventListener('visibilitychange', look);
+    return () => {
+      window.removeEventListener('pageshow', look);
+      document.removeEventListener('visibilitychange', look);
+    };
+  }, []);
   if (admin) return null;
   const list = GAMES.filter((g) => g.status === 'live' && DAILY_NAMES[g.id]);
   const done = list.filter((g) => dailyDone(g.id)).length;
