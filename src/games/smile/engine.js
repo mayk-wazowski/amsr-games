@@ -328,6 +328,7 @@ export class SmileEngine {
     this.white = 0;
     this._dustLook(def.kind);
     this.tray.reset();
+    this.tossed = false; // the last visit may have ended in the middle of the big pop
     this.sores = this.gumMat.userData.sore.value;
     this.sores.forEach((q) => q.set(0, 99, 0, 0));
 

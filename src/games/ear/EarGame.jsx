@@ -245,15 +245,17 @@ export default function EarGame() {
   // ------------------------------------------------------------- visit
   const travel = useCallback(
     async (index, who, from = null) => {
-      const def = visit.current.ears[index];
-      visit.current.index = index;
+      const mine = visit.current;
+      const def = mine.ears[index];
+      mine.index = index;
       setEar({ ...def, index });
       setHud({ stage: 'drops', progress: 0, tool: 'drops', mistakes: 0 });
       setScreen('travel');
       await eng.current.flyToEar(def.side);
-      if (!visit.current) return;
+      if (visit.current !== mine) return;
       await wait(60); // let the dark iris close before the ear is built
-      eng.current.startEar(def, who, !!visit.current.relax);
+      if (visit.current !== mine) return; // they went back to the menu just now
+      eng.current.startEar(def, who, !!mine.relax);
       if (from) eng.current.skipTo(from.stage, from.mistakes);
       fx.play('glove_snap', { volume: 0.5 });
       setScreen('play');

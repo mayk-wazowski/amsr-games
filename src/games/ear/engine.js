@@ -392,6 +392,7 @@ export class EarEngine {
     this.goo.begin();
     this.goo.end();
     this.tray.reset();
+    this.tossed = false; // the last visit may have ended in the middle of the big pop
     this.glints.forEach((g) => (g.visible = false));
     this.dust.material = this.wax.crumbMats[def.kind];
     for (const list of [this.foamBits, this.dustBits, this.waterBits]) list.forEach((b) => (b.life = 0));
