@@ -13,6 +13,7 @@ import { KINDS, STAGES, STAGE_INFO } from './cases.js';
 import { rng, clamp, smooth } from './noise.js';
 import { Touch } from '../touch.js';
 import { warmUp } from '../warm.js';
+import { buzz } from '../../extras/prefs.js';
 
 const TAU = Math.PI * 2;
 const damp = THREE.MathUtils.damp;
@@ -304,7 +305,7 @@ export class EarEngine {
 
   /** A tiny tap from the phone, only when the player's own hand did it. */
   _buzz(ms) {
-    if (!this.auto && !this.reduceMotion) navigator.vibrate?.(ms);
+    if (!this.auto && !this.reduceMotion) buzz(ms);
   }
 
   _express(name, w) {

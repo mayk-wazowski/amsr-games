@@ -1,6 +1,7 @@
 import { createStore } from './createStore.js';
 import { audio, usingFallbackAudio } from './modules.js';
 import { PHONE } from './device.js';
+import { STREAM, getPrefs, prefsKept, setPrefs } from '../extras/prefs.js';
 
 const KEY = 'poreperfect.settings.v1';
 
@@ -72,6 +73,7 @@ export function applyAudioSettings(s = settingsStore.getState()) {
 }
 
 export function updateSettings(patch) {
+  if ('blood' in patch && !STREAM && getPrefs().lessGore !== (patch.blood === false)) setPrefs({ lessGore: patch.blood === false });
   settingsStore.setState(patch);
   const s = settingsStore.getState();
   try {
@@ -96,3 +98,9 @@ export const QUALITY = {
   high: { dpr: [1, 1.75], shadows: true, envRes: 128, physicalSkin: true, antialias: true, shadowMapSize: 1024, furniture: true },
 };
 export const QUALITY_STEPS = ['low', 'medium', 'high'];
+
+// Less gore is one choice for all games, so what was chosen in another game counts here too. A stream keeps the streamer's own switch.
+if (!STREAM && typeof window !== 'undefined') {
+  if (prefsKept()) settingsStore.setState({ blood: !getPrefs().lessGore });
+  else if (settingsStore.getState().blood === false) setPrefs({ lessGore: true }); // switched off before there was one for all games
+}

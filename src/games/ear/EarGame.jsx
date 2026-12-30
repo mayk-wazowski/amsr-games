@@ -17,8 +17,10 @@ import { fx } from './sound.js';
 import { resumeBox } from '../resume.js';
 import { DailyButton } from '../../extras/Daily.jsx';
 import { dailyAsked, dailySeed, markDaily } from '../../extras/daily.js';
+import SettingsButton from '../../extras/Settings.jsx';
 import PlayNext from '../../extras/PlayNext.jsx';
 import SavePicture from '../../extras/SavePicture.jsx';
+import { buzz } from '../../extras/prefs.js';
 import '../../styles/variables.css';
 import './ear.css';
 
@@ -428,10 +430,10 @@ export default function EarGame() {
     if (name === 'ouch') {
       fx.react(data.mood, voice, { interrupt: true });
       flash(setBubble, 'bubble', data.text, 2200);
-      navigator.vibrate?.(60);
+      buzz(60);
     }
     if (name === 'pop') {
-      navigator.vibrate?.([30, 40, 70]);
+      buzz([30, 40, 70]);
       if (!visit.current?.relax) timers.current.relief = setTimeout(() => fx.react('relief', voice), 700);
       flash(setBig, 'big', { title: 'Got it!', sub: `${data.kindName}, ${data.lengthMm} mm` }, data.surprise ? 1500 : 2300);
     }
@@ -626,6 +628,7 @@ export default function EarGame() {
           >
             <Icon name={muted ? 'muted' : 'sound'} />
           </button>
+          <SettingsButton className="ear-chip round" sound={fx} sample="pop" gore="Clean, milky wax instead of brown" onSound={() => setMuted(fx.isMuted())} />
         </header>
       )}
 

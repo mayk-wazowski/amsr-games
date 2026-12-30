@@ -76,3 +76,25 @@ test('today’s sheet: the same colours and gifts from the same seed, on every s
   }
   assert.ok(looks.size > 20);
 });
+
+test('vibration and less gore: one choice for all games, kept on the device', async () => {
+  const taps = [];
+  Object.defineProperty(globalThis, 'navigator', { value: { vibrate: (p) => taps.push(p) }, configurable: true });
+  const { buzz, canVibrate, cleaner, getPrefs, setPrefs } = await import('../../src/extras/prefs.js');
+  assert.deepEqual(getPrefs(), { vibration: true, lessGore: false });
+  buzz(8);
+  setPrefs({ vibration: false });
+  buzz(9);
+  assert.deepEqual(taps, [8]);
+  setPrefs({ vibration: true });
+  buzz([30, 40]);
+  assert.deepEqual(taps, [8, [30, 40]]);
+  assert.equal(canVibrate(), false, 'a computer shows no switch');
+  assert.deepEqual(JSON.parse(box.get('asmrgames.prefs.v1')), { vibration: true, lessGore: false });
+  const looks = { rock: { deep: '#1c0d05', mid: '#40200d', light: '#6b3a16', rough: 0.6 } };
+  assert.equal(cleaner(looks, false).rock.deep, '#1c0d05');
+  const clean = cleaner(looks, true).rock;
+  for (const k of ['deep', 'mid', 'light']) assert.ok(/^#[0-9a-f]{6}$/.test(clean[k]) && parseInt(clean[k].slice(1, 3), 16) > 120, k);
+  assert.ok(clean.deep < clean.mid && clean.mid < clean.light, 'it keeps its shape');
+  assert.equal(clean.rough, 0.6);
+});

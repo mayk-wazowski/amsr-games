@@ -23,6 +23,8 @@ export function makeFx(name, own, shared) {
     ambience: (id) => safe(() => audio.playAmbience(id)),
     quiet: () => safe(() => audio.stopAll({ includeMusic: true })),
     toggleMute: () => safe(() => audio.toggleMute()),
+    volume: () => safe(() => audio.getVolume('master')) ?? 1,
+    setVolume: (v) => safe(() => audio.setVolume('master', v)),
     isMuted: () => !!safe(() => audio.getSettings().muted),
   };
 }

@@ -1,5 +1,6 @@
 // Tartar pieces, the food stuck between teeth, and the surprises.
 import * as THREE from 'three';
+import { cleaner } from '../../extras/prefs.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { fbm, noise3, rng, smooth, clamp } from '../ear/noise.js';
 
@@ -12,6 +13,7 @@ export const LOOKS = {
   honey: { deep: '#9a4a06', mid: '#e8930f', light: '#ffd75a', stain: '#d3a040', rough: 0.12, coat: 1, bump: 1.05 },
   stone: { deep: '#3c3a36', mid: '#83807a', light: '#c4c0b6', stain: '#9a9078', rough: 0.92, coat: 0, bump: 1.15 },
 };
+cleaner(LOOKS); // Less gore, when the player has it on
 
 /** Cracks that spread over a piece while it is scraped. Every copy has its own amount, but they share one shader. */
 const CRACKS = `

@@ -2,10 +2,9 @@ import { useState } from 'react';
 import { assetUrl } from '../app/assetUrl.js';
 import { useAdmin } from '../services/admin.js';
 import { DAILY_NAMES, dailyDone } from './daily.js';
+import { STREAM } from './prefs.js';
 import { nextGame } from './played.js';
 import './extras.css';
-
-const STREAM = typeof window !== 'undefined' && /^\/(stream|control)/.test(window.__route || window.location.pathname);
 
 /** At the end of a round: another of the games, one tap away. After a daily special it leads to the next one of today. Not for the admin, and never on a stream. */
 export default function PlayNext({ game, small, daily }) {

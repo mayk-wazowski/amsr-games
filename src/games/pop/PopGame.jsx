@@ -9,6 +9,7 @@ import { rng } from '../ear/noise.js';
 import { sound } from './sound.js';
 import { DailyButton } from '../../extras/Daily.jsx';
 import { dailyAsked, dailySeed, markDaily } from '../../extras/daily.js';
+import SettingsButton from '../../extras/Settings.jsx';
 import PlayNext from '../../extras/PlayNext.jsx';
 import SavePicture from '../../extras/SavePicture.jsx';
 import '../../styles/variables.css';
@@ -276,6 +277,7 @@ export default function PopGame() {
         <button type="button" className="pop-round" aria-label={muted ? 'Turn sound on' : 'Turn sound off'} onClick={() => setMuted(sound.toggleMute())}>
           <Icon name={muted ? 'muted' : 'sound'} />
         </button>
+        <SettingsButton className="pop-round" sound={sound} sample="pop" onSound={() => setMuted(sound.isMuted())} />
         <button type="button" className="pop-round" aria-label="Pick a sheet" onClick={() => setPicking(true)}>
           <Icon name="sheets" />
         </button>

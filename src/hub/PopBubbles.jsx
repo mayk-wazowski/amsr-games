@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { buzz } from '../extras/prefs.js';
 
 const COUNT = 18;
 const base = import.meta.env.BASE_URL || '/';
@@ -59,7 +60,7 @@ export default function PopBubbles() {
   const pop = (i) => {
     if (popped[i]) return;
     play();
-    navigator.vibrate?.(8);
+    buzz(8);
     setPopped((p) => p.map((v, j) => v || j === i));
     const n = total + 1;
     setTotal(n);

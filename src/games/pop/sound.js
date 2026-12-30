@@ -1,5 +1,5 @@
 // Pop Perfect's sounds. A small player of its own: the big one in game/audio loads every
-// Pore Perfect sound, and this game only needs these few. The mute switch is shared.
+// Pore Perfect sound, and this game only needs these few. The mute switch and the volume are shared.
 const BASE = `${import.meta.env.BASE_URL || '/'}assets/audio/`;
 const MUTE_KEY = 'porePerfect.audio.v1';
 const list = (name, n) => Array.from({ length: n }, (_, i) => `${name}_${String(i + 1).padStart(2, '0')}`);
@@ -19,7 +19,9 @@ const LATE = 350; // ms: a sound asked for before it was loaded still plays when
 
 let ctx = null;
 let out = null;
+const FULL = 0.85; // the volume a new player has in every game: Pop Perfect plays as loud as it was made there
 let muted = readMuted();
+let volume = readVolume();
 let voices = [];
 const buffers = {};
 const last = {};
@@ -31,6 +33,25 @@ function readMuted() {
     return !!JSON.parse(localStorage.getItem(MUTE_KEY))?.muted;
   } catch {
     return false;
+  }
+}
+
+function readVolume() {
+  try {
+    const v = JSON.parse(localStorage.getItem(MUTE_KEY))?.master;
+    return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : FULL;
+  } catch {
+    return FULL;
+  }
+}
+
+const loud = () => (muted ? 0 : volume / FULL);
+function keep(patch) {
+  if (out) out.gain.value = loud();
+  try {
+    localStorage.setItem(MUTE_KEY, JSON.stringify({ ...(JSON.parse(localStorage.getItem(MUTE_KEY)) || {}), ...patch }));
+  } catch {
+    /* optional */
   }
 }
 
@@ -47,7 +68,7 @@ function load() {
   limit.threshold.value = -10;
   limit.connect(ctx.destination);
   out = ctx.createGain();
-  out.gain.value = muted ? 0 : 1;
+  out.gain.value = loud();
   out.connect(limit);
   const get = (id, f) =>
     fetch(`${BASE}${f}.mp3`)
@@ -128,13 +149,12 @@ export const sound = {
   isMuted: () => muted,
   toggleMute: () => {
     muted = !muted;
-    if (out) out.gain.value = muted ? 0 : 1;
-    try {
-      const all = JSON.parse(localStorage.getItem(MUTE_KEY)) || {};
-      localStorage.setItem(MUTE_KEY, JSON.stringify({ ...all, muted }));
-    } catch {
-      /* optional */
-    }
+    keep({ muted });
     return muted;
+  },
+  volume: () => volume,
+  setVolume: (v) => {
+    volume = Math.max(0, Math.min(1, v));
+    keep({ master: volume });
   },
 };

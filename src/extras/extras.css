@@ -23,3 +23,27 @@ button.xt-daily.xt-daily:disabled { opacity: 0.6; cursor: default; }
 .xt-today ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .xt-today a { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 64px; padding: 8px 16px; border-radius: 22px; box-sizing: border-box; color: var(--ink); text-decoration: none; font: 400 19px/1.15 var(--font-display); }
 @media (max-width: 760px) { .xt-today ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* the settings panel, and its rows inside Pore Perfect's own screens */
+.xt-shade { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; background: rgba(6, 24, 21, 0.6); }
+.xt-panel { width: 380px; max-width: 100%; max-height: 100%; overflow: auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 22px 20px; border-radius: 30px; background: var(--panel-solid); color: var(--text-0); font: 700 16px/1.3 var(--font); outline: none; }
+.xt-panel h2 { margin: 0 0 4px; font: 400 30px/1.05 var(--font-display); text-align: center; }
+button.xt-row, .xt-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 60px; padding: 8px 14px; box-sizing: border-box; border: 0; border-radius: 20px; background: rgba(255, 255, 255, 0.07); color: inherit; font: 700 16px/1.25 var(--font); text-align: left; }
+button.xt-row { cursor: pointer; }
+.xt-row span { display: flex; flex-direction: column; }
+.xt-row strong { font-weight: 800; }
+.xt-row small { font-size: 14px; font-weight: 600; color: var(--text-1); }
+.xt-row i { flex: none; position: relative; width: 52px; height: 32px; border-radius: 16px; background: rgba(255, 255, 255, 0.24); transition: background 0.15s; }
+.xt-row i::after { content: ''; position: absolute; left: 4px; top: 4px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform 0.15s var(--ease); }
+.xt-row i.on { background: var(--mint-deep); }
+.xt-row i.on::after { transform: translateX(20px); }
+.xt-volume output { width: 30px; text-align: right; font-variant-numeric: tabular-nums; }
+.xt-volume input { flex: 1; min-width: 0; height: 44px; margin: 0; background: transparent; appearance: none; -webkit-appearance: none; cursor: pointer; }
+.xt-volume input::-webkit-slider-runnable-track { height: 10px; border-radius: 5px; background: linear-gradient(to right, var(--mint) var(--at), rgba(255, 255, 255, 0.24) var(--at)); }
+.xt-volume input::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -9px; border-radius: 50%; background: #fff; }
+.xt-volume input::-moz-range-track { height: 10px; border-radius: 5px; background: rgba(255, 255, 255, 0.24); }
+.xt-volume input::-moz-range-progress { height: 10px; border-radius: 5px; background: var(--mint); }
+.xt-volume input::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 50%; background: #fff; }
+.xt-done { min-height: 54px; margin-top: 6px; border: 0; border-radius: 20px; background: var(--mint); color: var(--ink); font: 400 22px/1.1 var(--font-display); cursor: pointer; }
+.xt-panel :focus-visible { outline: 3px solid var(--mint); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .xt-row i, .xt-row i::after { transition: none; } }

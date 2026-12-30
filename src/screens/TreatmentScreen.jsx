@@ -28,6 +28,7 @@ import { theTally } from '../live/theTally.js';
 import { clockText } from '../game/data/stories.js';
 import { setStories, startStory, storiesOn, storyDone } from '../app/stories.js';
 import { markDaily } from '../extras/daily.js';
+import { LessGoreRow, VibrationRow } from '../extras/Settings.jsx';
 
 const DEFAULT_LINES = {
   greeting: ['Hi! I have heard great things about this clinic.', 'Hello. Please be gentle with me today.'],
@@ -107,7 +108,6 @@ export default function TreatmentScreen() {
   const hudMode = useSettings((s) => s.hud);
   const showHints = useSettings((s) => s.showHints);
   const autoTool = useSettings((s) => s.autoTool);
-  const blood = useSettings((s) => s.blood !== false);
   const toolsReady = useGame((s) => s.toolsReady);
   const master = useSettings((s) => s.master);
 
@@ -997,6 +997,8 @@ export default function TreatmentScreen() {
                 <Slider value={master} onChange={(v) => updateSettings({ master: v })} label="Master volume" />
               </div>
             )}
+            <VibrationRow />
+            <LessGoreRow sub="No blood after a pop" onChange={(v) => updateSettings({ blood: !v })} />
             <div className="row" style={{ justifyContent: 'space-between' }}>
               <span className="small">Minimal interface</span>
               <Toggle on={minimal} onChange={(v) => updateSettings({ hud: v ? 'minimal' : 'full' })} label="Minimal interface" />
@@ -1004,10 +1006,6 @@ export default function TreatmentScreen() {
             <div className="row" style={{ justifyContent: 'space-between' }}>
               <span className="small">Auto tool: press a case, get the right tool</span>
               <Toggle on={autoTool} onChange={(v) => updateSettings({ autoTool: v })} label="Auto tool" />
-            </div>
-            <div className="row" style={{ justifyContent: 'space-between' }}>
-              <span className="small">Blood after some pops</span>
-              <Toggle on={blood} onChange={(v) => updateSettings({ blood: v })} label="Blood" />
             </div>
             <div className="controls-help small">
               {TOUCH ? (

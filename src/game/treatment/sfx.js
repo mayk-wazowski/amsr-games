@@ -3,6 +3,8 @@
 // Each cue lists candidate sound ids, best first; the first id that exists in
 // sounds.js is used. Calls never throw.
 
+import { buzz } from '../../extras/prefs.js';
+
 const audioMod = Object.values(import.meta.glob('../audio/AudioManager.js', { eager: true }))[0] || null;
 const soundsMod = Object.values(import.meta.glob('../audio/sounds.js', { eager: true }))[0] || null;
 
@@ -236,6 +238,4 @@ export const sfx = {
   },
 };
 
-export function haptic(ms = 12) {
-  try { if (navigator.vibrate) navigator.vibrate(ms); } catch { /* optional */ }
-}
+export const haptic = (ms = 12) => buzz(ms);

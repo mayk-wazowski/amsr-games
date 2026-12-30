@@ -18,7 +18,7 @@ body.pop-body { margin: 0; overflow: hidden; overscroll-behavior: none; }
 .pop-top > a, .pop-top > button { pointer-events: auto; }
 .pop-round { display: grid; place-items: center; flex: none; width: 48px; height: 48px; padding: 0; border-radius: 50%; background: #fff; color: var(--ink); transition: transform 0.12s var(--ease); }
 .pop-round:active { transform: scale(0.92); }
-.pop-root p.pop-count { flex: 1; padding-left: 56px; text-align: center; font: 400 34px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.pop-root p.pop-count { flex: 1; min-width: 0; padding-left: 0; text-align: center; font: 400 34px/1 var(--font-display); font-variant-numeric: tabular-nums; }
 
 .pop-root p.pop-hint {
   position: absolute; z-index: 2; left: 50%; bottom: calc(34px + var(--safe-bottom)); max-width: calc(100% - 40px); width: max-content; padding: 12px 22px; border-radius: 999px;
@@ -55,4 +55,5 @@ body.pop-body { margin: 0; overflow: hidden; overscroll-behavior: none; }
   .pop-top > button:last-child { grid-row: 1; }
   .pop-root p.pop-count { display: none; }
 }
+@media (max-width: 380px) { .pop-round { width: 44px; height: 44px; } .pop-top { gap: 6px; } .pop-root p.pop-count { font-size: 27px; } }
 @media (prefers-reduced-motion: reduce) { .pop-root, .pop-root p.pop-hint, .pop-round { transition: none; } }

@@ -2,18 +2,12 @@
 import { hideGifts } from './sheets.js';
 import { backing, pictures, stamp, JELLY, LOOKS } from './draw.js';
 import { sound } from './sound.js';
+import { buzz } from '../../extras/prefs.js';
 
 const SLIDE = 520; // ms for one sheet to leave and the next to arrive
 const GLITTER = ['#ff6fa8', '#ffd23f', '#5cc8ff', '#a77bff', '#7ee0a1', '#ffffff'];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = (t) => 1 - (1 - t) ** 3;
-const buzz = (ms) => {
-  try {
-    navigator.vibrate?.(ms);
-  } catch {
-    /* optional */
-  }
-};
 
 export class PopEngine {
   /** on: { pop(), toy(icon), cleared(), onward() } onward: a tap on a sheet that is already empty */
