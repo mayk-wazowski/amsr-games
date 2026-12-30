@@ -1,5 +1,6 @@
 import { createStore } from './createStore.js';
 import { audio, usingFallbackAudio } from './modules.js';
+import { PHONE } from './device.js';
 
 const KEY = 'poreperfect.settings.v1';
 
@@ -90,7 +91,8 @@ export function resetSettings() {
 // so no shader has to recompile. High is tuned to hold 60 fps on a typical MacBook.
 export const QUALITY = {
   low: { dpr: [0.7, 1], shadows: true, envRes: 128, physicalSkin: false, antialias: true, shadowMapSize: 512, furniture: false },
-  medium: { dpr: [1, 1.4], shadows: true, envRes: 128, physicalSkin: true, antialias: true, shadowMapSize: 1024, furniture: true },
+  // (on a phone the face stands closer, so with fewer dots the skin is as sharp as before and the work stays the same)
+  medium: { dpr: [1, PHONE ? 1.25 : 1.4], shadows: true, envRes: 128, physicalSkin: true, antialias: true, shadowMapSize: 1024, furniture: true },
   high: { dpr: [1, 1.75], shadows: true, envRes: 128, physicalSkin: true, antialias: true, shadowMapSize: 1024, furniture: true },
 };
 export const QUALITY_STEPS = ['low', 'medium', 'high'];

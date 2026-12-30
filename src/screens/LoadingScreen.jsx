@@ -57,7 +57,7 @@ export default function LoadingScreen() {
 
   // the wait is for reading who comes in
   const customer = useGame((s) => s.customer);
-  const story = customer ? customer.story : !ON_STAGE && !new URLSearchParams(window.location.search).get('screen') && opensWithStory() ? nextStory() : null;
+  const story = customer ? customer.tale : !ON_STAGE && !new URLSearchParams(window.location.search).get('screen') && opensWithStory() ? nextStory() : null;
 
   const pct = Math.round(Math.min(99, Math.max(5, progress)));
   if (!busy) return null;

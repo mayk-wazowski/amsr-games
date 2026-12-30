@@ -82,7 +82,7 @@ export function startTreatment(customer, mode = get().mode) {
   // every round: a fresh random mix of cases in random spots (Freeplay keeps the player's own numbers)
   if (customer?.freeplay) {
     const roundSeed = customer.fixedSeed ?? newRoundSeed(); // (the daily customer is the same for everybody)
-    customer = { ...customer, roundSeed, conditions: customer.story?.where || spreadCounts(customer.freeplay, roundSeed) };
+    customer = { ...customer, roundSeed, conditions: customer.tale?.where || spreadCounts(customer.freeplay, roundSeed) };
   } else if (customer && !customer.customCases) {
     const roundSeed = newRoundSeed();
     customer = { ...customer, roundSeed, conditions: randomConditions(customer, roundSeed) };

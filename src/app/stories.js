@@ -30,7 +30,7 @@ export async function startStory(story = nextStory(), extra = {}) {
   const list = await loadCharacters().catch(() => []);
   const face = list.find((c) => c.id === story.face);
   showFace(story);
-  startTreatment({ ...FREEPLAY_CUSTOMER, ...(face ? { name: face.name, portrait: face.portrait || FREEPLAY_CUSTOMER.portrait } : {}), intro: null, quotes: null, sandbox: true, customCases: true, freeplay: story.cases || {}, story, ...extra }, 'sandbox');
+  startTreatment({ ...FREEPLAY_CUSTOMER, ...(face ? { name: face.name, portrait: face.portrait || FREEPLAY_CUSTOMER.portrait } : {}), intro: null, quotes: null, sandbox: true, customCases: true, freeplay: story.cases || {}, tale: story, ...extra }, 'sandbox');
 }
 
 /** While the results are read, the next customer's face comes into the browser's store of files, so there is no wait. */

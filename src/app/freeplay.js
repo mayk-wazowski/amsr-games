@@ -39,7 +39,7 @@ export function rememberFace() {
 
 /** A customer with a story brought a face of their own: the player's pick is back for the player's own round. */
 export function forgetStoryFace() {
-  if (!gameStore.getState().customer?.story) return;
+  if (!gameStore.getState().customer?.tale) return;
   const id = readJson(FACE_KEY);
   gameStore.setState({ characterFor: typeof id === 'string' ? FREEPLAY_CUSTOMER.id : null, characterId: typeof id === 'string' ? id : null, customer: null });
 }

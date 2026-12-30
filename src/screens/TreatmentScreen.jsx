@@ -155,7 +155,7 @@ export default function TreatmentScreen() {
   // a customer with a story: what they said already in this round, and whether the player skipped the talking
   const [quiet, setQuiet] = useState(false);
   const [tales, setTales] = useState(storiesOn);
-  const story = !quiet && !ON_STAGE ? customer?.story : null;
+  const story = !quiet && !ON_STAGE ? customer?.tale : null;
   const said = useRef(new Set());
   const stats = useRef({ mistakes: 0, completed: 0, total: 0, startedAt: 0, treatStats: null, streak: 0, bestStreak: 0 });
   const speechTimer = useRef();
@@ -174,7 +174,7 @@ export default function TreatmentScreen() {
     if (q.ouch) l.wince = [q.ouch, ...DEFAULT_LINES.wince.slice(0, 1)];
     if (q.happy) l.relief = [q.happy, ...DEFAULT_LINES.relief];
     if (q.done) l.happy = [q.done];
-    const tale = customer?.story;
+    const tale = customer?.tale;
     if (tale) {
       if (tale.ouch) l.wince = [tale.ouch, ...DEFAULT_LINES.wince.slice(0, 1)];
       l.happy = ['Can I see? Can I see?'];
@@ -224,7 +224,7 @@ export default function TreatmentScreen() {
     );
     said.current = new Set();
     setQuiet(false);
-    const hello = customer.story?.hello || [pick(lines.greeting)];
+    const hello = customer.tale?.hello || [pick(lines.greeting)];
     const g = hello.map((line, i) => setTimeout(() => say(line, 3300), 700 + i * 3500));
     greeting.current = g;
     return () => {
@@ -303,7 +303,7 @@ export default function TreatmentScreen() {
   /* ---------- the customer's story ---------- */
   /** Says a line of the story, each one once. Returns false when there is none (or it was said). */
   const tell = useCallback((part) => {
-    const line = customer?.story?.[part];
+    const line = customer?.tale?.[part];
     if (!line || quiet || ON_STAGE || said.current.has(part)) return false;
     said.current.add(part);
     greeting.current.forEach(clearTimeout);
@@ -343,9 +343,9 @@ export default function TreatmentScreen() {
       score.stars = t.stars ?? score.stars;
     }
     treatmentStore.setState({ stage: 'done' });
-    if (customer.story && !customer.daily) storyDone(customer.story);
+    if (customer.tale && !customer.daily) storyDone(customer.tale);
     const result = {
-      story: quiet ? null : customer.story || null,
+      story: quiet ? null : customer.tale || null,
       customerId: customer.id,
       treatmentId: treatmentId.current,
       customerName: faceNames[root?.userData?.characterId] || customer.name,
@@ -425,7 +425,7 @@ export default function TreatmentScreen() {
             setRefill((n) => n + 1);
             break;
           }
-          if (customer?.story) { finishTreatment(); break; } // they have somewhere to be: straight to the before and after
+          if (customer?.tale) { finishTreatment(); break; } // they have somewhere to be: straight to the before and after
           setMore(randomCounts(8));
           setAdding('clear');
           break;
@@ -452,7 +452,7 @@ export default function TreatmentScreen() {
           {
             const { completed: did, total: all } = stats.current;
             const told = (did >= all - 1 && did < all && tell('almost')) || (did >= all / 2 && tell('half')) || (did >= 1 && tell('first'));
-            if (!told && !quiet && Math.random() < (customer?.story ? 0.2 : 0.35)) say(pick(lines.relief), 1800);
+            if (!told && !quiet && Math.random() < (customer?.tale ? 0.2 : 0.35)) say(pick(lines.relief), 1800);
           }
           break;
         case 'mistake': {
@@ -1034,8 +1034,8 @@ export default function TreatmentScreen() {
                   onChange={(v) => {
                     setStories(v);
                     setTales(v);
-                    if (!v && customer.story) hush();
-                    else if (v && !customer.story) startStory();
+                    if (!v && customer.tale) hush();
+                    else if (v && !customer.tale) startStory();
                   }}
                   label="Customers with a story"
                 />

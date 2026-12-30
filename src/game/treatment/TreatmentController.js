@@ -1839,7 +1839,8 @@ export class TreatmentController {
   }
 
   focusOn(b) {
-    cameraApi?.focus?.(b.pos.clone(), b.normal.clone(), 0.24 * this.scale);
+    const rest = b.field && !b.done && b.field.rest(); // a nose that was begun: turn to the side that is still full
+    cameraApi?.focus?.(rest ? rest.point : b.pos.clone(), rest ? rest.normal : b.normal.clone(), 0.24 * this.scale);
   }
 
   /**
