@@ -27,6 +27,8 @@ The number of viewers is the one YouTube gives Social Stream Ninja, about every 
 
 **Moments for Shorts:** the button **Mark this moment** on `/control` (or the C key, there and in the stream window) writes down the time. Bosses, huge pimples from gifts, big cysts and very long ones are marked by themselves. Press **I went live just now** when YouTube shows you as live, so the times fit your recording; you can also type the start time later. Copy or save the list after the stream. `/control` keeps it, and the last stream's too. The rules are in `src/live/clips.js`.
 
+**Chat votes:** press **Next customer**, **Next case** or **Tool** on `/control` to ask the chat, or let a vote come by itself every 5 to 30 minutes (off at first). Viewers type **1**, **2** or **3** for 45 seconds. Each account has one vote and can change it; nobody gets anything for voting. A gift costs or adds no vote. Gifts in the line are treated first, then the spot or customer that won comes. A tool vote is only a wish: the screen says what the chat wants, and you pick the tool yourself. **Viewers can vote** switches votes off, and **Gifts only** does too. The rules and choices are in `src/live/vote.js`.
+
 **To link your chat:** open the stream controls and paste the session ID from Social Stream Ninja there, never in the stream window. The link also opens with a wrong ID, so type hello in your own chat: the controls say “Everything is running” once it arrives.
 
 **Two ways to read YouTube in Social Stream Ninja.** Use one of them, not both, or a comment can count twice.
