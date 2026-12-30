@@ -17,9 +17,11 @@ button.xt-daily.xt-daily:active { transform: scale(0.98); }
 button.xt-daily.xt-daily:disabled { opacity: 0.6; cursor: default; }
 .xt-tick { flex: none; padding: 4px; border-radius: 50%; background: var(--ink); color: #fff; box-sizing: content-box; }
 
-.xt-today { margin: 26px 0 8px; }
-.xt-today h2 { margin: 0; }
-.xt-today p { margin: 4px 0 12px; }
+.xt-today { margin: 0 0 28px; text-align: center; }
+.hub-grid + .xt-today { margin-top: 32px; }
+.xt-today h2 { margin: 0; font-size: 30px; }
+.xt-today p { margin: 6px 0 14px; font-weight: 600; }
+.xt-today a { text-align: left; }
 .xt-today ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .xt-today a { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 64px; padding: 8px 16px; border-radius: 22px; box-sizing: border-box; color: var(--ink); text-decoration: none; font: 400 19px/1.15 var(--font-display); }
 @media (max-width: 760px) { .xt-today ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -47,3 +49,18 @@ button.xt-row { cursor: pointer; }
 .xt-done { min-height: 54px; margin-top: 6px; border: 0; border-radius: 20px; background: var(--mint); color: var(--ink); font: 400 22px/1.1 var(--font-display); cursor: pointer; }
 .xt-panel :focus-visible { outline: 3px solid var(--mint); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .xt-row i, .xt-row i::after { transition: none; } }
+
+/* in the menus of Ear and Smile Perfect, on a small phone and on a phone on its side */
+@media (max-height: 700px) and (max-aspect-ratio: 1/1), (max-height: 520px) {
+  button.xt-daily.xt-daily { min-height: 48px; padding: 6px 16px; }
+  .xt-daily small { font-size: 13px; }
+}
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  .ear-menu { gap: 8px; }
+  .ear-menu > p, .ear-menu > .xt-daily small { display: none; }
+}
+@media (max-width: 430px) {
+  .ear-top { gap: 6px; }
+  .ear-top .ear-chip:not(.round) { padding: 0 12px 0 8px; }
+  .ear-top .ear-chip.gold { padding: 0 11px; }
+}

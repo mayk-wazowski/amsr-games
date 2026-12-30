@@ -117,8 +117,9 @@ export default function Hub() {
             <h1>Choose a game</h1>
             <p>{SITE.tagline}</p>
           </div>
+          {last && <TodayRow />}
           <div className="hub-grid">{cells}</div>
-          <TodayRow />
+          {!last && <TodayRow /> /* somebody new chooses a game first */}
           <PopBubbles />
           {soon.length > 0 && (
             <>
