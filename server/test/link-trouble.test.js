@@ -111,3 +111,16 @@ test('a stream page that hangs does not hide the one opened after it', () => {
   assert.equal(mainStage([hung, fresh], now).id, 'b');
   assert.equal(mainStage([hung], now).id, 'a');
 });
+
+test('when the storage is nearly full, the gifts are still saved', () => {
+  let kept = null;
+  const store = { getItem: () => kept, setItem: (k, v) => { if (v.length > 6000) throw new Error('full'); kept = v; } };
+  const q = new LiveQueue(store);
+  for (let i = 0; i < 10; i++) q.push({ kind: 'comment', platform: 'youtube', name: `@viewer-number-${i}`, text: 'pimple' });
+  q.cooldown = { regular: 600, giant: 600 };
+  for (let i = 0; i < 300; i++) q.asked.set(`youtube:handle:@v${i}`, { at: Date.now(), want: 'pimple' });
+  q.push({ kind: 'gift', platform: 'youtube', name: 'Ana', size: 'big', worth: 5 });
+  q.save();
+  const again = new LiveQueue(store);
+  assert.ok(again.items.some((i) => i.by === 'Ana' && i.type === 'giantPimple'));
+});

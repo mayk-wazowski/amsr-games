@@ -177,10 +177,14 @@ export class LiveQueue {
     const items = [...(this.playing ? [this.playing] : []), ...unpopped, ...this.items].filter((i) => !i.test);
     const now = Date.now();
     const asked = [...this.asked].filter(([id, a]) => !id.startsWith('test:') && this.cooling(a, now));
-    try {
-      this.store?.setItem(LINE_KEY, JSON.stringify({ at: now, items, asked, gifts: this.gifts }));
-    } catch {
-      /* optional */
+    // when the browser's storage is full, the cooldowns can be missed, the gifts can't
+    for (const who of [asked, []]) {
+      try {
+        this.store?.setItem(LINE_KEY, JSON.stringify({ at: now, items, asked: who, gifts: this.gifts }));
+        return;
+      } catch {
+        /* once more with less */
+      }
     }
   }
 
