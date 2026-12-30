@@ -65,6 +65,8 @@
 .on-stage .hud-top, .on-stage .hud-bottom, .on-stage .live-top, .on-stage .live-low, .on-stage .live-between { zoom: var(--z, 1); }
 .on-stage .live-tag > span { padding: 0.15em 0.7em; border-radius: 0.9em; font-size: calc(13px * var(--z, 1)); }
 .on-stage .live-tag.giant > span { font-size: calc(17px * var(--z, 1)); }
+.on-stage .live-tag { max-width: calc(100% - 12px); }
+.on-stage .live-tag > span { overflow: hidden; text-overflow: ellipsis; }
 .on-stage .live-top { top: calc(66px + var(--safe-top)); }
 .on-stage .live-top.low { top: calc(80px + var(--safe-top)); } /* a wide card, clear of a pill with two lines above it */
 .on-stage .live-top p { padding: 7px 15px; font-size: 17px; }
@@ -81,6 +83,7 @@
 @keyframes side-pop { 0% { transform: translateX(105%); } 12%, 88% { transform: none; } 100% { transform: translateX(105%); } }
 @media (prefers-reduced-motion: reduce) { .side-pop { animation: none; } }
 .on-tall .side-pops { top: 24%; }
+.on-tall .live-top.low ~ .side-pops { top: 45%; } /* below the vote and the boss */
 /* how many wait stands with how many are on the face, in place of the bar */
 .on-stage .stage-waiting:empty { display: none; }
 .on-stage .stage-waiting:not(:empty) + .progress { display: none; }

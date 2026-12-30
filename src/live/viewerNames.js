@@ -7,7 +7,7 @@ const HIDDEN = 'A viewer';
 // found anywhere in a word: nothing harmless contains these
 const ANYWHERE = [
   'fuck', 'fuk', 'nigg', 'faggot', 'bitch', 'whore', 'cunt', 'dildo', 'blowjob', 'handjob', 'hitler', 'pedoph', 'retard', 'asshole', 'motherf', 'jizz',
-  'tangina', 'putangin', 'tarantado', 'kantot', 'hindot', 'jakol', 'pokpok', 'burat', 'kingina',
+  'tangina', 'putangin', 'tarantado', 'kantot', 'hindot', 'jakol', 'pokpok', 'burat', 'kingina', 'putang ina', 'tang ina',
   'madarchod', 'bhenchod', 'behenchod', 'chutiya', 'hurensohn', 'arschloch', 'ngentot', 'caralho', 'buceta', 'pendejo', 'maricon', 'chingad', 'hijueputa', 'encule',
 ];
 // only as a word of its own, because real names and words contain them (Cassandra, Porntip, Slutsky, Hancock, Shital)
@@ -25,10 +25,15 @@ const CYRILLIC = /(?<!\p{L})(?:сук[аи]|ху[йяеи]\p{L}*|пизд\p{L}*|
 // letters of other alphabets that look like ours, to write a rude word that a filter doesn't see
 const LOOKS = { а: 'a', в: 'b', с: 'c', е: 'e', ё: 'e', н: 'h', і: 'i', ї: 'i', ј: 'j', к: 'k', м: 'm', о: 'o', р: 'p', ѕ: 's', т: 't', у: 'y', х: 'x', ԁ: 'd', ɡ: 'g', α: 'a', β: 'b', ε: 'e', ι: 'i', κ: 'k', ν: 'v', ο: 'o', ρ: 'p', τ: 't', υ: 'u', χ: 'x', ı: 'i' };
 const unmask = (t) => t.replace(/[\p{L}\p{N}]+/gu, (w) => (/[a-z]/.test(w) && /[^\x00-\x7f]/.test(w) ? w.replace(/[^\x00-\x7f]/g, (c) => LOOKS[c] || c) : w));
+// small capitals, and letters in black circles or boxes
+const SMALL = Object.fromEntries([...'ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡʏᴢ'].map((c, i) => [c, 'abcdefghijklmnopqrstuvwyz'[i]]));
+const plainLetters = (t) =>
+  t.replace(/[ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡʏᴢ]/gu, (c) => SMALL[c]).replace(/[\u{1F150}-\u{1F169}\u{1F170}-\u{1F189}]/gu, (c) => String.fromCharCode(97 + ((c.codePointAt(0) - 0x1f150) % 32)));
 const SCUNTHORPE = /scunthorpe/;
 
 // each letter may be repeated: "fuuuck"
 const loose = (w) => w.replace(/(.)/g, '$1+');
+const SPLIT_UP = new RegExp(ANYWHERE.filter((w) => w !== 'fuk' && !w.includes(' ')).map(loose).join('|')); // for "fu_ck"; "raf_uk" is a name
 const RUDE = new RegExp(`${ANYWHERE.map(loose).join('|')}|(?<![a-z])(?:${WHOLE.map(loose).join('|')})(?![a-z])`);
 
 // a web address, also "mysite dot com"
@@ -39,7 +44,10 @@ const AD = /https?:|www\.|[\p{L}\p{N}-]+\s?(?:\.|\(?\bdot\b\)?)\s?(?:com|net|org
 const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', '@': 'a', $: 's', '!': 'i', '|': 'i' };
 
 export function isRude(name) {
-  const text = String(name || '');
+  const text = plainLetters(String(name || ''));
+  if (/\p{Ll}\p{Lu}\p{Ll}/u.test(text) && isRude(text.toLowerCase())) return true; // "FuCk", which is cut in two below
+  const handle = text.normalize('NFKD').replace(/\p{M}|\p{Cf}/gu, '').toLowerCase();
+  if (/[a-z][._-]+[a-z]/.test(handle) && (MEAN.test(handle.replace(/[._-]+/g, ' ')) || SPLIT_UP.test(handle.replace(/[._-]+/g, '')))) return true;
   if (CYRILLIC.test(text.normalize('NFC').toLowerCase())) return true;
   const base = unmask(
     text

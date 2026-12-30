@@ -77,7 +77,12 @@ export function updateSettings(patch) {
   settingsStore.setState(patch);
   const s = settingsStore.getState();
   try {
-    localStorage.setItem(KEY, JSON.stringify(s));
+    let keep = s;
+    if (!STREAM && !('blood' in patch)) {
+      const was = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (typeof was?.blood === 'boolean') keep = { ...s, blood: was.blood }; // the stream's own switch stays as it is
+    }
+    localStorage.setItem(KEY, JSON.stringify(keep));
   } catch {
     /* storage may be full or blocked */
   }

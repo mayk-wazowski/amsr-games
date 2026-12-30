@@ -13,7 +13,7 @@ import { onBeat, sendOrder } from './onStage.js';
 import { joinRelay } from './link.js';
 import { Watchdog } from './watchdog.js';
 import { Ear } from './ear.js';
-import { savedSession } from './chatFeed.js';
+import { looksPaid, savedSession } from './chatFeed.js';
 import { savedLook, wearLook } from './looks.js';
 
 const EMPTY = { comments: [], subs: [], likers: [], gifts: [], likes: 0, viewers: null, popped: null, events: [], top: null, camera: false, commands: true, payLine: true, cooldown: COOLDOWN, full: false, ending: null, quiet: false, boss: false, vote: null };
@@ -125,10 +125,13 @@ function useKeepGoing(game) {
       complete = hears && dog.why !== 'stopped' && ear.linked && !whole;
       saveNow(game.current); // the line, and which messages are in it already
       if (whole) {
-        try {
-          sessionStorage.setItem(KEEP, JSON.stringify({ ...dog.keep(), at, onBreak: wasOnBreak, heard: ear.kept }));
-        } catch {
-          /* optional */
+        for (const heard of [ear.kept, ear.kept.filter(looksPaid), []]) {
+          try {
+            sessionStorage.setItem(KEEP, JSON.stringify({ ...dog.keep(), at, onBreak: wasOnBreak, heard }));
+            break;
+          } catch {
+            /* too much for the browser: once more with less */
+          }
         }
         window.location.reload();
         return;
@@ -192,7 +195,12 @@ function useKeepGoing(game) {
     let n = 0;
     const id = setInterval(() => {
       // while nobody can see it, the browser draws nothing: that is no reason to start it again
+      const was = dog.trouble;
       const go = document.hidden || starting ? null : dog.tick();
+      if (!was && dog.trouble && dog.why === 'stopped') { // it can't hear the chat any more: this page does until it runs again
+        hears = false;
+        listen();
+      }
       cover();
       if (go) {
         wasUp = false;

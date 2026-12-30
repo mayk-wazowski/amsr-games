@@ -462,6 +462,7 @@ function ClipCard({ s, ready, now, press }) {
             key={shown.start}
             onBlur={(e) => {
               const at = startFrom(e.target.value);
+              if (at === startFrom(new Date(shown.start).toTimeString().slice(0, 8))) return; // nothing was changed
               if (Number.isFinite(at) && Math.abs(at - shown.start) >= 1000) press({ do: 'clip', start: at });
             }}
           />
@@ -476,7 +477,7 @@ function ClipCard({ s, ready, now, press }) {
                 <li key={c.id}>
                   <b>{l.from}</b>
                   <span>{l.label}{l.by && <>, {l.by}</>}</span>
-                  {live && <button type="button" className="ctl-x" aria-label={`Remove ${l.label} at ${l.from}`} onClick={() => press({ do: 'clip', remove: c.id })}>×</button>}
+                  {live && <button type="button" className="ctl-x" aria-label={`Remove ${l.label} at ${l.from}`} onClick={once(() => press({ do: 'clip', remove: c.id }))}>×</button>}
                 </li>
               );
             })}

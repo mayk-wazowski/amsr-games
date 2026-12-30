@@ -56,7 +56,7 @@ export class Goal {
   /** The streamer sets a new goal: it starts from zero. Switching it off and on keeps the count. */
   set(g) {
     const next = cleanGoal(g, this.state);
-    const same = ['kind', 'need', 'prize'].every((k) => next[k] === this.state[k]);
+    const same = g?.need === undefined && ['kind', 'need', 'prize'].every((k) => next[k] === this.state[k]);
     this.state = { ...next, have: same ? this.state.have : 0 };
     if (!same) this.test = 0;
     this.save();

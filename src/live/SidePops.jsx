@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { GiftIcon } from './StageArt.jsx';
 
 const STAYS = 3200; // ms one stays
@@ -13,6 +13,20 @@ export function sidePop({ name, text, icon = <GiftIcon /> }) {
   for (const fn of listeners) fn({ id, name, text, icon });
 }
 
+/** One card. Its own time runs from when it shows, as its movement does. */
+function Pop({ p, done }) {
+  useEffect(() => {
+    const t = setTimeout(() => done(p.id), STAYS);
+    return () => clearTimeout(t);
+  }, [p.id, done]);
+  return (
+    <p className="side-pop">
+      {p.icon}
+      <span><b dir="auto">{p.name}</b> {p.text}</span>
+    </p>
+  );
+}
+
 export default function SidePops() {
   const [list, setList] = useState([]);
   useEffect(() => {
@@ -20,22 +34,10 @@ export default function SidePops() {
     listeners.add(add);
     return () => listeners.delete(add);
   }, []);
-  const first = list[0]?.id;
-  useEffect(() => {
-    if (!first) return undefined;
-    const t = setTimeout(() => setList((l) => l.slice(1)), STAYS / (list.length > SHOWN ? 2 : 1));
-    return () => clearTimeout(t);
-    // the time starts with each new first one
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [first]);
+  const done = useCallback((gone) => setList((l) => l.filter((p) => p.id !== gone)), []);
   return (
     <div className="side-pops" role="status">
-      {list.slice(0, SHOWN).map((p) => (
-        <p key={p.id} className="side-pop">
-          {p.icon}
-          <span><b dir="auto">{p.name}</b> {p.text}</span>
-        </p>
-      ))}
+      {list.slice(0, SHOWN).map((p) => <Pop key={p.id} p={p} done={done} />)}
     </div>
   );
 }

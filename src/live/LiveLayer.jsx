@@ -346,6 +346,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
 
   const startBoss = useCallback(() => {
     if (theEnding().phase) return 'The stream is ending.';
+    if (fight.current) return 'The last boss is still going. Try again in a moment.';
     if (theVote().open) return 'A vote is open. Start the boss when it is over.';
     if (!theBoss().start()) return 'A boss is there already.';
     setWon(null);
@@ -598,6 +599,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       setPhase(to);
       q.closed = !!to;
       if (to) stopVote();
+      else theBoss().ending = false;
       q.over = to === 'bye';
       if (to === 'last') {
         q.squeeze(LAST_PAID);
@@ -746,6 +748,8 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       empty = 0;
       if (!end.phase) noseAgain(layer);
       if (layer.roomForMore() <= 0) return;
+      const { pending } = theVote();
+      if (pending?.kind === 'spot' && pending.age > 90e3) return; // it waited long enough: the next free place is for it
       const item = q.next(open.filter((b) => b.typeId === 'giantPimple').length);
       if (!item) return;
       let fits = false;
@@ -784,14 +788,16 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
       if (busy) return;
       const late = v.late(STEP);
       const { kind, id, age } = v.pending;
-      if (age < 2500 || (!late && (c.inWork || queue.current.items.some((i) => !i.free)))) return;
+      if (kind === 'spot' && c.isBack && id.endsWith('Hair')) return void v.arrived(); // the back came meanwhile
+      if (age < 2500 || (!late && ((kind === 'face' && c.inWork) || queue.current.items.some((i) => !i.free)))) return;
       if (kind === 'face') {
         perform({ do: 'face', id }); // (it says so when that face can't come: then there is none)
         v.arrived();
       } else {
         const landed = layer.roomForMore() > 0 && layer.addLiveSpot(spotFor({ type: id }, (area) => areaInView(c, area)), 'The chat');
         if (landed) land(c, id);
-        if (landed || late) v.arrived();
+        const never = c.blemishes.some((b) => b.typeId === id && b.hairs && !b.done) || (c.isBack && id.endsWith('Hair'));
+        if (landed || (late && (never || age > 120e3))) v.arrived();
       }
       return;
     }
@@ -805,7 +811,6 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     const f = fight.current;
     try {
       if (layer?.controller !== f.c || !f.canGoOn()) {
-        if (f.phase === 'gone') theBoss().over();
         f.stop();
         fight.current = null;
         setBossOn(theBoss().on);
@@ -906,7 +911,7 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
     payLine,
     countLine,
     closeUps,
-    showing: !!show.current || !!theEnding().phase || theBoss().on || !!fight.current || theVote().open?.kind === 'face' || !!theVote().pending,
+    showing: !!show.current || !!theEnding().phase || theBoss().on || !!fight.current || !!theVote().open || !!theVote().pending,
     boss: theBoss().status,
     vote: theVote().status,
     clips: theClips().status, // no other face comes by itself now
@@ -1002,10 +1007,10 @@ export default function LiveLayer({ running, tucked, waitSlot, goalSlot }) {
 
   // messages, one after the other (faster when many are waiting)
   useEffect(() => {
-    if (!news.length || !running) return undefined;
+    if (!news.length || !running || (won && !bossOn && phase !== 'bye')) return undefined; // the thank you after a boss hides them: they wait
     const id = setTimeout(() => setNews((l) => l.slice(1)), news.length > 2 ? SHOW / 2 : SHOW);
     return () => clearTimeout(id);
-  }, [news, running]);
+  }, [news, running, won, bossOn, phase]);
 
   // names follow their spots: one when it lands, and once more when it is popped
   useEffect(() => {

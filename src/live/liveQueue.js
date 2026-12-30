@@ -180,8 +180,7 @@ export class LiveQueue {
     // when the browser's storage is full, the cooldowns can be missed, the gifts can't
     for (const who of [asked, []]) {
       try {
-        this.store?.setItem(LINE_KEY, JSON.stringify({ at: now, items, asked: who, gifts: this.gifts }));
-        return;
+        if (this.store?.setItem(LINE_KEY, JSON.stringify({ at: now, items, asked: who, gifts: this.gifts })) !== false) return; // (safeStorage says false)
       } catch {
         /* once more with less */
       }
@@ -256,18 +255,23 @@ export class LiveQueue {
     show.names = [...new Set(all.flatMap((i) => i.names || [i.by]))];
     show.by = together(show.names);
     show.also = all.flatMap((i) => [i.gift, ...(i.also || [])]);
-    if (show.size) show.size = Math.max(...all.map((i) => i.size || 0));
+    const size = Math.max(...all.map((i) => i.size || 0)); // the team goal's own show has none
+    if (size) show.size = size;
+    if (show.kind === 'goal') show.kind = more.find((i) => i.kind !== 'goal')?.kind || 'goal';
     this.items = this.items.filter((i) => !more.includes(i));
   }
 
   /** Hundreds who paid are waiting for one spot each: a few of them share this one, with their names on it. */
-  share(item) {
+  share(item, giantsOnFace = 0) {
     if (!this.closed && this.items.length < 2 * CROWD) return;
-    const waiting = this.items.filter((i) => !i.free && !SPECIAL.has(i.type) && !!i.test === !!item.test);
+    const big = item.type === 'giantPimple' || giantsOnFace < MAX_GIANTS;
+    const waiting = this.items.filter((i) => !i.free && !SPECIAL.has(i.type) && !!i.test === !!item.test && (big || i.type !== 'giantPimple'));
     waiting.sort((a, b) => !!b.lead - !!a.lead); // whoever hasn't been on yet comes first
     const more = waiting.slice(0, (this.closed ? this.lastShare : Math.floor(waiting.length / CROWD)) - 1);
     if (!more.length) return;
     const all = [item, ...more];
+    const giants = all.filter((i) => i.type === 'giantPimple'); // whoever paid for a giant one gets one
+    if (giants.length) Object.assign(item, { type: 'giantPimple', mini: undefined, size: Math.max(...giants.map((i) => i.size || 0)) || undefined });
     item.names = [...new Set(all.flatMap((i) => i.names || [i.by]))];
     item.by = together(item.names);
     item.also = all.flatMap((i) => [i.gift, ...(i.also || [])]);
@@ -396,7 +400,7 @@ export class LiveQueue {
   push(evt, now = Date.now()) {
     const name = nameOnScreen(evt.name);
     if (evt.platform === 'test') this.testing = true;
-    else if (this.testing) this.dropTests();
+    else if (this.testing && evt.kind !== 'viewers' && evt.kind !== 'likesCounted') this.dropTests(); // a count is not a viewer
     let give;
     let said;
     let size; // of its giant one
@@ -513,7 +517,7 @@ export class LiveQueue {
       this.turn = (this.turn + k + 1) % TURNS.length;
       this.keep();
       const item = this.items.splice(pick.at, 1)[0];
-      if (part === 'paid') this.share(item);
+      if (part === 'paid') this.share(item, giantsOnFace);
       return item;
     }
     return null;

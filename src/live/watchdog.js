@@ -84,9 +84,14 @@ export class Watchdog {
 
   /** It could not be started now (the server doesn't answer): try once more in a few seconds. */
   later(seconds = 3) {
-    this.row -= 1;
+    if (this.trouble) {
+      this.row -= 1;
+      if (this.why === 'face') this.faces -= 1;
+    } else {
+      this.trouble = true; // the streamer asked for it: it still has to happen
+      this.state = 'down';
+    }
     this.count -= 1;
-    if (this.why === 'face') this.faces -= 1;
     this.rest = seconds;
   }
 }

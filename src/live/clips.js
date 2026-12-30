@@ -5,6 +5,7 @@
 import { nameOnScreen } from './viewerNames.js';
 
 const KEY = 'poreperfect.live.clips';
+const SAME = 6 * 3600e3; // ms: a list older than this is from another stream (/control still has it)
 export const MOST = 150; // moments in one stream
 /** kind -> its name in the list, and the seconds to keep before and after the moment. */
 export const CLIP_KINDS = {
@@ -66,6 +67,7 @@ export class Clips {
         this.sure = !!s.sure;
         if (typeof s.stream === 'string') this.stream = s.stream;
         this.id = this.list.reduce((m, c) => Math.max(m, c.id), 0);
+        if (now() - Math.max(this.start, this.list.at(-1)?.at || 0) > SAME) this.startOver();
       }
     } catch {
       /* an empty list */

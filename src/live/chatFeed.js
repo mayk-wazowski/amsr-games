@@ -114,11 +114,12 @@ const WORTH = [
   [/₱|php/i, 1 / 60],
   [/€|eur/i, 1.1],
   [/£|gbp/i, 1.25],
-  [/(ca|cad|au?|aud|nz|nzd|s|sg|sgd)\s?\$|\b(cad|aud|nzd|sgd)\b/i, 0.7],
+  [/(?<![a-z])(ca|cad|au?|aud|nz|nzd|s|sg|sgd)\s?\$|\b(cad|aud|nzd|sgd)\b/i, 0.7],
   [/hk\s?\$|\bhkd\b/i, 0.128],
   [/nt\s?\$|\btwd\b/i, 0.031],
   [/mx\s?\$|\bmxn\b/i, 0.055],
-  [/ar\s?\$/i, 0.0007],
+  [/ars?\s?\$/i, 0.0007],
+  [/uy\s?\$/i, 0.025],
   [/cl\s?\$/i, 0.00105],
   [/co\s?\$/i, 0.00025],
   [/r\s?\$|\bbrl\b/i, 0.18],
@@ -147,7 +148,7 @@ const giftedCount = (m) => Number(m.giftCount ?? m.meta?.giftCount ?? m.meta?.co
 /** The number in "₱1,250.00", "1.250,00 €", "¥1,000" or "50 coins". */
 function amount(label) {
   const t = (/\d[\d.,\s\u00a0\u202f]*/.exec(label) || [''])[0].replace(/[\s\u00a0\u202f]/g, '').replace(/[.,]+$/, '');
-  const cents = /[.,]\d{1,2}$/.exec(t); // the last mark with one or two digits after it starts the cents
+  const cents = (/\b(?:KWD|BHD|OMR|JOD|TND)(?![a-z])/i.test(label) ? /[.,]\d{1,3}$/ : /[.,]\d{1,2}$/).exec(t); // the last mark with one or two digits after it starts the cents
   const whole = (cents ? t.slice(0, cents.index) : t).replace(/[.,]/g, '');
   return Number(cents ? `${whole || 0}.${cents[0].slice(1)}` : whole) || 0;
 }
