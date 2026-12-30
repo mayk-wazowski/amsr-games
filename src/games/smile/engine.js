@@ -7,6 +7,7 @@ import { Touch } from '../touch.js';
 import { warmUp } from '../warm.js';
 import { makeTools as makeEarTools } from '../ear/tools3d.js';
 import { rng, clamp, smooth } from '../ear/noise.js';
+import { Tray } from '../ear/tray.js';
 import { HeadStage } from './head.js';
 import { makeTeeth, toothPoint, toothNormal, archAt, Paint, teethGeometry, teethMaterial, gumGeometry, gumMaterial, faceMaterial, tongueGeometry, faceGeometry, drapeGeometry, makeThroat } from './mouth.js';
 import { TartarSet, LOOKS, makeFood, pickFood, makeSurprises, makeSmileTools } from './tartar.js';
@@ -16,7 +17,7 @@ const damp = THREE.MathUtils.damp;
 const lerp = THREE.MathUtils.lerp;
 const TONES = { light: '#f0c9b0', 'light-medium': '#e6b697', 'medium-light': '#e2b08e', medium: '#d9a27e', tan: '#c98f68', 'medium-deep': '#b67c57', deep: '#8a573b' };
 /** Per step: how much of the mouth is in view (in centimetres) and how high the camera sits. */
-const VIEW = { scrape: [3.3, 0], food: [3.3, 0], polish: [4.3, 0], rinse: [6.0, 1.0], suction: [7.2, 3.4], done: [7.4, 0.2] };
+const VIEW = { scrape: [2.7, 0], food: [2.9, 0], polish: [4.3, 0], rinse: [6.0, 1.0], suction: [7.2, 3.4], done: [7.4, 0.2] };
 const POOL_LOW = -3.0;
 const POOL_HIGH = -1.62;
 const BUBBLES = 420;
@@ -213,6 +214,7 @@ export class SmileEngine {
     const s = this.scene;
     this.tartar = new TartarSet(this.grain.rough);
     this.food = makeFood();
+    this.tray = new Tray(this.env, this.tartar.crumbs.crusty, true);
     this.bitsGroup = new THREE.Group();
     s.add(this.bitsGroup);
     this.pieces = [];
@@ -325,6 +327,9 @@ export class SmileEngine {
     this.teethMat.userData.white.value = 0;
     this.white = 0;
     this._dustLook(def.kind);
+    this.tray.reset();
+    this.sores = this.gumMat.userData.sore.value;
+    this.sores.forEach((q) => q.set(0, 99, 0, 0));
 
     this._placeTartar(r);
     this._placeFood(r);
@@ -520,7 +525,7 @@ export class SmileEngine {
     this.focus.set(0, -0.2, 0);
     this.width = 8.6;
     this.high = 0;
-    this._setStage('scrape');
+    this._setStage('scrape', true);
   }
 
   /** Carries on with a visit that was cut off: everything before `stage` is already done. */
@@ -539,10 +544,11 @@ export class SmileEngine {
       this.paint.fill(2, stage === 'rinse' ? 170 : 0); // foam still to wash off
     }
     if (stage === 'suction') this.level = this.levelStart = 0.85;
-    this._setStage(stage);
+    this._setStage(stage, true);
   }
 
-  _setStage(stage) {
+  /** fresh: the mouth was just opened. After that a tool changes only when the player picks one. */
+  _setStage(stage, fresh) {
     this.stage = stage;
     this.stageAt = this.time;
     this.zoom = Math.min(this.zoom, 0);
@@ -550,7 +556,7 @@ export class SmileEngine {
     this.pointer.down = false; // each step starts with a fresh touch
     this._stopLoops();
     const info = STAGE_INFO[stage];
-    if (info) this.setTool(info.tool);
+    if (info) this.setTool(fresh || this.auto ? info.tool : this.tool);
     this._report(0, true);
   }
 
@@ -699,10 +705,41 @@ export class SmileEngine {
 
   _hurt(text, mood = 'ouch') {
     if (!this._every('ouch', 1.6)) return;
+    if (this.aim?.point) this._sore(this.aim.point, 0.7);
     this.mistakes += 1;
     this.shake = 1;
     this.onEvent('ouch', { text, mood });
     this.onState({ mistakes: this.mistakes });
+  }
+
+  /** The gum under a piece that sat there for years is raw. Water calms it. */
+  _sore(at, much) {
+    const near = this.sores.find((q) => q.w > 0 && Math.hypot(q.x - at.x, q.y - at.y, q.z - at.z) < 0.4);
+    if (near) near.w = Math.min(1.3, near.w + much * 0.4);
+    else this.sores.reduce((a, b) => (b.w < a.w ? b : a)).set(at.x, at.y, at.z, much);
+  }
+
+  /** How many pixels something this big takes at a place in the mouth. */
+  _pixels(at, size) {
+    return ((size / this.camera.position.distanceTo(at)) * (this.canvas.clientHeight || 1)) / 2 / Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+  }
+
+  /** It flies from its place in the mouth into the dish. */
+  _toss(at, size, kind, own) {
+    v1.copy(at).project(this.camera);
+    this.tray.toss(v1, this._pixels(at, size), [LOOKS[kind].mid, LOOKS[kind].light], own);
+  }
+
+  /** A few glints of light around a place. */
+  _twinkle(at, n, wide) {
+    for (let i = 0; i < n; i++) {
+      const g = this.glints[i % this.glints.length];
+      const a = (i / n) * Math.PI * 2 + Math.random();
+      g.position.copy(at).add(v3.set(Math.cos(a) * wide, Math.sin(a) * wide * 0.7, 0.4));
+      g.userData.t = -i * 0.05;
+      g.userData.once = true;
+      g.userData.size = 0.45 + Math.random() * 0.4;
+    }
   }
 
   /** Everything that happens when a piece breaks off: cracks, shards, powder and a blink of slow motion. */
@@ -723,6 +760,10 @@ export class SmileEngine {
     if (!soft) this._burst(c.mesh.position, 5, 0.9, true);
     this._puff(c.mesh.position, c.kind, c.size * 4.5);
     this.slow = 0.09;
+    if (c.low || c.guard) this._sore(c.home, 0.85);
+    this._toss(c.mesh.position, c.size, c.kind, c.mesh);
+    c.out = 1;
+    c.mesh.visible = false;
     // the knock loosens its neighbours
     for (const o of this.pieces) {
       if (o.out || o.big || o.mesh.position.distanceTo(c.mesh.position) > 0.42) continue;
@@ -888,8 +929,13 @@ export class SmileEngine {
     const out = this.bits.filter((x) => x.out).length;
     if (this.stage === 'food') this._report((out + b.pull) / this.bits.length);
     if (b.pull < 1) return;
-    b.out = 0.001;
+    b.out = 1;
     b.from = b.mesh.position.clone();
+    v1.copy(b.from).project(this.camera);
+    const turn = this.bits.filter((q) => q.out).length * 1.3;
+    this.tray.keep(b.mesh, v1, this._pixels(b.from, b.mesh.scale.x), 0.085, new THREE.Vector3(Math.cos(turn) * 0.27, 0.12, Math.sin(turn) * 0.2 + 0.05));
+    b.mesh.visible = false;
+    this._twinkle(b.from, 3, 0.35);
     this.held = null;
     this.touch.stop();
     this.fx.play('smile_pluck', { pan: this.pan });
@@ -915,6 +961,7 @@ export class SmileEngine {
     toothPoint(q.t, 0.45, 0.4, g.position).addScaledVector(v1.set(q.t.nx, 0, q.t.nz), 0.2);
     g.userData.t = 0;
     g.userData.once = true;
+    g.userData.size = 0;
     this.fx.play('smile_squeak', { volume: 0.7, rate: 0.94 + Math.min(12, this.shine.n) * 0.015, pan: clamp(g.position.x / 3, -0.8, 0.8), force: true });
     navigator.vibrate?.(6);
     this.shine.n += 1;
@@ -975,6 +1022,7 @@ export class SmileEngine {
     this._spray(aim.point, dt);
     this.level = Math.min(1, this.level + dt * 0.12);
     this.paint.brush(aim.point, [0, 500 * dt, -620 * dt], 1);
+    for (const q of this.sores) if (q.w > 0 && Math.hypot(q.x - aim.point.x, q.y - aim.point.y) < 1.5) q.w = Math.max(0, q.w - dt * 0.9);
     for (const b of this.bubbles) if (b.on && !b.slide && b.p.distanceTo(aim.point) < 1 && Math.random() < dt * 9) b.slide = 0.01;
     if (!this._every('measure', 0.12)) return;
     this._shine(2);
@@ -1034,6 +1082,8 @@ export class SmileEngine {
     this.fx.play('smile_chip', { volume: 0.7, pan: this.pan * 0.6, delay: 0.42, rate: 0.8 });
     this.fx.play('smile_chip', { volume: 0.5, pan: -this.pan * 0.6, delay: 0.66, rate: 0.95 });
     this.kick = this.reduceMotion ? 0 : 1;
+    for (let i = -2; i <= 2; i++) this._sore(v1.copy(core.home).add(v2.set(i * 0.4, -0.12, -i * i * 0.03)), 1);
+    this._twinkle(core.mesh.position, 6, 1.1);
     this._cracked(core, 0.3); // the lines stay fine while it turns in front of the camera
     this._burst(core.mesh.position, 34, 1.2);
     this._burst(core.mesh.position, 22, 1.1, true);
@@ -1077,10 +1127,19 @@ export class SmileEngine {
     }
     const end = thing ? 4.2 : 2.5;
     const leave = smooth(end - 0.4, end, t);
-    m.position.y -= leave * size;
+    if (thing) m.position.y -= leave * size;
+    if (thing && t > 1.5 && !this.tossed) {
+      this.tossed = true;
+      for (let i = 0; i < 7; i++) this._toss(v2.copy(front).add(v3.set((Math.random() - 0.5) * size * 0.4, (Math.random() - 0.5) * size * 0.3, 0)), size * 0.05, this.core.kind);
+    }
     if (thing) thing.position.y -= leave * size;
     if (t < end) return;
     this.trophyT = -1;
+    this.tossed = false;
+    if (!thing) {
+      v1.copy(m.position).project(this.camera);
+      this.tray.keep(m, v1, this._pixels(m.position, m.scale.x), 0.3);
+    }
     m.visible = false;
     if (thing) thing.visible = false;
     this.tools[this.tool].visible = true;
@@ -1283,6 +1342,10 @@ export class SmileEngine {
       b.mesh.position.x += Math.sin(this.time * 30) * 0.02 * b.wob;
     }
 
+    if (dt) this.tray.step(dt);
+    // calm again once the water has been over them
+    if (this.stage === 'suction' || this.stage === 'done') for (const q of this.sores) q.w = Math.max(0, q.w - dt * 0.8);
+
     // the tongue breathes, and dips out of the way when the mouth fills with water
     const breath = this.reduceMotion ? 0 : Math.sin(this.time * 1.1);
     this.tongue.position.y = -2.1 + breath * 0.04 - (this.shownLevel || 0) * 0.95;
@@ -1298,7 +1361,7 @@ export class SmileEngine {
         if (!u.once) continue;
         u.t += dt;
         g.visible = u.once = u.t < 0.7;
-        g.scale.setScalar(Math.max(0.001, Math.sin(clamp(u.t / 0.7) * Math.PI) * 0.95));
+        g.scale.setScalar(Math.max(0.001, Math.sin(clamp(u.t / 0.7) * Math.PI) * (u.size || 0.95)));
         g.material.rotation = u.t * 0.9;
       }
     }
@@ -1435,6 +1498,7 @@ export class SmileEngine {
     if (this.auto && !on) this.pointerUp();
     this.auto = on;
     this.hand = null;
+    if (on && this.mode === 'mouth' && STAGE_INFO[this.stage] && this.trophyT < 0) this.setTool(STAGE_INFO[this.stage].tool);
   }
 
   // ---------------------------------------------------------------- loop
@@ -1447,6 +1511,7 @@ export class SmileEngine {
     this.aspect = w / h;
     this.camera.aspect = this.aspect;
     this.camera.updateProjectionMatrix();
+    this.tray?.resize(w, h);
   }
 
   /** Lowers or raises the sharpness so the frame rate stays smooth. */
@@ -1491,6 +1556,7 @@ export class SmileEngine {
     this.drawn = (this.drawn || 0) + 1;
     if (this.drawn % this.shadowEvery === 0) this.gl.shadowMap.needsUpdate = true;
     this.gl.render(this.mode === 'head' ? this.headStage.scene : this.scene, this.camera);
+    if (this.mode !== 'head') this.tray.render(this.gl);
   }
 
   start() {
@@ -1522,6 +1588,7 @@ export class SmileEngine {
         m.dispose();
       }
     });
+    this.tray?.dispose();
     this.tartar?.dispose();
     this.food?.dispose();
     this.aimTeeth?.geometry.dispose();

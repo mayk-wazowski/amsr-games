@@ -121,6 +121,9 @@ function Finds({ found, fresh }) {
   );
 }
 
+/** Is a tool in hand that works in this step? The player picks each one, so the game only says which is next. */
+const fits = ({ stage, tool }) => tool === STAGE_INFO[stage].tool || (stage === 'pull' && tool === 'suction') || (stage === 'crumbs' && tool === 'tweezers');
+
 export default function EarGame() {
   const canvas = useRef(null);
   const eng = useRef(null);
@@ -667,7 +670,7 @@ export default function EarGame() {
           </div>
           {auto && <p className="ear-hint ear-watch">Watching. Tap to take over</p>}
           {!auto && !big && hud.stage !== 'done' && (
-            <p className="ear-hint" role="status">{hint || info?.hint}</p>
+            <p className="ear-hint" role="status">{hint || (info && !fits(hud) ? `Now pick the ${TOOLS.find((t) => t.id === info.tool).name.toLowerCase()}` : info?.hint)}</p>
           )}
           {!auto && <nav className="ear-tools" aria-label="Tools">
             {trayFor(hud.stage).map((t) => (
