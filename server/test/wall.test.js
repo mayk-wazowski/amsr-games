@@ -145,3 +145,12 @@ test('an amount is shown only when it is plainly one', () => {
   for (const [a, b] of [['$5.00', '$5'], ['₱1,250.00', '₱1,250'], ['4,99 €', '4,99 €'], ['CA$10.00', 'CA$10'], ['50 coins', '50 coins'], ['¥1,000', '¥1,000'], ['PHP 250.00', 'PHP 250']]) assert.equal(paidText(a), b, a);
   for (const a of ['', null, 'visit x.example', '<b>hi</b>', 'five dollars', '$5 buy followers', '5'.repeat(40)]) assert.equal(paidText(a), '', String(a));
 });
+
+test('hits on the boss don’t push out what people say', () => {
+  const w = new ChatWall();
+  let now = 1e6;
+  w.add({ kind: 'comment', name: 'Mia', text: 'hello from Cebu', platform: 'youtube' }, now);
+  w.tick(now);
+  for (let i = 0; i < 30; i++) { w.add({ kind: 'comment', name: `Fan${i}`, text: 'pop', platform: 'youtube' }, now); w.tick((now += 1100)); }
+  assert.deepEqual(w.show().comments.map((c) => c.name), ['Mia', 'Fan26', 'Fan27', 'Fan28', 'Fan29']);
+});

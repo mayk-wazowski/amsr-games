@@ -13,6 +13,7 @@ const WAITING = 6; // the newest ones kept while others are being shown
 const LONGEST = 90; // letters in one comment
 const REMEMBER = 5000; // viewers whose like was already counted
 const SAME_TEXT = 2; // the same sentence from different people: a copied message doesn't fill the list
+const HITS = 4; // "pop" comments in the list at once
 const VIEWERS_OLD = 150e3; // ms: the app sends the number of viewers every half minute. An older one is not shown any more
 const SAME_WALL = 15 * 60e3; // older than this it was another stream (the same as the waiting line)
 
@@ -168,6 +169,11 @@ export class ChatWall {
       if (!text) continue;
       const name = nameOnScreen(c.name);
       if (!c.small && this.comments.filter((x) => x.name !== name && sameName(x.text) === sameName(text)).length >= SAME_TEXT) continue;
+      // hits on the boss show as they come, a few of them: what people really say stays readable
+      if (readHit(text)) {
+        const hits = this.comments.filter((x) => readHit(x.text));
+        if (hits.length >= HITS) this.comments = this.comments.filter((x) => x !== hits[0]);
+      }
       // the same person saying the same thing again takes the place of the first
       this.comments = [...this.comments.filter((x) => x.name !== name || x.text !== text), { id: ++this.id, name, text, test: c.test }].slice(-COMMENTS);
       this.changed = true;

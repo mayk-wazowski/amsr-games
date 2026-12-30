@@ -434,7 +434,7 @@ function ClipCard({ s, ready, now, press }) {
                 <li key={c.id}>
                   <b>{l.from}</b>
                   <span>{l.label}{l.by && <>, {l.by}</>}</span>
-                  {live && <button type="button" className="ctl-x" aria-label={`Remove ${l.label} at ${l.from}`} onClick={() => press({ do: 'clip', remove: c.id })}>✕</button>}
+                  {live && <button type="button" className="ctl-x" aria-label={`Remove ${l.label} at ${l.from}`} onClick={() => press({ do: 'clip', remove: c.id })}>×</button>}
                 </li>
               );
             })}

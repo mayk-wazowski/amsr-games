@@ -11,7 +11,7 @@ export default function BossBar({ news, commands, payLine, turn }) {
     return () => clearInterval(id);
   }, []);
   const percent = left > 0 ? Math.max(1, Math.ceil(left * 100)) : 0;
-  const lines = [
+  const lines = left <= 0 ? [<>Here it <b>comes</b>!</>] : [
     commands && <>Type <b className="word giant">{BOSS_WORD}</b> to hit it!</>,
     payLine && <>Super Chats hit it <b>harder</b>!</>,
     !commands && !payLine && <>Squeeze it down!</>,
@@ -36,6 +36,7 @@ export function BossWon({ won }) {
       <strong>Boss popped!</strong>
       {names.length > 0 ? (
         <p className="boss-names">
+          <span>Thanks to</span>
           {names.map((n) => <b key={n} dir="auto">{n}</b>)}
           {more > 0 && <span>and {more.toLocaleString('en-US')} more</span>}
         </p>

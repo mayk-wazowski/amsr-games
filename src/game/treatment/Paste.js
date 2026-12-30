@@ -42,6 +42,7 @@ export class Paste {
   constructor(ctx, b) {
     this.ctx = ctx;
     this.b = b;
+    this.rings = b.boss ? 340 : RINGS; // a boss's rope is much longer
     this.len = 0;
     this.want = 0;
     this.scale = 1;
@@ -81,7 +82,7 @@ export class Paste {
     this.top = 0; // how high over the skin it comes out (a cyst stands out a lot)
     this.loose = 0; // 0..1 once a cyst is empty: the end slides out of the opening onto the pile
     const g = new THREE.BufferGeometry();
-    const n = RINGS * AROUND;
+    const n = this.rings * AROUND;
     this.pos = new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage);
     this.nor = new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage);
     this.col = new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage);
@@ -89,7 +90,7 @@ export class Paste {
     g.setAttribute('normal', this.nor);
     g.setAttribute('color', this.col);
     const idx = [];
-    for (let r = 0; r < RINGS - 1; r++) for (let a = 0; a < AROUND; a++) {
+    for (let r = 0; r < this.rings - 1; r++) for (let a = 0; a < AROUND; a++) {
       const k = r * AROUND + a;
       const k2 = r * AROUND + ((a + 1) % AROUND);
       idx.push(k, k + AROUND, k2, k2, k + AROUND, k2 + AROUND);
@@ -254,18 +255,18 @@ export class Paste {
   shape() {
     const { r, look } = this;
     const len = this.len - Math.min(this.len, this.arc) * 0.8 * this.loose;
-    const mid = (this.middle ||= new Float32Array(RINGS * 3)); // the line through the rope
-    for (let i = 0; i < RINGS; i++) this.at((i / (RINGS - 1)) * len, _p).toArray(mid, i * 3);
+    const mid = (this.middle ||= new Float32Array(this.rings * 3)); // the line through the rope
+    for (let i = 0; i < this.rings; i++) this.at((i / (this.rings - 1)) * len, _p).toArray(mid, i * 3);
     const next = AROUND * KEPT;
     const { array: pos } = this.pos;
     const { array: nor } = this.nor;
     const { array: col } = this.col;
-    for (let i = 0; i < RINGS; i++) {
-      const s = (i / (RINGS - 1)) * len;
+    for (let i = 0; i < this.rings; i++) {
+      const s = (i / (this.rings - 1)) * len;
       const m = i * 3;
       _p.fromArray(mid, m);
       const n0 = Math.max(0, i - 1) * 3;
-      const n1 = Math.min(RINGS - 1, i + 1) * 3;
+      const n1 = Math.min(this.rings - 1, i + 1) * 3;
       _t.set(mid[n1] - mid[n0], mid[n1 + 1] - mid[n0 + 1], mid[n1 + 2] - mid[n0 + 2]).normalize();
       // a steady frame around the rope
       _a.set(0.31, 0.92, 0.23);
