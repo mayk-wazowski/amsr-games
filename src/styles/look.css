@@ -270,3 +270,9 @@ h1, h2, h3, h4,
   .toast-stack { left: calc(8px + var(--safe-left)); top: calc(118px + var(--safe-top)); transform: none; align-items: flex-start; max-width: 30vw; }
   .toast { border-radius: 18px; }
 }
+/* a short phone held upright: with the tools open, the view buttons stand in two columns, so none of them lies on a tool */
+@media (max-width: 760px) and (max-height: 720px) and (orientation: portrait) {
+  .hud:has(.hud-left) .hud-right { display: grid; grid-template-columns: 44px 44px; justify-items: center; align-items: center; }
+  .hud:has(.hud-left) .hud-right .add-btn { margin-bottom: 0; }
+  .hud:has(.hud-left) .speech { display: none; }
+}

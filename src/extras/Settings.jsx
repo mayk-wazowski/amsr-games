@@ -85,8 +85,10 @@ export default function SettingsButton({ className, sound, sample, gore, onSound
   const button = useRef(null);
   const title = useId();
   const close = () => {
-    if (again) window.location.reload();
-    else if (window.history.state?.xt) window.history.back(); // takes our step back, and the listener below closes the panel
+    if (again) {
+      window.history.replaceState({ ...window.history.state, xt: undefined }, '');
+      window.location.reload();
+    } else if (window.history.state?.xt) window.history.back(); // takes our step back, and the listener below closes the panel
     else setOpen(false);
   };
   const shut = useRef(close);
