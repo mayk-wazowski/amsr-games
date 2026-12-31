@@ -9,7 +9,9 @@ import { dressHead, calmHair, lightHead } from '../../game/character/dressHead.j
 import { center, wall, radius, LENGTH, canalGeometry, canalMaterial, grainTexture, skinTexture, Film, makeDrum, makeHairs, placeHairs, DRUM_S, PLUG_S } from './canal.js';
 import { WaxSet, LOOKS, makeSurprises } from './wax.js';
 import { makeTools } from './tools3d.js';
-import { KINDS, STAGES, STAGE_INFO } from './cases.js';
+import { Goo } from './goo.js';
+import { Tray } from './tray.js';
+import { KINDS, STAGES, STAGE_INFO, TOOLS } from './cases.js';
 import { rng, clamp, smooth } from './noise.js';
 import { Touch } from '../touch.js';
 import { warmUp } from '../warm.js';
@@ -25,8 +27,10 @@ const HAIR_OVER_EARS = new Set(['customer_f03', 'customer_f05']);
 const VIEW = { drops: 2.0, loosen: 2.75, pull: 1.9, crumbs: 2.3, rinse: 2.9, dry: 2.9, fluff: 2.6, done: 1.9 };
 const PHOTO_S = 1.9;
 const FIT = 1.2; // a stuck plug is a little wider than the tunnel
-const STRINGS = { sticky: 22, gum: 20, peel: 12, layered: 10, flaky: 5, rock: 0 }; // sticky strings between the plug and the wall
-const STRANDS = 22;
+const STRINGS = { sticky: 40, gum: 36, peel: 18, layered: 18, flaky: 8, rock: 0 }; // sticky strings between the plug and the wall
+const STRANDS = 40;
+const TAILS = { sticky: 9, gum: 9, peel: 5, layered: 5, flaky: 0, rock: 0 }; // strings that still hang from the plug when it comes out
+const GLINTS = 9;
 const LIFT = 46;
 const CRUMB_TOOLS = new Set(['pick', 'tweezers', 'suction']);
 const SCRAPED = 0.42; // how much of the wax on the walls may be left for the water
@@ -48,6 +52,29 @@ function dotTexture() {
   g.fillStyle = r;
   g.fillRect(0, 0, 64, 64);
   return new THREE.CanvasTexture(c);
+}
+
+let glint = null;
+/** A soft four-pointed star. */
+function glintTexture() {
+  if (glint) return glint;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const r = g.createRadialGradient(32, 32, 1, 32, 32, 14);
+  r.addColorStop(0, 'rgba(255,255,255,1)');
+  r.addColorStop(1, 'rgba(255,240,210,0)');
+  g.fillStyle = r;
+  g.fillRect(0, 0, 64, 64);
+  g.fillStyle = '#fff';
+  g.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * TAU;
+    const d = i % 2 ? 3 : 31;
+    g.lineTo(32 + Math.cos(a) * d, 32 + Math.sin(a) * d);
+  }
+  g.fill();
+  return (glint = new THREE.CanvasTexture(c));
 }
 
 export class EarEngine {
@@ -146,7 +173,7 @@ export class EarEngine {
     this.camera.add(lamp, lamp.target);
     this.lamp = lamp;
     // warm light that seems to come through the thin skin deep inside
-    this.glow = new THREE.PointLight('#ff6a48', 1.6, 5, 1.6);
+    this.glow = new THREE.PointLight('#ff8468', 0.75, 5, 1.6);
     s.add(this.glow);
 
     this.film = new Film();
@@ -170,30 +197,23 @@ export class EarEngine {
     this.camera.add(this.trophy);
     Object.values(this.surprises).forEach((g) => this.trophy.add(g));
 
-    // sticky threads between the plug and the wall
-    const threadGeo = new THREE.CylinderGeometry(1, 1, 1, 7, 6, true);
-    const p = threadGeo.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const k = 0.42 + Math.pow(Math.abs(p.getY(i)) * 2, 2) * 0.9;
-      p.setX(i, p.getX(i) * k);
-      p.setZ(i, p.getZ(i) * k);
-    }
-    threadGeo.computeVertexNormals();
-    this.threadMat = new THREE.MeshPhysicalMaterial({ color: '#d28a28', roughness: 0.25, clearcoat: 0.9, emissive: new THREE.Color('#5a2600'), emissiveIntensity: 0.4 });
+    // sticky strings between the plug and the wall
+    this.goo = new Goo(STRANDS * 2);
+    s.add(this.goo.mesh);
+    this.tray = new Tray(this.env, this.wax.crumbGeos[1]);
     // lumps that pack the gap between the plug and the wall until the pick frees them
     this.bridges = Array.from({ length: 10 }, (_, i) => {
       const m = new THREE.Mesh(this.wax.crumbGeos[i % 3], this.wax.crumbMats.sticky);
       m.castShadow = m.receiveShadow = true;
       return m;
     });
-    this.strands = Array.from({ length: STRANDS }, () => new THREE.Mesh(threadGeo, this.threadMat));
     // what the pick has gathered: it grows on the loop until it falls off
     this.scoop = new THREE.Mesh(this.wax.crumbGeos[1], this.wax.crumbMats.sticky);
     this.scoop.castShadow = true;
     this.scoop.visible = false;
     this.gathered = 0;
     s.add(this.scoop);
-    s.add(...this.bridges, ...this.strands);
+    s.add(...this.bridges);
 
     this.tools = makeTools();
     Object.values(this.tools).forEach((t) => s.add(t));
@@ -202,6 +222,15 @@ export class EarEngine {
     this.cue = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.125, 40), new THREE.MeshBasicMaterial({ color: '#fff7e0', transparent: true, opacity: 0.8, depthTest: false, depthWrite: false, fog: false, toneMapped: false }));
     this.cue.renderOrder = 20;
     s.add(this.cue);
+
+    this.glints = Array.from({ length: GLINTS }, () => {
+      const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glintTexture(), transparent: true, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false }));
+      m.visible = false;
+      m.renderOrder = 21;
+      m.userData = { t: 9, size: 1 };
+      s.add(m);
+      return m;
+    });
 
     // drops, foam and water
     const wet = new THREE.MeshPhysicalMaterial({ color: '#f6d58a', roughness: 0.06, clearcoat: 1, transparent: true, opacity: 0.8 });
@@ -360,7 +389,12 @@ export class EarEngine {
     this.wax.group.visible = true;
     this.wax.group.scale.setScalar(radius(PLUG_S) * FIT);
     this.wax.group.rotation.set(0, 0, 0);
-    this.threadMat.color.set(LOOKS[def.kind].mid);
+    this.goo.look(LOOKS[def.kind].mid, LOOKS[def.kind].light);
+    this.goo.begin();
+    this.goo.end();
+    this.tray.reset();
+    this.tossed = false; // the last visit may have ended in the middle of the big pop
+    this.glints.forEach((g) => (g.visible = false));
     this.dust.material = this.wax.crumbMats[def.kind];
     for (const list of [this.foamBits, this.dustBits, this.waterBits]) list.forEach((b) => (b.life = 0));
     this.drops.forEach((d) => {
@@ -387,10 +421,10 @@ export class EarEngine {
       b.material = this.wax.crumbMats[def.kind];
       b.visible = i < this.kind.sectors;
     });
-    this.strandSnap = this.strands.map((m, i) => {
-      m.visible = false;
-      return { a: (i / Math.max(1, STRINGS[def.kind])) * TAU + r() * 0.5, at: 0.16 + r() ** 1.4 * 0.62, thick: 0.5 + r() ** 2 * 0.9, up: r() * 0.75, skew: (r() - 0.5) * 0.8, gone: i >= STRINGS[def.kind], back: 1 };
-    });
+    this.strandSnap = Array.from({ length: STRANDS }, (_, i) => ({
+      a: (i / Math.max(1, STRINGS[def.kind])) * TAU + r() * 0.9, at: 0.16 + r() ** 1.4 * 0.62, thick: 0.22 + r() ** 3 * 1.1, up: r() * 0.8, skew: (r() - 0.5) * 1.1,
+      sag: 0.3 + r() * 0.9, bead: r() < 0.45 ? r() : -1, gone: i >= STRINGS[def.kind], back: 1,
+    }));
     this.wet = def.kind === 'sticky' || def.kind === 'gum';
     this.scoop.material = this.wax.crumbMats[def.kind];
     this.scoop.visible = false;
@@ -418,6 +452,7 @@ export class EarEngine {
   }
 
   startEar(def, customer, relax = false) {
+    this.pointer.down = false; // a finger from the last ear doesn't work on this one
     this.relax = relax;
     this.gl.toneMappingExposure = relax ? 0.86 : 1.05; // softer light to relax in
     this._prepareEar(def, TONES[customer?.look?.skinTone] || TONES.medium);
@@ -434,7 +469,7 @@ export class EarEngine {
     this._particles(0); // clears foam, dust and water left from the last ear
     this.photos = {};
     this.photos.before = this._photo();
-    this._setStage('drops');
+    this._setStage('drops', true);
     this.onEvent('earStart', def);
   }
 
@@ -449,7 +484,7 @@ export class EarEngine {
       this.pull = this.pullShown = 1;
       this.plugGone = true;
       this.wax.group.visible = false;
-      this.strands.forEach((m) => (m.visible = false));
+      this.bridges.forEach((b) => (b.visible = false));
     }
     if (at > STAGES.indexOf('crumbs')) {
       this.crumbs.forEach((c) => {
@@ -460,16 +495,17 @@ export class EarEngine {
     }
     if (at > STAGES.indexOf('rinse')) this.film.fade(0, 0);
     this.fluff = 0;
-    this._setStage(stage);
+    this._setStage(stage, true);
   }
 
-  _setStage(stage) {
+  /** fresh: the ear was just opened. After that a tool changes only when the player picks one. */
+  _setStage(stage, fresh) {
     this.stage = stage;
     this.stageAt = this.time;
     this.spot = null;
     this.aside = null;
     const info = STAGE_INFO[stage];
-    if (info) this.setTool(info.tool);
+    if (info) this.setTool(fresh || this.auto ? info.tool : this.tool);
     if (stage === 'crumbs') this.film.mark();
     if (stage === 'rinse') {
       this.zoom = 0;
@@ -625,6 +661,12 @@ export class EarEngine {
     if (this._every('hint', 1.6)) this.onEvent('hint', text);
   }
 
+  /** What this step needs, in words. */
+  _next() {
+    const need = STAGE_INFO[this.stage]?.tool;
+    return `Next tool: ${TOOLS.find((t) => t.id === need)?.name || 'the glowing one'}.`;
+  }
+
   _hurt(text, mood = 'ouch') {
     if (this.relax) return; // nothing can go wrong in Freeplay
     if (!this._every('ouch', 1.3)) return;
@@ -632,6 +674,29 @@ export class EarEngine {
     this.shake = 1;
     this.onEvent('ouch', { text, mood });
     this.onState({ mistakes: this.mistakes });
+  }
+
+  /** It flies from its place in the ear into the dish. size: as big as it is in the ear. */
+  _toss(at, size) {
+    const look = LOOKS[this.def.kind];
+    v1.copy(at).project(this.camera);
+    this.tray.toss(v1, this._pixels(at, size), [look.mid, look.light]);
+  }
+
+  /** How many pixels something this big takes at a place in the ear. */
+  _pixels(at, size) {
+    const d = Math.max(0.3, this.camera.position.distanceTo(at));
+    return ((size / d) * (this.canvas.clientHeight || 1)) / 2 / Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+  }
+
+  /** A few glints of light around a place. */
+  _shine(at, n, wide, late = 0.07) {
+    for (let i = 0; i < n; i++) {
+      const g = this.glints[(this.glintNext = ((this.glintNext || 0) + 1) % GLINTS)];
+      const a = (i / n) * TAU + Math.random();
+      g.position.copy(at).add(v3.set(Math.cos(a) * wide * (0.6 + Math.random() * 0.6), Math.sin(a) * wide * (0.6 + Math.random() * 0.6), 0.1));
+      g.userData = { t: -i * late, size: (0.16 + Math.random() * 0.2) * wide };
+    }
   }
 
   _burst(at, n, power = 1) {
@@ -696,6 +761,11 @@ export class EarEngine {
             c.out = 0.001;
             this.last.crumb = this.time;
             c.from = c.mesh.position.clone();
+            if (this.tool !== 'suction') {
+              this._toss(c.from, c.size);
+              c.out = 1;
+              c.mesh.visible = false;
+            }
             this.fx.play('ear_crumb', { pan: this.pan, rate: 1.12 - c.size * 1.4 });
             if (this.tool === 'suction') this.fx.play('pore_suck', { pan: this.pan, delay: 0.06 });
             this._buzz(10);
@@ -713,6 +783,7 @@ export class EarEngine {
     if (this.tool === 'pick') {
       if (this.plugGone) return this._shave(aim, move);
       if (this.soft < 0.99) return this._hint('Too stiff. Soften it with drops first.');
+      if (this.stage === 'pull') return this._hint('It’s loose! Pick the tweezers and pull it out.');
       if (this.stage !== 'loosen' || !aim.plane) return;
       const c = this.wax.group.position;
       const x = aim.plane.x - c.x;
@@ -746,7 +817,7 @@ export class EarEngine {
     }
 
     if (this.tool === 'tweezers' || this.tool === 'suction') {
-      if (this.plugGone) return;
+      if (this.plugGone) return aim.uv && this._hint(this.stage === 'crumbs' ? 'The pick scrapes the walls.' : this._next());
       if (this.soft < 0.99) return this._hint('It won’t move yet. Soften it with drops first.');
       if (this.stage === 'loosen') return this._hint('Still stuck to the walls. Loosen the edge with the pick.');
       const near = aim.plane && Math.hypot(aim.plane.x - this.wax.group.position.x, aim.plane.y - this.wax.group.position.y) < 1.05;
@@ -793,6 +864,7 @@ export class EarEngine {
       if (!this.plugGone) return this._hint('Take the big piece out first.');
       this.touch.play('ear_rinse_loop', 0.9, 1, this.pan);
       this._spray(aim.point, dt);
+      if (this.stage !== 'rinse' && this.stage !== 'done') this._hint(this._next());
       if (!aim.uv || this.stage !== 'rinse') return;
       this.film.brush(aim.uv, 0, -760 * dt, 0.95);
       this.film.brush(aim.uv, 1, 900 * dt, 0.9);
@@ -810,7 +882,7 @@ export class EarEngine {
     }
 
     if (this.tool === 'swab') {
-      if (this.stage !== 'dry') return this._hint(this.plugGone ? 'Rinse first, then dry.' : 'Take the big piece out first.');
+      if (this.stage !== 'dry') return this._hint(!this.plugGone ? 'Take the big piece out first.' : this.stage === 'rinse' ? 'Rinse first, then dry.' : this._next());
       if (!aim.uv || !move) return;
       this.touch.play('ear_swab_loop', this._hand(), 1, this.pan);
       this.film.brush(aim.uv, 1, -move * 1500 - 60 * dt, 0.8);
@@ -832,7 +904,7 @@ export class EarEngine {
       const side = clamp((this.pointer.x / (this.canvas.clientWidth || 1) - 0.5) * 0.9, -0.45, 0.45);
       this.touch.play('ear_brush_loop', this._hand(1.15), 0.95 + this._hand() * 0.1, clamp(this.pan * 0.7 + side, -1, 1));
       if (this._every('fluffbit', 0.16)) this._burst(aim.point, 1, 0.25);
-      if (this.stage !== 'fluff') return;
+      if (this.stage !== 'fluff') return this._hint(this._next());
       this.fluff = Math.min(1, this.fluff + Math.min(move, 0.03) / 5);
       this._report(this.fluff);
       if (this.fluff >= 1) this._finish();
@@ -858,6 +930,7 @@ export class EarEngine {
       this.gathered = 0;
       this.fx.play(this.wet ? 'ear_snap' : 'ear_crumb', { pan: this.pan, rate: 0.85 });
       this._burst(this.tools.pick.position, 9, 0.8);
+      this._toss(this.tools.pick.position, 0.11);
       this._buzz(10);
     }
   }
@@ -885,8 +958,9 @@ export class EarEngine {
   _pop() {
     this.plugGone = true;
     this.grabbed = false;
+    this.pointer.down = false; // a finger still holding on presses again after the big moment
+    this.trophySize = this.wax.group.scale.x;
     this._stopLoops();
-    this.strands.forEach((m) => (m.visible = false));
     this.trophyT = 0;
     this.trophy.visible = true;
     this.trophyFrom = this.wax.group.position.clone();
@@ -896,6 +970,9 @@ export class EarEngine {
     this.slow = this.reduceMotion ? 0 : 0.3;
     this.kick = this.reduceMotion ? 0 : 1;
     this.film.smear(PLUG_S / LENGTH);
+    this._burst(this.trophyFrom, this.wet ? 16 : 34, 1.2);
+    this._shine(this.trophyFrom, 6, 0.8);
+    this.tails = Array.from({ length: TAILS[this.def.kind] }, () => ({ a: Math.PI * (1.08 + Math.random() * 0.84), z: Math.random() * 0.6 - 0.5, long: 0.45 + Math.random() * 0.75, thick: 0.4 + Math.random() * 0.8, fall: 0.7 + Math.random() * 1.3 }));
     this.toolShown = false;
     this.tools[this.tool].visible = false;
     this.onEvent('pop', { ...this.def, kindName: this.kind.name });
@@ -907,7 +984,7 @@ export class EarEngine {
     const surprise = this.def.surprise && this.surprises[this.def.surprise];
     const inFront = this.trophy.localToWorld(v1.set(0, 0, 0));
     g.position.lerpVectors(this.trophyFrom, inFront, smooth(0, 0.55, t));
-    const size = lerp(radius(PLUG_S), 0.36, smooth(0, 0.6, t));
+    const size = lerp(this.trophySize, 0.36, smooth(0, 0.6, t));
     // the long peel turns side-on, so all of it can be seen
     const yaw = this.def.kind === 'peel' ? smooth(0.1, 0.9, t) * 1.2 + 0.2 * Math.sin(t * 1.7) : 0.85 * Math.sin(t * 1.7);
     g.rotation.set(0.35 * Math.sin(t * 1.1), yaw, 0.5 + t * 0.12);
@@ -928,16 +1005,54 @@ export class EarEngine {
          Math.sin(t * 2) * 0.08);
     }
     const end = surprise ? 4.4 : 2.6;
-    const leave = smooth(end - 0.4, end, t);
-    this.trophy.position.y = 0.02 - leave * 1.4;
+    this._drip(t, size * (1 - crack));
+    // a shell that opened leaves its halves in the dish; a whole plug goes in whole
+    if (surprise && t > 1.5 && !this.tossed) {
+      this.tossed = true;
+      for (let i = 0; i < 7; i++) this._toss(v2.copy(inFront).add(v3.set((Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.4, 0)), 0.09 + Math.random() * 0.05);
+    }
     if (t >= end) {
       this.trophyT = -1;
       this.trophy.visible = false;
       this.trophy.position.y = 0.02;
       if (surprise) surprise.visible = false;
+      if (surprise) this.tray.keep(surprise, v1.copy(inFront).project(this.camera), this._pixels(inFront, 0.95), 0.62, new THREE.Vector3(0, 0.2, -0.04)); // the treasure stays on show
+      else {
+        v1.copy(g.position).project(this.camera);
+        this.tray.keep(this.wax.plugs[this.def.kind], v1, this._pixels(g.position, size), this.def.kind === 'peel' ? 0.15 : 0.2);
+      }
+      this.tossed = false;
+      this.goo.begin();
+      this.goo.end();
       g.visible = false;
       this._setStage('crumbs');
     }
+  }
+
+  /** Strings hang from the plug as it comes out. They stretch, swing, and let go one by one. */
+  _drip(t, size) {
+    const g = this.wax.group;
+    this.goo.begin();
+    for (const d of this.tails) {
+      const k = t / d.fall;
+      if (k >= 1.25 || size < 0.05) continue;
+      v1.set(Math.cos(d.a) * 0.8, Math.sin(d.a) * 0.82, d.z).multiplyScalar(size * 0.9).add(g.position);
+      const len = d.long * size * (0.4 + 1.6 * smooth(0, 1, k));
+      const swing = Math.sin(t * 4 + d.a * 5) * 0.09 * len;
+      v2.set(v1.x + swing, v1.y - len, v1.z);
+      const thin = 1 - smooth(0.6, 1, k);
+      if (k < 1) this.goo.string(v1, v2, 0.05 * d.thick * size, 0.045 * d.thick * size, 0.012 * d.thick * size * thin + 0.002, 0, k);
+      else {
+        // the drop falls, the rest shrinks back up
+        const f = (k - 1) * 4;
+        v2.y = v1.y - len * 0.3 * (1 - f);
+        this.goo.string(v1, v2, 0.05 * d.thick * size, 0.02 * d.thick * size, 0.012 * size, 0);
+        v2.y = v1.y - len - f * f * 1.6;
+        v3.copy(v2).y += 0.05 * size;
+        this.goo.string(v3, v2, 0.004, 0.03 * d.thick * size, 0.028 * d.thick * size, 0);
+      }
+    }
+    this.goo.end();
   }
 
   _finish() {
@@ -945,6 +1060,9 @@ export class EarEngine {
     this.crumbs.forEach((c) => (c.mesh.visible = false));
     this.tools[this.tool].visible = false;
     this.toolShown = false;
+    this.film.wetAll(0.5); // clean skin has a healthy shine
+    this.dustBits.forEach((b) => (b.life = 0));
+    this._particles(0); // no crumbs in the air on the picture
     this.photos.after = this._photo();
     this.stage = 'done';
     this.stageAt = this.time;
@@ -992,31 +1110,39 @@ export class EarEngine {
     // the rim stays stuck to the walls for a while and the middle is drawn out, then it all lets go
     const hold = smooth(0, 0.18, this.pullShown) * (1 - smooth(0.3, 0.62, this.pullShown));
     this.wax.setStretch(hold * (this.def.kind === 'rock' ? 0.15 : this.wet ? 1 : 0.6), this.grabbed ? smooth(0, 0.1, this.pullShown + 0.03) : 0, dt);
-    // strings that stretch, thin out and snap back to the wall while it slides out
-    this.strands.forEach((m, i) => {
-      const st = this.strandSnap[i];
-      if (st.back < 1) st.back = Math.min(1, st.back + dt * 5);
-      m.visible = !this.plugGone && (st.gone ? st.back < 1 : this.pullShown > 0.015);
-      if (!m.visible) return;
-      // from the wall around the plug to its front edge, a little askew, so that the strings cross
-      wall(PLUG_S - 0.15 - st.up, st.a + st.skew, this.mirror, -0.02, v1);
-      v2.set(Math.cos(st.a) * 0.6, Math.sin(st.a) * 0.64, 0.34).multiplyScalar(base).add(g.position);
-      const k = this.pullShown / st.at;
-      if (st.gone) {
-        v2.lerp(v1, smooth(0, 1, st.back) * 0.94);
-        this._thread(m, v1, v2, 0.012 + 0.03 * st.back);
-        return;
-      }
-      v2.y -= Math.sin(this.time * 9 + i * 2) * 0.012 * this.wobble;
-      this._thread(m, v1, v2, 0.06 * st.thick * Math.pow(Math.max(0, 1 - k), 0.8) + 0.006);
-      if (k >= 1) {
-        st.gone = true;
-        st.back = 0;
-        this.fx.play(this.wet || this.def.kind === 'peel' ? 'ear_snap' : 'ear_peel_bit', { volume: 0.55 + st.thick * 0.4, pan: clamp(this.pan + Math.cos(st.a) * 0.25, -1, 1), rate: 1.15 - st.thick * 0.25 });
-        this._burst(v2, 3, 0.4);
-        this.wobble = Math.max(this.wobble, 0.5);
-      }
-    });
+    // strings that stretch, sag, thin out and snap back to the wall while it slides out
+    this.goo.begin();
+    if (!this.plugGone) {
+      this.strandSnap.forEach((st, i) => {
+        if (st.back < 1) st.back = Math.min(1, st.back + dt * 5);
+        if (st.gone ? st.back >= 1 : this.pullShown <= 0.015) return;
+        // from the wall around the plug to its front edge, a little askew, so that the strings cross
+        wall(PLUG_S - 0.15 - st.up, st.a + st.skew, this.mirror, -0.1, v1);
+        v2.set(Math.cos(st.a) * 0.6, Math.sin(st.a) * 0.64, 0.22 + st.up * 0.3).multiplyScalar(base).add(g.position);
+        const k = this.pullShown / st.at;
+        const w = st.thick;
+        if (st.gone) {
+          const b = smooth(0, 1, st.back);
+          v3.lerpVectors(v2, v1, 0.45 + 0.45 * b);
+          this.goo.string(v1, v3, 0.07 * w, 0.02 + 0.03 * b, 0.012, 0.06 * (1 - b));
+          v3.lerpVectors(v1, v2, 0.6 + 0.35 * b);
+          this.goo.string(v2, v3, 0.06 * w, 0.018, 0.01, 0.05 * (1 - b));
+          return;
+        }
+        v2.y -= Math.sin(this.time * 9 + i * 2) * 0.012 * this.wobble;
+        const left = Math.max(0, 1 - k);
+        const span = v1.distanceTo(v2);
+        this.goo.string(v1, v2, 0.075 * w + 0.03, 0.065 * w + 0.03, 0.02 * w * Math.pow(left, 0.7) + 0.005, st.sag * span * 0.36 * (0.4 + 0.6 * k) * (this.wet ? 1 : 0.4), st.bead < 0 ? -1 : (st.bead + this.time * 0.07) % 1);
+        if (k >= 1) {
+          st.gone = true;
+          st.back = 0;
+          this.fx.play(st.thick > 1 ? 'strand_long' : 'strand_pull', { volume: 0.65 + Math.min(1.4, st.thick) * 0.35, pan: clamp(this.pan + Math.cos(st.a) * 0.25, -1, 1), rate: 1.15 - Math.min(1.4, st.thick) * 0.25 });
+          this._burst(v2, 3, 0.4);
+          this.wobble = Math.max(this.wobble, 0.5);
+        }
+      });
+    }
+    this.goo.end();
   }
 
   _thread(m, a, b, r) {
@@ -1228,7 +1354,8 @@ export class EarEngine {
       }
       o.position.copy(b.p);
       o.rotation.set(i, b.life * 3, i * 2);
-      o.scale.setScalar(b.life > 0 ? b.size * Math.min(1, b.life * 4) : 0.00001);
+      // a crumb that flies past the lens would fill the screen
+      o.scale.setScalar(b.life > 0 ? Math.max(0.00001, b.size * Math.min(1, b.life * 4) * smooth(0.3, 0.75, this.camera.position.distanceTo(b.p))) : 0.00001);
       o.updateMatrix();
       this.dust.setMatrixAt(i, o.matrix);
     });
@@ -1247,6 +1374,17 @@ export class EarEngine {
       return wp.setXYZ(i, b.p.x, b.p.y, b.p.z);
     });
     wp.needsUpdate = true;
+
+    for (const g of this.glints) {
+      const u = g.userData;
+      if (u.t > 1) continue;
+      u.t += dt * 1.5;
+      g.visible = u.t > 0 && u.t < 1;
+      g.scale.setScalar(Math.max(0.001, Math.sin(clamp(u.t) * Math.PI) * u.size));
+      g.material.rotation = u.t * 0.8;
+    }
+    if (dt) this.tray.step(dt);
+    if (this.stage === 'done' && this.time - this.stageAt < 3.4 && this._every('glint', 0.16)) this._shine(wall(2.9 + Math.random() * 2.4, Math.random() * TAU, this.mirror, 0.1, v2), 1, 0.7, 0);
 
     let left = 0;
     for (const c of this.crumbs) {
@@ -1333,6 +1471,7 @@ export class EarEngine {
     this.aspect = w / h;
     this.camera.aspect = this.aspect;
     this.camera.updateProjectionMatrix();
+    this.tray?.resize(w, h);
   }
 
   /** Lowers or raises the sharpness so the frame rate stays smooth. */
@@ -1445,6 +1584,7 @@ export class EarEngine {
     if (this.auto && !on) this.pointerUp();
     this.auto = on;
     this.hand = null;
+    if (on && STAGE_INFO[this.stage] && this.trophyT < 0) this.setTool(STAGE_INFO[this.stage].tool);
   }
 
   step(dt) {
@@ -1472,6 +1612,7 @@ export class EarEngine {
     // On a slow phone the shadows are redrawn every third frame; they move too little to notice.
     this.gl.shadowMap.autoUpdate = !this.slowShadows || this.frame++ % 3 === 0;
     this.gl.render(this.mode === 'canal' ? this.canal : this.head, this.camera);
+    if (this.mode === 'canal') this.tray.render(this.gl);
   }
 
   start() {
@@ -1504,6 +1645,9 @@ export class EarEngine {
       }
     });
     this.film?.tex.dispose();
+    this.tray?.dispose();
+    glint?.dispose();
+    glint = null;
     this.env?.dispose();
     this.draco?.dispose();
     this.gl.dispose();

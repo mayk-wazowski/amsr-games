@@ -218,6 +218,7 @@ export default function SmileGame() {
   const handler = useRef(() => {});
   const back = useRef(() => {});
   const busy = useRef(false);
+  const trip = useRef(0); // goes up each time the player leaves, so nothing late pulls them back in
 
   const flash = useCallback((set, key, value, ms) => {
     clearTimeout(timers.current[key]);
@@ -306,7 +307,12 @@ export default function SmileGame() {
       if (who.id !== customer.id) setCustomer(who);
       const e = eng.current;
       e.showHead();
+      const left = trip.current;
       await e.showCustomer(who);
+      if (left !== trip.current) {
+        busy.current = false;
+        return;
+      }
       const def = from ? from.def : own ? makeFreeplay(own, readFound()) : seed !== undefined ? makeVisit(seed) : makeVisit(undefined, lastKind.current, readFound());
       lastKind.current = def.kind;
       const mine = { def, who, startedAt: Date.now() - (from?.playedMs || 0), own: !!own, daily: from ? from.daily : seed === undefined ? 0 : dayNumber() };
@@ -437,6 +443,7 @@ export default function SmileGame() {
   };
 
   const leave = () => {
+    trip.current += 1;
     setAdding(null);
     setAuto(false);
     eng.current.setAuto(false);
@@ -735,7 +742,7 @@ export default function SmileGame() {
           </div>
           {auto && <p className="ear-hint ear-watch">Watching. Tap to take over</p>}
           {!auto && !big && hud.stage !== 'done' && (
-            <p className="ear-hint" role="status">{hint || info?.hint}</p>
+            <p className="ear-hint" role="status">{hint || (info && hud.tool !== info.tool ? `Next tool: ${TOOLS.find((t) => t.id === info.tool).name}` : info?.hint)}</p>
           )}
           {!auto && <nav className="ear-tools" aria-label="Tools">
             {TOOLS.map((t) => (

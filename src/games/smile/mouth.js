@@ -497,6 +497,8 @@ export function gumGeometry(teeth, which, seed, fine = true) {
   return geo;
 }
 
+export const SORES = 14; // places on the gums that can be sore at once
+
 export function gumMaterial(grain, fine = true) {
   const m = new THREE.MeshPhysicalMaterial({
     vertexColors: true, side: THREE.DoubleSide, roughness: 0.46, normalMap: grain, normalScale: new THREE.Vector2(0.12, 0.12),
@@ -504,11 +506,14 @@ export function gumMaterial(grain, fine = true) {
     emissive: new THREE.Color('#5a1814'), emissiveIntensity: 0.14, envMapIntensity: 0.5,
   });
   if (fine) m.defines.FINE = 1;
+  // where tartar sat, the gum under it is raw: x, y, z and how sore (the size grows with it)
+  m.userData.sore = { value: Array.from({ length: SORES }, () => new THREE.Vector4(0, 99, 0, 0)) };
   // tiny dimples like orange peel, soft lumps under them, and thin blood vessels
   m.onBeforeCompile = (sh) => {
+    sh.uniforms.uSore = m.userData.sore;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vAt;\n${NOISE}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vAt;\nuniform vec4 uSore[${SORES}];\n${NOISE}`)
       .replace('#include <normalmap_pars_fragment>', `#include <normalmap_pars_fragment>\n${BUMP}
       float gumHigh(vec3 p) { return sNoise(p * 3.4) * 0.016 - smoothstep(0.45, 0.95, sNoise(p * 17.0)) * 0.0042; }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${bumpBy('gumHigh')}`)
@@ -524,7 +529,18 @@ export function gumMaterial(grain, fine = true) {
         vec3 bend = vAt * vec3(4.2, 1.5, 4.2) + sNoise(vAt * 3.0) * 1.6;
         float vein = 1.0 - smoothstep(0.0, 0.035, abs(sNoise(bend) - 0.5));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5, 0.07, 0.09), vein * 0.34 * veiny);
-      }`);
+      }
+      float sore = 0.0, raw = 0.0;
+      float ragged = (sNoise(vAt * 7.0) - 0.5) * 0.5;
+      for (int i = 0; i < ${SORES}; i++) {
+        if (uSore[i].w < 0.01) continue;
+        float far = length((vAt - uSore[i].xyz) * vec3(1.0, 0.9, 0.7)) / (0.3 + 0.35 * uSore[i].w);
+        far += ragged;
+        sore = max(sore, (1.0 - smoothstep(0.25, 1.0, far)) * min(1.0, uSore[i].w));
+        raw = max(raw, (1.0 - smoothstep(0.1, 0.42, far)) * min(1.0, uSore[i].w));
+      }
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.02, 0.42, 0.42), sore * 0.9);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.02, 0.03), raw * 0.7);`);
   };
   return m;
 }

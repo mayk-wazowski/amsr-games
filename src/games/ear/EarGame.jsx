@@ -136,6 +136,9 @@ function Finds({ found, fresh }) {
   );
 }
 
+/** Is a tool in hand that works in this step? The player picks each one, so the game only says which is next. */
+const fits = ({ stage, tool }) => tool === STAGE_INFO[stage].tool || (stage === 'pull' && tool === 'suction') || (stage === 'crumbs' && tool === 'tweezers');
+
 export default function EarGame() {
   const canvas = useRef(null);
   const eng = useRef(null);
@@ -164,6 +167,7 @@ export default function EarGame() {
   const timers = useRef({});
   const handler = useRef(() => {});
   const busy = useRef(false);
+  const trip = useRef(0); // goes up each time the player leaves, so nothing late pulls them back in
   const back = useRef(() => {});
   const [lost, setLost] = useState(false);
 
@@ -257,15 +261,17 @@ export default function EarGame() {
   // ------------------------------------------------------------- visit
   const travel = useCallback(
     async (index, who, from = null) => {
-      const def = visit.current.ears[index];
-      visit.current.index = index;
+      const mine = visit.current;
+      const def = mine.ears[index];
+      mine.index = index;
       setEar({ ...def, index });
       setHud({ stage: 'drops', progress: 0, tool: 'drops', mistakes: 0 });
       setScreen('travel');
       await eng.current.flyToEar(def.side);
-      if (!visit.current) return;
+      if (visit.current !== mine) return;
       await wait(60); // let the dark iris close before the ear is built
-      eng.current.startEar(def, who, !!visit.current.relax);
+      if (visit.current !== mine) return; // they went back to the menu just now
+      eng.current.startEar(def, who, !!mine.relax);
       if (from) eng.current.skipTo(from.stage, from.mistakes);
       fx.play('glove_snap', { volume: 0.5 });
       setScreen('play');
@@ -281,7 +287,12 @@ export default function EarGame() {
       if (who.id !== customer.id) setCustomer(who);
       eng.current.happy = false;
       eng.current.showHead();
+      const mine = trip.current;
       await eng.current.showCustomer(who);
+      if (mine !== trip.current) {
+        busy.current = false;
+        return;
+      }
       visit.current = { ears: makeVisit(seed), daily: seed === undefined ? 0 : dayNumber(), results: [], startedAt: Date.now(), who };
       setUnfinished(null);
       setResult(null);
@@ -466,8 +477,9 @@ export default function EarGame() {
   };
 
   const leave = () => {
+    trip.current += 1;
+    if (visit.current && !visit.current.relax) cut.clear(); // a visit still waiting to be carried on stays
     visit.current = null;
-    cut.clear();
     setFresh(null);
     setAuto(false);
     eng.current.setAuto(false);
@@ -491,6 +503,7 @@ export default function EarGame() {
   };
 
   const nextCustomer = async () => {
+    const mine = trip.current;
     let n = 0;
     try {
       n = Number(sessionStorage.getItem('asmr.rounds') || 0) + 1;
@@ -499,7 +512,7 @@ export default function EarGame() {
       /* private mode */
     }
     if (h5Ready('interstitial') && n % (ADS.placements.interstitial?.everyRounds || 3) === 0) await showInterstitial('next-customer').catch(() => {});
-    begin(PEOPLE[(PEOPLE.findIndex((c) => c.id === customer.id) + 1) % PEOPLE.length]);
+    if (mine === trip.current) begin(PEOPLE[(PEOPLE.findIndex((c) => c.id === customer.id) + 1) % PEOPLE.length]);
   };
 
   const pickTool = (id) => {
@@ -559,7 +572,7 @@ export default function EarGame() {
     };
     const key = (e) => {
       const t = trayFor(eng.current.stage)[Number(e.key) - 1];
-      if (t) pickTool(t.id);
+      if (t && !eng.current.auto) pickTool(t.id);
       if (e.key === '+' || e.key === '=') eng.current.setZoom(eng.current.zoom + 0.4);
       if (e.key === '-') eng.current.setZoom(eng.current.zoom - 0.4);
     };
@@ -697,7 +710,7 @@ export default function EarGame() {
           </div>
           {auto && <p className="ear-hint ear-watch">Watching. Tap to take over</p>}
           {!auto && !big && hud.stage !== 'done' && (
-            <p className="ear-hint" role="status">{hint || info?.hint}</p>
+            <p className="ear-hint" role="status">{hint || (info && !fits(hud) ? `Next tool: ${TOOLS.find((t) => t.id === info.tool).name}` : info?.hint)}</p>
           )}
           {!auto && <nav className="ear-tools" aria-label="Tools">
             {trayFor(hud.stage).map((t) => (

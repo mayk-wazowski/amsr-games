@@ -141,11 +141,11 @@ export class Film {
     for (let i = ch; i < this.data.length; i += 4) this.data[i] *= k;
     this.tex.needsUpdate = true;
   }
-  wetAll() {
+  wetAll(k = 1) {
     for (let y = 0; y < FILM; y++) {
       const s = (y / FILM) * LENGTH;
       const zone = smooth(2.2, 3.6, s) * smooth(8.6, 7.4, s);
-      for (let x = 0; x < FILM; x++) this.data[(y * FILM + x) * 4 + 1] = Math.max(this.data[(y * FILM + x) * 4 + 1], zone * 255);
+      for (let x = 0; x < FILM; x++) this.data[(y * FILM + x) * 4 + 1] = Math.max(this.data[(y * FILM + x) * 4 + 1], zone * 255 * k);
     }
     this.tex.needsUpdate = true;
     this.wetStart = Math.max(1, this.total(1));
