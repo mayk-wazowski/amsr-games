@@ -1,5 +1,7 @@
 # ASMR Games · Pore Perfect, Ear Perfect, Smile Perfect and Pop Perfect
 
+**New here, or picking this up again?** Read [START-HERE.md](START-HERE.md): what to do, fix and add next.
+
 A small game site. The homepage (`/`) is a fast game hub called **ASMR Games** that lists the four games; each one only loads when someone opens it. The biggest is **Pore Perfect** (`/pore-perfect`), a relaxing, realistic 3D skincare clinic. Pick a face and play: pop, squeeze, peel and clean a random mix of cases in any order, then compare before and after.
 
 This is a fictional cosmetic game, not medical advice.
